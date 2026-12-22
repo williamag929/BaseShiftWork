@@ -1808,6 +1808,9 @@ namespace ShiftWork.Api.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<int?>("ApprovedMinutes")
+                        .HasColumnType("int");
+
                     b.Property<string>("CompanyId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");

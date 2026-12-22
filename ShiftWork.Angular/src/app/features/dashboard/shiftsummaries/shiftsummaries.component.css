@@ -368,3 +368,12 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+.action-error {
+  margin-bottom: 1rem;
+  padding: 12px 16px;
+  border-radius: var(--lz-radius-control);
+  background: var(--lz-danger-bg);
+  color: var(--lz-danger-ink);
+  font-weight: 500;
+}

@@ -4086,6 +4086,18 @@ Opción C</target>
         <source>Not recorded</source>
         <target state="translated">Sin registrar</target>
       </trans-unit>
+      <trans-unit id="shift_summaries.changed_after_approval" datatype="html">
+        <source>Changed after approval</source>
+        <target state="translated">Cambió después de aprobar</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.error_unfinished" datatype="html">
+        <source>Finish the clock-in and clock-out first.</source>
+        <target state="translated">Primero completa la entrada y la salida.</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.error_save" datatype="html">
+        <source>The status wasn't saved. Try again.</source>
+        <target state="translated">No se guardó el estado. Inténtalo de nuevo.</target>
+      </trans-unit>
       <trans-unit id="shift_summaries.page_title" datatype="html">
         <source>Shift Summaries</source>
         <target state="translated">Resumen de turnos</target>

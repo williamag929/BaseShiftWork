@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { provideMockStore } from '@ngrx/store/testing';
 
 import { ShiftsummariesComponent } from './shiftsummaries.component';
@@ -74,6 +74,26 @@ describe('ShiftsummariesComponent', () => {
 
     expect(upsert.calls.count()).toBe(1);
     expect(upsert.calls.first().args[1].personId).toBe(6);
+  });
+
+  it('sends the calendar day as it is and updates every site of that day', () => {
+    const upsert = spyOn(TestBed.inject(SummaryShiftService), 'upsertApproval').and.callThrough();
+    show([row({ changedAfterApproval: true }), row({ locationId: 2 })]);
+    component.onStatusChange(component.shiftsList[0], 'approved');
+
+    expect(upsert.calls.first().args[1].day).toBe('2027-01-05');
+    expect(component.shiftsList.map(s => s.status)).toEqual(['approved', 'approved']);
+    expect(component.shiftsList[0].changedAfterApproval).toBeFalse();
+  });
+
+  it('says why when the server refuses an approval', () => {
+    spyOn(TestBed.inject(SummaryShiftService), 'upsertApproval').and.returnValue(throwError(() => ({ status: 409 })));
+    show([row({})]);
+    component.onStatusChange(component.shiftsList[0], 'approved');
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role=alert]')?.textContent).toContain('Finish the clock-in');
+    expect(component.shiftsList[0].status).toBe('shifted');
   });
 
   it('shows the calendar day and says when a time was not recorded', () => {

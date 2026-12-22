@@ -3064,6 +3064,15 @@ Option C</source>
       <trans-unit id="shift_summaries.not_recorded" datatype="html">
         <source>Not recorded</source>
       </trans-unit>
+      <trans-unit id="shift_summaries.changed_after_approval" datatype="html">
+        <source>Changed after approval</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.error_unfinished" datatype="html">
+        <source>Finish the clock-in and clock-out first.</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.error_save" datatype="html">
+        <source>The status wasn't saved. Try again.</source>
+      </trans-unit>
       <trans-unit id="shift_summaries.page_title" datatype="html">
         <source>Shift Summaries</source>
       </trans-unit>

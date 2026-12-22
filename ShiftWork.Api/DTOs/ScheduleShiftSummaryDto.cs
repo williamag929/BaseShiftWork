@@ -27,5 +27,8 @@ namespace ShiftWork.Api.DTOs
         public string Status { get; set; } = "shifted";
         public int? ApprovedBy { get; set; }
         public DateTime? ApprovedAt { get; set; }
+
+        /// <summary>The day was approved, but its punches changed since, so it needs approval again.</summary>
+        public bool ChangedAfterApproval { get; set; }
     }
 }

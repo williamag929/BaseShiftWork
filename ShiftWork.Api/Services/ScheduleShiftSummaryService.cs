@@ -50,6 +50,16 @@ namespace ShiftWork.Api.Services
                 .GroupBy(a => (a.PersonId, Day: DateOnly.FromDateTime(a.Day)))
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.Id).First());
 
+            // An approval covers the whole day, so compare it with every site even when one site is asked for.
+            var changedDays = shifts
+                .GroupBy(s => (s.Shift.PersonId, s.Shift.Day))
+                .Where(day => approvals.TryGetValue(day.Key, out var a)
+                    && a.Status == ShiftSummaryApprovalService.Approved
+                    && a.ApprovedMinutes.HasValue
+                    && (a.ApprovedMinutes != ShiftSummaryApprovalService.TotalMinutes(day) || ShiftSummaryApprovalService.HasUnfinished(day)))
+                .Select(day => day.Key)
+                .ToHashSet();
+
             return shifts
                 .Where(s => locationId == null || s.LocationId == locationId)
                 .GroupBy(s => (s.Shift.PersonId, s.Shift.Day, s.LocationId))
@@ -57,6 +67,7 @@ namespace ShiftWork.Api.Services
                 {
                     var (person, day, site) = row.Key;
                     approvals.TryGetValue((person, day), out var approval);
+                    var changed = changedDays.Contains((person, day));
                     var area = row.Select(s => s.AreaId).FirstOrDefault(a => a.HasValue) ?? 0;
 
                     return new ScheduleShiftSummaryDto
@@ -75,7 +86,8 @@ namespace ShiftWork.Api.Services
                         TotalHours = row.Sum(s => s.Shift.WorkedMinutes) / 60d,
                         ShiftCount = row.Count(),
                         Issue = IssueFor(row.Select(s => s.Shift)),
-                        Status = approval?.Status ?? "shifted",
+                        Status = changed ? "shifted" : approval?.Status ?? "shifted",
+                        ChangedAfterApproval = changed,
                         ApprovedBy = approval?.ApprovedBy,
                         ApprovedAt = approval?.ApprovedAt,
                     };

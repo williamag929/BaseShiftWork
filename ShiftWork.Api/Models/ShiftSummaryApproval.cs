@@ -29,6 +29,12 @@ namespace ShiftWork.Api.Models
         [MaxLength(450)]
         public string? ApprovedByCompanyUserId { get; set; }
         public DateTime? ApprovedAt { get; set; }
+
+        /// <summary>
+        /// The day's minutes, across all sites, at the moment of approval. If the punches change later
+        /// the summary shows the day as waiting again. Null for approvals made before this existed.
+        /// </summary>
+        public int? ApprovedMinutes { get; set; }
         public string? Notes { get; set; }
     }
 }

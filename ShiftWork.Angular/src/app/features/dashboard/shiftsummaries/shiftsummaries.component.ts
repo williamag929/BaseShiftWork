@@ -38,6 +38,7 @@ export class ShiftsummariesComponent implements OnInit {
   loading = false;
 
   // UI state
+  actionError: 'unfinished' | 'failed' | null = null;
   viewMode: 'cards' | 'table' = 'cards';
   shiftsList: SummaryShift[] = [];
   exportApprovedOnly = true;
@@ -181,19 +182,27 @@ export class ShiftsummariesComponent implements OnInit {
 
   onStatusChange(shift: SummaryShift, status: 'not_shifted'|'shifted'|'approved'|'avoid') {
     if (!this.activeCompany) return;
-    const dayIso = new Date(shift.day).toISOString();
+    this.actionError = null;
     const payload = {
       personId: shift.personId,
-      day: dayIso,
+      day: shift.day.substring(0, 10),
       status,
     } as const;
     this.summaryShiftService.upsertApproval(this.activeCompany.companyId, payload)
       .subscribe({
         next: _ => {
-          // Update local state
-          shift.status = status;
+          const key = this.selectionKey(shift);
+          this.shiftsList.filter(s => this.selectionKey(s) === key).forEach(s => {
+            s.status = status;
+            s.changedAfterApproval = false;
+          });
         },
-        error: err => console.error('Failed to update approval', err)
+        error: err => {
+          this.actionError = err?.status === 409 ? 'unfinished' : 'failed';
+          // A new object makes the status menu go back to the saved value.
+          this.shiftsList = this.shiftsList.map(s => s === shift ? { ...s } : s);
+          this.shifts$ = of(this.shiftsList);
+        }
       });
   }
 

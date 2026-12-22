@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using ShiftWork.Api.Data;
+using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Models;
+
+namespace ShiftWork.Api.Services
+{
+    public record ApprovalResult(int StatusCode, string? Error)
+    {
+        public bool Ok => StatusCode == 200;
+    }
+
+    public interface IShiftSummaryApprovalService
+    {
+        Task<ApprovalResult> SetAsync(string companyId, UpdateShiftSummaryApprovalRequest request, ActingPerson actor);
+    }
+
+    /// <summary>Decides one person's day. The decision covers every site that person worked that day.</summary>
+    public class ShiftSummaryApprovalService : IShiftSummaryApprovalService
+    {
+        public const string Approved = "approved";
+        private static readonly HashSet<string> Statuses = new() { "not_shifted", "shifted", Approved, "avoid" };
+
+        private readonly ShiftWorkContext _context;
+        private readonly IWorkedTimeService _workedTime;
+        private readonly TimeProvider _time;
+
+        public ShiftSummaryApprovalService(ShiftWorkContext context, IWorkedTimeService workedTime, TimeProvider time)
+        {
+            _context = context;
+            _workedTime = workedTime;
+            _time = time;
+        }
+
+        public async Task<ApprovalResult> SetAsync(string companyId, UpdateShiftSummaryApprovalRequest request, ActingPerson actor)
+        {
+            if (!Statuses.Contains(request.Status))
+                return new ApprovalResult(400, $"Unknown status. Use one of: {string.Join(", ", Statuses)}.");
+            if (!await _context.Persons.AnyAsync(p => p.PersonId == request.PersonId && p.CompanyId == companyId))
+                return new ApprovalResult(404, "Person not found.");
+
+            int? minutes = null;
+            if (request.Status == Approved)
+            {
+                var day = DateOnly.FromDateTime(request.Day);
+                var shifts = await _workedTime.GetAsync(companyId, day, day, request.PersonId);
+                if (shifts.Count == 0 || HasUnfinished(shifts))
+                    return new ApprovalResult(409, "Finish the clock-in and clock-out first.");
+                minutes = TotalMinutes(shifts);
+            }
+
+            var date = request.Day.Date;
+            var row = await _context.ShiftSummaryApprovals
+                .FirstOrDefaultAsync(a => a.CompanyId == companyId && a.PersonId == request.PersonId && a.Day == date);
+            if (row == null)
+            {
+                row = new ShiftSummaryApproval { CompanyId = companyId, PersonId = request.PersonId, Day = date };
+                _context.ShiftSummaryApprovals.Add(row);
+            }
+
+            row.Status = request.Status;
+            row.ApprovedBy = actor.PersonId;
+            row.ApprovedByCompanyUserId = actor.CompanyUserId;
+            row.ApprovedAt = request.Status == Approved ? _time.GetUtcNow().UtcDateTime : null;
+            row.ApprovedMinutes = minutes;
+            row.Notes = request.Notes;
+
+            await _context.SaveChangesAsync();
+            return new ApprovalResult(200, null);
+        }
+
+        internal static bool HasUnfinished(IEnumerable<AttributedShift> day) => day.Any(s => s.Shift.State != WorkedShiftState.Complete);
+
+        internal static int TotalMinutes(IEnumerable<AttributedShift> day) => day.Sum(s => s.Shift.WorkedMinutes);
+    }
+}

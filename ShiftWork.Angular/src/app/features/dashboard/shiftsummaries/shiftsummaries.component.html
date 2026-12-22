@@ -113,6 +113,11 @@
       </div>
     </div>
 
+    <div *ngIf="actionError" class="action-error" role="alert" [ngSwitch]="actionError">
+      <ng-container *ngSwitchCase="'unfinished'" i18n="@@shift_summaries.error_unfinished">Finish the clock-in and clock-out first.</ng-container>
+      <ng-container *ngSwitchDefault i18n="@@shift_summaries.error_save">The status wasn't saved. Try again.</ng-container>
+    </div>
+
     <!-- Loading State -->
     <div *ngIf="loading" class="loading-state">
       <div class="spinner"></div>
@@ -204,6 +209,7 @@
                 <span class="issue-chip" *ngSwitchCase="'missing-clock-in'" i18n="@@shift_summaries.issue_no_in">No clock-in</span>
                 <span class="issue-chip" *ngSwitchCase="'auto-clock-out'" i18n="@@shift_summaries.issue_auto_out">Clocked out automatically</span>
               </ng-container>
+              <span class="issue-chip" *ngIf="shift.changedAfterApproval" i18n="@@shift_summaries.changed_after_approval">Changed after approval</span>
               <span [class]="statusClass(shift.status)" class="status-badge">{{ statusLabel(shift.status) }}</span>
               <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
                 <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>
@@ -253,6 +259,7 @@
                 <span class="issue-chip" *ngSwitchCase="'missing-clock-in'" i18n="@@shift_summaries.issue_no_in">No clock-in</span>
                 <span class="issue-chip" *ngSwitchCase="'auto-clock-out'" i18n="@@shift_summaries.issue_auto_out">Clocked out automatically</span>
               </ng-container>
+              <span class="issue-chip" *ngIf="shift.changedAfterApproval" i18n="@@shift_summaries.changed_after_approval">Changed after approval</span>
               <span [class]="statusClass(shift.status)" class="status-badge" style="margin-right: 0.5rem;">{{ statusLabel(shift.status) }}</span>
               <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
                 <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>

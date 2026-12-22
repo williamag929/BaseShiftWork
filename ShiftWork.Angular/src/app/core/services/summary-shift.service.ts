@@ -20,6 +20,7 @@ export interface SummaryShift {
   breakAutoDeducted?: boolean;
   shiftCount?: number;
   issue?: SummaryShiftIssue | null;
+  changedAfterApproval?: boolean;
   status?: 'not_shifted' | 'shifted' | 'approved' | 'avoid';
   approvedBy?: number | null;
   approvedAt?: string | null;
