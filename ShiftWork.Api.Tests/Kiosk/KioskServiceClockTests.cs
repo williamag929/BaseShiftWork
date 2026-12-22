@@ -81,6 +81,20 @@ public class KioskServiceClockTests : IDisposable
     }
 
     [Fact]
+    public async Task ClockFromKiosk_StoresNormalizedType()
+    {
+        var id = Guid.NewGuid();
+        var sut = Sut(enforcePin: false);
+
+        var first = await sut.ClockFromKioskAsync(CompanyId, Request(id: id));
+        var retried = await sut.ClockFromKioskAsync(CompanyId, Request(id: id));
+
+        Assert.Equal("clockin", (await _context.ShiftEvents.SingleAsync(e => e.EventLogId == id)).EventType);
+        Assert.Equal("ClockIn", first.EventType);
+        Assert.Equal("ClockIn", retried.EventType);
+    }
+
+    [Fact]
     public async Task EventLogId_ReusedForADifferentPerson_IsRejectedWith409()
     {
         var id = Guid.NewGuid();

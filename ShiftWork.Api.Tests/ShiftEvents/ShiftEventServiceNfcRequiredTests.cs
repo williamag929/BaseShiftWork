@@ -63,6 +63,13 @@ public class ShiftEventServiceNfcRequiredTests : IDisposable
         Assert.Contains("North Tower", ex.Message);
     }
 
+    [Theory]
+    [InlineData("clock_in")]
+    [InlineData("ClockOut")]
+    public async Task OtherSpellings_DoNotSkipTheNfcRule(string eventType) =>
+        await Assert.ThrowsAsync<NfcRequiredException>(
+            () => Sut().EnsureNfcNotRequiredAsync(Punch(eventType, NfcSiteId)));
+
     [Fact]
     public async Task ExplicitSiteOfAnotherCompany_IsIgnored()
     {

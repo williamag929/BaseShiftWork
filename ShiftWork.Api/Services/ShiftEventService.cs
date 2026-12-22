@@ -34,6 +34,7 @@ namespace ShiftWork.Api.Services
             shiftEvent.EventDate = shiftEventDto.EventDate == default ? DateTime.UtcNow : shiftEventDto.EventDate;
             // Ensure PhotoUrl from DTO is preserved even if mapper configuration changes
             shiftEvent.PhotoUrl = shiftEventDto.PhotoUrl;
+            shiftEvent.EventType = PunchTypes.Normalize(shiftEvent.EventType);
 
             // Tenant guard: a punch can only be recorded for a person of the same company.
             if (shiftEvent.PersonId > 0)
@@ -270,6 +271,7 @@ namespace ShiftWork.Api.Services
             _mapper.Map(shiftEventDto, existing);
             existing.EventLogId = id;
             existing.CompanyId = companyId;
+            existing.EventType = PunchTypes.Normalize(existing.EventType);
 
             await _context.SaveChangesAsync();
             return existing;
@@ -345,9 +347,7 @@ namespace ShiftWork.Api.Services
 
         public async Task EnsureNfcNotRequiredAsync(ShiftEventDto shiftEventDto)
         {
-            var isClockEvent =
-                string.Equals(shiftEventDto.EventType, "clockin", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(shiftEventDto.EventType, "clockout", StringComparison.OrdinalIgnoreCase);
+            var isClockEvent = PunchTypes.Normalize(shiftEventDto.EventType) is PunchTypes.ClockIn or PunchTypes.ClockOut;
             if (!isClockEvent)
             {
                 return;
