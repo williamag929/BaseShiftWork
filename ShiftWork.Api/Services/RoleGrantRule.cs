@@ -12,6 +12,8 @@ namespace ShiftWork.Api.Services
     public interface IRoleGrantRule
     {
         Task<bool> CanGrantAsync(string companyId, ClaimsPrincipal actor, IReadOnlyCollection<int>? roleIds);
+        /// <summary>The same rule for someone who isn't signed in now, such as the sender of an invitation.</summary>
+        Task<bool> CanUserGrantAsync(string companyId, string companyUserId, IReadOnlyCollection<int> roleIds);
         Task<bool> CanRecoverAsync(string companyId, ClaimsPrincipal actor, string companyUserId);
         Task<bool> CanChangeEmailAsync(string companyId, ClaimsPrincipal actor, int personId, string? oldEmail, string? newEmail);
     }
@@ -27,7 +29,18 @@ namespace ShiftWork.Api.Services
             _userRoles = userRoles;
         }
 
-        public async Task<bool> CanGrantAsync(string companyId, ClaimsPrincipal actor, IReadOnlyCollection<int>? roleIds)
+        public async Task<bool> CanGrantAsync(string companyId, ClaimsPrincipal actor, IReadOnlyCollection<int>? roleIds) =>
+            await CoversAsync(companyId, roleIds, async () => (await _userRoles.GetAccessAsync(companyId, actor))?.Permissions);
+
+        public async Task<bool> CanUserGrantAsync(string companyId, string companyUserId, IReadOnlyCollection<int> roleIds) =>
+            await CoversAsync(companyId, roleIds, async () =>
+                await _context.CompanyUsers.AnyAsync(u => u.CompanyId == companyId && u.CompanyUserId == companyUserId && u.IsActive)
+                    ? await _context.RolePermissions
+                        .Where(rp => _context.UserRoles.Any(ur => ur.CompanyId == companyId && ur.CompanyUserId == companyUserId && ur.RoleId == rp.RoleId))
+                        .Select(rp => rp.Permission.Key).Distinct().ToListAsync()
+                    : null);
+
+        private async Task<bool> CoversAsync(string companyId, IReadOnlyCollection<int>? roleIds, Func<Task<List<string>?>> permissionsOfTheGiver)
         {
             var wanted = roleIds?.Distinct().ToList() ?? new List<int>();
             if (wanted.Count == 0) return true;
@@ -38,8 +51,8 @@ namespace ShiftWork.Api.Services
                 .Select(rp => rp.Permission.Key)
                 .Distinct()
                 .ToListAsync();
-            var own = await _userRoles.GetAccessAsync(companyId, actor);
-            return own != null && !given.Except(own.Permissions).Any();
+            var own = await permissionsOfTheGiver();
+            return own != null && !given.Except(own).Any();
         }
 
         public async Task<bool> CanRecoverAsync(string companyId, ClaimsPrincipal actor, string companyUserId)

@@ -13,6 +13,7 @@ using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
+using ShiftWork.Api.Services.Accounts;
 using System;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -31,10 +32,10 @@ namespace ShiftWork.Api.Controllers
         private readonly ShiftWorkContext _context;
         private readonly IMapper _mapper;
         private readonly ILogger<AuthController> _logger;
-        private readonly ISandboxService _sandboxService;
         private readonly IConfiguration _configuration;
         private readonly INotificationService _notificationService;
-        private readonly IRoleSeedService _roleSeedService;
+        private readonly ICompanyRegistrationService _registration;
+        private readonly IAccountSessionService _sessions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AuthController"/> class.
@@ -43,16 +44,16 @@ namespace ShiftWork.Api.Controllers
             ShiftWorkContext context,
             IMapper mapper,
             ILogger<AuthController> logger,
-            ISandboxService sandboxService,
             IConfiguration configuration,
             INotificationService notificationService,
-            IRoleSeedService roleSeedService)
+            ICompanyRegistrationService registration,
+            IAccountSessionService sessions)
         {
-            _roleSeedService = roleSeedService ?? throw new ArgumentNullException(nameof(roleSeedService));
+            _registration = registration ?? throw new ArgumentNullException(nameof(registration));
+            _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-            _sandboxService = sandboxService ?? throw new ArgumentNullException(nameof(sandboxService));
             _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
             _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
         }
@@ -171,6 +172,12 @@ namespace ShiftWork.Api.Controllers
 
         private async Task<Person?> FindOwnPersonAsync()
         {
+            // Without a company in the route, only an account with one employee record is clear.
+            if (UserClaims.AccountId(User) is { } accountId)
+            {
+                var own = await _context.Persons.Where(p => p.AccountId == accountId && p.Status != "Inactive").Take(2).ToListAsync();
+                return own.Count == 1 ? own[0] : null;
+            }
             if (UserClaims.IsApiSession(User))
             {
                 var companyId = User.FindFirstValue("companyId");
@@ -224,70 +231,17 @@ namespace ShiftWork.Api.Controllers
             if (existingCompany != null)
                 return Conflict("A company with this email already exists.");
 
-            await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 _logger.LogInformation("{EventName} {Email}", FunnelEventNames.RegistrationStarted, request.UserEmail);
-
-                // 1. Create Company
-                var companyId = Guid.NewGuid().ToString();
-                var company = new Company
-                {
-                    CompanyId = companyId,
-                    Name = request.CompanyName,
-                    Email = request.CompanyEmail,
-                    PhoneNumber = request.CompanyPhone ?? string.Empty,
-                    Address = string.Empty,
-                    TimeZone = request.TimeZone,
-                    Plan = "Free",
-                    OnboardingStatus = "Pending"
-                };
-                PlanCatalog.StartTrial(company, DateTime.UtcNow);
-                _context.Companies.Add(company);
-                await _context.SaveChangesAsync();
-
-                // 2. Create Admin CompanyUser
-                var companyUser = new CompanyUser
-                {
-                    CompanyUserId = Guid.NewGuid().ToString(),
-                    Uid = request.FirebaseUid,
-                    Email = request.UserEmail,
-                    DisplayName = request.UserDisplayName,
-                    PhotoURL = string.Empty,
-                    CompanyId = companyId,
-                    EmailVerified = false
-                };
-                _context.CompanyUsers.Add(companyUser);
-                await _context.SaveChangesAsync();
-
-                // 3. Give the new user this company's own Admin role (with all permissions).
-                //    Permission checks read UserRoles, so the role must be granted there; it must
-                //    also belong to THIS company, never another tenant's "Owner"/"Admin" role.
-                var adminRole = await _roleSeedService.EnsureCompanyAdminAsync(companyId, companyUser.CompanyUserId);
-
-                _context.CompanyUserProfiles.Add(new CompanyUserProfile
-                {
-                    CompanyUserId = companyUser.CompanyUserId,
-                    CompanyId = companyId,
-                    RoleId = adminRole.RoleId,
-                    IsActive = true,
-                    AssignedAt = DateTime.UtcNow,
-                    AssignedBy = "system",
-                    LastUpdatedBy = "system",
-                    LastUpdatedAt = DateTime.UtcNow
-                });
-                await _context.SaveChangesAsync();
-
-                // 4. Seed sandbox data
-                await _sandboxService.SeedSandboxDataAsync(companyId);
-
-                await transaction.CommitAsync();
-
-                _logger.LogInformation("{EventName} {CompanyId}", "registration_completed", companyId);
+                var (company, companyUser) = await _registration.CreateAsync(
+                    new NewCompany(request.CompanyName, request.CompanyEmail, request.CompanyPhone, request.TimeZone),
+                    new NewOwner(request.FirebaseUid, request.UserEmail, request.UserDisplayName));
+                _logger.LogInformation("{EventName} {CompanyId}", "registration_completed", company.CompanyId);
 
                 var response = new CompanyRegistrationResponse
                 {
-                    CompanyId = companyId,
+                    CompanyId = company.CompanyId,
                     Plan = "Free",
                     TrialEndsAt = company.TrialEndsAt,
                     OnboardingStatus = "Pending",
@@ -298,7 +252,6 @@ namespace ShiftWork.Api.Controllers
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 _logger.LogError(ex, "Registration failed for {Email}", request.UserEmail);
                 return StatusCode(500, "Registration failed. Please try again.");
             }
@@ -334,6 +287,9 @@ namespace ShiftWork.Api.Controllers
                 attempts.Failed(request.Email);
                 return Unauthorized(new { message = "Invalid email or password." });
             }
+            // This route has no way to ask for the code.
+            if (await HasSecondStepAsync(person))
+                return Unauthorized(new { message = "Update Loqzen to sign in with your second step." });
             attempts.Succeeded(request.Email);
 
             // Blocked by an admin on the web: no phone session either.
@@ -378,7 +334,7 @@ namespace ShiftWork.Api.Controllers
                 }
             }
 
-            var token = GenerateApiJwt(person, companyUser?.Uid);
+            var token = await GenerateApiJwtAsync(person, companyUser?.Uid);
             _logger.LogInformation("API login successful for {Email}", person.Email);
 
             return Ok(new
@@ -403,7 +359,8 @@ namespace ShiftWork.Api.Controllers
             if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 6)
                 return BadRequest("Password must be at least 6 characters.");
 
-            var person = await FindOwnPersonAsync();
+            // An account changes its password with the current one: api/auth/password/change.
+            var person = UserClaims.AccountId(User) == null ? await FindOwnPersonAsync() : null;
             if (person == null || person.PersonId != request.PersonId)
                 return StatusCode(403, new { message = "You can only change your own password." });
 
@@ -483,7 +440,12 @@ namespace ShiftWork.Api.Controllers
             if (!string.Equals(person.Email, companyUser.Email, StringComparison.OrdinalIgnoreCase))
                 return BadRequest(new { message = "This invitation is for another employee." });
 
+            if (await HasSecondStepAsync(person))
+                return Unauthorized(new { message = "Update Loqzen to sign in with your second step." });
+
             // Set password and activate CompanyUser
+            // Only this company's phone password. A company chooses its employees' emails, so nothing here may
+            // touch the account, which can belong to other companies too.
             person.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
             companyUser.Uid = $"api_{Guid.NewGuid():N}";   // stable non-invite UID
             companyUser.EmailVerified = true;
@@ -521,7 +483,7 @@ namespace ShiftWork.Api.Controllers
 
             // Issue a JWT so the user is immediately logged in after accepting.
             // Pass the new CompanyUser.Uid as subject so all Uid-based auth lookups work.
-            var token = GenerateApiJwt(person, companyUser.Uid);
+            var token = await GenerateApiJwtAsync(person, companyUser.Uid);
             _logger.LogInformation("Invite accepted: PersonId={PersonId}, CompanyId={CompanyId}, Roles={Roles}",
                 person.PersonId, person.CompanyId, string.Join(",", profileRoles));
 
@@ -543,11 +505,15 @@ namespace ShiftWork.Api.Controllers
         /// matches <c>CompanyUser.Uid</c>, which is required by PermissionAuthorizationHandler
         /// and UserRoleService. Falls back to personId when no CompanyUser record exists.
         /// </summary>
-        private string GenerateApiJwt(Person person, string? companyUserUid = null)
+        private async Task<bool> HasSecondStepAsync(Person person) =>
+            person.AccountId != null && await _context.Users.AnyAsync(a => a.Id == person.AccountId && a.TwoFactorEnabled);
+
+        private async Task<string> GenerateApiJwtAsync(Person person, string? companyUserUid = null)
         {
             int expirationDays = int.TryParse(_configuration["JwtSettings:ExpirationDays"], out var d) ? d : 30;
+            Guid? sessionId = person.AccountId is { } accountId ? await _sessions.StartForOldPhoneAsync(accountId, expirationDays) : null;
             // Program.cs already refused to start a server with a missing or published key.
-            return ApiToken.Create(person, companyUserUid, ApiToken.ResolveSecret(_configuration, isDevelopment: true), expirationDays);
+            return ApiToken.Create(person, companyUserUid, ApiToken.ResolveSecret(_configuration, isDevelopment: true), expirationDays, sessionId);
         }
     }
 

@@ -71,6 +71,9 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(500)]
         public async Task<ActionResult<IEnumerable<Company>>> GetMyCompanies()
         {
+            if (UserClaims.AccountId(User) is { } accountId)
+                return Ok(await _companyService.GetCompaniesByAccountAsync(accountId));
+
             var uid = User.FindFirst("user_id")?.Value
                 ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
                 ?? User.FindFirst("sub")?.Value;

@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.Services;
+using ShiftWork.Api.Services.Accounts;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Authorization;
 using AutoMapper;
@@ -26,6 +27,8 @@ Env.TraversePath().Load();
 //Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
+var accountsCommand = args.Length > 0 && args[0] == "accounts";
+if (accountsCommand) builder.Logging.ClearProviders(); // its answer is what the administrator reads
 
 // Initialize Firebase Auth configuration
 var firebaseProjectId = Environment.GetEnvironmentVariable("FIREBASE_PROJECT_ID");
@@ -182,6 +185,12 @@ builder.Services.AddSingleton<IStripeGateway, StripeGateway>();
 builder.Services.AddScoped<IBillingService, BillingService>();
 builder.Services.AddScoped<IStripeWebhookService, StripeWebhookService>();
 
+// Loqzen's own accounts
+builder.Services.AddLoqzenAccounts();
+builder.Services.AddSingleton<AccountEmailQueue>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AccountEmailQueue>());
+builder.Services.AddHostedService<AccountCleanup>();
+
 // Rate limiting: protect /api/auth/register from brute-force / account enumeration
 builder.Services.AddSingleton<LoginAttempts>();
 builder.Services.AddRateLimiter(options =>
@@ -195,6 +204,7 @@ builder.Services.AddRateLimiter(options =>
     });
     // Brute-force protection for 4-digit kiosk PINs (see Helpers/RateLimitPolicies.cs)
     options.AddPinVerifyPolicies();
+    options.AddAccountPolicies();
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });
 
@@ -206,6 +216,19 @@ builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 // Configure authentication: supports both Firebase JWTs and custom API JWTs.
 // "Combined" policy scheme automatically forwards to the correct validator based on token issuer.
 var jwtSecret = ApiToken.ResolveSecret(builder.Configuration, builder.Environment.IsDevelopment());
+var signingKeys = new SigningKeys(jwtSecret, ApiToken.ResolvePrevious(Environment.GetEnvironmentVariable(ApiToken.PreviousSecretVariable)));
+builder.Services.AddSingleton(signingKeys);
+
+// A session with an id can be ended before its token expires.
+var refuseEndedSessions = new JwtBearerEvents
+{
+    OnTokenValidated = async context =>
+    {
+        if (UserClaims.SessionId(context.Principal!) is { } sessionId &&
+            !await context.HttpContext.RequestServices.GetRequiredService<IAccountSessionService>().IsOpenAsync(sessionId))
+            context.Fail("The session has ended.");
+    }
+};
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = "Combined";
@@ -228,6 +251,8 @@ builder.Services.AddAuthentication(options =>
                     var jwtToken = jwtHandler.ReadJwtToken(token);
                     if (jwtToken.Issuer == ApiToken.Issuer)
                         return "ApiJwt";
+                    if (jwtToken.Issuer == AccountAccessToken.Issuer)
+                        return "Account";
                 }
             }
             catch { /* fall through to Firebase */ }
@@ -252,7 +277,15 @@ builder.Services.AddAuthentication(options =>
 .AddJwtBearer("ApiJwt", apiJwtOptions =>
 {
     // Custom JWT for direct API authentication (mobile app when Firebase is disabled)
-    apiJwtOptions.TokenValidationParameters = ApiToken.Validation(jwtSecret);
+    apiJwtOptions.TokenValidationParameters = ApiToken.Validation(signingKeys.Current, signingKeys.Previous);
+    apiJwtOptions.Events = refuseEndedSessions;
+})
+.AddJwtBearer("Account", accountOptions =>
+{
+    // "sub" must stay "sub": NameIdentifier is the company's user, added by AccountClaimsTransformation.
+    accountOptions.MapInboundClaims = false;
+    accountOptions.TokenValidationParameters = AccountAccessToken.Validation(signingKeys);
+    accountOptions.Events = refuseEndedSessions;
 });
 
 var apiCorsPolicy = "ApiCorsPolicy";
@@ -441,6 +474,13 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
+// "dotnet ShiftWork.Api.dll accounts preview|create" runs and exits, without starting the API.
+if (accountsCommand)
+{
+    Environment.ExitCode = await AccountBackfill.RunCommandAsync(app.Services, args.ElementAtOrDefault(1), Console.Out);
+    return;
+}
+
 // ── Ensure VoidedBy / VoidedAt columns exist (safe idempotent migration) ──
 using (var scope = app.Services.CreateScope())
 {
@@ -494,6 +534,10 @@ using (var scope = app.Services.CreateScope())
 
 
 // Configure the HTTP request pipeline.
+if (ClientAddress.Options(Environment.GetEnvironmentVariable(ClientAddress.Variable)) is { } forwarded)
+{
+    app.UseForwardedHeaders(forwarded);
+}
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

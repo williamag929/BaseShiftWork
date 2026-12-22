@@ -20,6 +20,7 @@ namespace ShiftWork.Api.Data
         private static readonly HashSet<string> ExcludedProperties = new(StringComparer.OrdinalIgnoreCase)
         {
             "Pin", "Password", "PasswordHash", "Token", "RefreshToken", "ApiKey", "Secret",
+            "Hash", "SecurityStamp", "ConcurrencyStamp",
             "Uid", // a pending invitation keeps its token here
         };
 

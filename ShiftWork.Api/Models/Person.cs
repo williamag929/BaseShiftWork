@@ -60,6 +60,9 @@ namespace ShiftWork.Api.Models
         [JsonIgnore]
         public string? PasswordHash { get; set; }
 
+        [JsonIgnore]
+        public System.Guid? AccountId { get; set; }
+
         /// <summary>
         /// UI language preference: "en" or "es". Null = inherit CompanySettings.DefaultLanguage.
         /// </summary>

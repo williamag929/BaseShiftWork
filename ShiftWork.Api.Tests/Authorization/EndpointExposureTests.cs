@@ -14,6 +14,16 @@ public class EndpointExposureTests
     // on purpose, never to make the test pass.
     private static readonly string[] ApprovedAnonymous =
     {
+        "AccountController.AcceptInvitation",
+        "AccountController.ForgotPassword",
+        "AccountController.GetInvitation",
+        "AccountController.Renew",
+        "AccountController.ResendVerification",
+        "AccountController.ResetPassword",
+        "AccountController.SignIn",
+        "AccountController.SignInCode",
+        "AccountController.SignUp",
+        "AccountController.VerifyEmail",
         "AuthController.AcceptInvite",
         "AuthController.GetUser",
         "AuthController.Login",

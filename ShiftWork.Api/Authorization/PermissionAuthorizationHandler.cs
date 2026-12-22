@@ -36,8 +36,7 @@ namespace ShiftWork.Api.Authorization
                 return;
             }
 
-            var companyId = httpContext.GetRouteValue("companyId")?.ToString()
-                ?? httpContext.GetRouteValue("id")?.ToString();
+            var companyId = RouteCompany.Of(httpContext);
             if (string.IsNullOrWhiteSpace(companyId))
             {
                 return;

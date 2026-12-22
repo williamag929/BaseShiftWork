@@ -46,6 +46,10 @@ services:
       AWS_S3_BUCKET: "${AWS_S3_BUCKET}"
       # Signs phone sessions. ":?" stops the deploy, and keeps the old containers running, when it is missing.
       JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env (openssl rand -base64 48)}"
+      # Optional. The key before the current one, for the 30 days after changing it.
+      JWT_SECRET_KEY_PREVIOUS: "${JWT_SECRET_KEY_PREVIOUS:-}"
+      # Optional. Proxies in front of the API, as addresses or ranges separated by commas.
+      TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
       # Email (SMTP)
       Smtp__Host: "${SMTP_HOST}"
       Smtp__Port: "${SMTP_PORT:-587}"
