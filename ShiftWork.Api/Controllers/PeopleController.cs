@@ -277,8 +277,6 @@ namespace ShiftWork.Api.Controllers
                     return NotFound($"Person with ID {personId} not found.");
                 }
 
-                _mapper.Map(personDto, updatedPerson);
-
                 _memoryCache.Remove($"people_{companyId}");
                 _memoryCache.Remove($"person_{companyId}_{personId}");
 
@@ -307,6 +305,14 @@ namespace ShiftWork.Api.Controllers
             }
         }
 
+        // An allow-list: this used to set any column by name, PasswordHash and CompanyId included.
+        private static readonly Dictionary<string, Action<Person, string?>> PatchableFields = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["photoUrl"] = (p, v) => p.PhotoUrl = v,
+            ["phoneNumber"] = (p, v) => p.PhoneNumber = v,
+            ["name"] = (p, v) => p.Name = string.IsNullOrWhiteSpace(v) ? p.Name : v,
+        };
+
         /// <summary>
         /// Partially updates a person (e.g., just photoUrl).
         /// </summary>
@@ -326,25 +332,14 @@ namespace ShiftWork.Api.Controllers
                     return NotFound($"Person with ID {personId} not found.");
                 }
 
-                // Apply only the fields that were sent
-                foreach (var update in updates)
+                var refused = updates.Keys.FirstOrDefault(k => !PatchableFields.ContainsKey(k));
+                if (refused != null)
                 {
-                    var property = typeof(Person).GetProperty(update.Key, System.Reflection.BindingFlags.IgnoreCase | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                    if (property != null && property.CanWrite)
-                    {
-                        var value = update.Value?.ToString();
-                        if (property.PropertyType == typeof(string))
-                        {
-                            property.SetValue(person, value);
-                        }
-                        else if (property.PropertyType == typeof(int) || property.PropertyType == typeof(int?))
-                        {
-                            if (int.TryParse(value, out int intValue))
-                            {
-                                property.SetValue(person, intValue);
-                            }
-                        }
-                    }
+                    return BadRequest($"'{refused}' can't be changed here.");
+                }
+                foreach (var (field, value) in updates)
+                {
+                    PatchableFields[field](person, value?.ToString());
                 }
 
                 var updatedPerson = await _peopleService.Update(person);
@@ -727,8 +722,7 @@ namespace ShiftWork.Api.Controllers
                     companyId, assignedBy, personId, person.Email, isResend, isPasswordReset);
 
                 var actionLabel = isPasswordReset ? "Password reset invite" : (isResend ? "Invite resent" : "Invite sent");
-                _logger.LogInformation("{Action}: PersonId={PersonId}, Email={Email}, Token={Token}",
-                    actionLabel, personId, person.Email, inviteToken);
+                _logger.LogInformation("{Action}: PersonId={PersonId}, Email={Email}", actionLabel, personId, person.Email);
 
                 var response = new SendInviteResponse
                 {
@@ -781,7 +775,7 @@ namespace ShiftWork.Api.Controllers
                 var existingUsers = await _companyUserService.GetAllByCompanyIdAsync(companyId);
                 var pendingUser = existingUsers?.FirstOrDefault(u => u.Uid == request.InviteToken);
 
-                if (pendingUser == null)
+                if (pendingUser == null || !InviteToken.IsValid(pendingUser))
                 {
                     return NotFound("Invalid or expired invite token.");
                 }

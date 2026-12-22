@@ -44,6 +44,8 @@ services:
       AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID}"
       AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY}"
       AWS_S3_BUCKET: "${AWS_S3_BUCKET}"
+      # Signs phone sessions. ":?" stops the deploy, and keeps the old containers running, when it is missing.
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env (openssl rand -base64 48)}"
       # Email (SMTP)
       Smtp__Host: "${SMTP_HOST}"
       Smtp__Port: "${SMTP_PORT:-587}"

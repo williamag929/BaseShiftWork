@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using ShiftWork.Api.Authorization;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -62,6 +65,8 @@ namespace ShiftWork.Api.Controllers
         [Authorize]
         public async Task<IActionResult> TestEmail([FromBody] TestEmailRequest request)
         {
+            if (!HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment())
+                return NotFound();
             if (string.IsNullOrWhiteSpace(request.To))
                 return BadRequest(new { message = "'to' email address is required." });
 
@@ -158,21 +163,23 @@ namespace ShiftWork.Api.Controllers
 
         [Authorize]
         [HttpGet("user")]
-        public async Task<ActionResult<Person>> GetCurrentUser()
+        public async Task<ActionResult<PersonDto>> GetCurrentUser()
         {
-            var userEmail = User.Identity.Name;
-            if (string.IsNullOrEmpty(userEmail))
-            {
-                return Unauthorized();
-            }
+            var person = await FindOwnPersonAsync();
+            return person == null ? NotFound("Person not found.") : Ok(_mapper.Map<PersonDto>(person));
+        }
 
-            var person = await _context.Persons.FirstOrDefaultAsync(p => p.Email == userEmail);
-            if (person == null)
+        private async Task<Person?> FindOwnPersonAsync()
+        {
+            if (UserClaims.IsApiSession(User))
             {
-                return NotFound("Person not found.");
+                var companyId = User.FindFirstValue("companyId");
+                return int.TryParse(User.FindFirstValue("personId"), out var id)
+                    ? await _context.Persons.FirstOrDefaultAsync(p => p.PersonId == id && p.CompanyId == companyId)
+                    : null;
             }
-
-            return Ok(person);
+            var email = UserClaims.EmailFor(User, companyId: null);
+            return email == null ? null : await _context.Persons.FirstOrDefaultAsync(p => p.Email == email);
         }
 
         /// <summary>
@@ -312,12 +319,25 @@ namespace ShiftWork.Api.Controllers
             if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
                 return BadRequest("Email and password are required.");
 
-            var person = await _context.Persons.FirstOrDefaultAsync(p => p.Email == request.Email);
-            if (person == null || string.IsNullOrEmpty(person.PasswordHash))
-                return Unauthorized(new { message = "Invalid email or password." });
+            var attempts = HttpContext.RequestServices.GetRequiredService<LoginAttempts>();
+            if (attempts.IsBlocked(request.Email))
+                return StatusCode(429, new { message = "Too many attempts. Try again in 15 minutes." });
 
-            var valid = BCrypt.Net.BCrypt.Verify(request.Password, person.PasswordHash);
-            if (!valid)
+            // The same address can belong to people in several companies: use the one whose password matches.
+            var candidates = await _context.Persons
+                .Where(p => p.Email == request.Email && p.PasswordHash != null && p.PasswordHash != "" && p.Status != "Inactive")
+                .OrderBy(p => p.PersonId)
+                .ToListAsync();
+            var person = candidates.FirstOrDefault(p => BCrypt.Net.BCrypt.Verify(request.Password, p.PasswordHash));
+            if (person == null)
+            {
+                attempts.Failed(request.Email);
+                return Unauthorized(new { message = "Invalid email or password." });
+            }
+            attempts.Succeeded(request.Email);
+
+            // Blocked by an admin on the web: no phone session either.
+            if (await _context.CompanyUsers.AnyAsync(cu => cu.Email == person.Email && cu.CompanyId == person.CompanyId && !cu.IsActive))
                 return Unauthorized(new { message = "Invalid email or password." });
 
             // Look up CompanyUser.Uid so the JWT subject matches what PermissionAuthorizationHandler
@@ -383,9 +403,9 @@ namespace ShiftWork.Api.Controllers
             if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 6)
                 return BadRequest("Password must be at least 6 characters.");
 
-            var person = await _context.Persons.FindAsync(request.PersonId);
-            if (person == null)
-                return NotFound("Person not found.");
+            var person = await FindOwnPersonAsync();
+            if (person == null || person.PersonId != request.PersonId)
+                return StatusCode(403, new { message = "You can only change your own password." });
 
             person.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
             await _context.SaveChangesAsync();
@@ -406,11 +426,10 @@ namespace ShiftWork.Api.Controllers
             if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 6)
                 return BadRequest("Password must be at least 6 characters.");
 
-            var email = User.FindFirstValue(ClaimTypes.Email)
-                ?? User.FindFirstValue("email");
-
-            if (string.IsNullOrWhiteSpace(email))
-                return Unauthorized(new { message = "Could not identify user from token." });
+            // Only a verified address: otherwise signing up with someone else's email would set their password.
+            var email = UserClaims.EmailFor(User, companyId: null);
+            if (email == null)
+                return StatusCode(403, new { message = "Verify your email address first." });
 
             var person = await _context.Persons.FirstOrDefaultAsync(p => p.Email == email);
             if (person == null)
@@ -446,7 +465,7 @@ namespace ShiftWork.Api.Controllers
             var companyUser = await _context.CompanyUsers
                 .FirstOrDefaultAsync(u => u.Uid == request.Token && u.CompanyId == request.CompanyId);
 
-            if (companyUser == null)
+            if (companyUser == null || !InviteToken.IsValid(companyUser))
                 return NotFound(new { message = "Invalid or expired invite token." });
 
             // Email must match what was on the invite
@@ -522,37 +541,9 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         private string GenerateApiJwt(Person person, string? companyUserUid = null)
         {
-            var jwtSecret = _configuration["JwtSettings:SecretKey"]
-                ?? Environment.GetEnvironmentVariable("JWT_SECRET_KEY")
-                ?? "CHANGE_THIS_TO_A_LONG_RANDOM_SECRET_KEY_AT_LEAST_32_CHARS_LONG";
-
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));
-            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
             int expirationDays = int.TryParse(_configuration["JwtSettings:ExpirationDays"], out var d) ? d : 30;
-
-            // Use CompanyUser.Uid as subject so PermissionAuthorizationHandler and
-            // UserRoleService can resolve the CompanyUser record from the JWT.
-            var subject = companyUserUid ?? person.PersonId.ToString();
-
-            var claims = new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, subject),
-                new Claim(ClaimTypes.Email, person.Email),
-                new Claim(ClaimTypes.Name, person.Email),
-                new Claim("companyId", person.CompanyId),
-                new Claim("personId", person.PersonId.ToString()),
-            };
-
-            var token = new JwtSecurityToken(
-                issuer: "shiftwork-api",
-                audience: "shiftwork-mobile",
-                claims: claims,
-                expires: DateTime.UtcNow.AddDays(expirationDays),
-                signingCredentials: creds
-            );
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
+            // Program.cs already refused to start a server with a missing or published key.
+            return ApiToken.Create(person, companyUserUid, ApiToken.ResolveSecret(_configuration, isDevelopment: true), expirationDays);
         }
     }
 

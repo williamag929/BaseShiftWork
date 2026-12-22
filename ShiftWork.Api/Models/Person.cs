@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using ShiftWork.Api.Data;
 using AuditInterceptor = ShiftWork.Api.Data.AuditInterceptor;
 
@@ -13,6 +14,7 @@ namespace ShiftWork.Api.Models
         public string CompanyId { get; set; }
         public string? PhoneNumber { get; set; }
         public string? Address { get; set; }
+        [JsonIgnore]
         public string? Pin { get; set; }
         public string? City { get; set; }
         public string? State { get; set; }
@@ -55,6 +57,7 @@ namespace ShiftWork.Api.Models
         /// BCrypt-hashed password for direct API authentication (Firebase auth disabled).
         /// Null when the person has no API password set.
         /// </summary>
+        [JsonIgnore]
         public string? PasswordHash { get; set; }
 
         /// <summary>
