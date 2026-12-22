@@ -20,32 +20,31 @@ namespace ShiftWork.Api.Services
         }
 
         /// <summary>One row per person, local day and site. startDate and endDate are local dates, both included.</summary>
-        public async Task<List<ScheduleShiftSummaryDto>> GetScheduleShiftSummary(int companyId, DateTime startDate, DateTime endDate, int? locationId, int? personId)
+        public async Task<List<ScheduleShiftSummaryDto>> GetScheduleShiftSummary(string companyId, DateTime startDate, DateTime endDate, int? locationId, int? personId)
         {
-            var company = companyId.ToString();
             var from = DateOnly.FromDateTime(startDate);
             var to = DateOnly.FromDateTime(endDate);
 
-            var shifts = await _workedTime.GetAsync(company, from, to, personId);
+            var shifts = await _workedTime.GetAsync(companyId, from, to, personId);
             if (shifts.Count == 0) return new List<ScheduleShiftSummaryDto>();
 
             var people = await _context.Persons.AsNoTracking()
-                .Where(p => p.CompanyId == company)
+                .Where(p => p.CompanyId == companyId)
                 .Select(p => new { p.PersonId, p.Name })
                 .ToDictionaryAsync(p => p.PersonId, p => p.Name);
             var locations = await _context.Locations.AsNoTracking()
-                .Where(l => l.CompanyId == company)
+                .Where(l => l.CompanyId == companyId)
                 .Select(l => new { l.LocationId, l.Name })
                 .ToDictionaryAsync(l => l.LocationId, l => l.Name);
             var areas = await _context.Areas.AsNoTracking()
-                .Where(a => a.CompanyId == company)
+                .Where(a => a.CompanyId == companyId)
                 .Select(a => new { a.AreaId, a.Name })
                 .ToDictionaryAsync(a => a.AreaId, a => a.Name);
 
             var firstDay = from.ToDateTime(TimeOnly.MinValue);
             var lastDay = to.ToDateTime(TimeOnly.MinValue);
             var approvals = (await _context.ShiftSummaryApprovals.AsNoTracking()
-                    .Where(a => a.CompanyId == company && a.Day >= firstDay && a.Day <= lastDay)
+                    .Where(a => a.CompanyId == companyId && a.Day >= firstDay && a.Day <= lastDay)
                     .ToListAsync())
                 .GroupBy(a => (a.PersonId, Day: DateOnly.FromDateTime(a.Day)))
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.Id).First());

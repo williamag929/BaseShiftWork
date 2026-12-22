@@ -5,7 +5,7 @@ import * as Device from 'expo-device';
 import * as Haptics from 'expo-haptics';
 import { nfcPunchService } from '@/services/nfc-punch.service';
 import { getQuickLocation, saveActiveClockInAt, clearActiveClockInAt } from '@/utils';
-import { shiftEventsKey } from '@/hooks/queries';
+import { rememberPunch } from '@/hooks/punchCache';
 import { usePendingTagStore } from '@/store/pendingTagStore';
 import type { NfcPunchResult, ShiftEventDto } from '@/types/api';
 
@@ -72,7 +72,7 @@ export function useNfcPunch(companyId: string | null, personId: number | null) {
           locationId: result.locationId,
           geofenceStatus: result.geofenceStatus,
         } as ShiftEventDto;
-        queryClient.setQueryData<ShiftEventDto[]>(shiftEventsKey(companyId, personId), (prev) => [event, ...(prev ?? [])]);
+        await rememberPunch(queryClient, companyId, personId, event);
         queryClient.invalidateQueries({ queryKey: ['dashboard', companyId, personId] });
       }
 

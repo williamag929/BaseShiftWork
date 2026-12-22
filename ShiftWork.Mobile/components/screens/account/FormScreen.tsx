@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, spacing } from '@/styles/tokens';
@@ -39,7 +40,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.xxl, gap: spacing.lg },
   title: { fontSize: 28, fontWeight: '700', color: colors.text },
   text: { fontSize: 16, lineHeight: 23, color: colors.textSecondary },
-  error: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: '#B3261E', backgroundColor: colors.dangerLight, padding: spacing.md, borderRadius: radius.md },
+  error: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.danger, backgroundColor: colors.dangerLight, padding: spacing.md, borderRadius: radius.md },
   field: { gap: 6 },
   label: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
   input: { minHeight: 52, paddingHorizontal: 14, fontSize: 16, color: colors.text, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderOpaque },

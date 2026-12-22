@@ -49,7 +49,9 @@ export default {
       "email_placeholder": "Ingresa tu correo",
       "password_placeholder": "Ingresa tu contraseña",
       "or_divider": "O",
-      "signing_in": "Iniciando sesión..."
+      "signing_in": "Iniciando sesión...",
+      "enter": "Entra a tu trabajo",
+      "invited": "¿Tu empresa te invitó? Abre el enlace de ese correo y elige tu contraseña."
     },
     "register": {
       "title": "Crear cuenta",
@@ -166,7 +168,10 @@ export default {
       "not_linked": "Tu cuenta no está vinculada a ninguna empresa.",
       "welcome": "¡Bienvenido de nuevo!",
       "select": "Selecciona una empresa para continuar",
-      "contact_admin": "Contacta a tu administrador."
+      "contact_admin": "Contacta a tu administrador.",
+      "where": "¿Dónde trabajas hoy?",
+      "each": "Cada empresa muestra solo sus datos. Cambia de empresa desde tu perfil.",
+      "employee": "Empleado"
     },
     "pin_verify": {
       "title": "Ingresa tu PIN",
@@ -200,6 +205,7 @@ export default {
     "sign_in_link": "¿Ya tienes cuenta? Inicia sesión"
   },
   "bulletins": {
+    "load_failed": "Los boletines no cargaron. Revisa tu conexión e intenta otra vez.",
     "page_subtitle": "Anuncios y actualizaciones de la empresa",
     "new_btn": "Nuevo boletín",
     "form_heading": "Nuevo boletín",
@@ -237,9 +243,15 @@ export default {
     "check_back": "Vuelve más tarde para ver actualizaciones",
     "filter_unread_count": "No leídos ({{count}})",
     "empty_title": "Sin boletines",
-    "try_again": "Intentar de nuevo"
+    "try_again": "Intentar de nuevo",
+    "new": "Nuevo",
+    "got_it": "Entendido",
+    "already": "Leídos",
+    "attachments": "Ver adjuntos",
+    "confirm_failed": "No se guardó. Intenta otra vez."
   },
   "documents": {
+    "load_failed": "Los documentos no cargaron. Revisa tu conexión e intenta otra vez.",
     "page_subtitle": "Manuales, procedimientos, fichas SDS y políticas",
     "upload_btn": "Subir",
     "form_heading": "Subir documento",
@@ -274,9 +286,12 @@ export default {
     "search_placeholder": "Buscar documentos...",
     "try_again": "Intentar de nuevo",
     "empty_title": "Sin documentos",
-    "empty_msg": "No hay documentos disponibles para tu cuenta"
+    "empty_msg": "No hay documentos disponibles para tu cuenta",
+    "search": "Buscar"
   },
   "safety": {
+    "load_failed": "El contenido de seguridad no cargó. Revisa tu conexión e intenta otra vez.",
+    "ack_failed": "Tu confirmación no se guardó. Intenta otra vez.",
     "page_subtitle": "Capacitaciones, charlas de seguridad y reconocimientos obligatorios",
     "new_btn": "Nuevo contenido",
     "form_heading": "Nuevo contenido de seguridad",
@@ -319,7 +334,11 @@ export default {
     "empty_pending_title": "¡Todo al día!",
     "empty_pending_msg": "Sin reconocimientos pendientes",
     "empty_all_title": "Sin contenido de seguridad",
-    "empty_all_msg": "Vuelve más tarde"
+    "empty_all_msg": "Vuelve más tarde",
+    "to_sign": "Por firmar",
+    "others": "Otras",
+    "listen": "Escuchar la charla",
+    "stop": "Detener"
   },
   "upgrade": {
     "title": "Actualizar a Pro",
@@ -404,6 +423,12 @@ export default {
     "web_updated_prefix": "Actualizado:"
   },
   "clock": {
+    "safety_title": "Revisión de seguridad",
+    "safety_hint": "Responde antes de empezar tu turno",
+    "answer_placeholder": "Escribe tu respuesta…",
+    "out_done": "Salida marcada. ¡Hasta luego!",
+    "in_done": "Entrada marcada. Buen turno.",
+    "failed": "Tu marca no se registró. Intenta otra vez.",
     "title": "Reloj",
     "status_on": "Estás marcado en turno",
     "status_off": "¿Listo para comenzar?",
@@ -475,20 +500,32 @@ export default {
     "next_features": "Funciones recomendadas para la próxima versión",
     "expected_impact": "Impacto esperado:"
   },
-  "dashboard": {
-    "greeting_morning": "Buenos días",
-    "greeting_afternoon": "Buenas tardes",
-    "greeting_evening": "Buenas noches",
-    "status_live": "En vivo",
-    "status_offline": "Sin conexión",
-    "on_clock": "En turno",
-    "updated_at": "Actualizado {{time}}",
-    "quick_clock_in": "Marcar entrada",
-    "quick_clock_out": "Marcar salida",
-    "quick_schedule": "Horario",
-    "quick_time_off": "Tiempo libre"
-  },
   "profile": {
+    "personal": "Datos personales",
+    "phone": "Teléfono",
+    "save": "Guardar cambios",
+    "no_name": "Sin nombre",
+    "no_email": "Sin correo registrado",
+    "uploading": "Subiendo…",
+    "change_photo": "Toca para cambiar la foto",
+    "credentials": "Mis credenciales",
+    "credential_valid": "Vigente",
+    "credential_soon": "Vence pronto",
+    "credential_expired": "Vencida",
+    "credential_expires": "Vence el {{date}}",
+    "name_required": "Escribe tu nombre.",
+    "email_invalid": "Escribe un correo válido.",
+    "pin_digits": "El PIN tiene 4 dígitos.",
+    "pin_confirm": "Repite el PIN nuevo.",
+    "pin_mismatch": "Los PIN no coinciden.",
+    "load_failed": "Tu perfil no cargó.",
+    "lock_failed": "El bloqueo no se cambió.",
+    "photo_saved": "Foto actualizada.",
+    "photo_failed": "La foto no se actualizó.",
+    "saved": "Cambios guardados.",
+    "save_failed": "Tus cambios no se guardaron.",
+    "pin_saved": "PIN cambiado.",
+    "pin_failed": "El PIN no se cambió. Revisa tu PIN actual.",
     "title": "Perfil",
     "security_section": "Seguridad",
     "biometric_label": "Inicio con {{biometricType}}",
@@ -509,7 +546,10 @@ export default {
     "legal": "Legal",
     "privacy_policy": "Política de privacidad",
     "terms_of_service": "Términos del servicio",
-    "footer": "Loqzen · v1.0.0"
+    "footer": "Loqzen · v1.0.0",
+    "hours_week": "Horas esta semana",
+    "my_data": "Mis datos",
+    "my_data_text": "Foto, teléfono, PIN y credenciales"
   },
   "daily_reports": {
     "page_title": "Reportes diarios",
@@ -1168,25 +1208,22 @@ export default {
     "next_btn": "Siguiente"
   },
   "schedule": {
-    "title": "Horario",
-    "all_locations": "Todas las ubicaciones",
     "error": "Error al cargar el horario.",
     "offline_cached": "Sin conexión · datos en caché",
-    "shifts_label": "Turnos",
-    "no_shifts": "Sin turnos",
-    "no_shifts_msg": "No hay turnos programados para este período.",
-    "shift_meta": "Turno #{{id}} · {{status}}",
-    "clocked_events": "Eventos marcados",
-    "no_events": "Sin eventos",
-    "no_events_msg": "No se registraron eventos para este período.",
-    "view_title": "Vista de horario",
-    "view_by": "Ver por",
-    "navigate": "Navegar",
-    "prev": "Anterior",
-    "next_btn": "Siguiente",
-    "mode_day": "Día",
-    "mode_week": "Semana",
-    "mode_month": "Mes"
+    "mine": "Tu horario",
+    "confirmed": "{{hours}} horas confirmadas esta semana",
+    "none_week": "Sin turnos esta semana.",
+    "next_week": "Próxima semana",
+    "next_weeks": "Próximas semanas",
+    "not_published": "Te avisamos cuando se publique.",
+    "see_month": "Ver el mes",
+    "see_less": "Ver menos",
+    "shift": "Turno",
+    "from_to": "{{from}} a {{to}}",
+    "directions": "Cómo llegar",
+    "with": "Trabajas con",
+    "cant": "No puedo ir este día",
+    "cant_words": "No puedo ir el {{day}}"
   },
   "schedules": {
     "title": "Horarios",
@@ -1414,37 +1451,6 @@ export default {
     "info": "Marcar entrada/salida • Ver horarios • Registrar horas",
     "version": "Versión 1.0.0"
   },
-  "weekly_schedule": {
-    "title": "Mi horario semanal",
-    "pull_refresh": "Jalar para actualizar",
-    "total_hours": "Total de horas",
-    "days_scheduled": "Días programados",
-    "last_updated": "Actualizado: {{time}}",
-    "syncing": "🔄 Sincronizando...",
-    "loading": "Cargando horario...",
-    "retry": "Reintentar",
-    "no_shifts": "Sin turnos",
-    "no_shifts_scheduled": "Sin turnos programados",
-    "no_shifts_msg": "Revisa más tarde o contacta a tu manager.",
-    "shift_details": "Detalles del turno",
-    "date": "Fecha",
-    "time": "Hora",
-    "duration": "Duración",
-    "notes": "Notas",
-    "close": "Cerrar"
-  },
-  "ai_chat": {
-    "title": "Asistente IA",
-    "mcp_online": "MCP en línea",
-    "offline": "Sin conexión",
-    "checking": "Verificando…",
-    "thinking": "Pensando…",
-    "placeholder": "Pregúntame sobre horarios…",
-    "quick_schedule": "📅 Mi horario",
-    "quick_tools": "🔧 Herramientas",
-    "quick_unpublished": "📝 Sin publicar",
-    "quick_ping": "🏓 Ping"
-  },
   "bulletin_detail": {
     "not_found": "Boletín no encontrado.",
     "go_back": "Volver",
@@ -1454,6 +1460,8 @@ export default {
     "marked_read": "Marcado como leído"
   },
   "document_detail": {
+    "load_failed": "El documento no cargó.",
+    "open_failed": "El documento no abrió.",
     "back": "Documentos",
     "open_btn": "Abrir documento",
     "description": "DESCRIPCIÓN",
@@ -1469,12 +1477,24 @@ export default {
     "back": "Seguridad",
     "watch_video": "Ver video",
     "open_document": "Abrir documento",
-    "scroll_hint": "Desplázate hasta abajo para habilitar el reconocimiento",
-    "acknowledged": "Has reconocido este contenido.",
-    "scroll_prompt": "Lee hasta el final para habilitar el reconocimiento",
-    "i_acknowledge": "Reconozco"
+    "scroll_hint": "Baja hasta el final para firmar",
+    "acknowledged": "Ya firmaste esta charla.",
+    "scroll_prompt": "Lee hasta el final para firmar",
+    "i_acknowledge": "La leí, firmar"
   },
   "daily_report": {
+    "load_failed": "El reporte diario no cargó. Revisa tu conexión e intenta otra vez.",
+    "sent": "Reporte enviado.",
+    "save_failed": "El reporte no se guardó. Intenta otra vez.",
+    "add_attachment": "Añadir adjunto",
+    "take_photo": "Tomar una foto",
+    "choose_photo": "Elegir de la galería",
+    "permission": "Falta un permiso",
+    "permission_camera": "Permite usar la cámara para tomar fotos.",
+    "permission_library": "Permite ver tus fotos para elegir una.",
+    "photo_failed": "La foto no se subió. Intenta otra vez.",
+    "note_failed": "La nota no se guardó. Intenta otra vez.",
+    "note_empty": "(sin texto)",
     "title": "Reporte diario",
     "weather": "CLIMA",
     "weather_meta": "Sensación {{feels}}° · Viento {{wind}} mph · {{humidity}}% humedad",
@@ -1500,6 +1520,9 @@ export default {
     "note_placeholder": "Ingresa el texto de la nota..."
   },
   "time_off": {
+    "end_before_start": "La fecha final tiene que ser después de la inicial.",
+    "sent": "Pedido enviado. Tu gerente lo responderá.",
+    "send_failed": "El pedido no se envió. Intenta otra vez.",
     "title": "Solicitar tiempo libre",
     "back": "← Atrás",
     "balance_label": "Saldo PTO disponible",
@@ -1512,7 +1535,10 @@ export default {
     "reason_label": "Razón (opcional)",
     "reason_placeholder": "¿Por qué solicitas tiempo libre?",
     "submitting": "Enviando...",
-    "submit": "Enviar solicitud"
+    "submit": "Enviar solicitud",
+    "would_use": "Usarías",
+    "would_keep": "Te quedarían",
+    "yours": "Tus pedidos"
   },
   "tabs": {
     "home": "Inicio",
@@ -1524,7 +1550,10 @@ export default {
     "bulletins": "Boletines",
     "safety": "Seguridad",
     "report": "Reporte",
-    "upgrade": "Actualizar a Pro"
+    "upgrade": "Actualizar a Pro",
+    "today": "Hoy",
+    "team": "Equipo",
+    "ask": "Pedir"
   },
   "kiosk_app": {
     "admin_aria": "Configuración de administrador",
@@ -1791,5 +1820,192 @@ export default {
       "toggle": "Bloquear con {{biometricType}}",
       "toggle_desc": "Lo pide al abrir Loqzen o al volver después de 5 minutos. Fichar con una etiqueta NFC no lo pide."
     }
+  },
+  "photo": {
+    "permission": "Loqzen necesita la cámara para esta foto.",
+    "allow": "Permitir cámara",
+    "retake": "Repetir",
+    "use": "Usar foto"
+  },
+  "labels": {
+    "status": {
+      "published": "Publicado",
+      "confirmed": "Confirmado",
+      "approved": "Aprobado",
+      "pending": "Pendiente",
+      "denied": "Rechazado",
+      "cancelled": "Cancelado",
+      "void": "Cancelado",
+      "draft": "Borrador",
+      "submitted": "Enviado",
+      "unpublished": "Borrador"
+    },
+    "event": {
+      "clockin": "Entrada",
+      "clockout": "Salida",
+      "breakstart": "Inicio de descanso",
+      "breakend": "Fin de descanso",
+      "timeoff": "Tiempo libre"
+    },
+    "time_off_type": {
+      "vacation": "Vacaciones",
+      "sick": "Enfermedad",
+      "pto": "Tiempo libre",
+      "unpaid": "Sin pago",
+      "personal": "Personal"
+    },
+    "bulletin_type": {
+      "general": "General",
+      "alert": "Alerta",
+      "policy": "Política",
+      "safety": "Seguridad",
+      "urgent": "Urgente"
+    },
+    "priority": {
+      "low": "Baja",
+      "normal": "Normal",
+      "high": "Alta",
+      "urgent": "Urgente",
+      "critical": "Crítica"
+    },
+    "safety_type": {
+      "toolboxtalk": "Charla de seguridad",
+      "safetydatasheet": "Hoja de seguridad",
+      "orientation": "Orientación",
+      "instructionalvideo": "Video",
+      "training": "Capacitación"
+    },
+    "document_type": {
+      "safetydatasheet": "Hoja de seguridad",
+      "floorplan": "Plano",
+      "manual": "Manual",
+      "policy": "Política",
+      "procedure": "Procedimiento",
+      "productinfo": "Información de producto",
+      "other": "Otro"
+    },
+    "access": {
+      "public": "Todos",
+      "locationonly": "Solo esta obra",
+      "restricted": "Restringido"
+    }
+  },
+  "kit": {
+    "mode": "Cómo trabajas",
+    "assistant": "Asistente",
+    "by_hand": "A mano",
+    "back": "Volver"
+  },
+  "today": {
+    "starts": "Empiezas a las {{time}}",
+    "started": "Tu turno empezó a las {{time}}",
+    "until": "Hasta las {{time}}",
+    "so_far": "Llevas {{h}} h {{m}} min",
+    "left": "Saliste a las {{time}}",
+    "no_shift": "Hoy no tienes turno",
+    "offline": "Sin conexión. Puede que esto no esté al día.",
+    "sign": "Firma la charla de seguridad",
+    "talk_minutes": "{{title}}. Toma {{count}} min.",
+    "read_sign": "Leer y firmar",
+    "bulletin": "Boletín nuevo",
+    "bulletins": "{{count}} boletines nuevos",
+    "my_day": "Tu día",
+    "at_site": "Estabas en la obra",
+    "away": "Fuera de la obra",
+    "your_shift": "Tu turno",
+    "not_read": "No se pudo leer",
+    "shift_unknown": "No se pudo leer tu turno"
+  },
+  "hand": {
+    "waiting": "Esperan por ti",
+    "for_you": "Para ti",
+    "time_off": "Pedidos de tiempo libre",
+    "hours": "Horas por aprobar",
+    "nothing": "Nada pendiente",
+    "talks": "{{count}} por firmar",
+    "talks_none": "Nada por firmar",
+    "unread": "{{count}} sin leer",
+    "unread_none": "Todo leído",
+    "time_off_mine": "Tiempo libre",
+    "balance": "{{hours}} horas disponibles",
+    "documents": "Manuales y planos",
+    "report": "Personas, horas y clima ya llenos"
+  },
+  "decide": {
+    "one": "1 decisión te espera",
+    "many": "{{count}} decisiones te esperan",
+    "none": "Nada te espera",
+    "none_text": "Te avisamos cuando haya algo.",
+    "not_read": "Tus decisiones no cargaron",
+    "days": "{{from}} al {{to}}",
+    "time_off": "{{name}} pide tiempo libre, {{days}}",
+    "hours": "{{hours}} horas",
+    "reason": "Dice: {{reason}}",
+    "has_shift": "Tiene 1 turno esos días. Habría que cubrirlo.",
+    "has_shifts": "Tiene {{count}} turnos esos días. Habría que cubrirlos.",
+    "no_shifts": "No tiene turnos esos días",
+    "approve": "Aprobar",
+    "decline": "Rechazar",
+    "later": "Ahora no",
+    "show_later": "Ver lo que dejé para después",
+    "approved": "Aprobado. Avisando a {{name}}.",
+    "declined": "Rechazado. Avisando a {{name}}.",
+    "day_hours": "Aprobar las horas de {{count}} personas, {{day}}",
+    "day_hours_one": "Aprobar las horas de 1 persona, {{day}}",
+    "complete": "Cada entrada tiene su salida",
+    "total": "{{hours}} horas en total",
+    "approve_all": "Aprobar las {{count}}",
+    "approve_one": "Aprobar",
+    "hours_approved": "Horas aprobadas: {{count}}.",
+    "some_failed": "{{done}} aprobadas, {{failed}} sin guardar. Intenta otra vez.",
+    "failed": "Tu decisión no se guardó. Intenta otra vez.",
+    "review": "{{count}} días tienen algo raro, como una salida que falta. Revísalos en la web.",
+    "review_one": "1 día tiene algo raro, como una salida que falta. Revísalo en la web.",
+    "changed": "Estas horas cambiaron. Míralas otra vez antes de aprobar.",
+    "pull": "Desliza hacia abajo para intentar otra vez."
+  },
+  "ask": {
+    "title": "¿Qué necesitas?",
+    "can": "Puedo preparar tiempo libre y decirte tus horas o tu horario.",
+    "yours": "Con tus palabras",
+    "again": "Pide otra cosa",
+    "prepare": "Prepáralo por mí",
+    "example": "Necesito el lunes libre",
+    "example_sick": "Estoy enfermo hoy",
+    "example_hours": "¿Cuántas horas llevo?",
+    "try": "Prueba con una de estas",
+    "draft": "{{type}}, {{days}}",
+    "left": "{{hours}} horas. Te quedarían {{left}}.",
+    "not_enough": "{{hours}} horas, y tienes {{balance}} disponibles",
+    "weekend": "Solo fin de semana, no usa horas",
+    "manager_gets": "Tu gerente recibe el pedido cuando lo envías",
+    "send": "Enviar pedido",
+    "by_hand": "Cambiarlo a mano",
+    "nothing_sent": "Nada se envía hasta que lo apruebas.",
+    "which_day": "¿Qué día?",
+    "which_day_hint": "Por ejemplo: el lunes, mañana o del 18 al 22 de enero.",
+    "unknown": "Eso todavía no lo entiendo",
+    "schedule": "Tus turnos están en tu horario",
+    "open_schedule": "Ver mi horario",
+    "hours": "{{hours}} horas esta semana",
+    "hours_hint": "Según tus marcas, antes de descontar pausas."
+  },
+  "team": {
+    "title": "Equipo",
+    "person": "1 persona",
+    "people": "{{count}} personas",
+    "unknown": "Alguien",
+    "no_site": "Sin obra",
+    "empty": "Nadie tiene turno esta semana.",
+    "has_drafts": "Nadie ve los borradores hasta que los publicas.",
+    "all_published": "Publicada para todos.",
+    "publish": "Publicar {{count}} días",
+    "publish_one": "Publicar 1 día",
+    "published_days": "{{count}} días publicados. Avisando al equipo.",
+    "published_one": "1 día publicado. Avisando al equipo.",
+    "failed": "{{count}} turnos no se publicaron. Busca conflictos en la web.",
+    "failed_one": "1 turno no se publicó. Busca un conflicto en la web.",
+    "week_before": "Semana anterior",
+    "week_after": "Semana siguiente"
   }
 } as const;

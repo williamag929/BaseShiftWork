@@ -1,6 +1,8 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { colors, spacing, typography, radius } from '@/styles/tokens';
+import { useTranslation } from '@/i18n';
 
 interface Props {
   children: React.ReactNode;
@@ -34,24 +36,21 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
     if (this.props.fallback) return this.props.fallback;
 
-    return (
-      <View style={styles.container}>
-        <Text style={styles.emoji}>⚠️</Text>
-        <Text style={styles.title}>Something went wrong</Text>
-        <Text style={styles.message} numberOfLines={4}>
-          {this.state.error?.message ?? 'An unexpected error occurred.'}
-        </Text>
-        <Pressable
-          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-          onPress={this.handleReset}
-          accessibilityRole="button"
-          accessibilityLabel="Try again"
-        >
-          <Text style={styles.buttonText}>Try again</Text>
-        </Pressable>
-      </View>
-    );
+    return <Fallback onRetry={this.handleReset} />;
   }
+}
+
+function Fallback({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>{t('errors.something_wrong')}</Text>
+      <Text style={styles.message}>{t('errors.unexpected')}</Text>
+      <Pressable style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]} onPress={onRetry} accessibilityRole="button">
+        <Text style={styles.buttonText}>{t('common.try_again')}</Text>
+      </Pressable>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -61,10 +60,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: spacing.xl,
     backgroundColor: colors.background,
-  },
-  emoji: {
-    fontSize: 48,
-    marginBottom: spacing.md,
   },
   title: {
     ...typography.title,
@@ -89,6 +84,6 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     ...typography.subtitle,
-    color: '#fff',
+    color: colors.onPrimary,
   },
 });

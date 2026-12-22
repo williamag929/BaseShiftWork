@@ -41,6 +41,15 @@ export interface PtoBalance {
 }
 
 class TimeOffRequestService {
+  /** Everybody's requests waiting for an answer, for who may decide them. */
+  async getAllPending(companyId: string): Promise<TimeOffRequest[]> {
+    return apiClient.get<TimeOffRequest[]>(`/api/companies/${companyId}/timeoff-requests`, { params: { status: 'Pending' } });
+  }
+
+  async decide(companyId: string, requestId: number, approved: boolean): Promise<void> {
+    await apiClient.patch(`/api/companies/${companyId}/timeoff-requests/${requestId}/approve`, { approved });
+  }
+
   /**
    * Get all time off requests for a person
    */

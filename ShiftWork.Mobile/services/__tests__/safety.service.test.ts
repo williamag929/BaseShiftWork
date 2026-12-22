@@ -24,21 +24,21 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('safetyService.getContents', () => {
   it('calls correct endpoint and returns content list', async () => {
-    mockGet.mockResolvedValue([MOCK_CONTENT]);
+    mockGet.mockResolvedValue({ items: [MOCK_CONTENT] });
 
     const result = await safetyService.getContents('co-1');
 
-    expect(mockGet).toHaveBeenCalledWith('/api/companies/co-1/safety', { params: {} });
+    expect(mockGet).toHaveBeenCalledWith('/api/companies/co-1/safety', { params: { pageSize: 100 } });
     expect(result).toEqual([MOCK_CONTENT]);
   });
 
   it('includes optional locationId and type filters', async () => {
-    mockGet.mockResolvedValue([]);
+    mockGet.mockResolvedValue({ items: [] });
 
     await safetyService.getContents('co-1', 5, 'Orientation');
 
     expect(mockGet).toHaveBeenCalledWith('/api/companies/co-1/safety', {
-      params: { locationId: 5, type: 'Orientation' },
+      params: { pageSize: 100, locationId: 5, type: 'Orientation' },
     });
   });
 
@@ -96,4 +96,10 @@ describe('safetyService.acknowledge', () => {
 
     await expect(safetyService.acknowledge('co-1', 's1')).rejects.toThrow('Server error');
   });
+});
+
+it('reads the list out of the page that the API answers', async () => {
+  mockGet.mockResolvedValue({ items: [{ title: 'One' }], totalCount: 1, page: 1, pageSize: 100 });
+  expect(await safetyService.getContents('co-1')).toEqual([{ title: 'One' }]);
+  expect(mockGet.mock.calls[0][1].params.pageSize).toBe(100);
 });

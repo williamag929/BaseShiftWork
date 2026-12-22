@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { BackHandler, Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Linking, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { Stack, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePreventScreenCapture } from 'expo-screen-capture';

@@ -1,42 +1,50 @@
 /**
- * Apple iOS Design System — ShiftWork Mobile
- * Aligned with iOS 17 Human Interface Guidelines.
- * systemBlue, system grays, grouped background semantics.
+ * Pátina: the green that copper roofs take with the years, and copper itself for leaving.
+ * Every pair a person has to read is checked in styles/__tests__/patina.test.ts.
  */
 export const colors = {
-  // Primary action — iOS systemBlue
-  primary: '#007AFF',
-  primaryDark: '#0056CC',
-  primaryLight: '#E8F2FF',
+  primary: '#12463F',
+  primaryDark: '#0C342F',
+  primaryLight: '#DCEFE7',
 
-  // Semantic surfaces (iOS system backgrounds)
-  background: '#F2F2F7',         // systemGroupedBackground
-  surface: '#FFFFFF',             // secondarySystemGroupedBackground card
-  surfaceRaised: '#FFFFFF',       // elevated card surface
+  background: '#F5F9F7',
+  surface: '#FFFFFF',
+  surfaceRaised: '#FFFFFF',
 
-  // Text hierarchy (iOS label colors)
-  text: '#000000',                // label
-  textSecondary: '#3C3C43',       // secondaryLabel (at 0.6 opacity → ~#636366)
-  muted: '#8E8E93',               // tertiaryLabel
+  // The band on top of each screen is light, so its text is dark.
+  header: '#CFE6DC',
+  onHeader: '#12322D',
+  onHeaderMuted: '#36524C',
+  headerLine: '#5E8C7F',
 
-  // System fills
-  fill: 'rgba(120,120,128,0.12)', // systemFill
-  fillSecondary: 'rgba(120,120,128,0.08)',
+  text: '#12322D',
+  textSecondary: '#36524C',
+  muted: '#4A655F',
 
-  // Semantic colors
-  success: '#34C759',             // systemGreen
-  successLight: 'rgba(52,199,89,0.12)',
-  warning: '#FF9500',             // systemOrange
-  warningLight: 'rgba(255,149,0,0.12)',
-  danger: '#FF3B30',              // systemRed
-  dangerLight: 'rgba(255,59,48,0.12)',
-  info: '#5856D6',                // systemPurple
+  neutralLight: '#EAF0ED',
+  fill: '#EAF0ED',
+  fillSecondary: '#F5F9F7',
 
-  // Separators
-  border: 'rgba(60,60,67,0.18)', // separator
-  borderOpaque: '#C6C6C8',        // opaqueSeparator
+  clockOut: '#A8481F',
 
-  // Inverted (for headers on dark bg)
+  success: '#1B7A5A',
+  successText: '#12634F',
+  successLight: '#DCEFE7',
+  warning: '#A8481F',
+  warningText: '#7C3313',
+  warningLight: '#FBE9DF',
+  danger: '#B0123B',
+  dangerLight: '#FBE6EB',
+  info: '#0E6B62',
+
+  border: '#D3E2DC',
+  borderOpaque: '#D3E2DC',
+  rowLine: '#E4EEEA',
+  inputLine: '#5E7D74',
+  publishedLine: '#8FC0AD',
+  draftLine: '#B4572E',
+  draftStripe: '#F0BE9F',
+
   onPrimary: '#FFFFFF',
   onDanger: '#FFFFFF',
   onSuccess: '#FFFFFF',
@@ -56,9 +64,9 @@ export const spacing = {
 export const radius = {
   xs: 6,
   sm: 8,
-  md: 10,
-  lg: 13,             // iOS card corner radius
-  xl: 16,
+  md: 8,
+  lg: 12,
+  xl: 12,
   xxl: 22,            // bottom sheet, large modals
   pill: 9999,
 };
@@ -85,21 +93,21 @@ export const typography = {
 export const shadow = {
   // iOS-style shadow: very subtle, short offset
   card: {
-    shadowColor: '#000000',
+    shadowColor: '#12322D',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 3,
     elevation: 2,
   },
   elevated: {
-    shadowColor: '#000000',
+    shadowColor: '#12322D',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
     shadowRadius: 12,
     elevation: 6,
   },
   inset: {
-    shadowColor: '#000000',
+    shadowColor: '#12322D',
     shadowOffset: { width: 0, height: -1 },
     shadowOpacity: 0.05,
     shadowRadius: 0,

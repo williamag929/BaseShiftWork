@@ -47,7 +47,7 @@ namespace ShiftWork.Api.Services
 
         // ─── Public endpoints ────────────────────────────────────────────────
 
-        public async Task<AnalyticsResponseDto> GetHoursSummaryAsync(int companyId, AnalyticsQueryDto query)
+        public async Task<AnalyticsResponseDto> GetHoursSummaryAsync(string companyId, AnalyticsQueryDto query)
         {
             var facts = await GetFactsAsync(companyId, query);
             var dim = NormalizeDimension(query.GroupBy);
@@ -76,7 +76,7 @@ namespace ShiftWork.Api.Services
             };
         }
 
-        public async Task<AnalyticsResponseDto> GetScheduleCoverageAsync(int companyId, AnalyticsQueryDto query)
+        public async Task<AnalyticsResponseDto> GetScheduleCoverageAsync(string companyId, AnalyticsQueryDto query)
         {
             var facts = await GetFactsAsync(companyId, query);
             var dim = NormalizeDimension(query.GroupBy);
@@ -104,7 +104,7 @@ namespace ShiftWork.Api.Services
             };
         }
 
-        public async Task<AnalyticsResponseDto> GetAttendanceAsync(int companyId, AnalyticsQueryDto query)
+        public async Task<AnalyticsResponseDto> GetAttendanceAsync(string companyId, AnalyticsQueryDto query)
         {
             var facts = await GetFactsAsync(companyId, query);
             var grace = await GetGraceMinutesAsync(companyId);
@@ -156,7 +156,7 @@ namespace ShiftWork.Api.Services
             };
         }
 
-        public async Task<AnalyticsResponseDto> GetVarianceAsync(int companyId, AnalyticsQueryDto query)
+        public async Task<AnalyticsResponseDto> GetVarianceAsync(string companyId, AnalyticsQueryDto query)
         {
             var facts = await GetFactsAsync(companyId, query);
             // Variance is most useful per person or per location; default to person.
@@ -186,7 +186,7 @@ namespace ShiftWork.Api.Services
             };
         }
 
-        public async Task<AnalyticsKpisDto> GetKpisAsync(int companyId, AnalyticsQueryDto query)
+        public async Task<AnalyticsKpisDto> GetKpisAsync(string companyId, AnalyticsQueryDto query)
         {
             var cur = await GetFactsAsync(companyId, query);
 
@@ -234,7 +234,7 @@ namespace ShiftWork.Api.Services
             };
         }
 
-        public async Task<AnalyticsDrilldownResultDto> GetDrilldownAsync(int companyId, AnalyticsQueryDto query, string? bucket, int page, int pageSize)
+        public async Task<AnalyticsDrilldownResultDto> GetDrilldownAsync(string companyId, AnalyticsQueryDto query, string? bucket, int page, int pageSize)
         {
             var facts = await GetFactsAsync(companyId, query);
             var grace = await GetGraceMinutesAsync(companyId);
@@ -310,7 +310,7 @@ namespace ShiftWork.Api.Services
 
         // ─── Fact building (cached) ──────────────────────────────────────────
 
-        private async Task<Facts> GetFactsAsync(int companyId, AnalyticsQueryDto query)
+        private async Task<Facts> GetFactsAsync(string companyId, AnalyticsQueryDto query)
         {
             var cacheKey = $"analytics:facts:{companyId}:{query.From:o}:{query.To:o}:{query.LocationId}:{query.AreaId}:{query.PersonId}";
             if (_cache.TryGetValue(cacheKey, out Facts? cached) && cached != null)
@@ -321,21 +321,20 @@ namespace ShiftWork.Api.Services
             return facts;
         }
 
-        private async Task<Facts> BuildFactsAsync(int companyId, AnalyticsQueryDto query)
+        private async Task<Facts> BuildFactsAsync(string companyId, AnalyticsQueryDto query)
         {
-            var companyIdStr = companyId.ToString();
 
             // Name lookups (avoids N+1 when resolving labels).
             var persons = await _context.Persons
-                .Where(p => p.CompanyId == companyIdStr)
+                .Where(p => p.CompanyId == companyId)
                 .Select(p => new { p.PersonId, p.Name })
                 .ToDictionaryAsync(p => p.PersonId, p => p.Name);
             var locations = await _context.Locations
-                .Where(l => l.CompanyId == companyIdStr)
+                .Where(l => l.CompanyId == companyId)
                 .Select(l => new { l.LocationId, l.Name })
                 .ToDictionaryAsync(l => l.LocationId, l => l.Name);
             var areas = await _context.Areas
-                .Where(a => a.CompanyId == companyIdStr)
+                .Where(a => a.CompanyId == companyId)
                 .Select(a => new { a.AreaId, a.Name })
                 .ToDictionaryAsync(a => a.AreaId, a => a.Name);
 
@@ -345,7 +344,7 @@ namespace ShiftWork.Api.Services
 
             // The web sends local midnight as an instant; other callers send plain UTC dates.
             // The end is exclusive at midnight, which is how the previous period is asked for.
-            var zone = await _companyZone.GetAsync(companyIdStr);
+            var zone = await _companyZone.GetAsync(companyId);
             var firstDay = LocalDay(query.From, zone);
             var lastDay = LocalDay(query.To.AddTicks(-1), zone);
             if (lastDay < firstDay) lastDay = firstDay;
@@ -354,7 +353,7 @@ namespace ShiftWork.Api.Services
 
             // ── Scheduled shifts ──
             var shiftQuery = _context.ScheduleShifts
-                .Where(s => s.CompanyId == companyIdStr && s.StartDate >= wallFrom && s.StartDate < wallTo);
+                .Where(s => s.CompanyId == companyId && s.StartDate >= wallFrom && s.StartDate < wallTo);
             if (query.LocationId.HasValue) shiftQuery = shiftQuery.Where(s => s.LocationId == query.LocationId.Value);
             if (query.AreaId.HasValue) shiftQuery = shiftQuery.Where(s => s.AreaId == query.AreaId.Value);
             if (query.PersonId.HasValue) shiftQuery = shiftQuery.Where(s => s.PersonId == query.PersonId.Value);
@@ -374,7 +373,7 @@ namespace ShiftWork.Api.Services
             }).ToList();
 
             // ── Worked hours: the same shifts the timesheets show ──
-            var shiftsWorked = (await _workedTime.GetAsync(companyIdStr, firstDay, lastDay, query.PersonId, query.LocationId))
+            var shiftsWorked = (await _workedTime.GetAsync(companyId, firstDay, lastDay, query.PersonId, query.LocationId))
                 .Where(w => query.AreaId == null || w.AreaId == query.AreaId)
                 .ToList();
             var worked = shiftsWorked
@@ -444,11 +443,10 @@ namespace ShiftWork.Api.Services
             return g is "day" or "week" or "month" or "person" or "location" or "area" ? g : "day";
         }
 
-        private async Task<int> GetGraceMinutesAsync(int companyId)
+        private async Task<int> GetGraceMinutesAsync(string companyId)
         {
-            var companyIdStr = companyId.ToString();
             var grace = await _context.CompanySettings
-                .Where(cs => cs.CompanyId == companyIdStr)
+                .Where(cs => cs.CompanyId == companyId)
                 .Select(cs => (int?)cs.GracePeriodLateClockIn)
                 .FirstOrDefaultAsync();
             return grace ?? 5;

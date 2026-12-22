@@ -1,4 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
+import { colors } from '@/styles/tokens';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -62,22 +63,25 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ErrorBoundary>
-        <LocaleProvider>
+      <LocaleProvider>
+        <ErrorBoundary>
           <QueryClientProvider client={queryClient}>
-            <Stack screenOptions={{ animation: 'slide_from_right' }}>
+            <Stack screenOptions={{ animation: 'slide_from_right', headerStyle: { backgroundColor: colors.header }, headerTintColor: colors.text, headerTitleStyle: { fontFamily: 'IBMPlexSans-SemiBold' }, headerShadowVisible: false }}>
               <Stack.Screen name="index" options={{ headerShown: false }} />
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="account" options={{ headerShown: false }} />
+              <Stack.Screen name="safety/[id]" options={{ headerShown: false }} />
+              <Stack.Screen name="documents/index" options={{ headerShown: false }} />
+              <Stack.Screen name="documents/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="t/[tagKey]" options={{ headerShown: false }} />
             </Stack>
             <AppLock />
             <ToastContainer />
-            <StatusBar style="auto" />
+            <StatusBar style="dark" />
           </QueryClientProvider>
-        </LocaleProvider>
-      </ErrorBoundary>
+        </ErrorBoundary>
+      </LocaleProvider>
     </GestureHandlerRootView>
   );
 }

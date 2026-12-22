@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -9,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToastStore, ToastMessage, ToastType } from '@/hooks/useToast';
+import { useTranslation } from '@/i18n';
 import { colors, spacing, radius, typography, zIndex } from '@/styles/tokens';
 
 // ─── Single toast item ────────────────────────────────────────────────────────
@@ -28,6 +30,7 @@ const TOAST_ICON: Record<ToastType, string> = {
 };
 
 function ToastItem({ toast, onDismiss }: { toast: ToastMessage; onDismiss: () => void }) {
+  const { t } = useTranslation();
   const translateY = useSharedValue(-80);
   const opacity = useSharedValue(0);
 
@@ -52,7 +55,7 @@ function ToastItem({ toast, onDismiss }: { toast: ToastMessage; onDismiss: () =>
     <Animated.View style={[styles.toast, { backgroundColor: TOAST_BG[toast.type] }, animStyle]}>
       <Text style={styles.icon}>{TOAST_ICON[toast.type]}</Text>
       <Text style={styles.message} numberOfLines={3}>{toast.message}</Text>
-      <Pressable onPress={handleDismiss} hitSlop={8} accessibilityLabel="Dismiss notification">
+      <Pressable onPress={handleDismiss} hitSlop={8} accessibilityLabel={t('common.close_aria')}>
         <Text style={styles.close}>×</Text>
       </Pressable>
     </Animated.View>
@@ -91,14 +94,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    shadowColor: '#000',
+    shadowColor: colors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.18,
     shadowRadius: 6,
     elevation: 6,
   },
   icon: {
-    color: '#fff',
+    color: colors.onPrimary,
     fontSize: 16,
     fontWeight: '700',
     marginRight: spacing.sm,
@@ -107,11 +110,11 @@ const styles = StyleSheet.create({
   },
   message: {
     ...typography.body,
-    color: '#fff',
+    color: colors.onPrimary,
     flex: 1,
   },
   close: {
-    color: '#fff',
+    color: colors.onPrimary,
     fontSize: 20,
     lineHeight: 22,
     marginLeft: spacing.sm,

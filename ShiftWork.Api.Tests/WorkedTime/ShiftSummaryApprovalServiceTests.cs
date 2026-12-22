@@ -29,7 +29,7 @@ public class ShiftSummaryApprovalServiceTests : IDisposable
 
     private async Task<List<ScheduleShiftSummaryDto>> Summary(int? site = null) =>
         await new ScheduleShiftSummaryService(_w.Db, _w.Service())
-            .GetScheduleShiftSummary(int.Parse(CompanyId), new DateTime(2027, 1, 5), new DateTime(2027, 1, 5), site, null);
+            .GetScheduleShiftSummary(CompanyId, new DateTime(2027, 1, 5), new DateTime(2027, 1, 5), site, null);
 
     [Fact]
     public async Task Approve_StoresMinutes()

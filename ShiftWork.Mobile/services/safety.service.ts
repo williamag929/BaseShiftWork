@@ -1,4 +1,5 @@
 import { apiClient } from './api-client';
+import type { PagedResult } from '@/types/api';
 
 export interface SafetyContent {
   safetyContentId: string;
@@ -30,10 +31,11 @@ export interface AcknowledgmentStatus {
 
 export const safetyService = {
   async getContents(companyId: string, locationId?: number, type?: string): Promise<SafetyContent[]> {
-    const params: Record<string, any> = {};
+    const params: Record<string, any> = { pageSize: 100 };
     if (locationId != null) params.locationId = locationId;
     if (type)               params.type = type;
-    return apiClient.get(`/api/companies/${companyId}/safety`, { params });
+    const page = await apiClient.get<PagedResult<SafetyContent>>(`/api/companies/${companyId}/safety`, { params });
+    return page.items;
   },
 
   async getPending(companyId: string): Promise<SafetyContent[]> {

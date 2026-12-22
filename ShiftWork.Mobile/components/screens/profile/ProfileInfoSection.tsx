@@ -1,10 +1,12 @@
-import { View, Text, TextInput, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, TextInput, StyleSheet, ActivityIndicator } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { Controller } from 'react-hook-form';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { SectionHeader } from '@/components/ui';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { colors, spacing, radius } from '@/styles/tokens';
+import { useTranslation } from '@/i18n';
 import type { UseProfileReturn } from '@/hooks/useProfile';
 
 interface Props {
@@ -12,55 +14,56 @@ interface Props {
 }
 
 export function ProfileInfoSection({ profile }: Props) {
+  const { t } = useTranslation();
   const { editMode, setEditMode, saving, form, saveProfile, cancelEdit } = profile;
   const { control, handleSubmit, formState: { errors } } = form;
 
   return (
     <View style={styles.section}>
       <SectionHeader
-        title="Personal Information"
+        title={t('profile.personal')}
         rightSlot={!editMode ? (
           <PressableScale
             onPress={() => { setEditMode(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
             style={styles.editBtn}
           >
             <Ionicons name="pencil-outline" size={16} color={colors.primary} />
-            <Text style={styles.editBtnText}>Edit</Text>
+            <Text style={styles.editBtnText}>{t('common.edit')}</Text>
           </PressableScale>
         ) : null}
       />
       <View style={styles.card}>
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Name</Text>
+          <Text style={styles.label}>{t('common.name')}</Text>
           <Controller
             control={control}
             name="name"
             render={({ field: { value, onChange } }) => (
-              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder="Full Name" editable={editMode} />
+              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('auth.register.full_name')} editable={editMode} />
             )}
           />
-          {errors.name && <Text style={styles.error}>{errors.name.message}</Text>}
+          {errors.name && <Text style={styles.error}>{t(errors.name.message ?? '')}</Text>}
         </View>
 
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Email</Text>
+          <Text style={styles.label}>{t('auth.register.email')}</Text>
           <Controller
             control={control}
             name="email"
             render={({ field: { value, onChange } }) => (
-              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder="Email" keyboardType="email-address" autoCapitalize="none" editable={editMode} />
+              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('auth.register.email')} keyboardType="email-address" autoCapitalize="none" editable={editMode} />
             )}
           />
-          {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
+          {errors.email && <Text style={styles.error}>{t(errors.email.message ?? '')}</Text>}
         </View>
 
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Phone Number</Text>
+          <Text style={styles.label}>{t('profile.phone')}</Text>
           <Controller
             control={control}
             name="phoneNumber"
             render={({ field: { value, onChange } }) => (
-              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder="Phone Number" keyboardType="phone-pad" editable={editMode} />
+              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('profile.phone')} keyboardType="phone-pad" editable={editMode} />
             )}
           />
         </View>
@@ -68,14 +71,14 @@ export function ProfileInfoSection({ profile }: Props) {
         {editMode && (
           <View style={styles.btnRow}>
             <PressableScale onPress={cancelEdit} style={[styles.btn, styles.btnSecondary]} disabled={saving}>
-              <Text style={styles.btnSecondaryText}>Cancel</Text>
+              <Text style={styles.btnSecondaryText}>{t('common.cancel')}</Text>
             </PressableScale>
             <PressableScale
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); handleSubmit(saveProfile)(); }}
               style={[styles.btn, styles.btnPrimary]}
               disabled={saving}
             >
-              {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.btnPrimaryText}>Save Changes</Text>}
+              {saving ? <ActivityIndicator color={colors.onPrimary} size="small" /> : <Text style={styles.btnPrimaryText}>{t('profile.save')}</Text>}
             </PressableScale>
           </View>
         )}
@@ -88,7 +91,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: spacing.lg, paddingTop: 16, paddingBottom: 4 },
   card: {
     backgroundColor: colors.surface, borderRadius: radius.xl, padding: 16,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 1,
+    shadowColor: colors.text, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 1,
   },
   fieldGroup: { marginBottom: 16 },
   label: { fontSize: 12, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 6 },
@@ -104,7 +107,7 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', gap: 12, marginTop: 12 },
   btn: { flex: 1, paddingVertical: 13, borderRadius: radius.lg, alignItems: 'center' },
   btnPrimary: { backgroundColor: colors.primary },
-  btnPrimaryText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  btnPrimaryText: { color: colors.onPrimary, fontSize: 15, fontWeight: '600' },
   btnSecondary: { backgroundColor: colors.borderOpaque + '40', borderWidth: 1, borderColor: colors.border },
   btnSecondaryText: { color: colors.text, fontSize: 15, fontWeight: '600' },
 });

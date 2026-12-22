@@ -41,6 +41,8 @@ export interface ScheduleShiftDto {
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
+  /** The search answers it; a shift kept on the phone doesn't have it. */
+  locationName?: string;
 }
 
 export const ShiftEventTypes = {
@@ -103,7 +105,7 @@ export interface LocationDto {
   zipCode?: string;
   latitude?: number;
   longitude?: number;
-  isActive: boolean;
+  status?: string;
   /** Phone punches at this site must come from an NFC tag tap. */
   requireNfc?: boolean;
   /** Set when the site has a tag link (https://t.loqzen.com/t/<nfcTagKey>). */
@@ -226,4 +228,17 @@ export interface NfcTagLink {
   requireNfc: boolean;
   tagUrl: string | null;
   nfcLastTappedAt: string | null;
+}
+
+/** One row per person, day and site, from the punches. */
+export interface DayHours {
+  day: string;
+  personId: number;
+  personName: string;
+  locationId: number;
+  locationName: string;
+  totalHours: number;
+  status: string;
+  issue?: string | null;
+  changedAfterApproval?: boolean;
 }

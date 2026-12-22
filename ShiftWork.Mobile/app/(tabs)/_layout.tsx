@@ -1,33 +1,25 @@
-import { useEffect } from 'react';
+import { type ComponentProps, useEffect } from 'react';
 import { Redirect, Tabs, useRouter } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
+import { useAccess } from '@/hooks/useAccess';
 import { useServerLocale } from '@/hooks/useServerLocale';
 import { usePendingTagStore } from '@/store/pendingTagStore';
 import { useAuthStore } from '@/store/authStore';
 
-/** Apple-style active tab icon — filled variant with tinted dot indicator */
-function TabIcon({
-  name,
-  filled,
-  color,
-  size,
-}: {
-  name: keyof typeof Ionicons.glyphMap;
-  filled: keyof typeof Ionicons.glyphMap;
-  color: string;
-  size: number;
-}) {
-  const isActive = color === colors.primary;
+const icon = (name: ComponentProps<typeof Ionicons>['name']) => function TabIcon({ focused, color }: { focused: boolean; color: string }) {
   return (
-    <View style={{ alignItems: 'center', justifyContent: 'center', width: size + 8, height: size + 8 }}>
-      <Ionicons name={isActive ? filled : name} size={size} color={color} />
+    <View style={{ width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? colors.header : 'transparent' }}>
+      <Ionicons name={name} size={24} color={color} />
     </View>
   );
-}
+};
+
+/** Screens reached from the three tabs. The bar stays, so going back to the start is always one tap. */
+const INSIDE = ['approvals', 'bulletins', 'daily-report', 'documents', 'my-data', 'safety', 'shift', 'time-off-request'];
 
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -37,6 +29,7 @@ export default function TabsLayout() {
   const router = useRouter();
   const personId = useAuthStore((s) => s.personId);
   const companyId = useAuthStore((s) => s.companyId);
+  const { manages } = useAccess();
   // Finish a tag tap that had to wait for sign-in; keyed on the identity so a re-login while mounted resumes it too.
   useEffect(() => {
     if (!personId || !companyId) return;
@@ -46,153 +39,24 @@ export default function TabsLayout() {
 
   // Android's back button brings here somebody who has just signed out.
   if (!personId) return <Redirect href={'/(auth)/login' as any} />;
+  const only = (show: boolean) => (show ? {} : { href: null });
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
-        tabBarActiveTintColor: colors.primary,
+        headerShown: false,
+        tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: {
-          backgroundColor: Platform.OS === 'ios' ? 'rgba(242,242,247,0.92)' : colors.surface,
-          borderTopWidth: 0.5,
-          borderTopColor: colors.borderOpaque,
-          // iOS-style blur tab bar height
-          height: Platform.OS === 'ios' ? 83 : 60 + bottom,
-          paddingBottom: Platform.OS === 'ios' ? 28 : 8 + bottom,
-          paddingTop: 8,
-          elevation: 0,
-        },
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: '500',
-          letterSpacing: 0.2,
-          marginTop: -2,
-        },
-        // iOS large-title navigation header
-        headerStyle: {
-          backgroundColor: colors.surface,
-          borderBottomWidth: 0.5,
-          borderBottomColor: colors.borderOpaque,
-          elevation: 0,
-          shadowOpacity: 0,
-        },
-        headerTintColor: colors.primary,
-        headerTitleStyle: {
-          fontSize: 17,
-          fontWeight: '600' as const,
-          color: colors.text,
-          letterSpacing: -0.4,
-        },
-        headerShadowVisible: false,
+        tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, height: 66 + bottom, paddingTop: 6, paddingBottom: 6 + bottom, elevation: 0 },
+        tabBarLabelStyle: { fontSize: 13, fontFamily: 'IBMPlexSans-Medium' },
       }}
     >
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: t('tabs.home'),
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon name="home-outline" filled="home" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="clock"
-        options={{
-          title: t('tabs.clock'),
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon name="time-outline" filled="time" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="schedule-grid"
-        options={{ title: 'Grid', href: null }}
-      />
-      <Tabs.Screen
-        name="schedule"
-        options={{
-          title: t('tabs.schedule'),
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon name="calendar-outline" filled="calendar" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: t('tabs.profile'),
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon name="person-outline" filled="person" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="ai-chat"
-        options={{
-          title: t('tabs.ai'),
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon name="chatbubble-ellipses-outline" filled="chatbubble-ellipses" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="documents"
-        options={{
-          title: t('tabs.docs'),
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon name="folder-outline" filled="folder" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="bulletins"
-        options={{
-          title: t('tabs.bulletins'),
-          href: null,
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon name="megaphone-outline" filled="megaphone" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="safety"
-        options={{
-          title: t('tabs.safety'),
-          href: null,
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon name="shield-checkmark-outline" filled="shield-checkmark" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="daily-report"
-        options={{
-          title: t('tabs.report'),
-          href: null,
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon name="clipboard-outline" filled="clipboard" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen name="time-off-request" options={{ title: 'Request Time Off', href: null }} />
-      <Tabs.Screen name="weekly-schedule"  options={{ title: 'Weekly Schedule',    href: null }} />
-      <Tabs.Screen
-        name="upgrade"
-        options={{
-          title: t('tabs.upgrade'),
-          href: null,
-          headerStyle: { backgroundColor: colors.surface },
-          headerTintColor: colors.primary,
-        }}
-      />
+      <Tabs.Screen name="dashboard" options={{ title: t('tabs.today'), tabBarIcon: icon('home-outline') }} />
+      <Tabs.Screen name="schedule" options={{ title: t('tabs.schedule'), tabBarIcon: icon('calendar-outline'), ...only(!manages) }} />
+      <Tabs.Screen name="team" options={{ title: t('tabs.team'), tabBarIcon: icon('calendar-outline'), ...only(manages) }} />
+      <Tabs.Screen name="ask" options={{ title: t('tabs.ask'), tabBarIcon: icon('chatbox-outline'), ...only(manages) }} />
+      <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: icon('person-outline'), ...only(!manages) }} />
+      {INSIDE.map((name) => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
     </Tabs>
   );
 }

@@ -10,6 +10,7 @@ import { peopleService, biometricAuthService } from '@/services';
 import { uploadPhoto } from '@/services/upload.service';
 import type { PersonDto } from '@/types/api';
 import { useToast } from '@/hooks/useToast';
+import { apiError } from '@/utils/apiError';
 import { logger } from '@/utils/logger';
 import { profileSchema, ProfileFormData } from '@/utils/schemas/profile';
 
@@ -73,7 +74,7 @@ export function useProfile(): UseProfileReturn {
       form.reset({ name: data.name || '', email: data.email || '', phoneNumber: data.phoneNumber || '' });
     } catch (error: any) {
       logger.error('[Profile] Error loading profile:', error);
-      toast.error(error.message || 'Failed to load profile');
+      toast.error(apiError(t, error, 'profile.load_failed'));
     } finally {
       setLoading(false);
     }
@@ -106,7 +107,7 @@ export function useProfile(): UseProfileReturn {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
       logger.error('[Profile] Error toggling biometric:', error);
-      toast.error(error.message || 'Failed to update biometric settings');
+      toast.error(apiError(t, error, 'profile.lock_failed'));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
   };
@@ -116,16 +117,16 @@ export function useProfile(): UseProfileReturn {
     try {
       setUploadingPhoto(true);
       const uploadedUrl = await uploadPhoto(uri, 'shiftwork-photos');
-      if (uploadedUrl.startsWith('file://') || uploadedUrl.includes('/var/mobile/')) throw new Error('Upload failed: Got local file path instead of S3 URL');
+      if (uploadedUrl.startsWith('file://') || uploadedUrl.includes('/var/mobile/')) throw new Error(t('profile.photo_failed'));
       const updated = await peopleService.partialUpdatePerson(companyId, personId, { photoUrl: uploadedUrl });
       setPerson(updated);
       setPhotoUrl(uploadedUrl);
       setPersonProfile({ photoUrl: uploadedUrl });
-      toast.success('Photo updated successfully');
+      toast.success(t('profile.photo_saved'));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
       logger.error('[Profile] Error uploading photo:', error);
-      toast.error(error.message || 'Failed to update photo');
+      toast.error(apiError(t, error, 'profile.photo_failed'));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setUploadingPhoto(false);
@@ -140,11 +141,11 @@ export function useProfile(): UseProfileReturn {
       setPerson(updated);
       setEditMode(false);
       setPersonProfile({ name: data.name.trim(), email: data.email.trim() });
-      toast.success('Profile updated successfully');
+      toast.success(t('profile.saved'));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
       logger.error('[Profile] Error saving profile:', error);
-      toast.error(error.message || 'Failed to update profile');
+      toast.error(apiError(t, error, 'profile.save_failed'));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setSaving(false);
@@ -162,11 +163,11 @@ export function useProfile(): UseProfileReturn {
       setSaving(true);
       await peopleService.updatePin(companyId, personId, currentPin, newPin);
       setChangingPin(false);
-      toast.success('PIN changed successfully');
+      toast.success(t('profile.pin_saved'));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
       logger.error('[Profile] Error changing PIN:', error);
-      toast.error(error.message || 'Failed to change PIN. Please check your current PIN.');
+      toast.error(apiError(t, error, 'profile.pin_failed'));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setSaving(false);

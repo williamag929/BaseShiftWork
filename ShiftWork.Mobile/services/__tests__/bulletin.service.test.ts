@@ -25,21 +25,21 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('bulletinService.getBulletins', () => {
   it('calls correct endpoint and returns bulletins', async () => {
-    mockGet.mockResolvedValue([MOCK_BULLETIN]);
+    mockGet.mockResolvedValue({ items: [MOCK_BULLETIN] });
 
     const result = await bulletinService.getBulletins('co-1');
 
-    expect(mockGet).toHaveBeenCalledWith('/api/companies/co-1/bulletins', { params: {} });
+    expect(mockGet).toHaveBeenCalledWith('/api/companies/co-1/bulletins', { params: { pageSize: 100 } });
     expect(result).toEqual([MOCK_BULLETIN]);
   });
 
   it('includes optional filters in params', async () => {
-    mockGet.mockResolvedValue([]);
+    mockGet.mockResolvedValue({ items: [] });
 
     await bulletinService.getBulletins('co-1', 42, 'Urgent', 'Published');
 
     expect(mockGet).toHaveBeenCalledWith('/api/companies/co-1/bulletins', {
-      params: { locationId: 42, type: 'Urgent', status: 'Published' },
+      params: { pageSize: 100, locationId: 42, type: 'Urgent', status: 'Published' },
     });
   });
 
@@ -95,4 +95,10 @@ describe('bulletinService.archive', () => {
 
     expect(mockDelete).toHaveBeenCalledWith('/api/companies/co-1/bulletins/b1');
   });
+});
+
+it('reads the list out of the page that the API answers', async () => {
+  mockGet.mockResolvedValue({ items: [{ title: 'One' }], totalCount: 1, page: 1, pageSize: 100 });
+  expect(await bulletinService.getBulletins('co-1')).toEqual([{ title: 'One' }]);
+  expect(mockGet.mock.calls[0][1].params.pageSize).toBe(100);
 });

@@ -51,7 +51,7 @@ export default function NfcTapScreen() {
     punch(tagKey);
   });
 
-  const done = () => router.replace('/(tabs)/clock' as any);
+  const done = () => router.replace('/(tabs)/dashboard' as any);
 
   return (
     <>

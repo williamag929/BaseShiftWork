@@ -21,7 +21,7 @@ namespace ShiftWork.Api.Controllers
         [HttpGet("hours-summary")]
         [Authorize(Policy = "analytics.view")]
         public async Task<ActionResult<AnalyticsResponseDto>> HoursSummary(
-            int companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
+            string companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
             [FromQuery] int? locationId, [FromQuery] int? areaId, [FromQuery] int? personId,
             [FromQuery] string groupBy = "day")
             => Ok(await _analytics.GetHoursSummaryAsync(companyId, BuildQuery(from, to, locationId, areaId, personId, groupBy)));
@@ -29,7 +29,7 @@ namespace ShiftWork.Api.Controllers
         [HttpGet("schedule-coverage")]
         [Authorize(Policy = "analytics.view")]
         public async Task<ActionResult<AnalyticsResponseDto>> ScheduleCoverage(
-            int companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
+            string companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
             [FromQuery] int? locationId, [FromQuery] int? areaId, [FromQuery] int? personId,
             [FromQuery] string groupBy = "day")
             => Ok(await _analytics.GetScheduleCoverageAsync(companyId, BuildQuery(from, to, locationId, areaId, personId, groupBy)));
@@ -37,7 +37,7 @@ namespace ShiftWork.Api.Controllers
         [HttpGet("attendance")]
         [Authorize(Policy = "analytics.view")]
         public async Task<ActionResult<AnalyticsResponseDto>> Attendance(
-            int companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
+            string companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
             [FromQuery] int? locationId, [FromQuery] int? areaId, [FromQuery] int? personId,
             [FromQuery] string groupBy = "day")
             => Ok(await _analytics.GetAttendanceAsync(companyId, BuildQuery(from, to, locationId, areaId, personId, groupBy)));
@@ -45,7 +45,7 @@ namespace ShiftWork.Api.Controllers
         [HttpGet("variance")]
         [Authorize(Policy = "analytics.view")]
         public async Task<ActionResult<AnalyticsResponseDto>> Variance(
-            int companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
+            string companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
             [FromQuery] int? locationId, [FromQuery] int? areaId, [FromQuery] int? personId,
             [FromQuery] string groupBy = "person")
             => Ok(await _analytics.GetVarianceAsync(companyId, BuildQuery(from, to, locationId, areaId, personId, groupBy)));
@@ -53,14 +53,14 @@ namespace ShiftWork.Api.Controllers
         [HttpGet("kpis")]
         [Authorize(Policy = "analytics.view")]
         public async Task<ActionResult<AnalyticsKpisDto>> Kpis(
-            int companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
+            string companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
             [FromQuery] int? locationId, [FromQuery] int? areaId, [FromQuery] int? personId)
             => Ok(await _analytics.GetKpisAsync(companyId, BuildQuery(from, to, locationId, areaId, personId, "day")));
 
         [HttpGet("drilldown")]
         [Authorize(Policy = "analytics.view")]
         public async Task<ActionResult<AnalyticsDrilldownResultDto>> Drilldown(
-            int companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
+            string companyId, [FromQuery] DateTime from, [FromQuery] DateTime to,
             [FromQuery] int? locationId, [FromQuery] int? areaId, [FromQuery] int? personId,
             [FromQuery] string groupBy = "day", [FromQuery] string? bucket = null,
             [FromQuery] int page = 1, [FromQuery] int pageSize = 25)

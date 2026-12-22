@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Alert, Linking,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Linking } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +8,8 @@ import { useAuthStore } from '@/store/authStore';
 import { documentService, DocumentDetail } from '@/services/document.service';
 import { colors, spacing, radius } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
+import { labelOf } from '@/utils/labels';
+import { formatDate } from '@/utils/date.utils';
 
 const TYPE_ICON: Record<string, React.ComponentPropsWithRef<typeof Ionicons>['name']> = {
   SafetyDataSheet: 'warning-outline',
@@ -21,10 +21,10 @@ const TYPE_ICON: Record<string, React.ComponentPropsWithRef<typeof Ionicons>['na
   Other:           'document-outline',
 };
 
-const ACCESS_LABEL: Record<string, { label: string; color: string }> = {
-  Public:       { label: 'All Employees', color: colors.success },
-  LocationOnly: { label: 'Location Only', color: colors.warning },
-  Restricted:   { label: 'Restricted',    color: colors.danger },
+const ACCESS_COLOR: Record<string, string> = {
+  Public:       colors.successText,
+  LocationOnly: colors.warningText,
+  Restricted:   colors.danger,
 };
 
 function formatBytes(bytes: number): string {
@@ -62,7 +62,7 @@ export default function DocumentDetailScreen() {
   useEffect(() => {
     documentService.getById(companyId, id)
       .then(setDetail)
-      .catch(() => Alert.alert('Error', 'Could not load document.'))
+      .catch(() => Alert.alert(t('document_detail.load_failed')))
       .finally(() => setLoading(false));
   }, [companyId, id]);
 
@@ -72,7 +72,7 @@ export default function DocumentDetailScreen() {
     try {
       await Linking.openURL(detail.presignedUrl);
     } catch {
-      Alert.alert('Error', 'Could not open document.');
+      Alert.alert(t('document_detail.open_failed'));
     } finally {
       setOpening(false);
     }
@@ -89,7 +89,6 @@ export default function DocumentDetailScreen() {
   if (!detail) return null;
 
   const icon = TYPE_ICON[detail.type] ?? 'document-outline';
-  const access = ACCESS_LABEL[detail.accessLevel];
 
   return (
     <View style={[styles.container, { paddingBottom: insets.bottom }]}>
@@ -109,16 +108,16 @@ export default function DocumentDetailScreen() {
           </View>
           <View style={styles.docHeaderText}>
             <Text style={styles.docTitle}>{detail.title}</Text>
-            <Text style={styles.docType}>{detail.type.replace(/([A-Z])/g, ' $1').trim()}</Text>
+            <Text style={styles.docType}>{labelOf(t, 'document_type', detail.type)}</Text>
           </View>
         </View>
 
         {/* Open button */}
         <TouchableOpacity style={styles.openBtn} onPress={openDocument} disabled={opening} activeOpacity={0.85}>
           {opening
-            ? <ActivityIndicator color="#fff" />
+            ? <ActivityIndicator color={colors.onPrimary} />
             : <>
-                <Ionicons name="open-outline" size={20} color="#fff" />
+                <Ionicons name="open-outline" size={20} color={colors.onPrimary} />
                 <Text style={styles.openBtnText}>{t('document_detail.open_btn')}</Text>
               </>
           }
@@ -137,13 +136,13 @@ export default function DocumentDetailScreen() {
           <MetaRow icon="layers-outline"   label={t('document_detail.version')}      value={`v${detail.version}`} />
           <MetaRow icon="document-outline" label={t('document_detail.file_size')}    value={formatBytes(detail.fileSize)} />
           <MetaRow icon="person-outline"   label={t('document_detail.uploaded_by')}  value={detail.uploadedByName} />
-          <MetaRow icon="calendar-outline" label={t('document_detail.added')}        value={new Date(detail.createdAt).toLocaleDateString()} />
+          <MetaRow icon="calendar-outline" label={t('document_detail.added')}        value={formatDate(detail.createdAt)} />
           <MetaRow icon="eye-outline"      label={t('document_detail.total_opens')}  value={`${detail.totalReads}`} />
           <MetaRow
             icon="shield-outline"
             label={t('document_detail.access')}
-            value={access?.label ?? detail.accessLevel}
-            valueColor={access?.color}
+            value={labelOf(t, 'access', detail.accessLevel)}
+            valueColor={ACCESS_COLOR[detail.accessLevel]}
           />
         </View>
 
@@ -168,7 +167,7 @@ export default function DocumentDetailScreen() {
 const styles = StyleSheet.create({
   container:     { flex: 1, backgroundColor: colors.background },
   centered:      { alignItems: 'center', justifyContent: 'center' },
-  navBar:        { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingBottom: 8, backgroundColor: colors.surface, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  navBar:        { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingBottom: 8, backgroundColor: colors.header, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   backBtn:       { flexDirection: 'row', alignItems: 'center', gap: 2, padding: spacing.sm },
   backText:      { fontSize: 17, color: colors.primary },
   scrollContent: { padding: spacing.lg, gap: spacing.md },
@@ -178,7 +177,7 @@ const styles = StyleSheet.create({
   docTitle:      { fontSize: 20, fontWeight: '700', color: colors.text, lineHeight: 26 },
   docType:       { fontSize: 13, color: colors.muted, marginTop: 3 },
   openBtn:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.primary, borderRadius: radius.lg, paddingVertical: 16 },
-  openBtnText:   { color: '#fff', fontSize: 16, fontWeight: '700' },
+  openBtnText:   { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
   section:       { gap: 8 },
   sectionLabel:  { fontSize: 11, fontWeight: '600', color: colors.muted, letterSpacing: 0.7 },
   sectionBody:   { fontSize: 15, color: colors.textSecondary, lineHeight: 22 },

@@ -1,28 +1,26 @@
-import { View, Text, StyleSheet, TextInput, Pressable } from 'react-native';
+import { View, StyleSheet, TextInput, Pressable } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { formatScheduleTime } from '@/utils/date.utils';
 import { colors, radius, spacing } from '@/styles/tokens';
-import type { KioskQuestionDto, ScheduleShiftDto } from '@/types/api';
+import { useTranslation } from '@/i18n';
+import type { KioskQuestionDto } from '@/types/api';
 
 export type QuestionAnswers = Record<number, string>;
 
 interface SafetyQuestionnaireProps {
-  shift: ScheduleShiftDto;
   questions: KioskQuestionDto[];
-  locationName: string | null;
   answers: QuestionAnswers;
   onAnswersChange: (answers: QuestionAnswers) => void;
 }
 
 export function SafetyQuestionnaire({
-  shift,
   questions,
-  locationName,
   answers,
   onAnswersChange,
 }: SafetyQuestionnaireProps) {
+  const { t } = useTranslation();
   const setAnswer = (questionId: number, value: string) => {
     onAnswersChange({ ...answers, [questionId]: value });
     Haptics.selectionAsync();
@@ -36,24 +34,10 @@ export function SafetyQuestionnaire({
           <Ionicons name="shield-checkmark" size={20} color={colors.warning} />
         </View>
         <View>
-          <Text style={styles.title}>Safety Check</Text>
-          <Text style={styles.subtitle}>Answer before starting your shift</Text>
+          <Text style={styles.title}>{t('clock.safety_title')}</Text>
+          <Text style={styles.subtitle}>{t('clock.safety_hint')}</Text>
         </View>
       </View>
-
-      {/* Shift row */}
-      <View style={[styles.row, { marginBottom: 3 }]}>
-        <Ionicons name="time-outline" size={14} color={colors.primary} />
-        <Text style={styles.meta}>
-          {formatScheduleTime(shift.startDate)} – {formatScheduleTime(shift.endDate)}
-        </Text>
-      </View>
-      {!!locationName && (
-        <View style={styles.row}>
-          <Ionicons name="location-outline" size={14} color={colors.primary} />
-          <Text style={styles.meta}>{locationName}</Text>
-        </View>
-      )}
 
       {/* Interactive questions */}
       {questions.length > 0 && (
@@ -82,7 +66,7 @@ export function SafetyQuestionnaire({
                         accessibilityState={{ selected }}
                       >
                         <Text style={[styles.yesNoBtnText, selected && styles.yesNoBtnTextSelected]}>
-                          {option}
+                          {t(option === 'Yes' ? 'common.yes' : 'common.no')}
                         </Text>
                       </Pressable>
                     );
@@ -117,7 +101,7 @@ export function SafetyQuestionnaire({
                   style={styles.textInput}
                   value={answers[q.questionId] ?? ''}
                   onChangeText={(val) => setAnswer(q.questionId, val)}
-                  placeholder="Type your answer…"
+                  placeholder={t('clock.answer_placeholder')}
                   placeholderTextColor={colors.muted}
                   multiline
                   numberOfLines={2}
@@ -128,34 +112,26 @@ export function SafetyQuestionnaire({
         </View>
       )}
 
-      {questions.length === 0 && (
-        <View style={styles.allClear}>
-          <Ionicons name="checkmark-circle" size={16} color={colors.success} />
-          <Text style={styles.allClearText}>All clear — you're good to go!</Text>
-        </View>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface, marginHorizontal: spacing.lg, marginTop: 16,
+    backgroundColor: colors.surface,
     borderRadius: radius.xl, padding: 16,
     borderLeftWidth: 3, borderLeftColor: colors.warning,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
+    shadowColor: colors.text, shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06, shadowRadius: 4, elevation: 2,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   iconWrap: {
     width: 40, height: 40, borderRadius: 12,
-    backgroundColor: 'rgba(255,149,0,0.12)',
+    backgroundColor: colors.warningLight,
     alignItems: 'center', justifyContent: 'center',
   },
   title: { fontSize: 15, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: 12, color: colors.muted, marginTop: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  meta: { fontSize: 13, color: colors.muted, fontWeight: '500' },
 
   questionsContainer: { marginTop: 16, gap: 16 },
   questionBlock: { gap: 8 },
@@ -165,7 +141,7 @@ const styles = StyleSheet.create({
   // Yes / No
   yesNoRow: { flexDirection: 'row', gap: 8 },
   yesNoBtn: {
-    flex: 1, paddingVertical: 10, borderRadius: radius.lg,
+    flex: 1, minHeight: 48, paddingVertical: 10, borderRadius: radius.lg,
     borderWidth: 1.5, borderColor: colors.border,
     alignItems: 'center', backgroundColor: colors.background,
   },
@@ -177,7 +153,7 @@ const styles = StyleSheet.create({
   optionsList: { gap: 6 },
   optionBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingVertical: 10, paddingHorizontal: 12,
+    minHeight: 48, paddingVertical: 10, paddingHorizontal: 12,
     borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.border,
     backgroundColor: colors.background,
   },
@@ -198,6 +174,4 @@ const styles = StyleSheet.create({
     minHeight: 60, textAlignVertical: 'top',
   },
 
-  allClear: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  allClearText: { fontSize: 13, color: colors.success, fontWeight: '500' },
 });

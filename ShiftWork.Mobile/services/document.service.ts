@@ -1,4 +1,5 @@
 import { apiClient } from './api-client';
+import type { PagedResult } from '@/types/api';
 
 export interface Document {
   documentId: string;
@@ -30,11 +31,12 @@ export const documentService = {
     type?: string,
     search?: string
   ): Promise<Document[]> {
-    const params: Record<string, any> = {};
+    const params: Record<string, any> = { pageSize: 100 };
     if (locationId != null) params.locationId = locationId;
     if (type)               params.type = type;
     if (search)             params.search = search;
-    return apiClient.get(`/api/companies/${companyId}/documents`, { params });
+    const page = await apiClient.get<PagedResult<Document>>(`/api/companies/${companyId}/documents`, { params });
+    return page.items;
   },
 
   async getById(companyId: string, documentId: string): Promise<DocumentDetail> {

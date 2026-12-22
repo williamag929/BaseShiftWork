@@ -1,0 +1,211 @@
+let mockParams: any = {};
+const mockRouter = { navigate: jest.fn(), push: jest.fn(), replace: jest.fn() };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
+jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), notificationAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
+jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
+jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn().mockResolvedValue(null), setItem: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('@/i18n', () => {
+  const es = require('@/i18n/translations/es').default;
+  const t = (key: string, vars: any = {}) => {
+    const text = key.split('.').reduce((o: any, k) => o?.[k], es) ?? key;
+    return Object.entries(vars).reduce((s: string, [k, v]) => s.split(`{{${k}}}`).join(String(v)), text);
+  };
+  return { useTranslation: () => ({ t, locale: 'es' }) };
+});
+jest.mock('@/store/authStore', () => ({ useAuthStore: (pick?: any) => { const s = { companyId: '1', personId: 5, name: 'Ana', companies: [] }; return pick ? pick(s) : s; } }));
+jest.mock('@/components/screens/today/ClockPanel', () => ({ ClockPanel: () => { const { Text } = require('react-native'); return <Text>RELOJ</Text>; } }));
+jest.mock('@/services/notification.service', () => ({ notificationService: { addNotificationReceivedListener: () => ({ remove: jest.fn() }) } }));
+jest.mock('@/services/api-client', () => ({ apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn() } }));
+let mockEvents: any[] = [];
+let mockShifts: any[] = [];
+jest.mock('@/hooks/queries', () => ({
+  useShiftEvents: () => ({ data: mockEvents, isLoading: false }), useCompanyTimeZone: () => null, useLocationNames: () => ({ 9: 'Segunda Obra' }),
+}));
+jest.mock('@/hooks/useScheduleData', () => ({ useScheduleData: () => ({ isOnline: true, loading: false, error: null, shifts: mockShifts, refresh: jest.fn() }) }));
+
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { type ReactElement } from 'react';
+import AskScreen from '@/app/(tabs)/ask';
+import TodayScreen from '@/app/(tabs)/dashboard';
+import ScheduleScreen from '@/app/(tabs)/schedule';
+import TeamScreen from '@/app/(tabs)/team';
+import { apiClient } from '@/services/api-client';
+import { useModeStore } from '@/store/modeStore';
+import { useToastStore } from '@/hooks/useToast';
+import { localDay, setDateLocale } from '@/utils/date.utils';
+import { addDays, startOfWeek } from '@/utils/hours';
+
+const api = apiClient as unknown as Record<'get' | 'post' | 'put' | 'patch', jest.Mock>;
+const MANAGER = ['timeoff-requests.approve', 'timeoff-requests.read', 'shift-summary-approvals.update', 'schedule-shift-summaries.read', 'schedules.update'];
+let answers: Record<string, any>;
+let client: QueryClient;
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const show = async (el: ReactElement) => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
+  render(<QueryClientProvider client={client}>{el}</QueryClientProvider>);
+  await settle();
+};
+const press = async (label: string | RegExp) => { await act(async () => { fireEvent.press(screen.getByText(label)); }); await settle(); };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  setDateLocale('es');
+  mockParams = {}; mockEvents = []; mockShifts = [];
+  useModeStore.setState({ mode: 'assistant' });
+  useToastStore.setState({ toasts: [] });
+  answers = { claims: { permissions: [] }, 'bulletins/unread': [], 'safety/pending': [], 'pto/balance': { balance: 40 } };
+  api.get.mockImplementation(async (url: string) => {
+    const key = Object.keys(answers).find((k) => url.includes(k));
+    if (!key || answers[key] instanceof Error) throw answers[key!] ?? { statusCode: 404, message: 'none' };
+    return answers[key];
+  });
+});
+afterEach(() => client?.clear());
+
+describe('today', () => {
+  it('shows an employee the clock, the talk to sign, the new bulletin and the ask box', async () => {
+    answers['safety/pending'] = [{ safetyContentId: 's1', title: 'Trabajo en techos', durationMinutes: 2 }];
+    answers['bulletins/unread'] = [{ bulletinId: 'b1', title: 'El ascensor no funciona' }];
+    mockEvents = [{ eventLogId: '1', eventType: 'clockin', eventDate: new Date().toISOString(), geofenceStatus: 'Inside' }];
+    await show(<TodayScreen />);
+    ['RELOJ', 'Firma la charla de seguridad', 'Trabajo en techos. Toma 2 min.', 'Boletín nuevo', 'El ascensor no funciona', 'Tu día', 'Estabas en la obra', '¿Qué necesitas?'].forEach((x) => expect(screen.getByText(x)).toBeTruthy());
+    await press('Leer y firmar');
+    expect(mockRouter.push).toHaveBeenCalledWith('/safety/s1');
+  });
+
+  it('by hand it lists everything, and says when something could not be read', async () => {
+    answers['bulletins/unread'] = new Error('down');
+    useModeStore.setState({ mode: 'hand' });
+    await show(<TodayScreen />);
+    expect(screen.getByText('Nada por firmar')).toBeTruthy();
+    expect(await screen.findByText('No se pudo leer', {}, { timeout: 4000 })).toBeTruthy(); // after one more try
+    expect(screen.queryByText('Todo leído')).toBeNull();
+    expect(screen.getByText('40 horas disponibles')).toBeTruthy();
+    expect(screen.queryByText('Pedidos de tiempo libre')).toBeNull();
+  });
+
+  it('gives a manager one decision at a time and sends the answer', async () => {
+    answers.claims = { permissions: MANAGER };
+    answers['timeoff-requests'] = [
+      { timeOffRequestId: 3, personId: 7, personName: 'Luis', type: 'PTO', startDate: '2027-01-11T00:00:00Z', endDate: '2027-01-11T00:00:00Z', hoursRequested: 8, status: 'Pending' },
+      { timeOffRequestId: 4, personId: 5, personName: 'Ana', type: 'PTO', startDate: '2027-01-12T00:00:00Z', endDate: '2027-01-12T00:00:00Z', status: 'Pending' },
+    ];
+    answers['schedules/search'] = [{ scheduleId: 1, personId: 7, startDate: '2027-01-11T07:00:00Z', location: { locationId: 1, name: 'A' } }];
+    answers.scheduleshiftsummaries = [
+      { day: '2027-01-04T00:00:00Z', personId: 7, personName: 'Luis', totalHours: 8, status: 'shifted' },
+      { day: '2027-01-04T00:00:00Z', personId: 8, personName: 'Rosa', totalHours: 7.5, status: 'shifted', issue: 'missing-clock-out' },
+    ];
+    await show(<TodayScreen />);
+    expect(screen.getByText('2 decisiones te esperan')).toBeTruthy(); // their own request is not one of them
+    expect(screen.getByText(/^Luis pide tiempo libre, lun 11 ene/)).toBeTruthy();
+    expect(screen.getByText('Tiene 1 turno esos días. Habría que cubrirlo.')).toBeTruthy();
+    expect(screen.getByText(/1 día tiene algo raro/)).toBeTruthy();
+    await press('Rechazar');
+    expect(api.patch).toHaveBeenCalledWith('/api/companies/1/timeoff-requests/3/approve', { approved: false });
+    await press('Ahora no');
+    expect(screen.getByText(/Aprobar las horas de 1 persona/)).toBeTruthy();
+    await press('Aprobar');
+    expect(api.put).toHaveBeenCalledWith('/api/companies/1/shiftsummaryapprovals', { personId: 7, day: '2027-01-04T00:00:00Z', status: 'approved' });
+  });
+
+  it('does not tell a manager that nothing is waiting when the list did not load', async () => {
+    answers.claims = { permissions: MANAGER };
+    await show(<TodayScreen />);
+    expect(screen.getByText('Tus decisiones no cargaron')).toBeTruthy();
+    expect(screen.queryByText('Nada te espera')).toBeNull();
+  });
+});
+
+describe('answers that did not arrive', () => {
+  it('by hand, a manager is not told that nothing is pending', async () => {
+    answers.claims = { permissions: MANAGER };
+    answers['timeoff-requests'] = { then: undefined };
+    api.get.mockImplementation(async (url: string) => {
+      if (url.includes('claims')) return answers.claims;
+      throw { statusCode: 500, message: 'An error occurred' };
+    });
+    useModeStore.setState({ mode: 'hand' });
+    await show(<TodayScreen />);
+    expect(screen.queryByText('Nada pendiente')).toBeNull();
+    expect(screen.getAllByText('No se pudo leer').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('refuses hours that changed after they were shown', async () => {
+    answers.claims = { permissions: ['shift-summary-approvals.update', 'schedule-shift-summaries.read'] };
+    const row = { day: '2027-01-04T00:00:00Z', personId: 7, personName: 'Luis', totalHours: 8, status: 'shifted' };
+    answers.scheduleshiftsummaries = [row];
+    await show(<TodayScreen />);
+    answers.scheduleshiftsummaries = [{ ...row, totalHours: 11 }];
+    await press('Aprobar');
+    expect(api.put).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts[0].message).toMatch(/cambiaron/);
+  });
+});
+
+describe('ask', () => {
+  it('prepares time off and sends it only when the person says so', async () => {
+    mockParams = { q: 'vacaciones del 18 al 19 de enero' };
+    await show(<AskScreen />);
+    expect(screen.getByText(/^Vacaciones, \S+ 18 ene.* al \S+ 19 ene/)).toBeTruthy();
+    expect(screen.getByText('Nada se envía hasta que lo apruebas.')).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
+    await press('Enviar pedido');
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post.mock.calls[0][1]).toMatchObject({ personId: 5, type: 'Vacation', startDate: expect.stringMatching(/-01-18T00:00:00Z$/), endDate: expect.stringMatching(/-01-19T00:00:00Z$/) });
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/dashboard');
+  });
+
+  it('keeps the draft on screen when it was not sent', async () => {
+    api.post.mockRejectedValueOnce({ statusCode: 500, message: 'An error occurred' });
+    mockParams = { q: 'Necesito el lunes libre' };
+    await show(<AskScreen />);
+    await press('Enviar pedido');
+    expect(screen.getByText('Enviar pedido')).toBeTruthy();
+    expect(useToastStore.getState().toasts[0]).toMatchObject({ type: 'error', message: 'El pedido no se envió. Intenta otra vez.' });
+  });
+
+  it('asks which day instead of choosing one', async () => {
+    mockParams = { q: 'quiero un día libre' };
+    await show(<AskScreen />);
+    expect(screen.getByText('¿Qué día?')).toBeTruthy();
+    expect(screen.queryByText('Enviar pedido')).toBeNull();
+  });
+});
+
+describe('schedule', () => {
+  const at = (days: number) => `${localDay(addDays(startOfWeek(new Date()), days))}`;
+  it('says where each shift is, hides drafts, and never shows a number nobody knows', async () => {
+    mockShifts = [
+      { scheduleId: 11, locationId: 4, locationName: '1633 Broadway', status: 'published', startDate: `${at(2)}T07:00:00Z`, endDate: `${at(2)}T15:00:00Z` },
+      { scheduleId: 12, locationId: 9, status: 'Published', startDate: `${at(8)}T07:00:00Z`, endDate: `${at(8)}T15:00:00Z` },
+      { scheduleId: 13, locationId: 4, locationName: 'Borrador secreto', status: 'unpublished', startDate: `${at(3)}T07:00:00Z`, endDate: `${at(3)}T15:00:00Z` },
+    ];
+    await show(<ScheduleScreen />);
+    expect(screen.getByText('8 horas confirmadas esta semana')).toBeTruthy();
+    expect(screen.getByText('Segunda Obra')).toBeTruthy();
+    expect(screen.queryByText('Borrador secreto')).toBeNull();
+    expect(screen.queryByText(/undefined|#/)).toBeNull();
+    await press('1633 Broadway');
+    expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/(tabs)/shift', params: expect.objectContaining({ id: '11', siteId: '4', site: '1633 Broadway' }) });
+  });
+});
+
+describe('team', () => {
+  it('publishes every draft of the week and says how many were not', async () => {
+    answers.claims = { permissions: MANAGER };
+    const day = localDay(addDays(startOfWeek(new Date()), new Date().getDay() >= 4 ? 8 : 1));
+    const found = (scheduleId: number, status: string) => ({ scheduleId, personId: scheduleId, status, startDate: `${day}T07:00:00Z`, endDate: `${day}T15:00:00Z`, location: { locationId: 1, name: '145 Broome St' } });
+    answers['schedules/search'] = [found(1, 'unpublished'), found(2, 'unpublished'), found(3, 'published')];
+    answers['schedules/1'] = { scheduleId: 1, status: 'unpublished' };
+    answers['schedules/2'] = { scheduleId: 2, status: 'unpublished' };
+    api.put.mockResolvedValueOnce({}).mockRejectedValueOnce({ message: 'conflict' });
+    await show(<TeamScreen />);
+    expect(screen.getByText('3 personas')).toBeTruthy();
+    await press('Publicar 1 día');
+    expect(api.put).toHaveBeenCalledTimes(2);
+    expect(useToastStore.getState().toasts[0]).toMatchObject({ type: 'error', message: '1 turno no se publicó. Busca un conflicto en la web.' });
+  });
+});

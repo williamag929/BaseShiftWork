@@ -16,8 +16,8 @@ public class AnalyticsServiceTests : IDisposable
     private readonly ShiftWorkContext _context;
     private readonly AnalyticsService _sut;
 
-    private const int CompanyA = 1;
-    private const int CompanyB = 2;
+    private const string CompanyA = "f7b581d8-16ab-456d-b8d5-e4827bce1f76";
+    private const string CompanyB = "2";
     private static readonly DateTime From = new(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime To = new(2026, 7, 31, 23, 59, 59, DateTimeKind.Utc);
 
@@ -42,26 +42,26 @@ public class AnalyticsServiceTests : IDisposable
         LocationId = locationId,
     };
 
-    private void SeedPerson(int companyId, int personId, string name)
-        => _context.Persons.Add(new Person { PersonId = personId, CompanyId = companyId.ToString(), Name = name, Email = $"{name}@x.com", Status = "Active" });
+    private void SeedPerson(string companyId, int personId, string name)
+        => _context.Persons.Add(new Person { PersonId = personId, CompanyId = companyId, Name = name, Email = $"{name}@x.com", Status = "Active" });
 
-    private void SeedLocation(int companyId, int locationId, string name)
+    private void SeedLocation(string companyId, int locationId, string name)
         => _context.Locations.Add(new Location
         {
-            LocationId = locationId, CompanyId = companyId.ToString(), Name = name,
+            LocationId = locationId, CompanyId = companyId, Name = name,
             Address = "", City = "", State = "", Country = "", ZipCode = "", TimeZone = "UTC",
             GeoCoordinates = "", Status = "active",
         });
 
-    private void SeedShift(int companyId, int personId, int locationId, DateTime start, DateTime end, int? breakMin = 0, string status = "Published")
+    private void SeedShift(string companyId, int personId, int locationId, DateTime start, DateTime end, int? breakMin = 0, string status = "Published")
         => _context.ScheduleShifts.Add(new ScheduleShift
         {
-            CompanyId = companyId.ToString(), PersonId = personId, LocationId = locationId, AreaId = 0,
+            CompanyId = companyId, PersonId = personId, LocationId = locationId, AreaId = 0,
             StartDate = start, EndDate = end, BreakDuration = breakMin, Status = status,
         });
 
-    private void SeedClock(int companyId, int personId, string type, DateTime at)
-        => _context.ShiftEvents.Add(new ShiftEvent { EventLogId = Guid.NewGuid(), CompanyId = companyId.ToString(), PersonId = personId, EventType = type, EventDate = at });
+    private void SeedClock(string companyId, int personId, string type, DateTime at)
+        => _context.ShiftEvents.Add(new ShiftEvent { EventLogId = Guid.NewGuid(), CompanyId = companyId, PersonId = personId, EventType = type, EventDate = at });
 
     // ── Worked hours from clock pairs ───────────────────────────────────────
 
@@ -234,8 +234,8 @@ public class AnalyticsServiceTests : IDisposable
         await w.Db.SaveChangesAsync();
 
         var rows = await new ScheduleShiftSummaryService(w.Db, w.Service())
-            .GetScheduleShiftSummary(int.Parse(WorkedTimeWorld.CompanyId), new DateTime(2027, 1, 5), new DateTime(2027, 1, 8), null, null);
-        var totals = (await NewYork(w).GetHoursSummaryAsync(int.Parse(WorkedTimeWorld.CompanyId), January(5, 8))).Totals;
+            .GetScheduleShiftSummary(WorkedTimeWorld.CompanyId, new DateTime(2027, 1, 5), new DateTime(2027, 1, 8), null, null);
+        var totals = (await NewYork(w).GetHoursSummaryAsync(WorkedTimeWorld.CompanyId, January(5, 8))).Totals;
 
         Assert.Equal(22.5, rows.Sum(r => r.TotalHours));
         Assert.Equal(22.5, totals["worked"]);
@@ -251,7 +251,7 @@ public class AnalyticsServiceTests : IDisposable
         w.Worked(5, Utc(1, 5, 7, 2), Utc(1, 5, 15), SiteA);
         await w.Db.SaveChangesAsync();
 
-        var totals = (await NewYork(w).GetAttendanceAsync(int.Parse(WorkedTimeWorld.CompanyId), January(5, 5))).Totals;
+        var totals = (await NewYork(w).GetAttendanceAsync(WorkedTimeWorld.CompanyId, January(5, 5))).Totals;
 
         Assert.Equal((1d, 0d), (totals["onTime"], totals["late"]));
     }
@@ -265,7 +265,7 @@ public class AnalyticsServiceTests : IDisposable
         w.ScheduleShift(5, Wall(1, 6, 1), Wall(1, 6, 5), SiteA);
         await w.Db.SaveChangesAsync();
 
-        var totals = (await NewYork(w).GetHoursSummaryAsync(int.Parse(WorkedTimeWorld.CompanyId), January(5, 5))).Totals;
+        var totals = (await NewYork(w).GetHoursSummaryAsync(WorkedTimeWorld.CompanyId, January(5, 5))).Totals;
 
         Assert.Equal((0d, 0d), (totals["worked"], totals["scheduled"]));
     }

@@ -1,155 +1,160 @@
-import { StyleSheet, ScrollView, RefreshControl, AppState, AppStateStatus } from 'react-native';
-import { useEffect, useRef, useState } from 'react';
-import { Subscription } from 'expo-notifications';
-import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { H2, Page, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
+import { AskBox } from '@/components/screens/today/AskBox';
+import { ClockPanel } from '@/components/screens/today/ClockPanel';
+import { DecisionCard } from '@/components/screens/today/DecisionCard';
+import { Button } from '@/components/ui';
+import { Text } from '@/components/ui/Text';
+import { useShiftEvents } from '@/hooks/queries';
+import { useAccess } from '@/hooks/useAccess';
+import { useKeepFresh, usePendingSafety, usePtoBalance, useUnreadBulletins } from '@/hooks/useContent';
+import { useDecisions } from '@/hooks/useDecisions';
+import { useTranslation } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
-import { useDashboardData } from '@/hooks/useDashboardData';
-import { notificationService } from '@/services/notification.service';
-import { peopleService } from '@/services/people.service';
-import { logger } from '@/utils/logger';
+import { useModeStore } from '@/store/modeStore';
 import { colors } from '@/styles/tokens';
-import { DashboardHeader } from '@/components/screens/dashboard/DashboardHeader';
-import { ShiftBanner } from '@/components/screens/dashboard/ShiftBanner';
-import { WeekStatsRow } from '@/components/screens/dashboard/WeekStatsRow';
-import { QuickActions } from '@/components/screens/dashboard/QuickActions';
-import { ContentInboxSection } from '@/components/screens/dashboard/ContentInboxSection';
-import { UpcomingShiftsSection } from '@/components/screens/dashboard/UpcomingShiftsSection';
-import { RecentActivitySection } from '@/components/screens/dashboard/RecentActivitySection';
-import { TimeOffSection } from '@/components/screens/dashboard/TimeOffSection';
-import { ShiftDetailModal } from '@/components/screens/schedule/ShiftDetailModal';
-import type { ScheduleShiftDto } from '@/types/api';
+import { formatDay, formatTime, localDay } from '@/utils/date.utils';
+import { labelOf } from '@/utils/labels';
 
-export default function DashboardScreen() {
+const go = (screen: string) => `/(tabs)/${screen}` as any;
+
+export default function TodayScreen() {
+  const client = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
+  const mode = useModeStore((s) => s.mode);
+  const { manages } = useAccess();
+  useKeepFresh();
+  const refresh = async () => {
+    setRefreshing(true);
+    await client.invalidateQueries().catch(() => {});
+    setRefreshing(false);
+  };
+  return (
+    <Page refreshing={refreshing} onRefresh={refresh}>
+      {mode === 'hand' ? <ByHand /> : manages ? <ManagerToday /> : <EmployeeToday />}
+    </Page>
+  );
+}
+
+function EmployeeToday() {
+  const { t } = useTranslation();
   const router = useRouter();
-  const { companyId, personId, name } = useAuthStore();
-  const setPersonProfile = useAuthStore((s) => s.setPersonProfile);
-  const data = useDashboardData(companyId, personId);
-  const { isClockedIn, refresh, todayShift, todayShiftLocationName, recentEvents, error, companyTimeZone, unreadBulletins, pendingSafety } = data;
-
-  const [silentRefreshing, setSilentRefreshing] = useState(false);
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const notificationRef = useRef<Subscription | null>(null);
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
-  const silentRefreshInFlightRef = useRef(false);
-  const silentRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isMountedRef = useRef(true);
-  const [selectedShift, setSelectedShift] = useState<ScheduleShiftDto | null>(null);
-
-
-
-
-
-
-
-  // Hydrate person name if missing
-  useEffect(() => {
-    (async () => {
-      try {
-        if (companyId && personId && !name) {
-          const person = await peopleService.getPersonById(companyId, personId);
-          if (person) {
-            setPersonProfile({
-              name: person.name ?? null,
-              email: person.email ?? null,
-            });
-          }
-        }
-      } catch {}
-    })();
-  }, [companyId, personId, name, setPersonProfile]);
-
-
-
-
-
-  // Polling, push-notification triggers, and app-state restore
-  useEffect(() => {
-    if (!companyId || !personId) return;
-    isMountedRef.current = true;
-    const clearSilentRefreshTimeout = () => {
-      if (silentRefreshTimeoutRef.current) {
-        clearTimeout(silentRefreshTimeoutRef.current);
-        silentRefreshTimeoutRef.current = null;
-      }
-    };
-    const releaseSilentRefreshLock = (updateUi: boolean) => {
-      if (updateUi && isMountedRef.current) setSilentRefreshing(false);
-      silentRefreshInFlightRef.current = false;
-    };
-    const silentRefresh = () => {
-      if (silentRefreshInFlightRef.current) return;
-      silentRefreshInFlightRef.current = true;
-      setSilentRefreshing(true);
-      Promise.resolve()
-        .then(() => refresh())
-        .finally(() => {
-          clearSilentRefreshTimeout();
-          silentRefreshTimeoutRef.current = setTimeout(() => {
-            releaseSilentRefreshLock(true);
-            silentRefreshTimeoutRef.current = null;
-          }, 1000);
-        });
-    };
-    pollingRef.current = setInterval(() => {
-      if (appStateRef.current === 'active') { logger.log('[Dashboard] Background poll...'); silentRefresh(); }
-    }, 3 * 60 * 1000);
-    notificationRef.current = notificationService.addNotificationReceivedListener((n) => {
-      const type = n.request.content.data?.type;
-      const triggers = ['schedule_published', 'shift_assigned', 'shift_changed', 'time_off_approved', 'time_off_denied'];
-      if (typeof type === 'string' && triggers.includes(type)) { logger.log('[Dashboard] Notification refresh:', type); silentRefresh(); }
-    });
-    const sub = AppState.addEventListener('change', (next) => {
-      if (appStateRef.current.match(/inactive|background/) && next === 'active') { logger.log('[Dashboard] App resumed, refreshing...'); silentRefresh(); }
-      appStateRef.current = next;
-    });
-    return () => {
-      isMountedRef.current = false;
-      if (pollingRef.current) clearInterval(pollingRef.current);
-      pollingRef.current = null;
-      if (notificationRef.current) {
-        notificationRef.current.remove();
-        notificationRef.current = null;
-      }
-      clearSilentRefreshTimeout();
-      releaseSilentRefreshLock(false);
-      sub.remove();
-    };
-  }, [companyId, personId, refresh]);
-
-
-
+  const talk = usePendingSafety().data?.[0];
+  const bulletins = useUnreadBulletins().data ?? [];
   return (
     <>
-      <StatusBar style="light" />
-      <ScrollView style={styles.container} refreshControl={<RefreshControl refreshing={data.refreshing} onRefresh={refresh} />}>
-        <DashboardHeader name={name} personId={personId} isOnline={data.isOnline} isClockedIn={isClockedIn} personStatus={data.personStatus} elapsedSeconds={data.elapsedSeconds} lastUpdated={data.lastUpdated} silentRefreshing={silentRefreshing} />
-        {!!todayShift && (<ShiftBanner shift={todayShift} isClockedIn={isClockedIn} locationName={todayShiftLocationName} timeZoneId={companyTimeZone} onPress={() => router.push('/(tabs)/clock' as any)} />)}
-        <WeekStatsRow loading={data.loading} hoursThisWeek={data.hoursThisWeek} shiftsThisWeek={data.shiftsThisWeek} />
-        <ContentInboxSection
-          unreadBulletins={unreadBulletins}
-          pendingSafety={pendingSafety}
-          onOpenBulletins={() => router.push('/(tabs)/bulletins' as any)}
-          onOpenSafety={() => router.push('/(tabs)/safety' as any)}
-          onOpenDailyReport={() => router.push('/(tabs)/daily-report' as any)}
-        />
-        <QuickActions isClockedIn={isClockedIn} onClock={() => router.push('/(tabs)/clock' as any)} onSchedule={() => router.push('/(tabs)/weekly-schedule' as any)} onTimeOff={() => router.push('/(tabs)/time-off-request' as any)} />
-        <UpcomingShiftsSection loading={data.loading} upcoming={data.upcoming} timeZoneId={companyTimeZone} onSelectShift={setSelectedShift} onViewWeekly={() => router.push('/(tabs)/weekly-schedule' as any)} />
-        <RecentActivitySection loading={data.loading} recentEvents={recentEvents} error={error} />
-        <TimeOffSection loading={data.timeOffLoading} requests={data.timeOffRequests} onRequest={() => router.push('/(tabs)/time-off-request' as any)} />
-      </ScrollView>
-      <ShiftDetailModal
-        visible={!!selectedShift}
-        shift={selectedShift}
-        timeZoneId={companyTimeZone}
-        onClose={() => setSelectedShift(null)}
-      />
+      <ClockPanel />
+      {!!talk && (
+        <Panel>
+          <Text style={{ fontSize: 19, lineHeight: 25, fontFamily: 'IBMPlexSans-SemiBold', color: colors.text }}>{t('today.sign')}</Text>
+          <Quiet>{talk.durationMinutes ? t('today.talk_minutes', { title: talk.title, count: talk.durationMinutes }) : talk.title}</Quiet>
+          <Button label={t('today.read_sign')} onPress={() => router.push(`/safety/${talk.safetyContentId}` as any)} />
+        </Panel>
+      )}
+      {bulletins.length > 0 && (
+        <Rows>
+          <Row icon="megaphone-outline" title={t(bulletins.length === 1 ? 'today.bulletin' : 'today.bulletins', { count: bulletins.length })} text={bulletins[0].title} onPress={() => router.navigate(go('bulletins'))} />
+        </Rows>
+      )}
+      <MyDay />
+      <AskBox />
     </>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-});
+/** The punches of today. Nothing is listed that hasn't happened. */
+function MyDay() {
+  const { t } = useTranslation();
+  const { companyId, personId } = useAuthStore();
+  const { data = [] } = useShiftEvents(companyId, personId);
+  const today = data.filter((e) => localDay(new Date(e.eventDate)) === localDay()).reverse();
+  if (!today.length) return null;
+  return (
+    <>
+      <H2>{t('today.my_day')}</H2>
+      <Rows>
+        {today.map((e) => (
+          <Row
+            key={e.eventLogId}
+            icon={e.geofenceStatus === 'Outside' ? 'alert-circle-outline' : 'checkmark-circle-outline'}
+            title={`${labelOf(t, 'event', e.eventType)}, ${formatTime(e.eventDate)}`}
+            text={e.geofenceStatus === 'Inside' ? t('today.at_site') : e.geofenceStatus === 'Outside' ? t('today.away') : null}
+          />
+        ))}
+      </Rows>
+    </>
+  );
+}
 
+function ManagerToday() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { list, busy, loading, failed, toReview } = useDecisions();
+  const [later, setLater] = useState<string[]>([]);
+  const open = list.filter((d) => !later.includes(d.id));
+  const [first] = open;
+  return (
+    <>
+      <Title
+        title={loading ? t('common.loading') : first ? t(open.length === 1 ? 'decide.one' : 'decide.many', { count: open.length }) : t(failed ? 'decide.not_read' : 'decide.none')}
+        text={first || loading ? formatDay(new Date()) : failed ? t('decide.pull') : t('decide.none_text')}
+      />
+      {loading && <ActivityIndicator color={colors.primary} />}
+      {!!first && <DecisionCard decision={first} busy={busy} onLater={() => setLater((ids) => [...ids, first.id])} />}
+      {later.length > 0 && !first && <Button variant="secondary" label={t('decide.show_later')} onPress={() => setLater([])} />}
+      {toReview > 0 && <Quiet>{t(toReview === 1 ? 'decide.review_one' : 'decide.review', { count: toReview })}</Quiet>}
+      <H2>{t('today.your_shift')}</H2>
+      <ClockPanel />
+      <MyDay />
+      <Rows>
+        <Row icon="calendar-outline" title={t('schedule.mine')} onPress={() => router.navigate(go('schedule'))} />
+        <Row icon="person-outline" title={t('tabs.profile')} onPress={() => router.navigate(go('profile'))} />
+      </Rows>
+    </>
+  );
+}
 
+function ByHand() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { can, manages } = useAccess();
+  const talks = usePendingSafety();
+  const bulletins = useUnreadBulletins();
+  const balance = usePtoBalance();
+  const decisions = useDecisions();
+  const count = (n?: number) => (n ? String(n) : null);
+  const say = (q: { data?: unknown[]; isError: boolean }, some: string, none: string) =>
+    q.data ? (q.data.length ? t(some, { count: q.data.length }) : t(none)) : q.isError ? t('today.not_read') : null;
+  const waiting = (kind: 'time_off' | 'hours') => {
+    const n = decisions.list.filter((d) => d.kind === kind).length;
+    const { isError, data } = decisions.state[kind];
+    return { text: isError ? t('today.not_read') : data && !n ? t('hand.nothing') : null, chip: count(n) };
+  };
+  return (
+    <>
+      <ClockPanel />
+      {manages && (
+        <>
+          <H2>{t('hand.waiting')}</H2>
+          <Rows>
+            {can('timeoff-requests.approve') && <Row icon="sunny-outline" title={t('hand.time_off')} {...waiting('time_off')} onPress={() => router.navigate({ pathname: go('approvals'), params: { kind: 'time_off' } })} />}
+            {can('shift-summary-approvals.update') && <Row icon="time-outline" title={t('hand.hours')} {...waiting('hours')} onPress={() => router.navigate({ pathname: go('approvals'), params: { kind: 'hours' } })} />}
+          </Rows>
+          <H2>{t('hand.for_you')}</H2>
+        </>
+      )}
+      <Rows>
+        <Row icon="shield-checkmark-outline" title={t('tabs.safety')} text={say(talks, 'hand.talks', 'hand.talks_none')} chip={count(talks.data?.length)} onPress={() => router.navigate(go('safety'))} />
+        <Row icon="megaphone-outline" title={t('tabs.bulletins')} text={say(bulletins, 'hand.unread', 'hand.unread_none')} chip={count(bulletins.data?.length)} onPress={() => router.navigate(go('bulletins'))} />
+        <Row icon="sunny-outline" title={t('hand.time_off_mine')} text={balance.data === undefined ? null : t('hand.balance', { hours: Math.round(balance.data * 100) / 100 })} onPress={() => router.navigate(go('time-off-request'))} />
+        <Row icon="document-text-outline" title={t('documents.title')} text={t('hand.documents')} onPress={() => router.navigate(go('documents'))} />
+        {(can('reports.submit') || can('reports.approve')) && <Row icon="clipboard-outline" title={t('daily_report.title')} text={t('hand.report')} onPress={() => router.navigate(go('daily-report'))} />}
+        {manages && <Row icon="calendar-outline" title={t('schedule.mine')} onPress={() => router.navigate(go('schedule'))} />}
+        {manages && <Row icon="person-outline" title={t('tabs.profile')} onPress={() => router.navigate(go('profile'))} />}
+      </Rows>
+    </>
+  );
+}

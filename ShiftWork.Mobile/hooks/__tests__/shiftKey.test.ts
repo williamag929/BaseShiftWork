@@ -1,7 +1,4 @@
-jest.mock('@/services', () => ({}));
-jest.mock('@/hooks/queries', () => ({}));
-jest.mock('@/utils', () => ({}));
-import { shiftKey } from '../useDashboardData';
+import { shiftKey } from '@/utils/shift.utils';
 
 it('three schedules without a shift number stay three', () => {
   const found = [1, 2, 3].map((scheduleId) => ({ scheduleId }) as any);

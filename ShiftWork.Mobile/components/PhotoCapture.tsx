@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { Modal, View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from '@/i18n';
 import { colors } from '@/styles/theme';
 
 interface Props {
@@ -11,6 +13,7 @@ interface Props {
 }
 
 export default function PhotoCapture({ visible, onClose, onCaptured }: Props) {
+  const { t } = useTranslation();
   const cameraRef = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [isReady, setIsReady] = useState(false);
@@ -53,9 +56,9 @@ export default function PhotoCapture({ visible, onClose, onCaptured }: Props) {
       <View style={styles.container}>
         {!permission || !permission.granted ? (
           <View style={styles.center}>
-            <Text style={styles.text}>Camera permission is required</Text>
+            <Text style={styles.text}>{t('photo.permission')}</Text>
             <TouchableOpacity style={styles.permBtn} onPress={requestPermission}>
-              <Text style={styles.permText}>Grant Permission</Text>
+              <Text style={styles.permText}>{t('photo.allow')}</Text>
             </TouchableOpacity>
           </View>
         ) : previewUri ? (
@@ -68,11 +71,11 @@ export default function PhotoCapture({ visible, onClose, onCaptured }: Props) {
             <View style={styles.previewActions}>
               <TouchableOpacity style={styles.actionBtn} onPress={retake}>
                 <Ionicons name="refresh" size={24} color="#fff" />
-                <Text style={styles.actionText}>Retake</Text>
+                <Text style={styles.actionText}>{t('photo.retake')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={confirm}>
                 <Ionicons name="checkmark" size={24} color="#fff" />
-                <Text style={styles.actionText}>Use Photo</Text>
+                <Text style={styles.actionText}>{t('photo.use')}</Text>
               </TouchableOpacity>
             </View>
           </View>

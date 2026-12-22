@@ -1,17 +1,18 @@
 import { useState, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Alert, Linking,
-  NativeScrollEvent, NativeSyntheticEvent,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Linking, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as Speech from 'expo-speech';
+import { useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui';
 import { useAuthStore } from '@/store/authStore';
 import { safetyService, SafetyContent } from '@/services/safety.service';
 import { colors, spacing, radius } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
+import { labelOf } from '@/utils/labels';
 
 const TYPE_ICON: Record<string, React.ComponentPropsWithRef<typeof Ionicons>['name']> = {
   ToolboxTalk:        'construct-outline',
@@ -26,13 +27,20 @@ export default function SafetyDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { companyId } = useAuthStore();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const client = useQueryClient();
+  const [speaking, setSpeaking] = useState(false);
+  useEffect(() => () => { Speech.stop(); }, []);
 
   const [item, setItem]                   = useState<SafetyContent | null>(null);
   const [loading, setLoading]             = useState(true);
   const [acking, setAcking]               = useState(false);
   const [acknowledged, setAcknowledged]   = useState(false);
-  const [scrolledToBottom, setScrolledToBottom] = useState(false);
+  const [reachedEnd, setScrolledToBottom] = useState(false);
+  const [viewHeight, setViewHeight] = useState(0);
+  const [textHeight, setTextHeight] = useState(0);
+  // A short talk fits on the screen and never scrolls: it is already read to the end.
+  const scrolledToBottom = reachedEnd || (viewHeight > 0 && textHeight > 0 && textHeight <= viewHeight + 60);
 
   useEffect(() => {
     safetyService.getById(companyId, id)
@@ -41,7 +49,7 @@ export default function SafetyDetailScreen() {
         setAcknowledged(data.isAcknowledgedByCurrentUser);
         if (!data.textContent) setScrolledToBottom(true);
       })
-      .catch(() => Alert.alert('Error', 'Could not load safety content.'))
+      .catch(() => Alert.alert(t('safety.load_failed')))
       .finally(() => setLoading(false));
   }, [companyId, id]);
 
@@ -59,8 +67,12 @@ export default function SafetyDetailScreen() {
       await safetyService.acknowledge(companyId, item.safetyContentId);
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setAcknowledged(true);
+      Speech.stop();
+      setSpeaking(false);
+      client.invalidateQueries({ queryKey: ['safety-pending'] });
+      client.invalidateQueries({ queryKey: ['safety'] });
     } catch {
-      Alert.alert('Error', 'Could not record acknowledgment. Please try again.');
+      Alert.alert(t('safety.ack_failed'));
     } finally {
       setAcking(false);
     }
@@ -76,6 +88,18 @@ export default function SafetyDetailScreen() {
 
   if (!item) return null;
 
+  // Long texts are cut in sentences: Android refuses more than 4000 letters at once.
+  const listen = () => {
+    if (speaking) { Speech.stop(); setSpeaking(false); return; }
+    const parts = [item.title, ...(item.textContent ?? '').split(/(?<=[.!?\n])\s+/)].map((p) => p.trim()).filter(Boolean);
+    setSpeaking(true);
+    parts.forEach((part, i) => Speech.speak(part.slice(0, 3900), {
+      language: locale === 'es' ? 'es-US' : 'en-US',
+      onDone: i === parts.length - 1 ? () => { setSpeaking(false); setScrolledToBottom(true); } : undefined,
+      onError: () => setSpeaking(false),
+    }));
+  };
+
   const icon = TYPE_ICON[item.type] ?? 'shield-checkmark-outline';
   const ackEnabled = (item.isAcknowledgmentRequired ? scrolledToBottom : true) && !acknowledged && !acking;
 
@@ -90,8 +114,11 @@ export default function SafetyDetailScreen() {
       </View>
 
       <ScrollView
+        testID="talk"
         contentContainerStyle={styles.scrollContent}
         onScroll={onScroll}
+        onLayout={(e) => setViewHeight(e.nativeEvent.layout.height)}
+        onContentSizeChange={(_, height) => setTextHeight(height)}
         scrollEventThrottle={100}
         showsVerticalScrollIndicator
       >
@@ -100,7 +127,7 @@ export default function SafetyDetailScreen() {
           <View style={styles.iconCircle}>
             <Ionicons name={icon} size={22} color={colors.primary} />
           </View>
-          <Text style={styles.typeLabel}>{item.type.replace(/([A-Z])/g, ' $1').trim()}</Text>
+          <Text style={styles.typeLabel}>{labelOf(t, 'safety_type', item.type)}</Text>
         </View>
 
         <Text style={styles.title}>{item.title}</Text>
@@ -118,6 +145,10 @@ export default function SafetyDetailScreen() {
           <View style={styles.textContentBox}>
             <Text style={styles.textContent}>{item.textContent}</Text>
           </View>
+        )}
+
+        {!!item.textContent && (
+          <Button variant="secondary" label={t(speaking ? 'safety.stop' : 'safety.listen')} onPress={listen} />
         )}
 
         {/* External content (PDF / video) */}
@@ -172,9 +203,9 @@ export default function SafetyDetailScreen() {
             activeOpacity={0.85}
           >
             {acking
-              ? <ActivityIndicator color="#fff" />
+              ? <ActivityIndicator color={colors.onPrimary} />
               : <>
-                  <Ionicons name="checkmark-done-outline" size={20} color="#fff" />
+                  <Ionicons name="checkmark-done-outline" size={20} color={colors.onPrimary} />
                   <Text style={styles.ackBtnText}>{t('safety_detail.i_acknowledge')}</Text>
                 </>
             }
@@ -188,7 +219,7 @@ export default function SafetyDetailScreen() {
 const styles = StyleSheet.create({
   container:       { flex: 1, backgroundColor: colors.background },
   centered:        { alignItems: 'center', justifyContent: 'center' },
-  navBar:          { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingBottom: 8, backgroundColor: colors.surface, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  navBar:          { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingBottom: 8, backgroundColor: colors.header, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   backBtn:         { flexDirection: 'row', alignItems: 'center', gap: 2, padding: spacing.sm },
   backText:        { fontSize: 17, color: colors.primary },
   scrollContent:   { padding: spacing.lg, gap: spacing.md },
@@ -206,10 +237,10 @@ const styles = StyleSheet.create({
   scrollHint:      { flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center', paddingVertical: spacing.sm },
   scrollHintText:  { fontSize: 13, color: colors.muted },
   ackedCard:       { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.successLight, borderRadius: radius.md, padding: spacing.md },
-  ackedText:       { fontSize: 14, color: colors.success, fontWeight: '500', flex: 1 },
+  ackedText:       { fontSize: 14, color: colors.successText, fontWeight: '500', flex: 1 },
   bottomBar:       { padding: spacing.md, paddingBottom: spacing.lg, backgroundColor: colors.surface, borderTopWidth: 0.5, borderTopColor: colors.border, gap: 8 },
   ackBtn:          { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.primary, borderRadius: radius.lg, paddingVertical: 16 },
   ackBtnDisabled:  { backgroundColor: colors.muted, opacity: 0.5 },
-  ackBtnText:      { color: '#fff', fontSize: 17, fontWeight: '700' },
+  ackBtnText:      { color: colors.onPrimary, fontSize: 17, fontWeight: '700' },
   scrollPrompt:    { textAlign: 'center', fontSize: 12, color: colors.muted },
 });

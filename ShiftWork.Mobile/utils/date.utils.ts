@@ -33,6 +33,15 @@ export const formatDate = (date: Date | string): string => {
   });
 };
 
+/** "lun 11 ene": how people name a day that is near. The year appears only when it is another one. */
+export const formatDay = (date: Date): string =>
+  date.toLocaleDateString(displayLocale, {
+    weekday: 'short', day: 'numeric', month: 'short', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
+  }).replace(',', '');
+
+export const formatWeekday = (date: Date | string): string =>
+  new Date(date).toLocaleDateString(displayLocale, { weekday: 'short' }).replace('.', '');
+
 /**
  * Format time for display (local timezone — use for real UTC instants like clock-in/out)
  */

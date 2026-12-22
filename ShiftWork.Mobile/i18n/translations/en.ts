@@ -49,7 +49,9 @@ export default {
       "email_placeholder": "Enter your email",
       "password_placeholder": "Enter your password",
       "or_divider": "OR",
-      "signing_in": "Signing in..."
+      "signing_in": "Signing in...",
+      "enter": "Sign in to your work",
+      "invited": "Did your company invite you? Open the link in that email and choose your password."
     },
     "register": {
       "title": "Create Account",
@@ -166,7 +168,10 @@ export default {
       "not_linked": "Your account is not linked to any companies.",
       "welcome": "Welcome back!",
       "select": "Select a company to continue",
-      "contact_admin": "Contact your administrator."
+      "contact_admin": "Contact your administrator.",
+      "where": "Where are you working today?",
+      "each": "Each company shows only its own data. Switch from your profile.",
+      "employee": "Employee"
     },
     "pin_verify": {
       "title": "Enter Your PIN",
@@ -200,6 +205,7 @@ export default {
     "sign_in_link": "Already have an account? Sign in"
   },
   "bulletins": {
+    "load_failed": "Bulletins didn't load. Check your connection and try again.",
     "page_subtitle": "Company-wide announcements and updates",
     "new_btn": "New Bulletin",
     "form_heading": "New Bulletin",
@@ -237,9 +243,15 @@ export default {
     "check_back": "Check back later for updates",
     "filter_unread_count": "Unread ({{count}})",
     "empty_title": "No bulletins",
-    "try_again": "Try Again"
+    "try_again": "Try Again",
+    "new": "New",
+    "got_it": "Got it",
+    "already": "Already read",
+    "attachments": "See attachments",
+    "confirm_failed": "It wasn't saved. Try again."
   },
   "documents": {
+    "load_failed": "Documents didn't load. Check your connection and try again.",
     "page_subtitle": "Manuals, procedures, SDS sheets, and policies",
     "upload_btn": "Upload",
     "form_heading": "Upload Document",
@@ -274,9 +286,12 @@ export default {
     "search_placeholder": "Search documents...",
     "try_again": "Try Again",
     "empty_title": "No documents",
-    "empty_msg": "No documents available for your account"
+    "empty_msg": "No documents available for your account",
+    "search": "Search"
   },
   "safety": {
+    "load_failed": "Safety content didn't load. Check your connection and try again.",
+    "ack_failed": "Your acknowledgment wasn't saved. Try again.",
     "page_subtitle": "Trainings, toolbox talks, and mandatory acknowledgments",
     "new_btn": "New Content",
     "form_heading": "New Safety Content",
@@ -319,7 +334,11 @@ export default {
     "empty_pending_title": "All caught up!",
     "empty_pending_msg": "No pending acknowledgments",
     "empty_all_title": "No safety content",
-    "empty_all_msg": "Check back later"
+    "empty_all_msg": "Check back later",
+    "to_sign": "To sign",
+    "others": "Others",
+    "listen": "Listen to the talk",
+    "stop": "Stop"
   },
   "upgrade": {
     "title": "Upgrade to Pro",
@@ -404,6 +423,12 @@ export default {
     "web_updated_prefix": "Updated:"
   },
   "clock": {
+    "safety_title": "Safety check",
+    "safety_hint": "Answer before starting your shift",
+    "answer_placeholder": "Type your answer…",
+    "out_done": "Clocked out. See you!",
+    "in_done": "Clocked in. Have a good shift.",
+    "failed": "Your punch wasn't recorded. Try again.",
     "title": "Clock",
     "status_on": "You are on the clock",
     "status_off": "Ready to start?",
@@ -475,20 +500,32 @@ export default {
     "next_features": "Recommended Features For Next Version",
     "expected_impact": "Expected impact:"
   },
-  "dashboard": {
-    "greeting_morning": "Good morning",
-    "greeting_afternoon": "Good afternoon",
-    "greeting_evening": "Good evening",
-    "status_live": "Live",
-    "status_offline": "Offline",
-    "on_clock": "On clock",
-    "updated_at": "Updated {{time}}",
-    "quick_clock_in": "Clock In",
-    "quick_clock_out": "Clock Out",
-    "quick_schedule": "Schedule",
-    "quick_time_off": "Time Off"
-  },
   "profile": {
+    "personal": "Personal information",
+    "phone": "Phone number",
+    "save": "Save changes",
+    "no_name": "No name",
+    "no_email": "No email on file",
+    "uploading": "Uploading…",
+    "change_photo": "Tap to change photo",
+    "credentials": "My credentials",
+    "credential_valid": "Valid",
+    "credential_soon": "Expires soon",
+    "credential_expired": "Expired",
+    "credential_expires": "Expires {{date}}",
+    "name_required": "Write your name.",
+    "email_invalid": "Write a valid email.",
+    "pin_digits": "The PIN has 4 digits.",
+    "pin_confirm": "Repeat the new PIN.",
+    "pin_mismatch": "The PINs don't match.",
+    "load_failed": "Your profile didn't load.",
+    "lock_failed": "The lock wasn't changed.",
+    "photo_saved": "Photo updated.",
+    "photo_failed": "The photo wasn't updated.",
+    "saved": "Changes saved.",
+    "save_failed": "Your changes weren't saved.",
+    "pin_saved": "PIN changed.",
+    "pin_failed": "The PIN wasn't changed. Check your current PIN.",
     "title": "Profile",
     "security_section": "Security",
     "biometric_label": "{{biometricType}} Login",
@@ -509,7 +546,10 @@ export default {
     "legal": "Legal",
     "privacy_policy": "Privacy Policy",
     "terms_of_service": "Terms of Service",
-    "footer": "Loqzen · v1.0.0"
+    "footer": "Loqzen · v1.0.0",
+    "hours_week": "Hours this week",
+    "my_data": "My details",
+    "my_data_text": "Photo, phone, PIN and credentials"
   },
   "daily_reports": {
     "page_title": "Daily Reports",
@@ -1168,25 +1208,22 @@ export default {
     "next_btn": "Next"
   },
   "schedule": {
-    "title": "Schedule",
-    "all_locations": "All Locations",
     "error": "Error loading schedule.",
     "offline_cached": "Offline · cached data",
-    "shifts_label": "Shifts",
-    "no_shifts": "No shifts",
-    "no_shifts_msg": "No shifts scheduled for this period.",
-    "shift_meta": "Shift #{{id}} · {{status}}",
-    "clocked_events": "Clocked Events",
-    "no_events": "No events",
-    "no_events_msg": "No events recorded for this period.",
-    "view_title": "Schedule View",
-    "view_by": "View By",
-    "navigate": "Navigate",
-    "prev": "Prev",
-    "next_btn": "Next",
-    "mode_day": "Day",
-    "mode_week": "Week",
-    "mode_month": "Month"
+    "mine": "Your schedule",
+    "confirmed": "{{hours}} hours confirmed this week",
+    "none_week": "No shifts this week.",
+    "next_week": "Next week",
+    "next_weeks": "Next weeks",
+    "not_published": "We'll tell you when it's published.",
+    "see_month": "See the month",
+    "see_less": "See less",
+    "shift": "Shift",
+    "from_to": "{{from}} to {{to}}",
+    "directions": "Get directions",
+    "with": "You work with",
+    "cant": "I can't work this day",
+    "cant_words": "I can't work on {{day}}"
   },
   "schedules": {
     "title": "Schedules",
@@ -1414,37 +1451,6 @@ export default {
     "info": "Clock in/out • View Schedules • Track Hours",
     "version": "Version 1.0.0"
   },
-  "weekly_schedule": {
-    "title": "My Weekly Schedule",
-    "pull_refresh": "Pull to refresh",
-    "total_hours": "Total Hours",
-    "days_scheduled": "Days Scheduled",
-    "last_updated": "Last updated: {{time}}",
-    "syncing": "🔄 Syncing...",
-    "loading": "Loading schedule...",
-    "retry": "Retry",
-    "no_shifts": "No shifts",
-    "no_shifts_scheduled": "No shifts scheduled",
-    "no_shifts_msg": "Check back later or contact your manager.",
-    "shift_details": "Shift Details",
-    "date": "Date",
-    "time": "Time",
-    "duration": "Duration",
-    "notes": "Notes",
-    "close": "Close"
-  },
-  "ai_chat": {
-    "title": "AI Assistant",
-    "mcp_online": "MCP Online",
-    "offline": "Offline",
-    "checking": "Checking…",
-    "thinking": "Thinking…",
-    "placeholder": "Ask me about schedules…",
-    "quick_schedule": "📅 My Schedule",
-    "quick_tools": "🔧 Tools",
-    "quick_unpublished": "📝 Unpublished",
-    "quick_ping": "🏓 Ping"
-  },
   "bulletin_detail": {
     "not_found": "Bulletin not found.",
     "go_back": "Go Back",
@@ -1454,6 +1460,8 @@ export default {
     "marked_read": "Marked as read"
   },
   "document_detail": {
+    "load_failed": "The document didn't load.",
+    "open_failed": "The document didn't open.",
     "back": "Documents",
     "open_btn": "Open Document",
     "description": "DESCRIPTION",
@@ -1469,12 +1477,24 @@ export default {
     "back": "Safety",
     "watch_video": "Watch Video",
     "open_document": "Open Document",
-    "scroll_hint": "Scroll to the bottom to enable acknowledgment",
-    "acknowledged": "You have acknowledged this content.",
-    "scroll_prompt": "Read to the end to enable acknowledgment",
-    "i_acknowledge": "I Acknowledge"
+    "scroll_hint": "Scroll to the end to sign",
+    "acknowledged": "You signed this talk.",
+    "scroll_prompt": "Read to the end to sign",
+    "i_acknowledge": "I read it, sign"
   },
   "daily_report": {
+    "load_failed": "The daily report didn't load. Check your connection and try again.",
+    "sent": "Report sent.",
+    "save_failed": "The report wasn't saved. Try again.",
+    "add_attachment": "Add attachment",
+    "take_photo": "Take a photo",
+    "choose_photo": "Choose from the gallery",
+    "permission": "Permission needed",
+    "permission_camera": "Allow the camera to take photos.",
+    "permission_library": "Allow access to your photos to pick one.",
+    "photo_failed": "The photo wasn't uploaded. Try again.",
+    "note_failed": "The note wasn't saved. Try again.",
+    "note_empty": "(no text)",
     "title": "Daily Report",
     "weather": "WEATHER",
     "weather_meta": "Feels {{feels}}° · Wind {{wind}} mph · {{humidity}}% humidity",
@@ -1500,6 +1520,9 @@ export default {
     "note_placeholder": "Enter note text..."
   },
   "time_off": {
+    "end_before_start": "The end date has to be after the start date.",
+    "sent": "Request sent. Your manager will answer it.",
+    "send_failed": "The request wasn't sent. Try again.",
     "title": "Request Time Off",
     "back": "← Back",
     "balance_label": "Available PTO Balance",
@@ -1512,7 +1535,10 @@ export default {
     "reason_label": "Reason (Optional)",
     "reason_placeholder": "Why are you requesting time off?",
     "submitting": "Submitting...",
-    "submit": "Submit Request"
+    "submit": "Submit Request",
+    "would_use": "You'd use",
+    "would_keep": "You'd have left",
+    "yours": "Your requests"
   },
   "tabs": {
     "home": "Home",
@@ -1524,7 +1550,10 @@ export default {
     "bulletins": "Bulletins",
     "safety": "Safety",
     "report": "Report",
-    "upgrade": "Upgrade to Pro"
+    "upgrade": "Upgrade to Pro",
+    "today": "Today",
+    "team": "Team",
+    "ask": "Ask"
   },
   "kiosk_app": {
     "admin_aria": "Admin settings",
@@ -1791,5 +1820,192 @@ export default {
       "toggle": "Lock with {{biometricType}}",
       "toggle_desc": "Ask when you open Loqzen or come back after 5 minutes. Tapping an NFC tag doesn't ask."
     }
+  },
+  "photo": {
+    "permission": "Loqzen needs the camera for this photo.",
+    "allow": "Allow camera",
+    "retake": "Retake",
+    "use": "Use photo"
+  },
+  "labels": {
+    "status": {
+      "published": "Published",
+      "confirmed": "Confirmed",
+      "approved": "Approved",
+      "pending": "Pending",
+      "denied": "Denied",
+      "cancelled": "Cancelled",
+      "void": "Cancelled",
+      "draft": "Draft",
+      "submitted": "Sent",
+      "unpublished": "Draft"
+    },
+    "event": {
+      "clockin": "Clock in",
+      "clockout": "Clock out",
+      "breakstart": "Break started",
+      "breakend": "Break ended",
+      "timeoff": "Time off"
+    },
+    "time_off_type": {
+      "vacation": "Vacation",
+      "sick": "Sick",
+      "pto": "PTO",
+      "unpaid": "Unpaid",
+      "personal": "Personal"
+    },
+    "bulletin_type": {
+      "general": "General",
+      "alert": "Alert",
+      "policy": "Policy",
+      "safety": "Safety",
+      "urgent": "Urgent"
+    },
+    "priority": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent",
+      "critical": "Critical"
+    },
+    "safety_type": {
+      "toolboxtalk": "Toolbox talk",
+      "safetydatasheet": "Safety data sheet",
+      "orientation": "Orientation",
+      "instructionalvideo": "Video",
+      "training": "Training"
+    },
+    "document_type": {
+      "safetydatasheet": "Safety data sheet",
+      "floorplan": "Floor plan",
+      "manual": "Manual",
+      "policy": "Policy",
+      "procedure": "Procedure",
+      "productinfo": "Product information",
+      "other": "Other"
+    },
+    "access": {
+      "public": "Everyone",
+      "locationonly": "This site only",
+      "restricted": "Restricted"
+    }
+  },
+  "kit": {
+    "mode": "How you work",
+    "assistant": "Assistant",
+    "by_hand": "By hand",
+    "back": "Back"
+  },
+  "today": {
+    "starts": "You start at {{time}}",
+    "started": "Your shift began at {{time}}",
+    "until": "Until {{time}}",
+    "so_far": "{{h}} h {{m}} min so far",
+    "left": "You left at {{time}}",
+    "no_shift": "No shift today",
+    "offline": "No connection. This may not be up to date.",
+    "sign": "Sign the safety talk",
+    "talk_minutes": "{{title}}. Takes {{count}} min.",
+    "read_sign": "Read and sign",
+    "bulletin": "New bulletin",
+    "bulletins": "{{count}} new bulletins",
+    "my_day": "Your day",
+    "at_site": "You were at the site",
+    "away": "Away from the site",
+    "your_shift": "Your shift",
+    "not_read": "Couldn't be read",
+    "shift_unknown": "Your shift couldn't be read"
+  },
+  "hand": {
+    "waiting": "Waiting for you",
+    "for_you": "For you",
+    "time_off": "Time off requests",
+    "hours": "Hours to approve",
+    "nothing": "Nothing waiting",
+    "talks": "{{count}} to sign",
+    "talks_none": "Nothing to sign",
+    "unread": "{{count}} unread",
+    "unread_none": "All read",
+    "time_off_mine": "Time off",
+    "balance": "{{hours}} hours available",
+    "documents": "Manuals and plans",
+    "report": "People, hours and weather already filled in"
+  },
+  "decide": {
+    "one": "1 decision needs you",
+    "many": "{{count}} decisions need you",
+    "none": "Nothing needs you",
+    "none_text": "You'll get a notice when something does.",
+    "not_read": "Your decisions didn't load",
+    "days": "{{from}} to {{to}}",
+    "time_off": "{{name}} asks for time off, {{days}}",
+    "hours": "{{hours}} hours",
+    "reason": "Says: {{reason}}",
+    "has_shift": "Has 1 shift on those days. It would need cover.",
+    "has_shifts": "Has {{count}} shifts on those days. They would need cover.",
+    "no_shifts": "No shifts on those days",
+    "approve": "Approve",
+    "decline": "Decline",
+    "later": "Not now",
+    "show_later": "Show what I left for later",
+    "approved": "Approved. Telling {{name}}.",
+    "declined": "Declined. Telling {{name}}.",
+    "day_hours": "Approve hours for {{count}} people, {{day}}",
+    "day_hours_one": "Approve hours for 1 person, {{day}}",
+    "complete": "Every clock-in has a clock-out",
+    "total": "{{hours}} hours in total",
+    "approve_all": "Approve all {{count}}",
+    "approve_one": "Approve",
+    "hours_approved": "Hours approved for {{count}}.",
+    "some_failed": "{{done}} approved, {{failed}} not saved. Try again.",
+    "failed": "Your decision wasn't saved. Try again.",
+    "review": "{{count}} days have something unusual, like a missing clock-out. Review them on the web.",
+    "review_one": "1 day has something unusual, like a missing clock-out. Review it on the web.",
+    "changed": "These hours changed. Look at them again before approving.",
+    "pull": "Pull down to try again."
+  },
+  "ask": {
+    "title": "What do you need?",
+    "can": "I can prepare time off, and tell you your hours or your schedule.",
+    "yours": "In your own words",
+    "again": "Ask something else",
+    "prepare": "Prepare it for me",
+    "example": "I need Monday off",
+    "example_sick": "I'm sick today",
+    "example_hours": "How many hours do I have?",
+    "try": "Try one of these",
+    "draft": "{{type}}, {{days}}",
+    "left": "{{hours}} hours. You'd have {{left}} left.",
+    "not_enough": "{{hours}} hours, and you have {{balance}} available",
+    "weekend": "Only weekend days, so it uses no hours",
+    "manager_gets": "Your manager gets the request when you send it",
+    "send": "Send request",
+    "by_hand": "Change it by hand",
+    "nothing_sent": "Nothing is sent until you approve it.",
+    "which_day": "Which day?",
+    "which_day_hint": "For example: Monday, tomorrow or January 18 to 22.",
+    "unknown": "I didn't understand that yet",
+    "schedule": "Your shifts are in your schedule",
+    "open_schedule": "Open my schedule",
+    "hours": "{{hours}} hours this week",
+    "hours_hint": "From your punches, before breaks are deducted."
+  },
+  "team": {
+    "title": "Team",
+    "person": "1 person",
+    "people": "{{count}} people",
+    "unknown": "Someone",
+    "no_site": "No site",
+    "empty": "Nobody is scheduled this week.",
+    "has_drafts": "Drafts aren't visible to anyone until you publish them.",
+    "all_published": "Published for everyone.",
+    "publish": "Publish {{count}} days",
+    "publish_one": "Publish 1 day",
+    "published_days": "{{count}} days published. Telling the team.",
+    "published_one": "1 day published. Telling the team.",
+    "failed": "{{count}} shifts weren't published. Look for conflicts on the web.",
+    "failed_one": "1 shift wasn't published. Look for a conflict on the web.",
+    "week_before": "Week before",
+    "week_after": "Week after"
   }
 } as const;

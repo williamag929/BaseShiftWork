@@ -18,6 +18,10 @@ export interface ChangePasswordDto {
 }
 
 class PeopleService {
+  async getPeople(companyId: string): Promise<PersonDto[]> {
+    return apiClient.get<PersonDto[]>(`/api/companies/${companyId}/people`, { params: { pageSize: 1000 } });
+  }
+
   /**
    * Get person details by ID
    */

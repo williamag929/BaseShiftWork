@@ -77,9 +77,8 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
-  useEffect(() => {
-    setDateLocale(locale);
-  }, [locale]);
+  // While drawing, not after: the screens below write their dates in this same pass.
+  setDateLocale(locale);
 
   function t(key: string, vars?: Record<string, string | number>): string {
     const dict = translationMap[locale] ?? en;

@@ -1,0 +1,130 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { Draft, Fact, H2, Input, Page, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
+import { Button } from '@/components/ui';
+import { Text } from '@/components/ui/Text';
+import { useShiftEvents } from '@/hooks/queries';
+import { useAccess } from '@/hooks/useAccess';
+import { usePtoBalance } from '@/hooks/useContent';
+import { useToast } from '@/hooks/useToast';
+import { useTranslation } from '@/i18n';
+import { timeOffRequestService } from '@/services/time-off-request.service';
+import { useAuthStore } from '@/store/authStore';
+import { colors } from '@/styles/tokens';
+import { apiError } from '@/utils/apiError';
+import { understand, type Asked } from '@/utils/ask';
+import { formatDay, localDay } from '@/utils/date.utils';
+import { addDays, startOfWeek, workedHours } from '@/utils/hours';
+import { labelOf } from '@/utils/labels';
+
+/** A person says what they need, the phone prepares it, and nothing leaves until they send it. */
+export default function AskScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { manages } = useAccess();
+  const params = useLocalSearchParams<{ q?: string; at?: string; day?: string }>();
+  const [asked, setAsked] = useState(params.q ?? '');
+  const [text, setText] = useState('');
+  useEffect(() => { setAsked(params.q ?? ''); }, [params.q, params.at]);
+
+  const answer = useMemo<Asked | null>(() => {
+    if (params.day && asked === params.q) {
+      const [y, m, d] = params.day.split('-').map(Number);
+      const day = new Date(y, m - 1, d);
+      return { kind: 'time_off', type: 'PTO', start: day, end: day };
+    }
+    return asked ? understand(asked) : null;
+  }, [asked, params.day, params.q]);
+
+  const ask = (words: string) => { setAsked(words.trim()); setText(''); };
+  return (
+    <Page back={manages ? undefined : '/(tabs)/dashboard'}>
+      {!asked && <Title title={t('ask.title')} text={t('ask.can')} />}
+      {!!asked && <View style={s.bubble}><Text style={s.bubbleText}>{asked}</Text></View>}
+      {answer?.kind === 'time_off' && <TimeOffDraft key={asked + (params.at ?? '')} asked={answer} onSent={() => { setAsked(''); router.navigate('/(tabs)/dashboard' as any); }} />}
+      {answer?.kind === 'time_off_no_day' && <Panel><Text style={s.answer}>{t('ask.which_day')}</Text><Quiet>{t('ask.which_day_hint')}</Quiet></Panel>}
+      {answer?.kind === 'hours' && <MyHours />}
+      {answer?.kind === 'schedule' && <Panel><Text style={s.answer}>{t('ask.schedule')}</Text><Button label={t('ask.open_schedule')} onPress={() => router.navigate('/(tabs)/schedule' as any)} /></Panel>}
+      {answer?.kind === 'unknown' && <Panel><Text style={s.answer}>{t('ask.unknown')}</Text><Quiet>{t('ask.can')}</Quiet></Panel>}
+      <Input label={t(asked ? 'ask.again' : 'ask.yours')} placeholder={t('ask.example')} value={text} onChangeText={setText} onSubmitEditing={() => ask(text)} returnKeyType="send" />
+      <Button variant={asked ? 'secondary' : 'primary'} label={t('ask.prepare')} onPress={() => ask(text)} disabled={!text.trim()} />
+      {!asked && (
+        <>
+          <H2>{t('ask.try')}</H2>
+          <Rows>
+            {['ask.example', 'ask.example_sick', 'ask.example_hours'].map((k) => <Row key={k} title={t(k)} onPress={() => ask(t(k))} />)}
+          </Rows>
+        </>
+      )}
+    </Page>
+  );
+}
+
+function TimeOffDraft({ asked, onSent }: { asked: Extract<Asked, { kind: 'time_off' }>; onSent: () => void }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const toast = useToast();
+  const client = useQueryClient();
+  const { companyId, personId } = useAuthStore();
+  const { data: balance } = usePtoBalance();
+  const [sending, setSending] = useState(false);
+  const { start, end, type } = asked;
+  const hours = timeOffRequestService.calculateHoursRequested(start, end);
+  const left = balance === undefined ? null : Math.round((balance - hours) * 100) / 100;
+  const usesBalance = type === 'PTO' || type === 'Vacation';
+  const days = start.getTime() === end.getTime() ? formatDay(start) : t('decide.days', { from: formatDay(start), to: formatDay(end) });
+
+  const sent = useRef(false);
+  const send = async () => {
+    if (sent.current) return;
+    sent.current = true;
+    setSending(true);
+    try {
+      await timeOffRequestService.createTimeOffRequest(companyId, { personId: personId!, type, startDate: `${localDay(start)}T00:00:00Z`, endDate: `${localDay(end)}T00:00:00Z`, isPartialDay: false });
+      client.invalidateQueries({ queryKey: ['timeOffRequests'] });
+      toast.success(t('time_off.sent'));
+      onSent();
+    } catch (e: any) {
+      toast.error(apiError(t, e, 'time_off.send_failed'));
+      sent.current = false;
+      setSending(false);
+    }
+  };
+
+  return (
+    <>
+      <Draft>
+        <Text style={s.answer}>{t('ask.draft', { type: labelOf(t, 'time_off_type', type), days })}</Text>
+        {hours === 0 ? <Fact bad>{t('ask.weekend')}</Fact>
+          : usesBalance && left !== null ? <Fact bad={left < 0}>{left < 0 ? t('ask.not_enough', { hours, balance: balance ?? 0 }) : t('ask.left', { hours, left })}</Fact>
+          : <Fact>{t('decide.hours', { hours })}</Fact>}
+        <Fact>{t('ask.manager_gets')}</Fact>
+        <Button label={t('ask.send')} onPress={send} loading={sending} />
+        <Button variant="ghost" label={t('ask.by_hand')} disabled={sending}
+          onPress={() => router.navigate({ pathname: '/(tabs)/time-off-request', params: { start: localDay(start), end: localDay(end), type } } as any)} />
+      </Draft>
+      <Quiet>{t('ask.nothing_sent')}</Quiet>
+    </>
+  );
+}
+
+function MyHours() {
+  const { t } = useTranslation();
+  const { companyId, personId } = useAuthStore();
+  const { data, isLoading } = useShiftEvents(companyId, personId);
+  const week = startOfWeek(new Date());
+  return (
+    <Panel>
+      <Text style={s.answer}>{isLoading || !data ? t('common.loading') : t('ask.hours', { hours: workedHours(data, week, addDays(week, 7), new Date()) })}</Text>
+      <Quiet>{t('ask.hours_hint')}</Quiet>
+    </Panel>
+  );
+}
+
+const s = StyleSheet.create({
+  bubble: { alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: colors.primary, borderRadius: 12, borderBottomRightRadius: 2, paddingHorizontal: 16, paddingVertical: 12 },
+  bubbleText: { fontSize: 16, lineHeight: 22, color: colors.onPrimary },
+  answer: { fontSize: 19, lineHeight: 25, fontFamily: 'IBMPlexSans-SemiBold', color: colors.text },
+});
