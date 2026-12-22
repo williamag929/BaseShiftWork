@@ -176,6 +176,7 @@ builder.Services.AddScoped<IBillingService, BillingService>();
 builder.Services.AddScoped<IStripeWebhookService, StripeWebhookService>();
 
 // Rate limiting: protect /api/auth/register from brute-force / account enumeration
+builder.Services.AddSingleton<LoginAttempts>();
 builder.Services.AddRateLimiter(options =>
 {
     options.AddFixedWindowLimiter("registration-limit", opt =>
@@ -197,9 +198,7 @@ builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 
 // Configure authentication: supports both Firebase JWTs and custom API JWTs.
 // "Combined" policy scheme automatically forwards to the correct validator based on token issuer.
-var jwtSecret = builder.Configuration["JwtSettings:SecretKey"]
-    ?? Environment.GetEnvironmentVariable("JWT_SECRET_KEY")
-    ?? "CHANGE_THIS_TO_A_LONG_RANDOM_SECRET_KEY_AT_LEAST_32_CHARS_LONG";
+var jwtSecret = ApiToken.ResolveSecret(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = "Combined";
@@ -220,7 +219,7 @@ builder.Services.AddAuthentication(options =>
                 if (jwtHandler.CanReadToken(token))
                 {
                     var jwtToken = jwtHandler.ReadJwtToken(token);
-                    if (jwtToken.Issuer == "loqzen-api")
+                    if (jwtToken.Issuer == ApiToken.Issuer)
                         return "ApiJwt";
                 }
             }
@@ -246,15 +245,7 @@ builder.Services.AddAuthentication(options =>
 .AddJwtBearer("ApiJwt", apiJwtOptions =>
 {
     // Custom JWT for direct API authentication (mobile app when Firebase is disabled)
-    apiJwtOptions.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = true,
-        ValidIssuer = "loqzen-api",
-        ValidateAudience = true,
-        ValidAudience = "loqzen-mobile",
-        ValidateLifetime = true,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
-    };
+    apiJwtOptions.TokenValidationParameters = ApiToken.Validation(jwtSecret);
 });
 
 var apiCorsPolicy = "ApiCorsPolicy";
@@ -292,7 +283,7 @@ builder.Services.AddCors(options =>
                       });
 });
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(options => options.Filters.Add<RouteCompanyFilter>())
     .AddJsonOptions(options =>
     {
         // camelCase for all API responses so Angular/Mobile clients can use their
@@ -432,6 +423,12 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("safety.create", policy => policy.Requirements.Add(new PermissionRequirement("safety.create")));
     options.AddPolicy("safety.delete", policy => policy.Requirements.Add(new PermissionRequirement("safety.delete")));
     options.AddPolicy("safety.track", policy => policy.Requirements.Add(new PermissionRequirement("safety.track")));
+
+    options.AddMissingPermissionPolicies(typeof(Program).Assembly);
+
+    // Endpoints are private unless they opt out with [AllowAnonymous]: a controller added without
+    // [Authorize] once let anyone assign roles, including Admin.
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
 });
 
 var app = builder.Build();
@@ -524,7 +521,7 @@ app.Use(async (context, next) =>
     }
     await next();
 });
-app.MapPrometheusScrapingEndpoint("/metrics");
+app.MapPrometheusScrapingEndpoint("/metrics").AllowAnonymous();
 
 app.MapControllers();
 
@@ -532,12 +529,12 @@ app.MapControllers();
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
     Predicate = _ => false
-});
+}).AllowAnonymous();
 
 // Readiness: dependency checks (DB connectivity) tagged "ready".
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("ready")
-});
+}).AllowAnonymous();
 
 app.Run();

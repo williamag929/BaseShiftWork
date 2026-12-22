@@ -98,7 +98,8 @@ namespace ShiftWork.Api.Services
             existingPerson.Email = person.Email;
             existingPerson.PhoneNumber = person.PhoneNumber;
             existingPerson.Address = person.Address;
-            existingPerson.Pin = person.Pin;
+            // The PIN is never sent to clients, so an empty one means "not changed".
+            if (!string.IsNullOrEmpty(person.Pin)) existingPerson.Pin = person.Pin;
             existingPerson.City = person.City;
             existingPerson.State = person.State;
             existingPerson.Region = person.Region;
