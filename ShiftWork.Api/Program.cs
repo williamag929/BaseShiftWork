@@ -142,8 +142,14 @@ builder.Services.AddScoped<INfcPunchService, NfcPunchService>();
 builder.Services.AddScoped<IScheduleShiftSummaryService, ScheduleShiftSummaryService>();
 builder.Services.AddScoped<IKioskService, KioskService>();
 builder.Services.AddScoped<IPtoService, PtoService>();
+builder.Services.AddScoped<ITimeOffDecisionService, TimeOffDecisionService>();
+builder.Services.AddScoped<IReplacementService, ReplacementService>();
 builder.Services.AddScoped<ICompanySettingsService, CompanySettingsService>();
 builder.Services.AddScoped<IScheduleValidationService, ScheduleValidationService>();
+builder.Services.AddScoped<ICompanyTimeZoneService, CompanyTimeZoneService>();
+builder.Services.AddScoped<IWorkedTimeService, WorkedTimeService>();
+builder.Services.AddScoped<IActingPersonService, ActingPersonService>();
+builder.Services.AddScoped<IShiftSummaryApprovalService, ShiftSummaryApprovalService>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddScoped<IAuditHistoryService, AuditHistoryService>();
 builder.Services.AddSingleton<NotificationLocalizer>();
@@ -418,6 +424,7 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("reports.read", policy => policy.Requirements.Add(new PermissionRequirement("reports.read")));
     options.AddPolicy("reports.submit", policy => policy.Requirements.Add(new PermissionRequirement("reports.submit")));
+    options.AddPolicy("reports.approve", policy => policy.Requirements.Add(new PermissionRequirement("reports.approve")));
 
     options.AddPolicy("safety.read", policy => policy.Requirements.Add(new PermissionRequirement("safety.read")));
     options.AddPolicy("safety.create", policy => policy.Requirements.Add(new PermissionRequirement("safety.create")));

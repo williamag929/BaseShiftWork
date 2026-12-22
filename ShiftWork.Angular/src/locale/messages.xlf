@@ -1715,6 +1715,12 @@
       <trans-unit id="settings.min_break_duration" datatype="html">
         <source>Minimum Break Duration (minutes)</source>
       </trans-unit>
+      <trans-unit id="settings.auto_deduct_break" datatype="html">
+        <source>Break taken off automatically (minutes)</source>
+      </trans-unit>
+      <trans-unit id="settings.auto_deduct_break_hint" datatype="html">
+        <source>Used when nobody records a break. Changing it also changes past days, and approved ones will need approval again.</source>
+      </trans-unit>
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
       </trans-unit>
@@ -2443,6 +2449,18 @@ Option C</source>
       <trans-unit id="shift_history.clock_out_label" datatype="html">
         <source>Clock Out</source>
       </trans-unit>
+      <trans-unit id="shift_history.delete_failed" datatype="html">
+        <source>The punch wasn't deleted. Try again.</source>
+      </trans-unit>
+      <trans-unit id="shift_history.delete_confirm" datatype="html">
+        <source>Delete this punch? You can't undo this.</source>
+      </trans-unit>
+      <trans-unit id="shift_history.save_failed" datatype="html">
+        <source>Some times weren't saved. Check them and try again.</source>
+      </trans-unit>
+      <trans-unit id="shift_history.delete_punch" datatype="html">
+        <source>Delete</source>
+      </trans-unit>
       <trans-unit id="shift_history.start" datatype="html">
         <source>Start</source>
       </trans-unit>
@@ -3042,6 +3060,36 @@ Option C</source>
       </trans-unit>
       <trans-unit id="pto_config.save_btn" datatype="html">
         <source>Save Configuration</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_open" datatype="html">
+        <source>Still working</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_no_out" datatype="html">
+        <source>No clock-out</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_no_in" datatype="html">
+        <source>No clock-in</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_auto_out" datatype="html">
+        <source>Clocked out automatically</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.not_recorded" datatype="html">
+        <source>Not recorded</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.changed_after_approval" datatype="html">
+        <source>Changed after approval</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.approved_without_hours" datatype="html">
+        <source>Approved before hours were kept</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.error_unfinished" datatype="html">
+        <source>Finish the clock-in and clock-out first.</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.error_save" datatype="html">
+        <source>The status wasn't saved. Try again.</source>
+      </trans-unit>
+      <trans-unit id="procore.auto_push_on_approval" datatype="html">
+        <source>Send to Procore when a report is approved</source>
       </trans-unit>
       <trans-unit id="shift_summaries.page_title" datatype="html">
         <source>Shift Summaries</source>

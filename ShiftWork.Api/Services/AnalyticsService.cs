@@ -17,23 +17,26 @@ namespace ShiftWork.Api.Services
     /// </summary>
     public class AnalyticsService : IAnalyticsService
     {
-        private const double DefaultBreakHours = 0.5;
         private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
 
         private readonly ShiftWorkContext _context;
         private readonly IMemoryCache _cache;
+        private readonly IWorkedTimeService _workedTime;
+        private readonly ICompanyTimeZoneService _companyZone;
 
-        public AnalyticsService(ShiftWorkContext context, IMemoryCache cache)
+        public AnalyticsService(ShiftWorkContext context, IMemoryCache cache, IWorkedTimeService workedTime, ICompanyTimeZoneService companyZone)
         {
             _context = context;
             _cache = cache;
+            _workedTime = workedTime;
+            _companyZone = companyZone;
         }
 
         // ─── Internal fact models ────────────────────────────────────────────
         private sealed record WorkedFact(
             DateTime Day, int PersonId, string PersonName,
             int LocationId, string LocationName, int AreaId, string AreaName,
-            double WorkedHours, DateTime ClockIn, bool HasClockOut);
+            double WorkedHours, DateTime ClockIn);
 
         private sealed record ScheduledFact(
             DateTime Day, int PersonId, string PersonName,
@@ -239,18 +242,18 @@ namespace ShiftWork.Api.Services
 
             var workedByKey = facts.Worked
                 .GroupBy(w => (w.PersonId, w.Day.Date))
-                .ToDictionary(g => g.Key, g => g.First());
+                .ToDictionary(g => g.Key, g => (Hours: g.Sum(w => w.WorkedHours), ClockIn: g.Min(w => w.ClockIn)));
 
             var rows = new List<AnalyticsDrilldownRowDto>();
 
             // Scheduled rows (with matched worked hours + attendance status).
             foreach (var s in facts.Scheduled)
             {
-                workedByKey.TryGetValue((s.PersonId, s.Day.Date), out var w);
-                var workedHours = w?.WorkedHours ?? 0;
+                var clockedIn = workedByKey.TryGetValue((s.PersonId, s.Day.Date), out var w);
+                var workedHours = w.Hours;
                 string status;
                 if (s.IsOpen) status = "open";
-                else if (w == null) status = "no-show";
+                else if (!clockedIn) status = "no-show";
                 else if (w.ClockIn <= s.Start.AddMinutes(grace)) status = "on-time";
                 else status = "late";
 
@@ -340,9 +343,18 @@ namespace ShiftWork.Api.Services
             string LocationName(int id) => id > 0 && locations.TryGetValue(id, out var n) ? n : "Unassigned";
             string AreaName(int id) => id > 0 && areas.TryGetValue(id, out var n) ? n : "Unassigned";
 
+            // The web sends local midnight as an instant; other callers send plain UTC dates.
+            // The end is exclusive at midnight, which is how the previous period is asked for.
+            var zone = await _companyZone.GetAsync(companyIdStr);
+            var firstDay = LocalDay(query.From, zone);
+            var lastDay = LocalDay(query.To.AddTicks(-1), zone);
+            if (lastDay < firstDay) lastDay = firstDay;
+            var (wallFrom, _) = LineupTime.WallDayWindow(firstDay);
+            var (_, wallTo) = LineupTime.WallDayWindow(lastDay);
+
             // ── Scheduled shifts ──
             var shiftQuery = _context.ScheduleShifts
-                .Where(s => s.CompanyId == companyIdStr && s.StartDate >= query.From && s.StartDate <= query.To);
+                .Where(s => s.CompanyId == companyIdStr && s.StartDate >= wallFrom && s.StartDate < wallTo);
             if (query.LocationId.HasValue) shiftQuery = shiftQuery.Where(s => s.LocationId == query.LocationId.Value);
             if (query.AreaId.HasValue) shiftQuery = shiftQuery.Where(s => s.AreaId == query.AreaId.Value);
             if (query.PersonId.HasValue) shiftQuery = shiftQuery.Where(s => s.PersonId == query.PersonId.Value);
@@ -361,47 +373,25 @@ namespace ShiftWork.Api.Services
                     hours, s.StartDate, s.Status ?? string.Empty, isOpen);
             }).ToList();
 
-            // Map person+day → (locationId, areaId) from the schedule, to attribute worked hours.
-            var locByPersonDay = scheduled
-                .GroupBy(s => (s.PersonId, s.Day))
-                .ToDictionary(g => g.Key, g => (g.First().LocationId, g.First().AreaId));
-
-            // ── Worked hours from clockin/clockout pairs ──
-            var eventQuery = _context.ShiftEvents
-                .Where(e => e.CompanyId == companyIdStr
-                    && (e.EventType == "clockin" || e.EventType == "clockout")
-                    && e.EventDate >= query.From && e.EventDate <= query.To);
-            if (query.PersonId.HasValue) eventQuery = eventQuery.Where(e => e.PersonId == query.PersonId.Value);
-
-            var events = await eventQuery
-                .Select(e => new { e.PersonId, e.EventType, e.EventDate })
-                .ToListAsync();
-
-            var worked = new List<WorkedFact>();
-            var unclosed = 0;
-            foreach (var g in events.GroupBy(e => new { e.PersonId, Day = e.EventDate.Date }))
-            {
-                var clockIn = g.Where(e => e.EventType == "clockin").Select(e => (DateTime?)e.EventDate).Min();
-                var clockOut = g.Where(e => e.EventType == "clockout").Select(e => (DateTime?)e.EventDate).Max();
-                if (clockIn == null) continue;
-                if (clockOut == null) { unclosed++; continue; } // unclosed shift — excluded from worked totals
-
-                var hours = Math.Max(0, (clockOut.Value - clockIn.Value).TotalHours - DefaultBreakHours);
-                locByPersonDay.TryGetValue((g.Key.PersonId, g.Key.Day), out var loc);
-                var (locId, areaId) = loc;
-
-                worked.Add(new WorkedFact(
-                    g.Key.Day, g.Key.PersonId, PersonName(g.Key.PersonId),
-                    locId, LocationName(locId), areaId, AreaName(areaId),
-                    hours, clockIn.Value, HasClockOut: true));
-            }
-
-            // Apply location/area filter to worked facts (attributed from schedule).
-            if (query.LocationId.HasValue) worked = worked.Where(w => w.LocationId == query.LocationId.Value).ToList();
-            if (query.AreaId.HasValue) worked = worked.Where(w => w.AreaId == query.AreaId.Value).ToList();
+            // ── Worked hours: the same shifts the timesheets show ──
+            var shiftsWorked = (await _workedTime.GetAsync(companyIdStr, firstDay, lastDay, query.PersonId, query.LocationId))
+                .Where(w => query.AreaId == null || w.AreaId == query.AreaId)
+                .ToList();
+            var worked = shiftsWorked
+                .Where(w => w.Shift.State == WorkedShiftState.Complete)
+                .Select(w => new WorkedFact(
+                    w.Shift.Day.ToDateTime(TimeOnly.MinValue), w.Shift.PersonId, PersonName(w.Shift.PersonId),
+                    w.LocationId ?? 0, LocationName(w.LocationId ?? 0), w.AreaId ?? 0, AreaName(w.AreaId ?? 0),
+                    w.Shift.WorkedMinutes / 60d, w.WallStart))
+                .ToList();
+            var unclosed = shiftsWorked.Count(w => w.Shift.State is WorkedShiftState.MissingClockOut or WorkedShiftState.Open);
 
             return new Facts(worked, scheduled, unclosed);
         }
+
+        private static DateOnly LocalDay(DateTime value, TimeZoneInfo zone) => DateOnly.FromDateTime(value.TimeOfDay == TimeSpan.Zero
+            ? value
+            : TimeZoneInfo.ConvertTimeFromUtc(value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc), zone));
 
         // ─── Aggregation helpers ─────────────────────────────────────────────
 

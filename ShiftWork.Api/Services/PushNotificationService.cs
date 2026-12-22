@@ -422,6 +422,28 @@ public class PushNotificationService
     }
 
     /// <summary>
+    /// Tell the previous person that someone else has the shift now.
+    /// </summary>
+    public async Task NotifyShiftCoveredAsync(string companyId, int personId, int shiftId, DateTime startDate, string coveredBy)
+    {
+        await SendLocalizedNotificationAsync(
+            companyId,
+            new List<int> { personId },
+            "shift_covered",
+            lang => new Dictionary<string, string>
+            {
+                { "date", startDate.ToString("MMM dd, h:mm tt", CultureFor(lang)) },
+                { "name", coveredBy }
+            },
+            new Dictionary<string, object>
+            {
+                { "type", "shift_covered" },
+                { "shiftId", shiftId },
+                { "startDate", startDate.ToString("o") }
+            });
+    }
+
+    /// <summary>
     /// Notify when a shift is changed
     /// </summary>
     public async Task NotifyShiftChangedAsync(string companyId, int personId, int shiftId, DateTime startDate, string changeDescription)

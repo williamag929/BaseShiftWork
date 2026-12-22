@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -20,11 +19,13 @@ namespace ShiftWork.Api.Controllers
     public class DailyReportsController : ControllerBase
     {
         private readonly IDailyReportService _reports;
+        private readonly IActingPersonService _actingPerson;
         private readonly ILogger<DailyReportsController> _logger;
 
-        public DailyReportsController(IDailyReportService reports, ILogger<DailyReportsController> logger)
+        public DailyReportsController(IDailyReportService reports, IActingPersonService actingPerson, ILogger<DailyReportsController> logger)
         {
             _reports = reports;
+            _actingPerson = actingPerson;
             _logger = logger;
         }
 
@@ -93,15 +94,30 @@ namespace ShiftWork.Api.Controllers
         {
             try
             {
-                var personId = GetPersonId();
-                var updated = await _reports.UpdateAsync(reportId, companyId, dto.Notes, dto.Status, personId);
-                if (updated == null) return NotFound();
-
-                return Ok(ToDto(updated));
+                var personId = await GetPersonIdAsync(companyId);
+                return ToResult(await _reports.UpdateAsync(reportId, companyId, dto.Notes, dto.Status, personId));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating report {ReportId}", reportId);
+                return StatusCode(500, "An internal server error occurred.");
+            }
+        }
+
+        [HttpPost("{reportId:guid}/approve")]
+        [Authorize(Policy = "reports.approve")]
+        public async Task<ActionResult<DailyReportDto>> ApproveReport(string companyId, int locationId, Guid reportId)
+        {
+            try
+            {
+                var actor = await _actingPerson.ResolveAsync(User, companyId);
+                if (!actor.IsKnown) return StatusCode(403, new { message = "Your account is not linked to this company." });
+
+                return ToResult(await _reports.ApproveAsync(reportId, companyId, actor));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error approving report {ReportId}", reportId);
                 return StatusCode(500, "An internal server error occurred.");
             }
         }
@@ -122,7 +138,7 @@ namespace ShiftWork.Api.Controllers
 
             try
             {
-                var personId = GetPersonId();
+                var personId = await GetPersonIdAsync(companyId);
 
                 // Media is stored as a relative path key; in production this would be S3.
                 // For now accept the client-provided URL via form or generate a placeholder.
@@ -155,11 +171,11 @@ namespace ShiftWork.Api.Controllers
             }
         }
 
-        private int GetPersonId()
-        {
-            var value = User.FindFirstValue("personId");
-            return int.TryParse(value, out var id) ? id : 0;
-        }
+        private ActionResult<DailyReportDto> ToResult(ReportDecision decision) =>
+            decision.Report != null ? Ok(ToDto(decision.Report)) : StatusCode(decision.StatusCode, new { message = decision.Error });
+
+        private async Task<int> GetPersonIdAsync(string companyId) =>
+            (await _actingPerson.ResolveAsync(User, companyId)).PersonId ?? 0;
 
         private static DateOnly? ParseDate(string? dateStr)
         {

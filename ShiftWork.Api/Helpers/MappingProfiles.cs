@@ -59,9 +59,15 @@ namespace ShiftWork.Api.Helpers
             CreateMap<CrewDto, Crew>();
             CreateMap<ShiftEvent, ShiftEventDto>();
             CreateMap<ShiftEventDto, ShiftEvent>();
+            CreateMap<ReplacementRequest, ReplacementRequestDto>();
             CreateMap<Schedule, ScheduleDetailDto>();
             CreateMap<CompanySettings, CompanySettingsDto>();
-            CreateMap<CompanySettingsDto, CompanySettings>();
+            CreateMap<CompanySettingsDto, CompanySettings>()
+                .ForMember(dest => dest.AutoDeductBreakMinutes, opt =>
+                {
+                    opt.PreCondition(src => src.AutoDeductBreakMinutes.HasValue);
+                    opt.MapFrom(src => src.AutoDeductBreakMinutes!.Value);
+                });
             CreateMap<CompanyUserProfile, CompanyUserProfileDto>();
             CreateMap<CompanyUserProfileDto, CompanyUserProfile>();
         }

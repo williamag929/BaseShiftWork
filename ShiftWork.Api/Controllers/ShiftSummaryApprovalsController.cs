@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
-using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
-using ShiftWork.Api.Models;
+using ShiftWork.Api.Services;
 using System.Threading.Tasks;
 
 namespace ShiftWork.Api.Controllers
@@ -12,11 +10,13 @@ namespace ShiftWork.Api.Controllers
     [Route("api/companies/{companyId}/[controller]")]
     public class ShiftSummaryApprovalsController : ControllerBase
     {
-        private readonly ShiftWorkContext _context;
+        private readonly IShiftSummaryApprovalService _approvals;
+        private readonly IActingPersonService _actingPerson;
 
-        public ShiftSummaryApprovalsController(ShiftWorkContext context)
+        public ShiftSummaryApprovalsController(IShiftSummaryApprovalService approvals, IActingPersonService actingPerson)
         {
-            _context = context;
+            _approvals = approvals;
+            _actingPerson = actingPerson;
         }
 
         [HttpPut]
@@ -27,27 +27,13 @@ namespace ShiftWork.Api.Controllers
                 return BadRequest("Invalid request");
 
             var companyKey = companyId.ToString();
-            var existing = await _context.ShiftSummaryApprovals.FirstOrDefaultAsync(a =>
-                a.CompanyId == companyKey && a.PersonId == request.PersonId && a.Day == request.Day.Date);
+            var actor = await _actingPerson.ResolveAsync(User, companyKey);
+            if (!actor.IsKnown) return StatusCode(403, "Your account is not linked to this company.");
 
-            if (existing == null)
-            {
-                existing = new ShiftSummaryApproval
-                {
-                    CompanyId = companyKey,
-                    PersonId = request.PersonId,
-                    Day = request.Day.Date,
-                };
-                _context.ShiftSummaryApprovals.Add(existing);
-            }
+            var result = await _approvals.SetAsync(companyKey, request, actor);
+            if (!result.Ok) return StatusCode(result.StatusCode, new { message = result.Error });
 
-            existing.Status = request.Status;
-            existing.ApprovedBy = request.ApprovedBy;
-            existing.ApprovedAt = request.Status == "approved" ? DateTime.UtcNow : null;
-            existing.Notes = request.Notes;
-
-            await _context.SaveChangesAsync();
-            return Ok(new { message = "Saved", existing.PersonId, existing.Day, existing.Status });
+            return Ok(new { message = "Saved", request.PersonId, Day = request.Day.Date, request.Status });
         }
     }
 }

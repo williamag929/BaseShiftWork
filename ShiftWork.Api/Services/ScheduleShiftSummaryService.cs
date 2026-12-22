@@ -4,7 +4,6 @@ using ShiftWork.Api.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace ShiftWork.Api.Services
@@ -12,97 +11,98 @@ namespace ShiftWork.Api.Services
     public class ScheduleShiftSummaryService : IScheduleShiftSummaryService
     {
         private readonly ShiftWorkContext _context;
+        private readonly IWorkedTimeService _workedTime;
 
-        public ScheduleShiftSummaryService(ShiftWorkContext context)
+        public ScheduleShiftSummaryService(ShiftWorkContext context, IWorkedTimeService workedTime)
         {
             _context = context;
+            _workedTime = workedTime;
         }
 
+        /// <summary>One row per person, local day and site. startDate and endDate are local dates, both included.</summary>
         public async Task<List<ScheduleShiftSummaryDto>> GetScheduleShiftSummary(int companyId, DateTime startDate, DateTime endDate, int? locationId, int? personId)
         {
-            var query = _context.ShiftEvents
-                .Include(e => e.Person)
-                .Where(e => e.CompanyId == companyId.ToString() && (e.EventType == "clockin" || e.EventType == "clockout"))
-                .Where(e => e.EventDate >= startDate && e.EventDate <= endDate);
+            var company = companyId.ToString();
+            var from = DateOnly.FromDateTime(startDate);
+            var to = DateOnly.FromDateTime(endDate);
 
-            if (personId.HasValue)
-            {
-                query = query.Where(e => e.PersonId == personId.Value);
-            }
+            var shifts = await _workedTime.GetAsync(company, from, to, personId);
+            if (shifts.Count == 0) return new List<ScheduleShiftSummaryDto>();
 
-            var events = await query.ToListAsync();
+            var people = await _context.Persons.AsNoTracking()
+                .Where(p => p.CompanyId == company)
+                .Select(p => new { p.PersonId, p.Name })
+                .ToDictionaryAsync(p => p.PersonId, p => p.Name);
+            var locations = await _context.Locations.AsNoTracking()
+                .Where(l => l.CompanyId == company)
+                .Select(l => new { l.LocationId, l.Name })
+                .ToDictionaryAsync(l => l.LocationId, l => l.Name);
+            var areas = await _context.Areas.AsNoTracking()
+                .Where(a => a.CompanyId == company)
+                .Select(a => new { a.AreaId, a.Name })
+                .ToDictionaryAsync(a => a.AreaId, a => a.Name);
 
-            var summary = new List<ScheduleShiftSummaryDto>();
+            var firstDay = from.ToDateTime(TimeOnly.MinValue);
+            var lastDay = to.ToDateTime(TimeOnly.MinValue);
+            var approvals = (await _context.ShiftSummaryApprovals.AsNoTracking()
+                    .Where(a => a.CompanyId == company && a.Day >= firstDay && a.Day <= lastDay)
+                    .ToListAsync())
+                .GroupBy(a => (a.PersonId, Day: DateOnly.FromDateTime(a.Day)))
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.Id).First());
 
-            var eventsByPersonAndDay = events.GroupBy(e => new { e.EventDate.Date, e.PersonId });
+            // An approval covers the whole day, so compare it with every site even when one site is asked for.
+            var changedDays = shifts
+                .GroupBy(s => (s.Shift.PersonId, s.Shift.Day))
+                .Where(day => approvals.TryGetValue(day.Key, out var a)
+                    && a.Status == ShiftSummaryApprovalService.Approved
+                    && (ShiftSummaryApprovalService.HasUnfinished(day) || !ShiftSummaryApprovalService.Matches(a, day.ToList())))
+                .Select(day => day.Key)
+                .ToHashSet();
 
-            foreach (var group in eventsByPersonAndDay)
-            {
-                var clockInEvent = group.FirstOrDefault(e => e.EventType == "clockin");
-                var clockOutEvent = group.FirstOrDefault(e => e.EventType == "clockout");
-
-                if (clockInEvent != null && clockOutEvent != null)
+            return shifts
+                .Where(s => locationId == null || s.LocationId == locationId)
+                .GroupBy(s => (s.Shift.PersonId, s.Shift.Day, s.LocationId))
+                .Select(row =>
                 {
-                    // Try to extract location from EventObject; it may be null or a non-location JSON
-                    int parsedLocationId = 0;
-                    if (!string.IsNullOrWhiteSpace(clockInEvent.EventObject))
-                    {
-                        try
-                        {
-                            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-                            var locationInfo = JsonSerializer.Deserialize<LocationDto>(clockInEvent.EventObject, options);
-                            if (locationInfo != null)
-                            {
-                                parsedLocationId = locationInfo.LocationId;
-                            }
-                        }
-                        catch (JsonException)
-                        {
-                            // EventObject is not a LocationDto (e.g. manual clock-in flags, photo data)
-                        }
-                    }
+                    var (person, day, site) = row.Key;
+                    approvals.TryGetValue((person, day), out var approval);
+                    var changed = changedDays.Contains((person, day));
+                    var area = row.Select(s => s.AreaId).FirstOrDefault(a => a.HasValue) ?? 0;
 
-                    if (locationId.HasValue && parsedLocationId != locationId.Value)
+                    return new ScheduleShiftSummaryDto
                     {
-                        continue;
-                    }
-
-                    Models.Location? location = null;
-                    Models.Area? area = null;
-                    if (parsedLocationId > 0)
-                    {
-                        location = await _context.Locations.Include(l => l.Areas).FirstOrDefaultAsync(l => l.LocationId == parsedLocationId);
-                        area = location?.Areas?.FirstOrDefault();
-                    }
-
-                    // Get approval if exists for this person/day
-                    var approval = await _context.ShiftSummaryApprovals
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(a => a.CompanyId == companyId.ToString()
-                                              && a.PersonId == group.Key.PersonId
-                                              && a.Day == group.Key.Date);
-
-                    summary.Add(new ScheduleShiftSummaryDto
-                    {
-                        Day = group.Key.Date,
-                        PersonId = group.Key.PersonId,
-                        PersonName = clockInEvent.Person?.Name ?? $"Person {group.Key.PersonId}",
-                        LocationId = location?.LocationId ?? 0,
-                        LocationName = location?.Name ?? "Unknown",
-                        AreaId = area?.AreaId ?? 0,
-                        AreaName = area?.Name ?? "Unknown",
-                        MinStartTime = clockInEvent.EventDate,
-                        MaxEndTime = clockOutEvent.EventDate,
-                        BreakTime = 30, // Default break time
-                        TotalHours = (clockOutEvent.EventDate - clockInEvent.EventDate).TotalHours - 0.5, // Subtracting break time
-                        Status = approval?.Status ?? "shifted",
+                        Day = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+                        PersonId = person,
+                        PersonName = people.GetValueOrDefault(person) ?? $"Person {person}",
+                        LocationId = site ?? 0,
+                        LocationName = locations.GetValueOrDefault(site ?? 0) ?? "Unknown",
+                        AreaId = area,
+                        AreaName = areas.GetValueOrDefault(area) ?? "Unknown",
+                        MinStartTime = row.Min(s => s.Shift.InUtc),
+                        MaxEndTime = row.Max(s => s.Shift.OutUtc),
+                        BreakTime = row.Sum(s => s.Shift.BreakMinutes),
+                        BreakAutoDeducted = row.Any(s => s.Shift.BreakAutoDeducted),
+                        TotalHours = row.Sum(s => s.Shift.WorkedMinutes) / 60d,
+                        ShiftCount = row.Count(),
+                        Issue = IssueFor(row.Select(s => s.Shift)),
+                        Status = changed ? "shifted" : approval?.Status ?? "shifted",
+                        ChangedAfterApproval = changed,
+                        ApprovedWithoutHours = !changed && approval is { Status: ShiftSummaryApprovalService.Approved, ApprovedMinutes: null },
                         ApprovedBy = approval?.ApprovedBy,
-                        ApprovedAt = approval?.ApprovedAt
-                    });
-                }
-            }
+                        ApprovedAt = approval?.ApprovedAt,
+                    };
+                })
+                .OrderBy(r => r.Day).ThenBy(r => r.PersonName).ThenBy(r => r.LocationName)
+                .ToList();
+        }
 
-            return summary;
+        private static string? IssueFor(IEnumerable<WorkedShift> shifts)
+        {
+            var list = shifts.ToList();
+            if (list.Any(s => s.State == WorkedShiftState.Open)) return "open";
+            if (list.Any(s => s.State == WorkedShiftState.MissingClockOut)) return "missing-clock-out";
+            if (list.Any(s => s.State == WorkedShiftState.MissingClockIn)) return "missing-clock-in";
+            return list.Any(s => s.AutoClockOut) ? "auto-clock-out" : null;
         }
     }
 }

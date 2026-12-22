@@ -34,6 +34,7 @@ namespace ShiftWork.Api.Services
             shiftEvent.EventDate = shiftEventDto.EventDate == default ? DateTime.UtcNow : shiftEventDto.EventDate;
             // Ensure PhotoUrl from DTO is preserved even if mapper configuration changes
             shiftEvent.PhotoUrl = shiftEventDto.PhotoUrl;
+            shiftEvent.EventType = PunchTypes.Normalize(shiftEvent.EventType);
 
             // Tenant guard: a punch can only be recorded for a person of the same company.
             if (shiftEvent.PersonId > 0)
@@ -127,7 +128,11 @@ namespace ShiftWork.Api.Services
             await _context.SaveChangesAsync();
 
             // Update person status + geofence check based on shift event
-            await ApplyStatusAndGeofenceAsync(shiftEvent, shiftEventDto.LocationId);
+            // unless a manager is filling in an old punch: a later one already says where the person is now.
+            var isOldManualPunch = shiftEvent.EventObject?.Contains("\"manualClock", StringComparison.Ordinal) == true
+                && await _context.ShiftEvents.AnyAsync(e => e.PersonId == shiftEvent.PersonId && e.CompanyId == shiftEvent.CompanyId
+                    && e.EventDate > shiftEvent.EventDate && (e.EventType == PunchTypes.ClockIn || e.EventType == PunchTypes.ClockOut));
+            if (!isOldManualPunch) await ApplyStatusAndGeofenceAsync(shiftEvent, shiftEventDto.LocationId);
 
             // Handle sick/timeoff events: open overlapping shifts for this person
             if (!string.IsNullOrEmpty(shiftEvent.EventType) &&
@@ -270,6 +275,7 @@ namespace ShiftWork.Api.Services
             _mapper.Map(shiftEventDto, existing);
             existing.EventLogId = id;
             existing.CompanyId = companyId;
+            existing.EventType = PunchTypes.Normalize(existing.EventType);
 
             await _context.SaveChangesAsync();
             return existing;
@@ -345,9 +351,7 @@ namespace ShiftWork.Api.Services
 
         public async Task EnsureNfcNotRequiredAsync(ShiftEventDto shiftEventDto)
         {
-            var isClockEvent =
-                string.Equals(shiftEventDto.EventType, "clockin", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(shiftEventDto.EventType, "clockout", StringComparison.OrdinalIgnoreCase);
+            var isClockEvent = PunchTypes.Normalize(shiftEventDto.EventType) is PunchTypes.ClockIn or PunchTypes.ClockOut;
             if (!isClockEvent)
             {
                 return;

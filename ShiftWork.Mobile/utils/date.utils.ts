@@ -5,6 +5,12 @@ export const formatDateForApi = (date: Date): string => {
   return date.toISOString();
 };
 
+/** The calendar day where the phone is, as YYYY-MM-DD. toISOString() gives tomorrow in the evening. */
+export const localDay = (date: Date = new Date()): string => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
 // Active display locale for date/time formatting. Set by the i18n LocaleProvider
 // whenever the app language changes; API-bound formatting is unaffected.
 let displayLocale = 'en-US';

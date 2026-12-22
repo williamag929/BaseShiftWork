@@ -357,3 +357,23 @@
 	.page-subtitle { font-size: 0.9rem; }
 	.summary-grid { grid-template-columns: 1fr; }
 }
+
+.issue-chip {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 3px 10px;
+  border-radius: var(--lz-radius-chip);
+  background: var(--lz-draft-bg-1);
+  color: var(--lz-amber-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.action-error {
+  margin-bottom: 1rem;
+  padding: 12px 16px;
+  border-radius: var(--lz-radius-control);
+  background: var(--lz-danger-bg);
+  color: var(--lz-danger-ink);
+  font-weight: 500;
+}

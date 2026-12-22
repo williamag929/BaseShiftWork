@@ -153,12 +153,16 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
   approveReport(): void {
     if (!this.report) return;
     this.saving = true;
-    this.reportService.updateReport(
-      this.activeCompany.companyId,
-      this.selectedLocationId!,
-      this.report.reportId,
-      { notes: this.notes, status: 'Approved' }
-    ).subscribe({
+    const { companyId } = this.activeCompany;
+    const locationId = this.selectedLocationId!;
+    const { reportId } = this.report;
+    const approve = () => this.reportService.approveReport(companyId, locationId, reportId);
+    // An approved report can't be edited, so notes typed just before approving are saved first.
+    const notesChanged = this.notes !== (this.report.notes ?? '');
+    const request$ = notesChanged
+      ? this.reportService.updateReport(companyId, locationId, reportId, { notes: this.notes, status: this.report.status }).pipe(switchMap(approve))
+      : approve();
+    request$.subscribe({
       next: updated => {
         this.report = updated;
         this.saving = false;

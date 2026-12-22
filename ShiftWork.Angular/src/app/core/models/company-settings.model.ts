@@ -49,6 +49,7 @@ export interface CompanySettings {
   allowEarlyClockIn: number;
   requireBreakClocks: boolean;
   minimumBreakDuration: number;
+  autoDeductBreakMinutes: number;
 
   // ==================== Notification Settings ====================
   emailNotificationsEnabled: boolean;

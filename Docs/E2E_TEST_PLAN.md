@@ -113,6 +113,9 @@ Code: Angular `dashboard/schedules` (schedule grid); API `SchedulesController` (
 | 5.6 | P1 | Web | Assign an overlapping second shift to Employee A. | Conflict is flagged or blocked. | | |
 | 5.7 | P2 | Web | Open replacement candidates for a shift. | Lists only same-company, available employees. | | |
 | 5.8 | P1 | Web, Mobile | Change device time zone on the phone. | Shift times still display in the company/location time zone consistently (UTC refactor, see `Docs/UTC_DATE_REFACTOR_PLAN.md`). | | |
+| 5.9 | P0 | API, Mobile | Open a replacement request for a shift, then `POST /api/companies/{companyId}/replacement-requests/{id}/accept` with an available person. | The shift moves to that person; the new and the previous person each get a push. No screen calls this yet. | | | |
+| 5.10 | P0 | API | Accept the same request a second time with someone else. | 409 "This shift was already covered."; the shift does not move. | | | |
+| 5.11 | P1 | API | Accept with a person who has approved time off, or an overlapping shift. | 409 with the reason; nothing changes. | | | |
 
 ## 6. Clock in / out on mobile (Mobile + API)
 
@@ -162,6 +165,11 @@ Code: API `ScheduleShiftSummariesController` (`GET`), `ShiftSummaryApprovalsCont
 | 8.6 | P0 | Mobile, Web | Add notes and 2 photos, save. | Photos upload via presigned S3; report visible in web Daily Reports with media. | | |
 | 8.7 | P1 | Web | Delete one photo from the report. | Media removed in web and mobile. | | |
 | 8.8 | P2 | Web | Analytics → export hours for the week (Pro feature). | On Free/Starter: upgrade prompt. On Pro: export file matches timesheet totals. | | |
+| 8.9 | P0 | Mobile, Web | Clock in at 5 PM and out at 11 PM local time. | One 6-hour shift, less the break, on the day it started, in timesheets, the daily report and analytics. | | | |
+| 8.10 | P0 | Web | Leave one clock-in without a clock-out until the next day. | Before the automatic clock-out (12 hours by default): the day shows it is unfinished and cannot be approved. After it: "Clocked out automatically", skipped by Select all, and correcting the time clears the label. | | | |
+| 8.11 | P0 | Web | Approve a day, then correct one of its punches. | The day goes back to waiting and shows that it changed after approval. | | | |
+| 8.12 | P0 | Web, Mobile | Request PTO from Friday to Monday and approve it. | 16 hours are taken from the balance, once. | | | |
+| 8.13 | P1 | Web | Compare analytics and timesheets for the same person and week. | The same hours. | | | |
 
 ## 9. Procore integration (Web + API)
 
@@ -175,6 +183,7 @@ Code: Angular `dashboard/procore`; API `ProcoreController` (`GET/PUT connection`
 | 9.4 | P1 | Web | Sync timesheets for that report. | Procore timecard entries match the approved hours from 8.2. | | |
 | 9.5 | P2 | Web | Sync the same report twice. | No duplicate Procore entries (or a clear "already synced" message). | | |
 | 9.6 | P2 | Web | Disconnect / clear the connection and try to sync. | Sync blocked with "Procore not connected". | | |
+| 9.7 | P0 | Web | Submit a daily report without approving it, then try to sync it to a Procore **test** project. | Nothing is sent until someone approves the report. | | | |
 
 ## 10. Stripe upgrade and plan limits (Web + Mobile + API)
 

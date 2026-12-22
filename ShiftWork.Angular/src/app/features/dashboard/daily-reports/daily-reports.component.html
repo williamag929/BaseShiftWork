@@ -95,7 +95,7 @@
           Submit
         </button>
         <button mat-flat-button color="primary" *ngIf="canApprove" (click)="approveReport()"
-          [disabled]="saving || report.status !== 'Submitted'">
+          [disabled]="saving || report.status === 'Approved'">
           <mat-icon>check_circle</mat-icon>
           <ng-container i18n="@@daily_reports.approve">Approve</ng-container>
         </button>

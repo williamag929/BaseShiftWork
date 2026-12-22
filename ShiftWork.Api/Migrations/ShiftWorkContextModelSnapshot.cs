@@ -17,7 +17,7 @@ namespace ShiftWork.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.0")
+                .HasAnnotation("ProductVersion", "8.0.31")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -295,6 +295,11 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<int>("AutoClockOutAfter")
                         .HasColumnType("int");
+
+                    b.Property<int>("AutoDeductBreakMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
 
                     b.Property<string>("CompanyId")
                         .IsRequired()
@@ -975,6 +980,9 @@ namespace ShiftWork.Api.Migrations
                     b.Property<int>("RatioMax")
                         .HasColumnType("int");
 
+                    b.Property<string>("Region")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("RequireNfc")
                         .HasColumnType("bit");
 
@@ -983,9 +991,6 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<bool>("RequirePin")
                         .HasColumnType("bit");
-
-                    b.Property<string>("Region")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Settings")
                         .HasColumnType("nvarchar(max)");
@@ -1043,6 +1048,7 @@ namespace ShiftWork.Api.Migrations
                         .HasColumnType("date");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -1353,6 +1359,7 @@ namespace ShiftWork.Api.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -1799,6 +1806,17 @@ namespace ShiftWork.Api.Migrations
                     b.Property<int?>("ApprovedBy")
                         .HasColumnType("int");
 
+                    b.Property<string>("ApprovedByCompanyUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ApprovedFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("ApprovedMinutes")
+                        .HasColumnType("int");
+
                     b.Property<string>("CompanyId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -1919,6 +1937,10 @@ namespace ShiftWork.Api.Migrations
                     b.Property<int?>("ApprovedBy")
                         .HasColumnType("int");
 
+                    b.Property<string>("ApprovedByCompanyUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("CompanyId")
                         .HasColumnType("nvarchar(450)");
 
@@ -1959,6 +1981,7 @@ namespace ShiftWork.Api.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 

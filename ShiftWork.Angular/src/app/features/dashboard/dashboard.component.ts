@@ -33,6 +33,7 @@ export class DashboardComponent implements OnDestroy, AfterViewInit {
   private routerSubscription: Subscription = Subscription.EMPTY;
   private statusRefreshSub: Subscription = Subscription.EMPTY;
   private billingRefreshSub: Subscription = Subscription.EMPTY;
+  private permissionsSub: Subscription = Subscription.EMPTY;
   billingBanner$: Observable<BillingBanner | null>;
 
   isHandset$: Observable<boolean> = this.breakpointObserver.observe(Breakpoints.Handset)
@@ -76,6 +77,17 @@ export class DashboardComponent implements OnDestroy, AfterViewInit {
   ) {
     this.activeCompany$ = this.store.select(selectActiveCompany);
     this.user$ = this.authService.user$;
+
+    this.permissionsSub = this.activeCompany$.pipe(
+      map((c: any) => c?.companyId as string | undefined),
+      filter((companyId): companyId is string => !!companyId),
+      distinctUntilChanged(),
+      switchMap(companyId => {
+        // Until the new company answers, nothing from the previous one may stay allowed.
+        this.permissionService.clearClaims();
+        return this.permissionService.loadUserClaims(companyId).pipe(catchError(() => of(null)));
+      })
+    ).subscribe();
 
     this.billingRefreshSub = this.activeCompany$
       .pipe(filter((c: any) => !!c?.companyId))
@@ -199,5 +211,6 @@ export class DashboardComponent implements OnDestroy, AfterViewInit {
     this.routerSubscription.unsubscribe();
     this.statusRefreshSub.unsubscribe();
     this.billingRefreshSub.unsubscribe();
+    this.permissionsSub.unsubscribe();
   }
 }

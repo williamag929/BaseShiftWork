@@ -127,7 +127,7 @@ namespace ShiftWork.Api.Services
             {
                 EventLogId = eventId,
                 EventDate = eventDate,
-                EventType = request.EventType,
+                EventType = PunchTypes.Normalize(request.EventType),
                 CompanyId = companyId,
                 PersonId = request.PersonId,
                 PhotoUrl = request.PhotoUrl,
@@ -174,7 +174,13 @@ namespace ShiftWork.Api.Services
         private static KioskClockResponse ToClockResponse(ShiftEvent e, Person person) => new()
         {
             EventLogId = e.EventLogId,
-            EventType = e.EventType ?? string.Empty,
+            // Installed kiosk apps compare this against the names they sent.
+            EventType = PunchTypes.Normalize(e.EventType) switch
+            {
+                PunchTypes.ClockIn => "ClockIn",
+                PunchTypes.ClockOut => "ClockOut",
+                _ => e.EventType ?? string.Empty,
+            },
             EventDate = e.EventDate,
             PersonName = person.Name,
         };

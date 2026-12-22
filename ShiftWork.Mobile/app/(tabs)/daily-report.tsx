@@ -12,8 +12,7 @@ import { locationService } from '@/services/location.service';
 import type { LocationDto } from '@/types/api';
 import { colors, spacing, radius } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
-
-const today = new Date().toISOString().split('T')[0];
+import { localDay } from '@/utils/date.utils';
 
 const STATUS_COLOR: Record<string, string> = {
   Draft:     '#8E8E93',
@@ -58,7 +57,7 @@ export default function DailyReportScreen() {
     setNoAccess(false);
     setLoadError(null);
     try {
-      const r = await dailyReportService.getReport(companyId, locationId, today);
+      const r = await dailyReportService.getReport(companyId, locationId, localDay());
       setReport(r);
       setNotes(r.notes ?? '');
     } catch (err: any) {
@@ -82,6 +81,22 @@ export default function DailyReportScreen() {
       if (newStatus) Alert.alert('Success', `Report ${newStatus.toLowerCase()}.`);
     } catch {
       Alert.alert('Error', 'Could not save report. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const approve = async () => {
+    if (!report || !locationId) return;
+    setSaving(true);
+    try {
+      // An approved report can't be edited, so notes typed just before approving are saved first.
+      if (notes !== (report.notes ?? '')) {
+        await dailyReportService.updateReport(companyId, locationId, report.reportId, notes, 'Submitted');
+      }
+      setReport(await dailyReportService.approveReport(companyId, locationId, report.reportId));
+    } catch (err: any) {
+      Alert.alert(t(err?.statusCode === 403 ? 'daily_report.approve_denied' : 'daily_report.approve_failed'));
     } finally {
       setSaving(false);
     }
@@ -349,7 +364,7 @@ export default function DailyReportScreen() {
               </TouchableOpacity>
             )}
             {report.status === 'Submitted' && (
-              <TouchableOpacity style={[styles.btn, { backgroundColor: colors.success }]} onPress={() => save('Approved')} disabled={saving}>
+              <TouchableOpacity style={[styles.btn, { backgroundColor: colors.success }]} onPress={approve} disabled={saving}>
                 {saving
                   ? <ActivityIndicator color="#fff" size="small" />
                   : <Text style={styles.btnPrimaryText}>{t('daily_report.approve')}</Text>

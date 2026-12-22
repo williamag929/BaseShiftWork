@@ -1,8 +1,11 @@
 import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { ShiftEventService } from 'src/app/core/services/shift-event.service';
 import { ScheduleService } from 'src/app/core/services/schedule.service';
+import { LocationService } from 'src/app/core/services/location.service';
+import { wallDigitsToInstant } from 'src/app/core/utils/wall-time';
 import { ShiftEvent } from 'src/app/core/models/shift-event.model';
 import { Schedule } from 'src/app/core/models/schedule.model';
 
@@ -47,7 +50,8 @@ export class ShiftHistoryModalComponent implements OnInit {
 
   constructor(
     private shiftEventService: ShiftEventService,
-    private scheduleService: ScheduleService
+    private scheduleService: ScheduleService,
+    private locationService: LocationService
   ) {}
 
   ngOnInit(): void {
@@ -116,45 +120,44 @@ export class ShiftHistoryModalComponent implements OnInit {
   groupHistoryByDate(schedules: Schedule[], events: ShiftEvent[]): ShiftHistoryEntry[] {
     const dateMap = new Map<string, ShiftHistoryEntry>();
 
-    // Process schedules (use UTC date for grouping since schedule times are wall-clock UTC)
+    // A schedule's day is its UTC digits (wall clock); an event's day is local. Both land on the same key.
+    const entryFor = (year: number, month: number, day: number): ShiftHistoryEntry => {
+      const dateKey = `${year}-${month}-${day}`;
+      if (!dateMap.has(dateKey)) {
+        dateMap.set(dateKey, { date: new Date(year, month, day), schedules: [], events: [], status: 'completed' });
+      }
+      return dateMap.get(dateKey)!;
+    };
+
     schedules.forEach(schedule => {
       const d = new Date(schedule.startDate);
-      const dateKey = `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
-      if (!dateMap.has(dateKey)) {
-        dateMap.set(dateKey, {
-          date: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())),
-          schedules: [],
-          events: [],
-          status: 'completed'
-        });
-      }
-      dateMap.get(dateKey)!.schedules.push(schedule);
+      entryFor(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).schedules.push(schedule);
     });
 
-    // Process events
-    events.forEach(event => {
-      const dateKey = new Date(event.eventDate).toDateString();
-      if (!dateMap.has(dateKey)) {
-        dateMap.set(dateKey, {
-          date: new Date(event.eventDate),
-          schedules: [],
-          events: [],
-          status: 'completed'
-        });
-      }
-      const entry = dateMap.get(dateKey)!;
-      entry.events.push(event);
+    const maxShiftMs = 24 * 60 * 60 * 1000;
+    let openEntry: { entry: ShiftHistoryEntry; since: number } | null = null;
+    const ordered = [...events].sort((a, b) => new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime());
+    for (const event of ordered) {
+      const at = new Date(event.eventDate);
+      const type = this.punchType(event);
+      let entry = entryFor(at.getFullYear(), at.getMonth(), at.getDate());
 
-      // Determine clock times
-      if (event.eventType?.toLowerCase() === 'clockin') {
-        entry.clockIn = new Date(event.eventDate);
-      } else if (event.eventType?.toLowerCase() === 'clockout') {
-        entry.clockOut = new Date(event.eventDate);
-      } else if (event.eventType?.toLowerCase() === 'sick') {
-        entry.status = 'sick';
-      } else if (event.eventType?.toLowerCase() === 'timeoff') {
-        entry.status = 'timeoff';
+      if (type === 'clockin') {
+        entry.clockIn = at;
+        entry.clockOut = undefined;
+        openEntry = { entry, since: at.getTime() };
+      } else if (type === 'clockout') {
+        // A night shift ends the next day but belongs to the day it started.
+        if (openEntry && at.getTime() - openEntry.since <= maxShiftMs) entry = openEntry.entry;
+        entry.clockOut = at;
+        openEntry = null;
+      } else if (type === 'sick' || type === 'timeoff') {
+        entry.status = type;
       }
+      entry.events.push(event);
+    }
+    dateMap.forEach((entry, key) => {
+      if (entry.schedules.length === 0 && entry.events.length === 0) dateMap.delete(key);
     });
 
     // Calculate durations and determine status
@@ -166,12 +169,16 @@ export class ShiftHistoryModalComponent implements OnInit {
         entry.duration = `${hours}h ${minutes}m`;
         entry.status = 'completed';
       } else if (entry.schedules.length > 0 && !entry.clockIn && entry.status === 'completed') {
+        if (entry.clockOut) {
+          entry.status = 'partial';
+          return;
+        }
         // Had a schedule but no clock-in
         const scheduleDate = new Date(entry.schedules[0].startDate);
         if (scheduleDate < new Date()) {
           entry.status = 'missed';
         }
-      } else if (entry.clockIn && !entry.clockOut) {
+      } else if (!!entry.clockIn !== !!entry.clockOut) {
         entry.status = 'partial';
       }
     });
@@ -265,140 +272,114 @@ export class ShiftHistoryModalComponent implements OnInit {
     this.editClockOutTime = '';
   }
 
-  saveClockTimes(entry: ShiftHistoryEntry): void {
+  /** Adds or corrects the last clock-in and clock-out of the day, then reloads what the server saved. */
+  async saveClockTimes(entry: ShiftHistoryEntry): Promise<void> {
     if (!this.companyId || !this.personId) return;
 
     const clockInEvent = this.getLatestEvent(entry, 'clockin');
-    const clockOutEvent = this.getLatestEvent(entry, 'clockout');
+    // With a second shift still open, the last clock-out belongs to the first one: leave it alone.
+    const clockOutEvent = entry.clockOut ? this.getLatestEvent(entry, 'clockout') : undefined;
+    const clockIn = this.editClockInTime ? this.roundToFiveMinutes(this.buildDateWithTime(entry.date, this.editClockInTime)) : null;
+    let clockOut = this.editClockOutTime ? this.roundToFiveMinutes(this.buildDateWithTime(entry.date, this.editClockOutTime)) : null;
+    // 22:00 to 06:00: the clock-out is on the next day.
+    if (clockIn && clockOut && clockOut <= clockIn) clockOut = this.buildDateWithTime(this.nextDay(entry.date), this.editClockOutTime);
 
-    if (this.editClockInTime && clockInEvent) {
-      const updatedClockIn = this.roundToFiveMinutes(this.buildDateWithTime(entry.date, this.editClockInTime));
-      const payload: ShiftEvent = {
-        ...clockInEvent,
-        eventDate: updatedClockIn
-      } as ShiftEvent;
-      this.shiftEventService.updateShiftEvent(this.companyId, clockInEvent.eventLogId, payload).subscribe({
-        next: (updated) => {
-          entry.clockIn = new Date(updated.eventDate);
-        },
-        error: (err) => {
-          console.error('Failed to update clock-in', err);
-          this.actionError = 'Failed to update clock-in time.';
-        }
-      });
-    }
-
-    if (this.editClockOutTime) {
-      const updatedClockOut = this.roundToFiveMinutes(this.buildDateWithTime(entry.date, this.editClockOutTime));
-      if (clockOutEvent) {
-        const payload: ShiftEvent = {
-          ...clockOutEvent,
-          eventDate: updatedClockOut
-        } as ShiftEvent;
-        this.shiftEventService.updateShiftEvent(this.companyId, clockOutEvent.eventLogId, payload).subscribe({
-          next: (updated) => {
-            entry.clockOut = new Date(updated.eventDate);
-            this.updateEntryDuration(entry);
-            entry.status = 'completed';
-          },
-          error: (err) => {
-            console.error('Failed to update clock-out', err);
-            this.actionError = 'Failed to update clock-out time.';
-          }
-        });
-      } else {
-        const payload: ShiftEvent = {
-          eventLogId: '00000000-0000-0000-0000-000000000000',
-          eventDate: updatedClockOut,
-          eventType: 'clockout',
-          companyId: this.companyId,
-          personId: this.personId,
-          eventObject: JSON.stringify({ manualClockOut: true }),
-          description: 'Manual clock-out',
-          kioskDevice: null,
-          geoLocation: null,
-          photoUrl: null
-        } as ShiftEvent;
-        this.shiftEventService.createShiftEvent(this.companyId, payload).subscribe({
-          next: (created) => {
-            entry.clockOut = new Date(created.eventDate);
-            entry.events.push(created);
-            this.updateEntryDuration(entry);
-            entry.status = 'completed';
-          },
-          error: (err) => {
-            console.error('Failed to create clock-out', err);
-            if (err?.status === 409) {
-              this.actionError = 'Clock-out already exists. Refreshing history so you can edit the clock-out time.';
-              this.loadHistory();
-            } else {
-              this.actionError = 'Failed to create manual clock-out.';
-            }
-          }
-        });
+    this.actionError = '';
+    try {
+      if (clockIn && this.timeChanged(entry.clockIn, this.editClockInTime)) {
+        await this.savePunch('clockin', clockIn, clockInEvent);
       }
+      if (clockOut && (!entry.clockOut || clockOut.toDateString() !== entry.clockOut.toDateString() || this.timeChanged(entry.clockOut, this.editClockOutTime))) {
+        await this.savePunch('clockout', clockOut, clockOutEvent);
+      }
+      this.cancelEditClockTimes();
+      this.loadHistory();
+    } catch (err) {
+      console.error('Failed to save clock times', err);
+      this.loadHistory();
+      this.actionError = $localize`:@@shift_history.save_failed:Some times weren't saved. Check them and try again.`;
     }
-
-    this.cancelEditClockTimes();
   }
 
-  approveMissedShift(entry: ShiftHistoryEntry): void {
+  async deletePunch(event: ShiftEvent): Promise<void> {
+    if (!window.confirm($localize`:@@shift_history.delete_confirm:Delete this punch? You can't undo this.`)) return;
+    try {
+      await firstValueFrom(this.shiftEventService.deleteShiftEvent(this.companyId, event.eventLogId), { defaultValue: undefined });
+      this.cancelEditClockTimes();
+      this.loadHistory();
+    } catch (err) {
+      console.error('Failed to delete punch', err);
+      this.actionError = $localize`:@@shift_history.delete_failed:The punch wasn't deleted. Try again.`;
+    }
+  }
+
+  punches(entry: ShiftHistoryEntry): ShiftEvent[] {
+    return entry.events.filter(e => ['clockin', 'clockout'].includes(this.punchType(e)));
+  }
+
+  punchType(event: ShiftEvent): string {
+    return (event.eventType || '').replace('_', '').toLowerCase();
+  }
+
+  private timeChanged(current: Date | undefined, typed: string): boolean {
+    return !current || this.toTimeInput(current) !== typed;
+  }
+
+  private nextDay(date: Date): Date {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  }
+
+  private savePunch(type: 'clockin' | 'clockout', at: Date, existing?: ShiftEvent, extra: object = {}, description?: string): Promise<ShiftEvent> {
+    // Replaces an "automatic clock-out" mark too: a person has now set the time.
+    const eventObject = JSON.stringify({ [type === 'clockin' ? 'manualClockIn' : 'manualClockOut']: true, ...this.siteOf(existing), ...extra });
+    if (existing) {
+      const payload = { ...existing, eventDate: at, eventObject } as ShiftEvent;
+      return firstValueFrom(this.shiftEventService.updateShiftEvent(this.companyId, existing.eventLogId, payload));
+    }
+    const payload = {
+      eventLogId: '00000000-0000-0000-0000-000000000000',
+      eventDate: at,
+      eventType: type,
+      companyId: this.companyId,
+      personId: this.personId,
+      eventObject,
+      description: description ?? (type === 'clockin' ? 'Manual clock-in' : 'Manual clock-out'),
+      kioskDevice: null,
+      geoLocation: null,
+      photoUrl: null
+    } as ShiftEvent;
+    return firstValueFrom(this.shiftEventService.createShiftEvent(this.companyId, payload));
+  }
+
+  /** Older punches keep their site only inside eventObject. */
+  private siteOf(event?: ShiftEvent): { locationId?: number } {
+    try {
+      const data = JSON.parse(event?.eventObject || '{}');
+      const id = Number(data?.locationId ?? data?.LocationId);
+      return id > 0 ? { locationId: id } : {};
+    } catch {
+      return {};
+    }
+  }
+
+  async approveMissedShift(entry: ShiftHistoryEntry): Promise<void> {
     if (!this.companyId || !this.personId) return;
     const schedule = entry.schedules[0];
     if (!schedule) return;
 
-    const clockInDate = this.roundToFiveMinutes(new Date(schedule.startDate));
-    const clockOutDate = this.roundToFiveMinutes(new Date(schedule.endDate));
-
-    const clockInPayload: ShiftEvent = {
-      eventLogId: '00000000-0000-0000-0000-000000000000',
-      eventDate: clockInDate,
-      eventType: 'clockin',
-      companyId: this.companyId,
-      personId: this.personId,
-      eventObject: JSON.stringify({ manualClockIn: true, approvedMissed: true }),
-      description: 'Manual clock-in (approved missed shift)',
-      kioskDevice: null,
-      geoLocation: null,
-      photoUrl: null
-    } as ShiftEvent;
-
-    const clockOutPayload: ShiftEvent = {
-      eventLogId: '00000000-0000-0000-0000-000000000000',
-      eventDate: clockOutDate,
-      eventType: 'clockout',
-      companyId: this.companyId,
-      personId: this.personId,
-      eventObject: JSON.stringify({ manualClockOut: true, approvedMissed: true }),
-      description: 'Manual clock-out (approved missed shift)',
-      kioskDevice: null,
-      geoLocation: null,
-      photoUrl: null
-    } as ShiftEvent;
-
-    this.shiftEventService.createShiftEvent(this.companyId, clockInPayload).subscribe({
-      next: (createdIn) => {
-        entry.clockIn = new Date(createdIn.eventDate);
-        entry.events.push(createdIn);
-
-        this.shiftEventService.createShiftEvent(this.companyId, clockOutPayload).subscribe({
-          next: (createdOut) => {
-            entry.clockOut = new Date(createdOut.eventDate);
-            entry.events.push(createdOut);
-            this.updateEntryDuration(entry);
-            entry.status = 'completed';
-          },
-          error: (err) => {
-            console.error('Failed to create manual clock-out for missed shift', err);
-            this.actionError = 'Failed to create manual clock-out for missed shift.';
-          }
-        });
-      },
-      error: (err) => {
-        console.error('Failed to create manual clock-in for missed shift', err);
-        this.actionError = 'Failed to create manual clock-in for missed shift.';
-      }
-    });
+    this.actionError = '';
+    try {
+      const locations = await firstValueFrom(this.locationService.getLocations(this.companyId));
+      const zone = locations.find(l => l.locationId === schedule.locationId)?.timezone;
+      const site = { approvedMissed: true, locationId: schedule.locationId };
+      await this.savePunch('clockin', wallDigitsToInstant(new Date(schedule.startDate), zone), undefined, site, 'Manual clock-in (approved missed shift)');
+      await this.savePunch('clockout', wallDigitsToInstant(new Date(schedule.endDate), zone), undefined, site, 'Manual clock-out (approved missed shift)');
+      this.loadHistory();
+    } catch (err) {
+      console.error('Failed to approve missed shift', err);
+      this.loadHistory();
+      this.actionError = $localize`:@@shift_history.save_failed:Some times weren't saved. Check them and try again.`;
+    }
   }
 
   startEditSchedule(schedule: Schedule): void {
@@ -504,16 +485,7 @@ export class ShiftHistoryModalComponent implements OnInit {
 
   private getLatestEvent(entry: ShiftHistoryEntry, type: string): ShiftEvent | undefined {
     return entry.events
-      .filter(e => (e.eventType || '').toLowerCase() === type)
+      .filter(e => this.punchType(e) === type)
       .sort((a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime())[0];
-  }
-
-  private updateEntryDuration(entry: ShiftHistoryEntry): void {
-    if (entry.clockIn && entry.clockOut) {
-      const diff = entry.clockOut.getTime() - entry.clockIn.getTime();
-      const hours = Math.floor(diff / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      entry.duration = `${hours}h ${minutes}m`;
-    }
   }
 }

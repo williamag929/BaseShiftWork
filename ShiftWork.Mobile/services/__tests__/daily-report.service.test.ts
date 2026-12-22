@@ -12,6 +12,7 @@ import { dailyReportService, DailyReport } from '../daily-report.service';
 
 const mockGet = apiClient.get as jest.Mock;
 const mockPut = apiClient.put as jest.Mock;
+const mockPost = apiClient.post as jest.Mock;
 
 const MOCK_REPORT: DailyReport = {
   reportId: 'r1', companyId: 'co-1', locationId: 1, reportDate: '2026-04-30',
@@ -73,5 +74,17 @@ describe('dailyReportService.updateReport', () => {
     await expect(
       dailyReportService.updateReport('co-1', 1, 'r1', null, 'Draft')
     ).rejects.toThrow('Server error');
+  });
+});
+
+describe('dailyReportService.approveReport', () => {
+  it('POSTs to the approve endpoint', async () => {
+    mockPost.mockResolvedValue({ ...MOCK_REPORT, status: 'Approved' });
+
+    const result = await dailyReportService.approveReport('co-1', 1, 'r1');
+
+    expect(mockPost).toHaveBeenCalledWith('/api/companies/co-1/locations/1/daily-reports/r1/approve', {});
+    expect(mockPut).not.toHaveBeenCalled();
+    expect(result.status).toBe('Approved');
   });
 });

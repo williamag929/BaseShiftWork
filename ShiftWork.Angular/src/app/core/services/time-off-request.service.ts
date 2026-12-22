@@ -59,16 +59,12 @@ export class TimeOffRequestService {
     companyId: string,
     requestId: number,
     approved: boolean,
-    notes?: string,
-    approverId?: number
+    notes?: string
   ): Observable<TimeOffRequest> {
-    let params = new HttpParams();
-    if (approverId) params = params.set('approverId', approverId.toString());
-
     return this.http.patch<TimeOffRequest>(
       `${this.apiUrl}/companies/${companyId}/timeoff-requests/${requestId}/approve`,
       { approved, notes },
-      { ...this.getHttpOptions(), params }
+      this.getHttpOptions()
     ).pipe(catchError(this.handleError));
   }
 

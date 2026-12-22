@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -31,15 +32,17 @@ namespace ShiftWork.Api.Services
     {
         private readonly ShiftWorkContext _context;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IWorkedTimeService _workedTime;
         private readonly ILogger<ProcoreService> _logger;
 
         // Refresh a little before the token actually expires to avoid edge-of-expiry 401s.
         private static readonly TimeSpan TokenExpiryBuffer = TimeSpan.FromMinutes(2);
 
-        public ProcoreService(ShiftWorkContext context, IHttpClientFactory httpClientFactory, ILogger<ProcoreService> logger)
+        public ProcoreService(ShiftWorkContext context, IHttpClientFactory httpClientFactory, IWorkedTimeService workedTime, ILogger<ProcoreService> logger)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
+            _workedTime = workedTime ?? throw new ArgumentNullException(nameof(workedTime));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
@@ -128,6 +131,10 @@ namespace ShiftWork.Api.Services
             {
                 return Fail("Daily report not found.");
             }
+            if (report.Status != "Approved")
+            {
+                return Skip("Approve the report first.");
+            }
 
             var projectId = report.Location?.ExternalCode;
             if (string.IsNullOrWhiteSpace(projectId))
@@ -137,7 +144,7 @@ namespace ShiftWork.Api.Services
 
             try
             {
-                // Group clocked hours by cost code (via each worker's scheduled area). A location with no
+                // Group worked hours by the cost code of each shift's area. A location with no
                 // area cost codes yields a single unassigned bucket — i.e. one aggregate row, as before.
                 var buckets = await GetPerCostCodeHoursAsync(companyId, report.LocationId, report.ReportDate);
                 if (buckets.Count == 0)
@@ -152,7 +159,7 @@ namespace ShiftWork.Api.Services
                 }
 
                 // Resolve ShiftWork cost codes to their Procore ids (ExternalCode).
-                var costCodeIds = buckets.Keys.Where(k => k.HasValue).Select(k => k!.Value).ToList();
+                var costCodeIds = buckets.Where(b => b.CostCodeId.HasValue).Select(b => b.CostCodeId!.Value).ToList();
                 var costCodeExternal = await _context.CostCodes
                     .Where(c => c.CompanyId == companyId && costCodeIds.Contains(c.CostCodeId))
                     .ToDictionaryAsync(c => c.CostCodeId, c => c.ExternalCode);
@@ -165,15 +172,15 @@ namespace ShiftWork.Api.Services
                 decimal totalHours = 0m;
                 var failures = new List<string>();
 
-                foreach (var (costCodeId, bucket) in buckets)
+                foreach (var (costCodeId, workers, hours) in buckets)
                 {
                     string? procoreCostCode = null;
                     if (costCodeId.HasValue) costCodeExternal.TryGetValue(costCodeId.Value, out procoreCostCode);
 
                     // Procore manpower_log shape is best-guess; verify against a real tenant.
                     object manpower = string.IsNullOrWhiteSpace(procoreCostCode)
-                        ? new { log_date = logDate, num_workers = bucket.workers, hours = bucket.hours, notes = "Pushed from ShiftWork" }
-                        : new { log_date = logDate, num_workers = bucket.workers, hours = bucket.hours, cost_code_id = procoreCostCode, notes = "Pushed from ShiftWork" };
+                        ? new { log_date = logDate, num_workers = workers, hours, notes = "Pushed from Loqzen" }
+                        : new { log_date = logDate, num_workers = workers, hours, cost_code_id = procoreCostCode, notes = "Pushed from Loqzen" };
 
                     using var request = new HttpRequestMessage(HttpMethod.Post, url)
                     {
@@ -189,8 +196,8 @@ namespace ShiftWork.Api.Services
                     if (response.IsSuccessStatusCode)
                     {
                         pushedRows++;
-                        totalWorkers += bucket.workers;
-                        totalHours += bucket.hours;
+                        totalWorkers += workers;
+                        totalHours += hours;
                     }
                     else
                     {
@@ -248,6 +255,10 @@ namespace ShiftWork.Api.Services
             if (report == null)
             {
                 return Fail("Daily report not found.");
+            }
+            if (report.Status != "Approved")
+            {
+                return Skip("Approve the report first.");
             }
 
             var projectId = report.Location?.ExternalCode;
@@ -350,96 +361,37 @@ namespace ShiftWork.Api.Services
             }
         }
 
-        /// <summary>
-        /// Per-person clocked hours for a location/date. Mirrors DailyReportService's aggregation
-        /// but keyed by person, so timecard entries can be attributed to individual workers.
-        /// </summary>
-        private async Task<Dictionary<int, decimal>> GetPerPersonHoursAsync(string companyId, int locationId, DateOnly date)
-        {
-            var dayStart = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            var dayEnd = date.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+        private async Task<List<AttributedShift>> GetFinishedShiftsAsync(string companyId, int locationId, DateOnly date) =>
+            (await _workedTime.GetAsync(companyId, date, date, locationId: locationId))
+                .Where(s => s.Shift.State == WorkedShiftState.Complete)
+                .ToList();
 
-            var scheduledPersonIds = await _context.ScheduleShifts
-                .Where(ss => ss.LocationId == locationId
-                    && _context.Schedules.Any(s => s.ScheduleId == ss.ScheduleId && s.CompanyId == companyId
-                        && s.StartDate <= dayEnd && s.EndDate >= dayStart))
-                .Select(ss => ss.PersonId)
-                .Distinct()
-                .ToListAsync();
+        private static decimal Hours(IEnumerable<AttributedShift> shifts) => Math.Round(shifts.Sum(s => s.Shift.WorkedMinutes) / 60m, 2);
 
-            var events = await _context.ShiftEvents
-                .Where(e => e.CompanyId == companyId
-                    && e.EventDate >= dayStart
-                    && e.EventDate <= dayEnd
-                    && scheduledPersonIds.Contains(e.PersonId))
-                .ToListAsync();
-
-            var result = new Dictionary<int, decimal>();
-            foreach (var personId in scheduledPersonIds)
-            {
-                var ins = events.Where(e => e.PersonId == personId && e.EventType == "clock_in").OrderBy(e => e.EventDate).ToList();
-                var outs = events.Where(e => e.PersonId == personId && e.EventType == "clock_out").OrderBy(e => e.EventDate).ToList();
-
-                var hours = 0m;
-                for (var i = 0; i < ins.Count && i < outs.Count; i++)
-                    hours += (decimal)(outs[i].EventDate - ins[i].EventDate).TotalHours;
-
-                if (hours > 0) result[personId] = hours;
-            }
-
-            return result;
-        }
+        private async Task<Dictionary<int, decimal>> GetPerPersonHoursAsync(string companyId, int locationId, DateOnly date) =>
+            (await GetFinishedShiftsAsync(companyId, locationId, date))
+                .GroupBy(s => s.Shift.PersonId)
+                .Select(g => (PersonId: g.Key, Hours: Hours(g)))
+                .Where(p => p.Hours > 0)
+                .ToDictionary(p => p.PersonId, p => p.Hours);
 
         /// <summary>
-        /// Groups a location/date's clocked hours by cost code. Each worker's hours are attributed to the
-        /// cost code of the area they were scheduled in. Workers with no area cost code — or with shifts in
-        /// areas of differing cost codes — fall into the null (unassigned) bucket. Key = CostCodeId or null.
+        /// Groups each shift by the cost code of its area, so a person who worked two cost codes counts in both.
+        /// Shifts with no area, or an area with no cost code, go to the null (unassigned) bucket.
         /// </summary>
-        private async Task<Dictionary<int?, (int workers, decimal hours)>> GetPerCostCodeHoursAsync(string companyId, int locationId, DateOnly date)
+        private async Task<List<(int? CostCodeId, int Workers, decimal Hours)>> GetPerCostCodeHoursAsync(string companyId, int locationId, DateOnly date)
         {
-            var result = new Dictionary<int?, (int workers, decimal hours)>();
-
-            var perPerson = await GetPerPersonHoursAsync(companyId, locationId, date);
-            if (perPerson.Count == 0) return result;
-
-            var dayStart = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            var dayEnd = date.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-
-            var shiftAreas = await _context.ScheduleShifts
-                .Where(ss => ss.LocationId == locationId
-                    && _context.Schedules.Any(s => s.ScheduleId == ss.ScheduleId && s.CompanyId == companyId
-                        && s.StartDate <= dayEnd && s.EndDate >= dayStart))
-                .Select(ss => new { ss.PersonId, ss.AreaId })
-                .Distinct()
-                .ToListAsync();
-
-            var areaIds = shiftAreas.Select(x => x.AreaId).Distinct().ToList();
-            var areaCostCode = await _context.Areas
-                .Where(a => areaIds.Contains(a.AreaId))
+            var shifts = await GetFinishedShiftsAsync(companyId, locationId, date);
+            var areaIds = shifts.Where(s => s.AreaId.HasValue).Select(s => s.AreaId!.Value).Distinct().ToList();
+            var costCodes = await _context.Areas
+                .Where(a => a.CompanyId == companyId && areaIds.Contains(a.AreaId))
                 .ToDictionaryAsync(a => a.AreaId, a => a.CostCodeId);
 
-            var personCostCodes = new Dictionary<int, HashSet<int>>();
-            foreach (var sa in shiftAreas)
-            {
-                if (areaCostCode.TryGetValue(sa.AreaId, out var cc) && cc.HasValue)
-                {
-                    if (!personCostCodes.TryGetValue(sa.PersonId, out var set))
-                        personCostCodes[sa.PersonId] = set = new HashSet<int>();
-                    set.Add(cc.Value);
-                }
-            }
-
-            foreach (var (personId, hours) in perPerson)
-            {
-                int? key = null;
-                if (personCostCodes.TryGetValue(personId, out var codes) && codes.Count == 1)
-                    key = codes.First();
-
-                var cur = result.TryGetValue(key, out var v) ? v : (0, 0m);
-                result[key] = (cur.Item1 + 1, cur.Item2 + hours);
-            }
-
-            return result;
+            return shifts
+                .GroupBy(s => s.AreaId.HasValue ? costCodes.GetValueOrDefault(s.AreaId.Value) : null)
+                .Select(g => (g.Key, g.Select(s => s.Shift.PersonId).Distinct().Count(), Hours(g)))
+                .Where(b => b.Item3 > 0)
+                .ToList();
         }
 
         /// <summary>

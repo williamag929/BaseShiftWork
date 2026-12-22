@@ -1,3 +1,4 @@
+<ng-template #notRecorded><ng-container i18n="@@shift_summaries.not_recorded">Not recorded</ng-container></ng-template>
 <div class="shifts-container">
   <!-- Page Header -->
   <div class="page-header">
@@ -112,6 +113,11 @@
       </div>
     </div>
 
+    <div *ngIf="actionError" class="action-error" role="alert" [ngSwitch]="actionError">
+      <ng-container *ngSwitchCase="'unfinished'" i18n="@@shift_summaries.error_unfinished">Finish the clock-in and clock-out first.</ng-container>
+      <ng-container *ngSwitchDefault i18n="@@shift_summaries.error_save">The status wasn't saved. Try again.</ng-container>
+    </div>
+
     <!-- Loading State -->
     <div *ngIf="loading" class="loading-state">
       <div class="spinner"></div>
@@ -142,14 +148,18 @@
               <h4 class="person-name">{{ shift.personName || 'Unknown' }}</h4>
               <p class="shift-day">
                 <i class="fas fa-calendar-day"></i>
-                {{ shift.day | date:'fullDate' }}
+                {{ shift.day | date:'fullDate':'UTC' }}
               </p>
             </div>
           </div>
 
           <div class="time-range">
             <i class="fas fa-clock"></i>
-            <span>{{ shift.minStartTime | date:'shortTime' }} – {{ shift.maxEndTime | date:'shortTime' }}</span>
+            <span>
+              <ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | date:'shortTime' }}</ng-container>
+              –
+              <ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | date:'shortTime' }}</ng-container>
+            </span>
           </div>
         </div>
 
@@ -193,9 +203,17 @@
               <ng-container i18n="@@shift_summaries.status_label">Status</ng-container>
             </span>
             <span class="info-value">
+              <ng-container *ngIf="shift.issue" [ngSwitch]="shift.issue">
+                <span class="issue-chip" *ngSwitchCase="'open'" i18n="@@shift_summaries.issue_open">Still working</span>
+                <span class="issue-chip" *ngSwitchCase="'missing-clock-out'" i18n="@@shift_summaries.issue_no_out">No clock-out</span>
+                <span class="issue-chip" *ngSwitchCase="'missing-clock-in'" i18n="@@shift_summaries.issue_no_in">No clock-in</span>
+                <span class="issue-chip" *ngSwitchCase="'auto-clock-out'" i18n="@@shift_summaries.issue_auto_out">Clocked out automatically</span>
+              </ng-container>
+              <span class="issue-chip" *ngIf="shift.changedAfterApproval" i18n="@@shift_summaries.changed_after_approval">Changed after approval</span>
+              <span class="issue-chip" *ngIf="shift.approvedWithoutHours" i18n="@@shift_summaries.approved_without_hours">Approved before hours were kept</span>
               <span [class]="statusClass(shift.status)" class="status-badge">{{ statusLabel(shift.status) }}</span>
               <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
-                <option *ngFor="let o of statusOptions" [ngValue]="o.value">{{ o.label }}</option>
+                <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>
               </select>
             </span>
           </div>
@@ -227,18 +245,26 @@
             <td style="text-align:center;">
               <input type="checkbox" [checked]="isSelected(shift)" (change)="toggleSelection(shift, $any($event.target).checked)">
             </td>
-            <td>{{ shift.day | date }}</td>
+            <td>{{ shift.day | date:'mediumDate':'UTC' }}</td>
             <td>{{ shift.personName }}</td>
             <td>{{ shift.locationName }}</td>
             <td>{{ shift.areaName }}</td>
-            <td>{{ shift.minStartTime | date:'shortTime' }}</td>
-            <td>{{ shift.maxEndTime | date:'shortTime' }}</td>
+            <td><ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | date:'shortTime' }}</ng-container></td>
+            <td><ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | date:'shortTime' }}</ng-container></td>
             <td>{{ shift.breakTime || 0 }}</td>
             <td>{{ shift.totalHours | number:'1.2-2' }}</td>
             <td>
+              <ng-container *ngIf="shift.issue" [ngSwitch]="shift.issue">
+                <span class="issue-chip" *ngSwitchCase="'open'" i18n="@@shift_summaries.issue_open">Still working</span>
+                <span class="issue-chip" *ngSwitchCase="'missing-clock-out'" i18n="@@shift_summaries.issue_no_out">No clock-out</span>
+                <span class="issue-chip" *ngSwitchCase="'missing-clock-in'" i18n="@@shift_summaries.issue_no_in">No clock-in</span>
+                <span class="issue-chip" *ngSwitchCase="'auto-clock-out'" i18n="@@shift_summaries.issue_auto_out">Clocked out automatically</span>
+              </ng-container>
+              <span class="issue-chip" *ngIf="shift.changedAfterApproval" i18n="@@shift_summaries.changed_after_approval">Changed after approval</span>
+              <span class="issue-chip" *ngIf="shift.approvedWithoutHours" i18n="@@shift_summaries.approved_without_hours">Approved before hours were kept</span>
               <span [class]="statusClass(shift.status)" class="status-badge" style="margin-right: 0.5rem;">{{ statusLabel(shift.status) }}</span>
               <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
-                <option *ngFor="let o of statusOptions" [ngValue]="o.value">{{ o.label }}</option>
+                <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>
               </select>
             </td>
           </tr>

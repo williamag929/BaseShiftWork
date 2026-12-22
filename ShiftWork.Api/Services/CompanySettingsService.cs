@@ -21,9 +21,11 @@ public class CompanySettingsService : ICompanySettingsService
 
     public async Task<CompanySettings> CreateDefaultSettings(string companyId)
     {
+        var companyZone = await _context.Companies.Where(c => c.CompanyId == companyId).Select(c => c.TimeZone).FirstOrDefaultAsync();
         var settings = new CompanySettings
         {
             CompanyId = companyId,
+            DefaultTimeZone = string.IsNullOrWhiteSpace(companyZone) ? "UTC" : companyZone,
             // All default values are set in the model
             LastUpdatedAt = DateTime.UtcNow,
             LastUpdatedBy = "System"
@@ -45,7 +47,11 @@ public class CompanySettingsService : ICompanySettingsService
         if (!string.IsNullOrWhiteSpace(settings.DefaultTimeZone))
         {
             var company = await _context.Companies.FindAsync(settings.CompanyId);
-            if (company != null)
+            // Older settings rows hold the untouched "UTC" default. The settings page doesn't offer UTC,
+            // so here it means "never chosen" and must not replace the zone picked at registration.
+            if (company != null && settings.DefaultTimeZone == "UTC" && !string.IsNullOrWhiteSpace(company.TimeZone))
+                settings.DefaultTimeZone = company.TimeZone;
+            else if (company != null)
                 company.TimeZone = settings.DefaultTimeZone;
         }
 

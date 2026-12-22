@@ -5,7 +5,9 @@ using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
+using ShiftWork.Api.Tests.TestHelpers;
 using Xunit;
+using static ShiftWork.Api.Tests.TestHelpers.WorkedTimeWorld;
 
 namespace ShiftWork.Api.Tests.Analytics;
 
@@ -26,7 +28,9 @@ public class AnalyticsServiceTests : IDisposable
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
         _context = new ShiftWorkContext(options);
-        _sut = new AnalyticsService(_context, new MemoryCache(new MemoryCacheOptions()));
+        var zone = new CompanyTimeZoneService(_context);
+        _sut = new AnalyticsService(_context, new MemoryCache(new MemoryCacheOptions()),
+            new WorkedTimeService(_context, new CompanySettingsService(_context), zone, TimeProvider.System), zone);
     }
 
     private static AnalyticsQueryDto Query(string groupBy = "day", int? personId = null, int? locationId = null) => new()
@@ -213,6 +217,67 @@ public class AnalyticsServiceTests : IDisposable
         Assert.Equal(7.5, worked.Value);
         Assert.Equal(3.5, worked.PreviousValue);
     }
+
+    // ── Same hours as timesheets, local time ────────────────────────────────
+
+    [Fact]
+    public async Task Hours_MatchTimesheets_ForTheSameData()
+    {
+        using var w = new WorkedTimeWorld();
+        w.Person(5, "Ana");
+        w.Punch(5, "ClockIn", Utc(1, 5, 7), SiteA);
+        w.Punch(5, "ClockOut", Utc(1, 5, 15, 30), SiteA);
+        w.Worked(5, Utc(1, 6, 14), Utc(1, 6, 22), SiteA);
+        w.Worked(5, Utc(1, 7, 7), Utc(1, 7, 11), SiteA);
+        w.Worked(5, Utc(1, 7, 13), Utc(1, 7, 17), SiteB);
+        w.Punch(5, "clockin", Utc(1, 8, 7), SiteA);
+        await w.Db.SaveChangesAsync();
+
+        var rows = await new ScheduleShiftSummaryService(w.Db, w.Service())
+            .GetScheduleShiftSummary(int.Parse(WorkedTimeWorld.CompanyId), new DateTime(2027, 1, 5), new DateTime(2027, 1, 8), null, null);
+        var totals = (await NewYork(w).GetHoursSummaryAsync(int.Parse(WorkedTimeWorld.CompanyId), January(5, 8))).Totals;
+
+        Assert.Equal(22.5, rows.Sum(r => r.TotalHours));
+        Assert.Equal(22.5, totals["worked"]);
+        Assert.Equal(1, totals["unclosedShifts"]);
+    }
+
+    [Fact]
+    public async Task LateArrival_ComparesLocalTimes()
+    {
+        using var w = new WorkedTimeWorld();
+        w.Person(5, "Ana");
+        w.ScheduleShift(5, Wall(1, 5, 7), Wall(1, 5, 15), SiteA);
+        w.Worked(5, Utc(1, 5, 7, 2), Utc(1, 5, 15), SiteA);
+        await w.Db.SaveChangesAsync();
+
+        var totals = (await NewYork(w).GetAttendanceAsync(int.Parse(WorkedTimeWorld.CompanyId), January(5, 5))).Totals;
+
+        Assert.Equal((1d, 0d), (totals["onTime"], totals["late"]));
+    }
+
+    [Fact]
+    public async Task ShiftAfterTheLastLocalDay_IsNotCounted()
+    {
+        using var w = new WorkedTimeWorld();
+        w.Person(5, "Ana");
+        w.Worked(5, Utc(1, 6, 1), Utc(1, 6, 5), SiteA);
+        w.ScheduleShift(5, Wall(1, 6, 1), Wall(1, 6, 5), SiteA);
+        await w.Db.SaveChangesAsync();
+
+        var totals = (await NewYork(w).GetHoursSummaryAsync(int.Parse(WorkedTimeWorld.CompanyId), January(5, 5))).Totals;
+
+        Assert.Equal((0d, 0d), (totals["worked"], totals["scheduled"]));
+    }
+
+    private static AnalyticsService NewYork(WorkedTimeWorld w) =>
+        new(w.Db, new MemoryCache(new MemoryCacheOptions()), w.Service(), new CompanyTimeZoneService(w.Db));
+
+    // What the web sends: local midnight to 23:59:59, as instants.
+    private static AnalyticsQueryDto January(int from, int to) => new()
+    {
+        From = Utc(1, from, 0), To = Utc(1, to, 23, 59).AddSeconds(59), GroupBy = "day",
+    };
 
     public void Dispose() => _context.Dispose();
 }

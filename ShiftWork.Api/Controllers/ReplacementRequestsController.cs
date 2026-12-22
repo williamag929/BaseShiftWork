@@ -24,8 +24,10 @@ namespace ShiftWork.Api.Controllers
         private readonly IPeopleService _peopleService;
         private readonly INotificationService _notificationService;
         private readonly ICompanySettingsService _settingsService;
+        private readonly IReplacementService _replacements;
+        private readonly IActingPersonService _actingPerson;
 
-        public ReplacementRequestsController(ShiftWorkContext context, ILogger<ReplacementRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, ICompanySettingsService settingsService)
+        public ReplacementRequestsController(ShiftWorkContext context, ILogger<ReplacementRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, ICompanySettingsService settingsService, IReplacementService replacements, IActingPersonService actingPerson)
         {
             _context = context;
             _logger = logger;
@@ -33,6 +35,8 @@ namespace ShiftWork.Api.Controllers
             _peopleService = peopleService;
             _notificationService = notificationService;
             _settingsService = settingsService;
+            _replacements = replacements;
+            _actingPerson = actingPerson;
         }
 
         [HttpPost]
@@ -86,12 +90,6 @@ namespace ShiftWork.Api.Controllers
         {
             try
             {
-                var settings = await _settingsService.GetOrCreateSettings(companyId);
-                if (settings.RequireManagerApprovalForSwaps)
-                {
-                    return StatusCode(403, "Manager approval is required for shift swaps.");
-                }
-
                 var request = await _context.ReplacementRequests
                     .FirstOrDefaultAsync(r => r.CompanyId == companyId && r.RequestId == requestId);
 
@@ -158,32 +156,25 @@ namespace ShiftWork.Api.Controllers
         [Authorize(Policy = "replacement-requests.update")]
         [ProducesResponseType(200)]
         [ProducesResponseType(404)]
-        [ProducesResponseType(400)]
+        [ProducesResponseType(409)]
         [ProducesResponseType(500)]
         public async Task<IActionResult> AcceptReplacementRequest(string companyId, int requestId, [FromBody] AcceptReplacementDto dto)
         {
             try
             {
-                var request = await _context.ReplacementRequests
-                    .FirstOrDefaultAsync(r => r.CompanyId == companyId && r.RequestId == requestId);
-
-                if (request == null)
+                var actor = await _actingPerson.ResolveAsync(User, companyId);
+                if (!actor.IsKnown)
                 {
-                    return NotFound();
+                    return StatusCode(403, "Your account is not linked to this company.");
                 }
 
-                if (request.Status != "Open")
+                var result = await _replacements.AcceptAsync(companyId, requestId, dto.PersonId, dto.AcceptWarnings, actor);
+                if (result.Request == null)
                 {
-                    return BadRequest($"Request is already {request.Status}");
+                    return StatusCode(result.StatusCode, new { message = result.Errors.FirstOrDefault(), errors = result.Errors, warnings = result.Warnings });
                 }
 
-                request.Status = "Accepted";
-                request.AcceptedBy = dto.PersonId;
-                request.AcceptedAt = DateTime.UtcNow;
-
-                await _context.SaveChangesAsync();
-
-                return Ok(_mapper.Map<ReplacementRequestDto>(request));
+                return Ok(_mapper.Map<ReplacementRequestDto>(result.Request));
             }
             catch (Exception ex)
             {

@@ -1,0 +1,51 @@
+:root {
+  --lz-navy-900: #12322D;
+  --lz-navy-800: #12463F;
+  --lz-navy-700: #1A4A42;
+  --lz-ink: #12322D;
+  --lz-ink-soft: #4A655F;
+  --lz-ink-muted: #36524C;
+  --lz-rail-text: #CFE6DC;
+  --lz-rail-label: #8FC0AD;
+  --lz-line: #D3E2DC;
+  --lz-line-soft: #E4EEEA;
+  --lz-line-strong: #B5CCC3;
+  --lz-canvas: #F5F9F7;
+  --lz-paper: #FFFFFF;
+  --lz-paper-alt: #F8FBFA;
+  --lz-accent: #D27C48;
+  --lz-amber: #D27C48;
+  --lz-amber-ink: #7C3313;
+  --lz-draft-bg-1: #FBE9DF;
+  --lz-draft-bg-2: #F0BE9F;
+  --lz-draft-border: #B4572E;
+  --lz-link: #0E6B62;
+  --lz-success: #1B7A5A;
+  --lz-success-bg: #DCEFE7;
+  --lz-success-ink: #12634F;
+  --lz-danger: #B0123B;
+  --lz-danger-bg: #FBE6EB;
+  --lz-danger-ink: #8E0E30;
+  --lz-info-bg: #E1F0F0;
+  --lz-info-ink: #0B5960;
+  --lz-neutral-bg: #EAF0ED;
+  --lz-shift-bg: #DCEFE7;
+  --lz-shift-border: #8FC0AD;
+  --lz-timeoff-bg: #E3EAE7;
+  --lz-open-border: #5E7D74;
+
+  --lz-font-ui: 'IBM Plex Sans', system-ui, sans-serif;
+  --lz-font-display: 'Sora', 'IBM Plex Sans', sans-serif;
+
+  --lz-radius-chip: 999px;
+  --lz-radius-control: 8px;
+  --lz-radius-panel: 12px;
+  --lz-radius-dialog: 12px;
+
+  --lz-shadow-card: 0 1px 2px rgba(18, 50, 45, 0.04), 0 6px 16px rgba(18, 50, 45, 0.05);
+  --lz-shadow-overlay: 0 8px 24px rgba(18, 50, 45, 0.16), 0 1px 3px rgba(18, 50, 45, 0.10);
+
+  --lz-hero-bg: var(--lz-navy-900);
+  --lz-hero-line: rgba(207, 230, 220, 0.32);
+  --lz-hero-raised: rgba(255, 255, 255, 0.08);
+}

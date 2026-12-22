@@ -2286,6 +2286,14 @@
         <source>Minimum Break Duration (minutes)</source>
         <target state="translated">Duración mínima de descanso (minutos)</target>
       </trans-unit>
+      <trans-unit id="settings.auto_deduct_break" datatype="html">
+        <source>Break taken off automatically (minutes)</source>
+        <target state="translated">Descanso descontado automáticamente (minutos)</target>
+      </trans-unit>
+      <trans-unit id="settings.auto_deduct_break_hint" datatype="html">
+        <source>Used when nobody records a break. Changing it also changes past days, and approved ones will need approval again.</source>
+        <target state="translated">Se usa cuando nadie registra un descanso. Si lo cambias, también cambian los días pasados, y los aprobados necesitarán aprobación otra vez.</target>
+      </trans-unit>
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
         <target state="translated">Configuración de notificaciones</target>
@@ -3258,6 +3266,22 @@ Opción C</target>
         <source>Clock Out</source>
         <target state="translated">Salida</target>
       </trans-unit>
+      <trans-unit id="shift_history.delete_failed" datatype="html">
+        <source>The punch wasn't deleted. Try again.</source>
+        <target state="translated">La marca no se eliminó. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="shift_history.delete_confirm" datatype="html">
+        <source>Delete this punch? You can't undo this.</source>
+        <target state="translated">¿Eliminar esta marca? No se puede deshacer.</target>
+      </trans-unit>
+      <trans-unit id="shift_history.save_failed" datatype="html">
+        <source>Some times weren't saved. Check them and try again.</source>
+        <target state="translated">Algunas horas no se guardaron. Revísalas e intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="shift_history.delete_punch" datatype="html">
+        <source>Delete</source>
+        <target state="translated">Eliminar</target>
+      </trans-unit>
       <trans-unit id="shift_history.start" datatype="html">
         <source>Start</source>
         <target state="translated">Inicio</target>
@@ -4057,6 +4081,46 @@ Opción C</target>
       <trans-unit id="pto_config.save_btn" datatype="html">
         <source>Save Configuration</source>
         <target state="translated">Guardar configuración</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_open" datatype="html">
+        <source>Still working</source>
+        <target state="translated">Trabajando</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_no_out" datatype="html">
+        <source>No clock-out</source>
+        <target state="translated">Sin salida</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_no_in" datatype="html">
+        <source>No clock-in</source>
+        <target state="translated">Sin entrada</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_auto_out" datatype="html">
+        <source>Clocked out automatically</source>
+        <target state="translated">Salida automática</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.not_recorded" datatype="html">
+        <source>Not recorded</source>
+        <target state="translated">Sin registrar</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.changed_after_approval" datatype="html">
+        <source>Changed after approval</source>
+        <target state="translated">Cambió después de aprobar</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.approved_without_hours" datatype="html">
+        <source>Approved before hours were kept</source>
+        <target state="translated">Aprobado antes de guardar las horas</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.error_unfinished" datatype="html">
+        <source>Finish the clock-in and clock-out first.</source>
+        <target state="translated">Primero completa la entrada y la salida.</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.error_save" datatype="html">
+        <source>The status wasn't saved. Try again.</source>
+        <target state="translated">No se guardó el estado. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="procore.auto_push_on_approval" datatype="html">
+        <source>Send to Procore when a report is approved</source>
+        <target state="translated">Enviar a Procore cuando se aprueba un reporte</target>
       </trans-unit>
       <trans-unit id="shift_summaries.page_title" datatype="html">
         <source>Shift Summaries</source>

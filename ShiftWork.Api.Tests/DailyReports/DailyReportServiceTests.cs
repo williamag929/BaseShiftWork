@@ -33,7 +33,11 @@ public class DailyReportServiceTests : IDisposable
 
         var procoreMock = new Mock<IProcoreService>();
 
-        _sut = new DailyReportService(_context, weatherMock.Object, procoreMock.Object, NullLogger<DailyReportService>.Instance);
+        var workedTimeMock = new Mock<IWorkedTimeService>();
+        workedTimeMock.Setup(w => w.GetAsync(It.IsAny<string>(), It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<int?>(), It.IsAny<int?>()))
+                      .ReturnsAsync(Array.Empty<AttributedShift>());
+
+        _sut = new DailyReportService(_context, weatherMock.Object, procoreMock.Object, workedTimeMock.Object, NullLogger<DailyReportService>.Instance);
     }
 
     // ── GetOrCreateAsync ──────────────────────────────────────────────────────
@@ -75,7 +79,7 @@ public class DailyReportServiceTests : IDisposable
         var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-3));
         var report = await _sut.GetOrCreateAsync(CompanyA, LocationId, date);
 
-        var updated = await _sut.UpdateAsync(report.ReportId, CompanyA, "Shift notes here", "Submitted", 10);
+        var updated = (await _sut.UpdateAsync(report.ReportId, CompanyA, "Shift notes here", "Submitted", 10)).Report;
 
         Assert.NotNull(updated);
         Assert.Equal("Submitted", updated!.Status);
@@ -91,7 +95,8 @@ public class DailyReportServiceTests : IDisposable
 
         var result = await _sut.UpdateAsync(report.ReportId, CompanyB, "notes", "Submitted", 10);
 
-        Assert.Null(result);
+        Assert.Null(result.Report);
+        Assert.Equal(404, result.StatusCode);
     }
 
     // ── AddMediaAsync / RemoveMediaAsync ──────────────────────────────────────

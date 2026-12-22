@@ -1,0 +1,62 @@
+/* Load after tokens.css. Patina is the default and lives in :root of tokens.css.
+   Only decoration changes here. Draft, published, success, danger, info and time off keep their tokens.css values in every theme. */
+
+:root[data-theme='blue'] {
+  --lz-navy-900: #0F1B2D;
+  --lz-navy-800: #16263D;
+  --lz-navy-700: #1F3352;
+  --lz-ink: #16263D;
+  --lz-ink-soft: #51637E;
+  --lz-ink-muted: #3E4F68;
+  --lz-rail-text: #C9D3E0;
+  --lz-rail-label: #8FA0B8;
+  --lz-accent: #F5A524;
+  --lz-link: #2F6BD8;
+  --lz-line: #DDE3EC;
+  --lz-line-soft: #E8EDF3;
+  --lz-line-strong: #C3CDDA;
+  --lz-open-border: #5F7290;
+  --lz-canvas: #F4F6F9;
+  --lz-paper-alt: #F8FAFC;
+  --lz-neutral-bg: #EEF1F5;
+}
+
+:root[data-theme='vest'] {
+  --lz-navy-900: #1D2023;
+  --lz-navy-800: #1D2023;
+  --lz-navy-700: #373C40;
+  --lz-ink: #1D2023;
+  --lz-ink-soft: #565B60;
+  --lz-ink-muted: #43484C;
+  --lz-rail-text: #DADDDF;
+  --lz-rail-label: #A3A9AE;
+  --lz-accent: #DDF032;
+  --lz-link: #34459E;
+  --lz-line: #D9DBDB;
+  --lz-line-soft: #E6E8E8;
+  --lz-line-strong: #BFC3C4;
+  --lz-open-border: #6B7176;
+  --lz-canvas: #F1F2F1;
+  --lz-paper-alt: #F9F9F9;
+  --lz-neutral-bg: #EAECEC;
+}
+
+:root[data-theme='moss'] {
+  --lz-navy-900: #26331F;
+  --lz-navy-800: #3B5330;
+  --lz-navy-700: #3D5033;
+  --lz-ink: #26331F;
+  --lz-ink-soft: #596551;
+  --lz-ink-muted: #46523F;
+  --lz-rail-text: #E3EBD6;
+  --lz-rail-label: #A9B89A;
+  --lz-accent: #C9B2E8;
+  --lz-link: #4B6B2F;
+  --lz-line: #DCE1D2;
+  --lz-line-soft: #E8ECE0;
+  --lz-line-strong: #C3CBB5;
+  --lz-open-border: #6B7860;
+  --lz-canvas: #F2F4EC;
+  --lz-paper-alt: #F9FAF6;
+  --lz-neutral-bg: #EBEEE3;
+}
