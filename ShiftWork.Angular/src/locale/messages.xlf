@@ -3049,6 +3049,21 @@ Option C</source>
       <trans-unit id="pto_config.save_btn" datatype="html">
         <source>Save Configuration</source>
       </trans-unit>
+      <trans-unit id="shift_summaries.issue_open" datatype="html">
+        <source>Still working</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_no_out" datatype="html">
+        <source>No clock-out</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_no_in" datatype="html">
+        <source>No clock-in</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.issue_auto_out" datatype="html">
+        <source>Clocked out automatically</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.not_recorded" datatype="html">
+        <source>Not recorded</source>
+      </trans-unit>
       <trans-unit id="shift_summaries.page_title" datatype="html">
         <source>Shift Summaries</source>
       </trans-unit>

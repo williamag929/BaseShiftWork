@@ -162,11 +162,13 @@ export class ShiftsummariesComponent implements OnInit {
   private formatDate(value: any): string {
     try {
       const d = new Date(value);
-      return isNaN(d.getTime()) ? String(value ?? '') : d.toLocaleDateString();
+      // The day is a calendar date, not an instant: showing it in local time can move it one day back.
+      return isNaN(d.getTime()) ? String(value ?? '') : d.toLocaleDateString(undefined, { timeZone: 'UTC' });
     } catch { return String(value ?? ''); }
   }
 
   private formatTime(value: any): string {
+    if (!value) return '';
     try {
       const d = new Date(value);
       return isNaN(d.getTime()) ? String(value ?? '') : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -177,6 +179,12 @@ export class ShiftsummariesComponent implements OnInit {
     if (field == null) return '';
     const f = String(field);
     return /[",\n]/.test(f) ? '"' + f.replace(/"/g, '""') + '"' : f;
+  }
+
+  /** Approval covers the whole day, so one unfinished row blocks every row of that person and day. */
+  canApprove(shift: SummaryShift): boolean {
+    const key = this.selectionKey(shift);
+    return !this.shiftsList.some(s => this.selectionKey(s) === key && !!s.issue && s.issue !== 'auto-clock-out');
   }
 
   onStatusChange(shift: SummaryShift, status: 'not_shifted'|'shifted'|'approved'|'avoid') {
@@ -236,7 +244,7 @@ export class ShiftsummariesComponent implements OnInit {
     const keys = Array.from(this.selectedKeys);
     keys.forEach(k => {
       const s = map.get(k);
-      if (s) this.onStatusChange(s, status);
+      if (s && (status !== 'approved' || this.canApprove(s))) this.onStatusChange(s, status);
     });
   }
 

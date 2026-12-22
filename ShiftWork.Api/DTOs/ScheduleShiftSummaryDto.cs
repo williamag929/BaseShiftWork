@@ -11,10 +11,16 @@ namespace ShiftWork.Api.DTOs
         public string LocationName { get; set; }
         public int AreaId { get; set; }
         public string AreaName { get; set; }
-        public DateTime MinStartTime { get; set; }
-        public DateTime MaxEndTime { get; set; }
+        /// <summary>First clock-in and last clock-out; null when that punch is missing.</summary>
+        public DateTime? MinStartTime { get; set; }
+        public DateTime? MaxEndTime { get; set; }
         public double BreakTime { get; set; }
         public double TotalHours { get; set; }
+        public bool BreakAutoDeducted { get; set; }
+        public int ShiftCount { get; set; }
+
+        /// <summary>null, open, missing-clock-out, missing-clock-in or auto-clock-out.</summary>
+        public string? Issue { get; set; }
 
         // Payroll approval status for this person-day summary
         // Values: not_shifted, shifted, approved, avoid

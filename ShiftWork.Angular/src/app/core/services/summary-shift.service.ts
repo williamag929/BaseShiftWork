@@ -3,6 +3,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
+export type SummaryShiftIssue = 'open' | 'missing-clock-out' | 'missing-clock-in' | 'auto-clock-out';
+
 export interface SummaryShift {
   day: string;
   personId: number;
@@ -11,10 +13,13 @@ export interface SummaryShift {
   locationName: string;
   areaId: number;
   areaName: string;
-  minStartTime: string;
-  maxEndTime: string;
+  minStartTime: string | null;
+  maxEndTime: string | null;
   breakTime: number;
   totalHours: number;
+  breakAutoDeducted?: boolean;
+  shiftCount?: number;
+  issue?: SummaryShiftIssue | null;
   status?: 'not_shifted' | 'shifted' | 'approved' | 'avoid';
   approvedBy?: number | null;
   approvedAt?: string | null;
