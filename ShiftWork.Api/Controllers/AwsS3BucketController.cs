@@ -104,7 +104,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(200)]
         [ProducesResponseType(400)]
         [ProducesResponseType(500)]
-    public async Task<IActionResult> AddFileToS3(string bucketName, [FromForm] IFormFile file)
+    public async Task<IActionResult> AddFileToS3(string bucketName, IFormFile file)
         {
             _logger.LogInformation("Incoming S3 upload request. Bucket={Bucket} FileName={FileName} Size={Size}", bucketName, file?.FileName, file?.Length);
             if (string.IsNullOrEmpty(bucketName))

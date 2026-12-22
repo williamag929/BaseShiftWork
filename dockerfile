@@ -19,7 +19,7 @@ EXPOSE 4200
 CMD ["ng", "serve", "--host", "0.0.0.0", "--disable-host-check"]
 
 # .NET Build Stage  
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 # SET the working directory
 WORKDIR /app/ShiftWork.Api
 # copy the project files
@@ -30,7 +30,7 @@ RUN dotnet restore
 RUN dotnet publish -c Release -o out
 
 # Final stage: run the application using ASP.NET Core runtime
-FROM mcr.microsoft.com/dotnet/aspnet:9.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app/ShiftWork.Api/out .
 

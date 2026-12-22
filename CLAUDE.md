@@ -14,7 +14,7 @@ Three client surfaces share one API:
 | `ShiftWork.Angular` | Angular 19 + NgRx + Material | Managers / Admins (web) |
 | `ShiftWork.Mobile` | React Native + Expo + Zustand | Employees (phone) |
 | `ShiftWork.Kiosk` | React Native + Expo | Clock-in terminal (tablet) |
-| `ShiftWork.Api` | .NET 9 + EF Core 8 + SQL Server | Backend (REST) |
+| `ShiftWork.Api` | .NET 10 + EF Core 10 + SQL Server | Backend (REST) |
 
 ---
 
@@ -25,7 +25,7 @@ Three client surfaces share one API:
        │              │            │
        └──────────────┴────────────┘
                       │
-              REST API (.NET 9)
+              REST API (.NET 10)
                       │
            ┌──────────┼──────────┐
         SQL Server   AWS S3   Expo Push
