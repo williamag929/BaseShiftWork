@@ -8,27 +8,27 @@
     }
 
     <a routerLink="/company-switch"
-      class="inline-flex min-h-12 items-center rounded-control px-2 font-display text-[18px] font-semibold text-ink no-underline">
-      {{ (activeCompany$ | async)?.name }}
+      class="flex min-h-12 min-w-0 items-center rounded-control px-2 font-display text-[18px] font-semibold text-ink no-underline">
+      <span class="truncate">{{ (activeCompany$ | async)?.name }}</span>
     </a>
 
     <span class="flex-1"></span>
 
     @if (procoreChip$ | async; as chip) {
-      <lz-status-chip data-procore-chip [tone]="chip.tone" dot>{{ chip.text }}</lz-status-chip>
+      <lz-status-chip data-procore-chip class="hidden shrink-0 md:block" [tone]="chip.tone" dot>{{ chip.text }}</lz-status-chip>
     }
 
     @if (personStatus$ | async; as status) {
-      <lz-status-chip [tone]="isOnShift(status) ? 'success' : 'neutral'" dot>{{ statusLabel(status) }}</lz-status-chip>
+      <lz-status-chip class="hidden shrink-0 sm:block" [tone]="isOnShift(status) ? 'success' : 'neutral'" dot>{{ statusLabel(status) }}</lz-status-chip>
     }
 
-    <button id="tour-help-btn" lzButton variant="quiet" iconOnly type="button" (click)="tourService.startTour()"
+    <button id="tour-help-btn" class="shrink-0" lzButton variant="quiet" iconOnly type="button" (click)="tourService.startTour()"
       matTooltip="Help tour" i18n-matTooltip="@@nav.web_help_tour"
       aria-label="Start help tour" i18n-aria-label="@@nav.web_help_tour">
       <mat-icon>help_outline</mat-icon>
     </button>
 
-    <button lzButton variant="quiet" type="button" [matMenuTriggerFor]="menu"
+    <button lzButton class="shrink-0" variant="quiet" type="button" [matMenuTriggerFor]="menu"
       aria-label="Account menu" i18n-aria-label="@@nav.account_menu">
       @if ((user$ | async)?.photoUrl; as photo) {
         <img [src]="photo" class="size-8 rounded-full object-cover" alt="">
@@ -78,6 +78,8 @@
         </a>
       }
       <mat-divider></mat-divider>
+      <lz-theme-picker (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()"></lz-theme-picker>
+      <mat-divider></mat-divider>
       <button mat-menu-item type="button" (click)="logout()">
         <mat-icon>logout</mat-icon>
         <span i18n="@@nav.account.logout">Log out</span>
@@ -94,7 +96,7 @@
 
       <div class="flex min-h-[60px] items-center gap-2 py-2" [ngClass]="collapsed && (isHandset$ | async) === false ? 'justify-center px-0' : 'px-3'">
         @if (!collapsed || (isHandset$ | async)) {
-          <mat-icon class="shrink-0 text-amber">schedule</mat-icon>
+          <lz-logo [size]="28" onDark></lz-logo>
           <span class="flex-1 font-display text-[18px] font-semibold text-paper">Loqzen</span>
         }
         @if ((isHandset$ | async) === false) {
@@ -123,7 +125,7 @@
                     [matTooltip]="collapsed && (isHandset$ | async) === false ? item.label : ''" matTooltipPosition="right"
                     class="flex min-h-12 items-center gap-3 rounded-control px-3 py-2 text-[14px] no-underline"
                     [ngClass]="rla.isActive ? 'bg-navy-700 text-paper' : 'text-rail-text hover:bg-navy-800'">
-                    <mat-icon class="shrink-0" [ngClass]="rla.isActive ? 'text-amber' : 'text-rail-label'">{{ item.icon }}</mat-icon>
+                    <mat-icon class="shrink-0">{{ item.icon }}</mat-icon>
                     @if (!collapsed || (isHandset$ | async)) {
                       <span data-nav-label class="min-w-0 flex-1 whitespace-normal break-words">{{ item.label }}</span>
                       @if (item.id === 'credentials' && (expiringCredentialsCount$ | async); as count) {

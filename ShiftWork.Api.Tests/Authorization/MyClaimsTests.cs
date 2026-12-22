@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using AutoMapper;
 using Microsoft.AspNetCore.Http;
@@ -33,15 +34,17 @@ public class MyClaimsTests : IDisposable
 
     public void Dispose() => _w.Dispose();
 
-    private async Task<ActionResult<UserClaimsDto>> Claims(string uid, string email, string verified)
+    private async Task<ActionResult<UserClaimsDto>> Claims(string uid, string email, string verified) =>
+        await Controller(uid, email, verified).GetMyClaims(CompanyId);
+
+    private CompanyUsersController Controller(string uid, string email, string verified)
     {
         var claims = new[] { new Claim(ClaimTypes.NameIdentifier, uid), new Claim(ClaimTypes.Email, email), new Claim("email_verified", verified) };
-        var controller = new CompanyUsersController(new Mock<ICompanyUserService>().Object, new UserRoleService(_w.Db, new Mock<IAuditLogService>().Object),
+        return new CompanyUsersController(new Mock<ICompanyUserService>().Object, new UserRoleService(_w.Db, new Mock<IAuditLogService>().Object),
             new Mock<ICompanyUserProfileService>().Object, NullLogger<CompanyUsersController>.Instance, new Mock<IMapper>().Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) } },
         };
-        return await controller.GetMyClaims(CompanyId);
     }
 
     private static List<string>? Keys(ActionResult<UserClaimsDto> result) => ((result.Result as OkObjectResult)?.Value as UserClaimsDto)?.Permissions?.ToList();
@@ -61,5 +64,29 @@ public class MyClaimsTests : IDisposable
         _user.IsActive = false;
         await _w.Db.SaveChangesAsync();
         Assert.IsType<NotFoundObjectResult>((await Claims("invited", "pm@roofing.com", "true")).Result);
+        Assert.IsType<NotFoundObjectResult>(await Controller("invited", "pm@roofing.com", "true").SetMyTheme(CompanyId, new SetThemeDto { Theme = "moss" }));
+    }
+
+    [Fact]
+    public async Task ATheme_IsSavedForThatPersonOnly_AndComesBackWithTheClaims()
+    {
+        var other = new CompanyUser { CompanyUserId = "cu-2", Uid = "other", Email = "o@roofing.com", DisplayName = "O", CompanyId = CompanyId };
+        _w.Db.Add(other);
+        await _w.Db.SaveChangesAsync();
+
+        Assert.IsType<NoContentResult>(await Controller("invited", "pm@roofing.com", "true").SetMyTheme(CompanyId, new SetThemeDto { Theme = "moss" }));
+
+        Assert.Equal("moss", (((await Claims("invited", "pm@roofing.com", "true")).Result as OkObjectResult)?.Value as UserClaimsDto)?.Theme);
+        Assert.Null(other.Theme);
+    }
+
+    [Theory]
+    [InlineData("vest", true)]
+    [InlineData("purple", false)]
+    [InlineData("", false)]
+    public void OnlyTheFourThemesAreAccepted(string theme, bool accepted)
+    {
+        var request = new SetThemeDto { Theme = theme };
+        Assert.Equal(accepted, Validator.TryValidateObject(request, new ValidationContext(request), null, true));
     }
 }

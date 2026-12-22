@@ -49,20 +49,19 @@ import { switchMap, takeWhile } from 'rxjs/operators';
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--lz-navy-800);
       padding: 2rem 1rem;
       box-sizing: border-box;
     }
 
     .verify-card {
-      background: #fff;
+      background: var(--lz-paper);
       border-radius: 20px;
       padding: 2.75rem 2.5rem;
       max-width: 440px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.28);
+      box-shadow: var(--lz-shadow-overlay);
       animation: slideUp 0.45s ease-out;
     }
 
@@ -74,47 +73,47 @@ import { switchMap, takeWhile } from 'rxjs/operators';
     .verify-icon-circle {
       width: 72px;
       height: 72px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: var(--lz-navy-800);
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       margin: 0 auto 1.25rem;
-      box-shadow: 0 8px 24px rgba(102,126,234,0.38);
+      box-shadow: var(--lz-shadow-overlay);
     }
 
     .verify-icon-circle i {
-      color: #fff;
+      color: var(--lz-paper);
       font-size: 1.8rem;
     }
 
     h1 {
       font-size: 1.6rem;
       font-weight: 700;
-      color: #1a1a2e;
+      color: var(--lz-ink);
       margin: 0 0 0.5rem;
     }
 
     .verify-email-address {
       font-weight: 600;
-      color: #667eea;
+      color: var(--lz-link);
       margin: 0 0 0.75rem;
       font-size: 0.95rem;
       word-break: break-all;
     }
 
     .verify-desc {
-      color: #6c757d;
+      color: var(--lz-ink-soft);
       line-height: 1.65;
       font-size: 0.9rem;
       margin: 0 0 1.5rem;
     }
 
     .alert-danger {
-      background: #fff5f5;
-      border: 1.5px solid #f5c2c7;
+      background: var(--lz-paper-alt);
+      border: 1.5px solid var(--lz-danger);
       border-radius: 10px;
-      color: #842029;
+      color: var(--lz-danger-ink);
       padding: 0.7rem 0.9rem;
       font-size: 0.875rem;
       margin-bottom: 1rem;
@@ -122,7 +121,7 @@ import { switchMap, takeWhile } from 'rxjs/operators';
     }
 
     .verify-checking {
-      color: #667eea;
+      color: var(--lz-link);
       font-size: 0.85rem;
       margin-bottom: 1rem;
       display: flex;
@@ -135,8 +134,8 @@ import { switchMap, takeWhile } from 'rxjs/operators';
       display: inline-block;
       width: 13px;
       height: 13px;
-      border: 2px solid rgba(102,126,234,0.25);
-      border-top-color: #667eea;
+      border: 2px solid var(--lz-line-strong);
+      border-top-color: var(--lz-link);
       border-radius: 50%;
       animation: spin 0.65s linear infinite;
     }
@@ -148,10 +147,10 @@ import { switchMap, takeWhile } from 'rxjs/operators';
     }
 
     .btn-resend {
-      background: #f0f4ff;
-      border: 1.5px solid #d0d8ff;
+      background: var(--lz-info-bg);
+      border: 1.5px solid var(--lz-line-strong);
       border-radius: 10px;
-      color: #667eea;
+      color: var(--lz-info-ink);
       font-size: 0.875rem;
       font-weight: 600;
       padding: 0.55rem 1.25rem;
@@ -163,7 +162,7 @@ import { switchMap, takeWhile } from 'rxjs/operators';
     }
 
     .btn-resend:hover:not(:disabled) {
-      background: #e4eaff;
+      background: var(--lz-info-bg);
     }
 
     .btn-resend:disabled {
@@ -172,14 +171,14 @@ import { switchMap, takeWhile } from 'rxjs/operators';
     }
 
     .verify-skip a {
-      color: #adb5bd;
+      color: var(--lz-ink-soft);
       font-size: 0.825rem;
       text-decoration: none;
       transition: color 0.2s;
     }
 
     .verify-skip a:hover {
-      color: #667eea;
+      color: var(--lz-link);
     }
   `]
 })

@@ -33,6 +33,6 @@ describe('Bootstrap legacy layer vs Tailwind utilities', () => {
   });
 
   it('uses the token line colour for border-line', () => {
-    expect(getComputedStyle(el('.p-4')).borderTopColor).toBe('rgb(221, 227, 236)');
+    expect(getComputedStyle(el('.p-4')).borderTopColor).toBe('rgb(211, 226, 220)');
   });
 });

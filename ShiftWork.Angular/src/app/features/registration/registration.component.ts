@@ -1,3 +1,4 @@
+import { LzLogoComponent } from 'src/app/shared/ui';
 import '@angular/localize/init';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -10,7 +11,7 @@ import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [LzLogoComponent, CommonModule, ReactiveFormsModule, RouterModule],
   selector: 'app-registration',
   templateUrl: './registration.component.html',
   styleUrls: ['./registration.component.css']

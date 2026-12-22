@@ -1,3 +1,4 @@
+import { LzLogoComponent } from 'src/app/shared/ui';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
@@ -31,6 +32,7 @@ const routes: Routes = [
     AcceptInviteComponent
   ],
   imports: [
+    LzLogoComponent,
     CommonModule,
     ReactiveFormsModule,
     RouterModule.forChild(routes),

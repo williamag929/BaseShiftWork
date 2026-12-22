@@ -1,16 +1,16 @@
 .modal-backdrop {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.15);
+  background: color-mix(in srgb, var(--lz-navy-900) 15%, transparent);
   z-index: 1000;
 }
 .modal-content {
   position: fixed;
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  background: #fff;
+  background: var(--lz-paper);
   border-radius: 16px;
-  box-shadow: 0 4px 32px rgba(0,0,0,0.12);
+  box-shadow: var(--lz-shadow-overlay);
   width: 420px;
   max-width: 90vw;
   z-index: 1001;
@@ -63,9 +63,9 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  border: 1px solid #e2e2ea;
-  background: #fff;
-  color: #4B2EDD;
+  border: 1px solid var(--lz-line);
+  background: var(--lz-paper);
+  color: var(--lz-info-ink);
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
@@ -74,17 +74,17 @@
   justify-content: center;
 }
 .more-btn:hover {
-  background: #f7f7fb;
+  background: var(--lz-paper-alt);
 }
 .action-menu {
   position: absolute;
   bottom: 52px;
   left: 0;
   width: 310px;
-  background: #fff;
-  border: 1px solid #e6e6ef;
+  background: var(--lz-paper);
+  border: 1px solid var(--lz-line);
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  box-shadow: var(--lz-shadow-overlay);
   padding: 10px 0;
   z-index: 1002;
 }
@@ -97,8 +97,8 @@
 .action-menu .spinner { 
   width: 18px; 
   height: 18px; 
-  border: 3px solid #d2d2e2; 
-  border-top-color: #4B2EDD; 
+  border: 3px solid var(--lz-line); 
+  border-top-color: var(--lz-link); 
   border-radius: 50%; 
   animation: spin 0.9s linear infinite; 
 }
@@ -113,9 +113,9 @@
   left: 20px;
   width: 16px;
   height: 16px;
-  background: #fff;
-  border-left: 1px solid #e6e6ef;
-  border-bottom: 1px solid #e6e6ef;
+  background: var(--lz-paper);
+  border-left: 1px solid var(--lz-line);
+  border-bottom: 1px solid var(--lz-line);
   transform: rotate(45deg);
 }
 .menu-item {
@@ -125,22 +125,22 @@
   border: none;
   padding: 10px 16px;
   font-size: 14px;
-  color: #1f1f2b;
+  color: var(--lz-ink);
   display: flex;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
 }
 .menu-item:hover {
-  background: #f6f6fb;
+  background: var(--lz-paper-alt);
 }
 .menu-separator {
   border: 0;
-  border-top: 1px solid #ededf5;
+  border-top: 1px solid var(--lz-line-soft);
   margin: 8px 0;
 }
 .menu-item.danger {
-  color: #d93025;
+  color: var(--lz-danger-ink);
 }
 .days-selector {
   padding: 8px 16px 4px;
@@ -154,18 +154,18 @@
   gap: 6px;
 }
 .day-chip {
-  background: #f2f2f9;
-  border: 1px solid #d7d7e6;
+  background: var(--lz-neutral-bg);
+  border: 1px solid var(--lz-line);
   border-radius: 8px;
   padding: 6px 4px;
   font-size: 11px;
   cursor: pointer;
-  color: #33354d;
+  color: var(--lz-ink);
 }
 .day-chip.selected {
-  background: #4B2EDD;
-  color: #fff;
-  border-color: #4B2EDD;
+  background: var(--lz-navy-800);
+  color: var(--lz-paper);
+  border-color: var(--lz-link);
 }
 .days-actions {
   display: flex;
@@ -173,9 +173,9 @@
   justify-content: flex-end;
 }
 .badge-shortcut {
-  background: #eeeef7;
-  border: 1px solid #d7d7e6;
-  color: #6b6b88;
+  background: var(--lz-neutral-bg);
+  border: 1px solid var(--lz-line);
+  color: var(--lz-ink-soft);
   border-radius: 8px;
   width: 22px;
   height: 22px;
@@ -186,8 +186,8 @@
   margin-left: 8px;
 }
 .save-btn {
-  background: #4B2EDD;
-  color: #fff;
+  background: var(--lz-navy-800);
+  color: var(--lz-paper);
   border: none;
   border-radius: 8px;
   padding: 8px 24px;
@@ -197,5 +197,5 @@
   margin-top: 16px;
 }
 .save-btn:hover {
-  background: #3a22b3;
+  background: var(--lz-navy-800);
 }

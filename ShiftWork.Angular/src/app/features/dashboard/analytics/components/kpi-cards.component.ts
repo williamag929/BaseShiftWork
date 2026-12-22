@@ -44,18 +44,18 @@ const META: Record<string, { labelKey: string; label: string; icon: string; high
     @media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 520px) { .kpi-row { grid-template-columns: 1fr; } }
     .kpi-card {
-      background: #fff; border: 1px solid rgba(11,11,11,0.08); border-radius: 14px;
+      background: var(--lz-paper); border: 1px solid color-mix(in srgb, var(--lz-navy-900) 8%, transparent); border-radius: 14px;
       padding: 16px 18px; display: flex; flex-direction: column; gap: 6px;
     }
-    .kpi-head { display: flex; align-items: center; gap: 8px; color: #52514e; }
-    .kpi-icon { font-size: 18px; width: 18px; height: 18px; color: #898781; }
+    .kpi-head { display: flex; align-items: center; gap: 8px; color: var(--lz-ink); }
+    .kpi-icon { font-size: 18px; width: 18px; height: 18px; color: var(--lz-ink-soft); }
     .kpi-label { font-size: 13px; font-weight: 500; }
-    .kpi-value { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; color: #0b0b0b; }
+    .kpi-value { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; color: var(--lz-ink); }
     .kpi-delta { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; width: fit-content; }
     .delta-icon { font-size: 15px; width: 15px; height: 15px; }
-    .kpi-delta.up-good, .kpi-delta.down-good { color: #0ca30c; }
-    .kpi-delta.up-bad, .kpi-delta.down-bad { color: #d03b3b; }
-    .kpi-delta.flat { color: #898781; font-weight: 500; }
+    .kpi-delta.up-good, .kpi-delta.down-good { color: var(--lz-success-ink); }
+    .kpi-delta.up-bad, .kpi-delta.down-bad { color: var(--lz-danger-ink); }
+    .kpi-delta.flat { color: var(--lz-ink-soft); font-weight: 500; }
   `],
 })
 export class KpiCardsComponent {

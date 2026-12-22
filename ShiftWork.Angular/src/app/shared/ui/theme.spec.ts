@@ -39,7 +39,7 @@ describe('Material theme from tokens', () => {
     expect(style('button').fontFamily).toContain('IBM Plex Sans');
   });
 
-  it('uses the ink color for flat primary buttons', () => {
-    expect(style('button').backgroundColor).toBe('rgb(22, 38, 61)');
+  it('uses the main color for flat primary buttons', () => {
+    expect(style('button').backgroundColor).toBe('rgb(18, 70, 63)');
   });
 });

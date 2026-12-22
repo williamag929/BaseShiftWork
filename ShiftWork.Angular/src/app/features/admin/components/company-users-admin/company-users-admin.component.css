@@ -21,7 +21,7 @@
   flex-direction: column;
   align-items: center;
   padding: 48px 0;
-  color: #666;
+  color: var(--lz-ink-muted);
 }
 
 .table-container {
@@ -40,18 +40,18 @@
 }
 
 .badge-firebase {
-  background: #e3f2fd;
-  color: #1565c0;
+  background: var(--lz-info-bg);
+  color: var(--lz-info-ink);
 }
 
 .badge-api {
-  background: #fff3e0;
-  color: #e65100;
+  background: var(--lz-draft-bg-1);
+  color: var(--lz-amber-ink);
 }
 
 .badge-invite {
-  background: #f3e5f5;
-  color: #7b1fa2;
+  background: var(--lz-line-soft);
+  color: var(--lz-info-ink);
 }
 
 .status-chip {
@@ -62,13 +62,13 @@
 }
 
 .status-chip.active {
-  background: #e8f5e9;
-  color: #2e7d32;
+  background: var(--lz-line-soft);
+  color: var(--lz-success-ink);
 }
 
 .status-chip.inactive {
-  background: #ffebee;
-  color: #c62828;
+  background: var(--lz-danger-bg);
+  color: var(--lz-danger-ink);
 }
 
 .inactive-row {
@@ -80,7 +80,7 @@
   flex-direction: column;
   align-items: center;
   padding: 48px 0;
-  color: #999;
+  color: var(--lz-ink-soft);
 }
 
 .empty-icon {

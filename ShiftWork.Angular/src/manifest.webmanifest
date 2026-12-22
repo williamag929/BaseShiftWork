@@ -1,12 +1,12 @@
 {
-  "name": "ShiftWork Kiosk",
-  "short_name": "ShiftWork",
+  "name": "Loqzen Kiosk",
+  "short_name": "Loqzen",
   "start_url": "/kiosk/employee-list",
   "scope": "/",
   "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#0d6efd",
+  "theme_color": "#12322D",
   "icons": [
     {
       "src": "assets/icons/icon-192x192.png",

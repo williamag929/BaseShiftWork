@@ -15,17 +15,16 @@
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background-color: #f0f2f5;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--lz-neutral-bg);
   padding: 1rem;
   box-sizing: border-box;
 }
 
 .auth-box {
-  background: #ffffff;
+  background: var(--lz-paper);
   padding: 2rem 2.5rem;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--lz-shadow-card);
   width: 100%;
   max-width: 400px;
   text-align: center;
@@ -36,7 +35,7 @@
   margin-bottom: 1.5rem;
   font-size: 2rem;
   font-weight: 700;
-  color: #1c1e21;
+  color: var(--lz-ink);
 }
 
 .form-group {
@@ -49,13 +48,13 @@
   display: block;
   margin-bottom: 0.5rem;
   font-weight: 600;
-  color: #4b4f56;
+  color: var(--lz-ink);
 }
 
 .form-group input {
   width: 100%;
   padding: 0.8rem;
-  border: 1px solid #dddfe2;
+  border: 1px solid var(--lz-line);
   border-radius: 6px;
   font-size: 1rem;
   box-sizing: border-box;
@@ -64,8 +63,8 @@
 
 .form-group input:focus {
   outline: none;
-  border-color: #1877f2;
-  box-shadow: 0 0 0 2px rgba(24, 119, 242, 0.2);
+  border-color: var(--lz-link);
+  box-shadow: 0 0 0 2px var(--lz-info-bg);
 }
 
 .forgot-password {
@@ -73,7 +72,7 @@
   margin-top: 0.75rem;
   text-align: right;
   font-size: 0.875rem;
-  color: #1877f2;
+  color: var(--lz-link);
   text-decoration: none;
 }
 
@@ -89,30 +88,30 @@
   font-size: 1.1rem;
   font-weight: 600;
   cursor: pointer;
-  background-color: #1877f2;
-  color: #fff;
+  background-color: var(--lz-navy-800);
+  color: var(--lz-paper);
   transition: background-color 0.2s ease-in-out;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: #166fe5;
+  background-color: var(--lz-navy-800);
 }
 
 .btn-primary:disabled {
-  background-color: #a0bdf5;
+  background-color: var(--lz-navy-800);
   cursor: not-allowed;
 }
 
 .btn-google {
   width: 100%;
   padding: 0.85rem;
-  border: 1px solid #dadce0;
+  border: 1px solid var(--lz-line);
   border-radius: 6px;
   font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
-  background-color: #ffffff;
-  color: #4b4f56;
+  background-color: var(--lz-paper);
+  color: var(--lz-ink);
   transition: background-color 0.2s, border-color 0.2s;
   display: flex;
   justify-content: center;
@@ -121,8 +120,8 @@
 }
 
 .btn-google:hover {
-  background-color: #f8f9fa;
-  border-color: #d2d3d5;
+  background-color: var(--lz-paper-alt);
+  border-color: var(--lz-line-strong);
 }
 
 .btn-google img {
@@ -134,14 +133,14 @@
   display: flex;
   align-items: center;
   margin: 1.5rem 0;
-  color: #8a8d91;
+  color: var(--lz-ink-soft);
 }
 
 .or-separator::before,
 .or-separator::after {
   content: '';
   flex: 1;
-  border-bottom: 1px solid #ccd0d5;
+  border-bottom: 1px solid var(--lz-line-strong);
 }
 
 .or-separator span {
@@ -157,7 +156,7 @@
 }
 
 .auth-link a {
-  color: #1877f2;
+  color: var(--lz-link);
   font-weight: 600;
   text-decoration: none;
 }

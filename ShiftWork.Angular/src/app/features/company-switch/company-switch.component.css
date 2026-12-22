@@ -10,8 +10,7 @@
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--lz-navy-800);
   padding: 2rem 1rem;
   box-sizing: border-box;
   position: relative;
@@ -19,30 +18,6 @@
 }
 
 /* Animated background effect */
-.company-switch-container::before {
-  content: '';
-  position: absolute;
-  width: 400px;
-  height: 400px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 50%;
-  top: -200px;
-  right: -200px;
-  animation: float 6s ease-in-out infinite;
-}
-
-.company-switch-container::after {
-  content: '';
-  position: absolute;
-  width: 300px;
-  height: 300px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 50%;
-  bottom: -150px;
-  left: -150px;
-  animation: float 8s ease-in-out infinite reverse;
-}
-
 @keyframes float {
   0%, 100% {
     transform: translateY(0px);
@@ -53,10 +28,10 @@
 }
 
 .company-box {
-  background: #ffffff;
+  background: var(--lz-paper);
   padding: 3rem 2.5rem;
   border-radius: 20px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--lz-shadow-overlay);
   width: 100%;
   max-width: 500px;
   text-align: center;
@@ -84,17 +59,17 @@
 .logo-circle {
   width: 80px;
   height: 80px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--lz-navy-800);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 1.5rem;
-  box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+  box-shadow: var(--lz-shadow-overlay);
 }
 
 .logo-circle i {
-  color: #ffffff;
+  color: var(--lz-paper);
   font-size: 2rem;
 }
 
@@ -102,12 +77,12 @@
   margin: 0 0 0.5rem;
   font-size: 2rem;
   font-weight: 700;
-  color: #1a1a2e;
+  color: var(--lz-ink);
   letter-spacing: -0.5px;
 }
 
 .subtitle {
-  color: #6c757d;
+  color: var(--lz-ink-soft);
   font-size: 0.95rem;
   margin: 0;
   font-weight: 400;
@@ -124,7 +99,7 @@
 
 .loading-text {
   margin-top: 1.5rem;
-  color: #667eea;
+  color: var(--lz-link);
   font-weight: 500;
   font-size: 1rem;
 }
@@ -132,20 +107,20 @@
 /* Error State */
 .error-container {
   padding: 2rem;
-  background-color: #fff5f5;
+  background-color: var(--lz-paper-alt);
   border-radius: 12px;
-  border: 2px solid #feb2b2;
+  border: 2px solid var(--lz-danger);
   text-align: center;
 }
 
 .error-icon {
   font-size: 3rem;
-  color: #f56565;
+  color: var(--lz-danger-ink);
   margin-bottom: 1rem;
 }
 
 .error-text {
-  color: #e53e3e;
+  color: var(--lz-danger-ink);
   font-weight: 500;
   margin: 0;
 }
@@ -162,8 +137,8 @@
   display: flex;
   align-items: center;
   padding: 1.25rem 1.5rem;
-  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
-  border: 2px solid #e2e8f0;
+  background: var(--lz-paper-alt);
+  border: 2px solid var(--lz-line);
   border-radius: 14px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -183,9 +158,9 @@
 
 .company-item:hover {
   transform: translateX(8px);
-  border-color: #667eea;
-  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.15);
+  border-color: var(--lz-link);
+  background: var(--lz-paper);
+  box-shadow: var(--lz-shadow-card);
 }
 
 .company-item:active {
@@ -195,17 +170,17 @@
 .company-icon {
   width: 48px;
   height: 48px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--lz-navy-800);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  box-shadow: var(--lz-shadow-card);
 }
 
 .company-icon i {
-  color: #ffffff;
+  color: var(--lz-paper);
   font-size: 1.25rem;
 }
 
@@ -221,18 +196,18 @@
   margin: 0;
   font-size: 1.1rem;
   font-weight: 600;
-  color: #2d3748;
+  color: var(--lz-ink);
   text-align: left;
 }
 
 .company-arrow {
-  color: #a0aec0;
+  color: var(--lz-ink-soft);
   font-size: 1rem;
   transition: all 0.3s ease;
 }
 
 .company-item:hover .company-arrow {
-  color: #667eea;
+  color: var(--lz-link);
   transform: translateX(4px);
 }
 
@@ -244,12 +219,12 @@
 
 .empty-icon {
   font-size: 4rem;
-  color: #cbd5e0;
+  color: var(--lz-rail-text);
   margin-bottom: 1rem;
 }
 
 .empty-text {
-  color: #718096;
+  color: var(--lz-ink-soft);
   font-size: 1.1rem;
   font-weight: 500;
   margin: 0;
@@ -257,7 +232,7 @@
 
 /* Material Spinner Override */
 ::ng-deep .mat-spinner circle {
-  stroke: #667eea;
+  stroke: var(--lz-link);
 }
 
 /* Responsive Design */
@@ -310,15 +285,15 @@
 }
 
 .companies-list::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: var(--lz-neutral-bg);
   border-radius: 10px;
 }
 
 .companies-list::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--lz-navy-800);
   border-radius: 10px;
 }
 
 .companies-list::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(135deg, #5568d3 0%, #6a3f8f 100%);
+  background: var(--lz-navy-800);
 }

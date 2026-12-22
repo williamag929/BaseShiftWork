@@ -1,3 +1,4 @@
+import { ThemeService } from 'src/app/core/services/theme.service';
 import {
   ComponentFixture,
   TestBed,
@@ -64,6 +65,8 @@ function createDialogRef<T = any>(result: T | null = null): jasmine.SpyObj<MatDi
 // Suite
 // ─────────────────────────────────────────────────────────────────────────────
 
+const theme = { showDefault: jasmine.createSpy('showDefault'), showChosen: jasmine.createSpy('showChosen') };
+
 describe('KioskComponent', () => {
   let component: KioskComponent;
   let fixture: ComponentFixture<KioskComponent>;
@@ -99,6 +102,7 @@ describe('KioskComponent', () => {
       imports: [KioskComponent, RouterTestingModule],
       providers: [
         provideMockStore({ initialState }),
+        { provide: ThemeService, useValue: theme },
         { provide: AuthService, useValue: jasmine.createSpyObj('AuthService', ['signOut']) },
         { provide: KioskService, useValue: kioskServiceSpy },
         { provide: LocationService, useValue: locationServiceSpy },

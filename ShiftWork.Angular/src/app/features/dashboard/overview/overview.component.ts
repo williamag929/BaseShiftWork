@@ -359,6 +359,7 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
   }
 
   getActivityHeight(point: HourlyPoint): number {
+    if (!point.count) return 0;
     const normalized = point.count / this.maxActivityCount;
     return Math.max(14, Math.round(normalized * 100));
   }
@@ -560,7 +561,7 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
   }
 
   getComplianceBackground(percent: number): string {
-    return `conic-gradient(#0f766e 0% ${percent}%, #dbeafe ${percent}% 100%)`;
+    return `conic-gradient(var(--lz-link) 0% ${percent}%, var(--lz-line) ${percent}% 100%)`;
   }
 
   getLevelClass(level: OpsNotification['level']): string {

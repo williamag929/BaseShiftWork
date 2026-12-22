@@ -147,7 +147,7 @@
         <source>Create Account</source>
       </trans-unit>
       <trans-unit id="auth.register.subtitle" datatype="html">
-        <source>Join ShiftWork in 3 easy steps</source>
+        <source>Join Loqzen in 3 easy steps</source>
       </trans-unit>
       <trans-unit id="auth.register.step_account" datatype="html">
         <source>Your Account</source>
@@ -756,7 +756,7 @@
         <source>Upgrade to Pro</source>
       </trans-unit>
       <trans-unit id="upgrade.subtitle" datatype="html">
-        <source>Unlock the full power of ShiftWork for your team.</source>
+        <source>Unlock the full power of Loqzen for your team.</source>
       </trans-unit>
       <trans-unit id="upgrade.col_feature" datatype="html">
         <source>Feature</source>
@@ -1020,10 +1020,10 @@
         <source>Operations Command</source>
       </trans-unit>
       <trans-unit id="overview.title" datatype="html">
-        <source>Workforce Intelligence Dashboard</source>
+        <source>Overview</source>
       </trans-unit>
       <trans-unit id="overview.subtitle" datatype="html">
-        <source>real-time visibility of attendance, GPS compliance, labor health, and location-level exceptions.</source>
+        <source>Attendance and lineup for every job site</source>
       </trans-unit>
       <trans-unit id="overview.live_sync" datatype="html">
         <source>Live Sync</source>
@@ -3833,7 +3833,7 @@ Option C</source>
         <source>Delete</source>
       </trans-unit>
       <trans-unit id="index.title" datatype="html">
-        <source>ShiftWork Mobile</source>
+        <source>Loqzen Mobile</source>
       </trans-unit>
       <trans-unit id="index.subtitle" datatype="html">
         <source>Workforce Management</source>
@@ -3854,7 +3854,7 @@ Option C</source>
         <source>Clock in to start your shift</source>
       </trans-unit>
       <trans-unit id="profile.footer" datatype="html">
-        <source>ShiftWork Mobile · v1.0.0</source>
+        <source>Loqzen Mobile · v1.0.0</source>
       </trans-unit>
       <trans-unit id="schedule.offline_cached" datatype="html">
         <source>Offline · cached data</source>
@@ -5101,6 +5101,24 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="auth.account_link.offline" datatype="html">
         <source>We couldn't reach Loqzen. Check your connection and try again.</source>
+      </trans-unit>
+      <trans-unit id="theme.title" datatype="html">
+        <source>Colors</source>
+      </trans-unit>
+      <trans-unit id="theme.patina" datatype="html">
+        <source>Patina</source>
+      </trans-unit>
+      <trans-unit id="theme.blue" datatype="html">
+        <source>Blue</source>
+      </trans-unit>
+      <trans-unit id="theme.vest" datatype="html">
+        <source>Safety vest</source>
+      </trans-unit>
+      <trans-unit id="theme.moss" datatype="html">
+        <source>Moss</source>
+      </trans-unit>
+      <trans-unit id="theme.not_saved" datatype="html">
+        <source>Your colors were not saved. Try again.</source>
       </trans-unit>
     </body>
   </file>

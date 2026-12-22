@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { AppState } from 'src/app/store/app.state';
 import { Subject, combineLatest, of } from 'rxjs';
-import { catchError, debounceTime, filter, switchMap, takeUntil, distinctUntilChanged, startWith } from 'rxjs/operators';
+import { catchError, debounceTime, filter, switchMap, takeUntil, distinctUntilChanged, skip, startWith } from 'rxjs/operators';
 import type { EChartsOption } from 'echarts';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { AnalyticsService } from '../../../core/services/analytics.service';
@@ -13,7 +13,8 @@ import { PeopleService } from '../../../core/services/people.service';
 import {
   AnalyticsFilter, AnalyticsGroupBy, AnalyticsKpi, AnalyticsResponse, AnalyticsDrilldownRow,
 } from '../../../core/models/analytics.model';
-import { AnalyticsPalette } from './analytics-theme';
+import { ThemeService } from 'src/app/core/services/theme.service';
+import { analyticsPalette } from './analytics-theme';
 
 type ChartId = 'hours' | 'location' | 'attendance' | 'coverage';
 
@@ -57,7 +58,11 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   private charts: Partial<Record<ChartId, any>> = {};
   private destroy$ = new Subject<void>();
 
+  private palette = analyticsPalette();
+  private draw: Partial<Record<ChartId, () => void>> = {};
+
   constructor(
+    private theme: ThemeService,
     private fb: FormBuilder,
     private store: Store<AppState>,
     private analytics: AnalyticsService,
@@ -67,6 +72,11 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.theme.theme$.pipe(skip(1), takeUntil(this.destroy$)).subscribe(() => {
+      this.palette = analyticsPalette();
+      Object.values(this.draw).forEach((again) => again!());
+    });
+
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     this.form = this.fb.group({
@@ -162,7 +172,8 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
       .subscribe((r: AnalyticsResponse) => {
         const total = r.series.reduce((s, ser) => s + ser.points.reduce((a, p) => a + p.y, 0), 0);
         this.empty[id] = total === 0 || r.series.length === 0;
-        (this as any)[`${id}Options`] = build(r);
+        this.draw[id] = () => { (this as any)[`${id}Options`] = build(r); };
+        this.draw[id]!();
         this.loading[id] = false;
       });
   }
@@ -172,9 +183,9 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     return {
       grid: { top: 48, right: 16, bottom: 40, left: 52, containLabel: true },
       tooltip: { trigger: 'axis' },
-      legend: { top: 8, icon: 'roundRect', itemWidth: 12, itemHeight: 12, textStyle: { color: AnalyticsPalette.inkSecondary } },
-      xAxis: { type: 'category', data: categories, axisLine: { lineStyle: { color: AnalyticsPalette.axis } }, axisLabel: { color: AnalyticsPalette.muted } },
-      yAxis: { type: 'value', splitLine: { lineStyle: { color: AnalyticsPalette.gridline } }, axisLabel: { color: AnalyticsPalette.muted } },
+      legend: { top: 8, icon: 'roundRect', itemWidth: 12, itemHeight: 12, textStyle: { color: this.palette.text } },
+      xAxis: { type: 'category', data: categories, axisLine: { lineStyle: { color: this.palette.axis } }, axisLabel: { color: this.palette.text } },
+      yAxis: { type: 'value', splitLine: { lineStyle: { color: this.palette.gridline } }, axisLabel: { color: this.palette.text } },
     };
   }
 
@@ -184,7 +195,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     const scheduled = r.series.find((s) => s.key === 'scheduled');
     return {
       ...this.axisBase(cats),
-      color: [AnalyticsPalette.seriesBlue, AnalyticsPalette.seriesGreen],
+      color: [this.palette.worked, this.palette.scheduled],
       series: [
         { name: $localize`:@@analytics.series_worked:Worked`, type: 'line', smooth: false, symbolSize: 7, lineStyle: { width: 2 }, areaStyle: { opacity: 0.08 }, data: this.align(cats, worked) },
         { name: $localize`:@@analytics.series_scheduled:Scheduled`, type: 'line', smooth: false, symbolSize: 7, lineStyle: { width: 2, type: 'dashed' }, data: this.align(cats, scheduled) },
@@ -198,16 +209,16 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     return {
       grid: { top: 24, right: 24, bottom: 24, left: 8, containLabel: true },
       tooltip: { trigger: 'item' },
-      color: [AnalyticsPalette.seriesBlue],
-      xAxis: { type: 'value', splitLine: { lineStyle: { color: AnalyticsPalette.gridline } }, axisLabel: { color: AnalyticsPalette.muted } },
-      yAxis: { type: 'category', data: points.map((p) => p.x), axisLine: { lineStyle: { color: AnalyticsPalette.axis } }, axisLabel: { color: AnalyticsPalette.muted } },
+      color: [this.palette.worked],
+      xAxis: { type: 'value', splitLine: { lineStyle: { color: this.palette.gridline } }, axisLabel: { color: this.palette.text } },
+      yAxis: { type: 'category', data: points.map((p) => p.x), axisLine: { lineStyle: { color: this.palette.axis } }, axisLabel: { color: this.palette.text } },
       series: [{ name: $localize`:@@analytics.series_worked:Worked`, type: 'bar', barMaxWidth: 22, itemStyle: { borderRadius: [0, 4, 4, 0] }, data: points.map((p) => p.y) }],
     };
   }
 
   private buildAttendance(r: AnalyticsResponse): EChartsOption {
     const cats = this.unionX(r);
-    const map: Record<string, string> = { 'on-time': AnalyticsPalette.statusGood, late: AnalyticsPalette.statusWarning, 'no-show': AnalyticsPalette.statusCritical };
+    const map: Record<string, string> = { 'on-time': this.palette.good, late: this.palette.warning, 'no-show': this.palette.critical };
     const labels: Record<string, string> = {
       'on-time': $localize`:@@analytics.status_on_time:On time`,
       late: $localize`:@@analytics.status_late:Late`,
@@ -215,10 +226,10 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     };
     return {
       ...this.axisBase(cats),
-      color: r.series.map((s) => map[s.key] ?? AnalyticsPalette.muted),
+      color: r.series.map((s) => map[s.key] ?? this.palette.text),
       series: r.series.map((s) => ({
         name: labels[s.key] ?? s.label, type: 'bar', stack: 'att', barMaxWidth: 28,
-        itemStyle: { borderColor: '#fff', borderWidth: 1 }, data: this.align(cats, s),
+        itemStyle: { borderColor: this.palette.surface, borderWidth: 1 }, data: this.align(cats, s),
       })),
     };
   }
@@ -227,10 +238,10 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     const cats = this.unionX(r);
     return {
       ...this.axisBase(cats),
-      color: [AnalyticsPalette.seriesBlue, AnalyticsPalette.coverageOpen],
+      color: [this.palette.worked, this.palette.open],
       series: [
-        { name: $localize`:@@analytics.series_filled:Filled`, type: 'bar', stack: 'cov', barMaxWidth: 28, itemStyle: { borderColor: '#fff', borderWidth: 1 }, data: this.align(cats, r.series.find((s) => s.key === 'filled')) },
-        { name: $localize`:@@analytics.series_open:Open`, type: 'bar', stack: 'cov', barMaxWidth: 28, itemStyle: { borderColor: '#fff', borderWidth: 1 }, data: this.align(cats, r.series.find((s) => s.key === 'open')) },
+        { name: $localize`:@@analytics.series_filled:Filled`, type: 'bar', stack: 'cov', barMaxWidth: 28, itemStyle: { borderColor: this.palette.surface, borderWidth: 1 }, data: this.align(cats, r.series.find((s) => s.key === 'filled')) },
+        { name: $localize`:@@analytics.series_open:Open`, type: 'bar', stack: 'cov', barMaxWidth: 28, itemStyle: { borderColor: this.palette.surface, borderWidth: 1 }, data: this.align(cats, r.series.find((s) => s.key === 'open')) },
       ],
     };
   }
@@ -284,7 +295,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   exportPng(id: ChartId): void {
     const inst = this.charts[id];
     if (!inst) return;
-    const url = inst.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' });
+    const url = inst.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: this.palette.surface });
     this.download(url, `analytics-${id}.png`);
   }
 

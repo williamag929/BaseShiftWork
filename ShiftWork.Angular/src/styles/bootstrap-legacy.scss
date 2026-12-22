@@ -5,4 +5,66 @@
 // Unlayered or !important Bootstrap utilities would beat Tailwind's layered utilities.
 @layer legacy {
   @include meta.load-css('bootstrap/scss/bootstrap', $with: ('enable-important-utilities': false));
+
+  // Bootstrap writes its own blue and gray in each component: point them to the theme.
+  :root {
+    --bs-body-color: var(--lz-ink);
+    --bs-body-bg: var(--lz-canvas);
+    --bs-border-color: var(--lz-line);
+    --bs-secondary-color: var(--lz-ink-soft);
+    --bs-tertiary-bg: var(--lz-paper-alt);
+  }
+
+  a { color: var(--lz-link); }
+
+  @each $name, $main, $ink, $soft in (
+    ('primary', '--lz-navy-800', '--lz-link', '--lz-info-bg'),
+    ('success', '--lz-success', '--lz-success-ink', '--lz-success-bg'),
+    ('danger', '--lz-danger', '--lz-danger-ink', '--lz-danger-bg'),
+    ('warning', '--lz-draft-border', '--lz-amber-ink', '--lz-draft-bg-1'),
+    ('info', '--lz-info-ink', '--lz-info-ink', '--lz-info-bg'),
+    ('secondary', '--lz-ink-soft', '--lz-ink-soft', '--lz-neutral-bg')
+  ) {
+    .btn-#{$name} {
+      --bs-btn-color: var(--lz-paper);
+      --bs-btn-bg: var(#{$main});
+      --bs-btn-border-color: var(#{$main});
+      --bs-btn-hover-color: var(--lz-paper);
+      --bs-btn-hover-bg: var(#{$ink});
+      --bs-btn-hover-border-color: var(#{$ink});
+      --bs-btn-active-color: var(--lz-paper);
+      --bs-btn-active-bg: var(#{$ink});
+      --bs-btn-active-border-color: var(#{$ink});
+      --bs-btn-disabled-color: var(--lz-paper);
+      --bs-btn-disabled-bg: var(#{$main});
+      --bs-btn-disabled-border-color: var(#{$main});
+    }
+
+    .btn-outline-#{$name} {
+      --bs-btn-color: var(#{$ink});
+      --bs-btn-border-color: var(#{$main});
+      --bs-btn-hover-color: var(--lz-paper);
+      --bs-btn-hover-bg: var(#{$main});
+      --bs-btn-hover-border-color: var(#{$main});
+      --bs-btn-active-color: var(--lz-paper);
+      --bs-btn-active-bg: var(#{$main});
+      --bs-btn-active-border-color: var(#{$main});
+      --bs-btn-disabled-color: var(#{$ink});
+      --bs-btn-disabled-border-color: var(#{$main});
+    }
+
+    .alert-#{$name} {
+      --bs-alert-color: var(#{$ink});
+      --bs-alert-bg: var(#{$soft});
+      --bs-alert-border-color: var(#{$main});
+    }
+
+    .bg-#{$name} { background-color: var(#{$main}); color: var(--lz-paper); }
+    .text-#{$name} { color: var(#{$ink}); }
+  }
+
+  .form-control:focus,
+  .form-select:focus,
+  .form-check-input:focus { border-color: var(--lz-link); box-shadow: 0 0 0 3px var(--lz-info-bg); }
+  .form-check-input:checked { background-color: var(--lz-navy-800); border-color: var(--lz-navy-800); }
 }

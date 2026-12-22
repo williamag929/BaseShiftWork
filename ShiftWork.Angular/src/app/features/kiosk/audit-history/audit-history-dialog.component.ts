@@ -194,7 +194,7 @@ export interface AuditHistoryDialogData {
       align-items: center;
       gap: 12px;
       padding: 0 0 16px 0;
-      border-bottom: 1px solid #e0e0e0;
+      border-bottom: 1px solid var(--lz-line);
 
       h2 {
         display: flex;
@@ -214,7 +214,7 @@ export interface AuditHistoryDialogData {
     .subheader {
       margin: 0;
       font-size: 12px;
-      color: #666;
+      color: var(--lz-ink-muted);
     }
 
     .dialog-content {
@@ -236,7 +236,7 @@ export interface AuditHistoryDialogData {
       gap: 16px;
 
       p {
-        color: #666;
+        color: var(--lz-ink-muted);
         margin: 0;
       }
     }
@@ -244,7 +244,7 @@ export interface AuditHistoryDialogData {
     .empty-state {
       text-align: center;
       padding: 60px 20px;
-      color: #999;
+      color: var(--lz-ink-soft);
 
       mat-icon {
         font-size: 64px;
@@ -268,8 +268,8 @@ export interface AuditHistoryDialogData {
     .summary-section h3 {
       margin: 0 0 16px 0;
       font-size: 16px;
-      color: #333;
-      border-bottom: 1px solid #e0e0e0;
+      color: var(--lz-ink);
+      border-bottom: 1px solid var(--lz-line);
       padding-bottom: 8px;
     }
 
@@ -281,17 +281,17 @@ export interface AuditHistoryDialogData {
     }
 
     .stat-card {
-      background: #f5f5f5;
-      border: 1px solid #e0e0e0;
+      background: var(--lz-neutral-bg);
+      border: 1px solid var(--lz-line);
       border-radius: 4px;
       padding: 16px;
       text-align: center;
-      border-left: 4px solid #2196f3;
+      border-left: 4px solid var(--lz-link);
     }
 
     .stat-label {
       font-size: 12px;
-      color: #666;
+      color: var(--lz-ink-muted);
       text-transform: uppercase;
       margin-bottom: 8px;
     }
@@ -299,19 +299,19 @@ export interface AuditHistoryDialogData {
     .stat-value {
       font-size: 24px;
       font-weight: 600;
-      color: #2196f3;
+      color: var(--lz-link);
     }
 
     .stat-value.created {
-      color: #4caf50;
+      color: var(--lz-success-ink);
     }
 
     .stat-value.updated {
-      color: #2196f3;
+      color: var(--lz-link);
     }
 
     .stat-value.deleted {
-      color: #f44336;
+      color: var(--lz-danger-ink);
     }
 
     .fields-list {
@@ -325,41 +325,41 @@ export interface AuditHistoryDialogData {
       justify-content: space-between;
       align-items: center;
       padding: 12px;
-      background: #f9f9f9;
+      background: var(--lz-paper-alt);
       border-radius: 4px;
-      border-left: 2px solid #ff9800;
+      border-left: 2px solid var(--lz-draft-border);
     }
 
     .field-name {
       font-weight: 500;
-      color: #333;
+      color: var(--lz-ink);
       flex: 1;
     }
 
     .field-count {
       font-size: 12px;
-      color: #999;
-      background: white;
+      color: var(--lz-ink-soft);
+      background: var(--lz-paper);
       padding: 2px 8px;
       border-radius: 12px;
-      border: 1px solid #e0e0e0;
+      border: 1px solid var(--lz-line);
     }
 
     .no-fields {
       text-align: center;
-      color: #999;
+      color: var(--lz-ink-soft);
       font-size: 13px;
       padding: 20px;
-      background: #f5f5f5;
+      background: var(--lz-neutral-bg);
       border-radius: 4px;
       margin: 0;
     }
 
     .last-modified {
-      background: #f5f5f5;
+      background: var(--lz-neutral-bg);
       border-radius: 4px;
       padding: 16px;
-      border-left: 3px solid #2196f3;
+      border-left: 3px solid var(--lz-link);
 
       p {
         margin: 8px 0;
@@ -367,13 +367,13 @@ export interface AuditHistoryDialogData {
       }
 
       strong {
-        color: #333;
+        color: var(--lz-ink);
       }
     }
 
     mat-dialog-actions {
       padding: 16px 0 0 0;
-      border-top: 1px solid #e0e0e0;
+      border-top: 1px solid var(--lz-line);
     }
 
     /* Responsive */

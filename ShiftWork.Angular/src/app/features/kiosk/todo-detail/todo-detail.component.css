@@ -3,6 +3,6 @@
 }
 
 .card-header {
-  background-color: #007bff;
-  color: white;
+  background-color: var(--lz-navy-800);
+  color: var(--lz-paper);
 }

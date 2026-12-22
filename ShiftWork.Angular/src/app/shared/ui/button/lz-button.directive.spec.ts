@@ -41,11 +41,11 @@ describe('LzButtonDirective', () => {
     expect(c.contains('min-h-12')).toBeTrue();
   });
 
-  it('primary uses ink background and paper text', () => {
+  it('primary uses the main color and paper text', () => {
     const c = el('primary').classList;
-    expect(c.contains('bg-ink')).toBeTrue();
+    expect(c.contains('bg-navy-800')).toBeTrue();
     expect(c.contains('text-paper')).toBeTrue();
-    expect(c.contains('border-ink')).toBeTrue();
+    expect(c.contains('border-navy-800')).toBeTrue();
   });
 
   it('danger uses danger background', () => {
@@ -67,7 +67,7 @@ describe('LzButtonDirective', () => {
     const c = el('toggle').classList;
     expect(c.contains('bg-neutral-bg')).toBeFalse();
     expect(c.contains('cursor-not-allowed')).toBeFalse();
-    expect(c.contains('bg-ink')).toBeTrue();
+    expect(c.contains('bg-navy-800')).toBeTrue();
     expect(c.contains('text-paper')).toBeTrue();
   });
 
@@ -80,13 +80,13 @@ describe('LzButtonDirective', () => {
     const c = el('disabled').classList;
     expect(c.contains('bg-neutral-bg')).toBeTrue();
     expect(c.contains('cursor-not-allowed')).toBeTrue();
-    expect(c.contains('bg-ink')).toBeFalse();
+    expect(c.contains('bg-navy-800')).toBeFalse();
   });
 
   it('treats aria-disabled anchors as disabled', () => {
     const c = el('aria').classList;
     expect(c.contains('bg-neutral-bg')).toBeTrue();
-    expect(c.contains('bg-ink')).toBeFalse();
+    expect(c.contains('bg-navy-800')).toBeFalse();
   });
 
   it('works on anchors', () => {

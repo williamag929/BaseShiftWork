@@ -79,6 +79,14 @@ namespace ShiftWork.Api.Controllers
             }
         }
 
+        [HttpPut("me/theme")]
+        [Authorize]
+        [ProducesResponseType(204)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(404)]
+        public async Task<IActionResult> SetMyTheme(string companyId, [FromBody] SetThemeDto request) =>
+            await _userRoleService.SetThemeAsync(companyId, User, request.Theme) ? NoContent() : NotFound("User not found.");
+
         [HttpGet("me/claims")]
         [Authorize]
         [ProducesResponseType(typeof(UserClaimsDto), 200)]
@@ -108,7 +116,8 @@ namespace ShiftWork.Api.Controllers
                     UserId = requesterUid,
                     Roles = access.Roles,
                     Permissions = access.Permissions,
-                    PermissionsVersion = access.Permissions.Count
+                    PermissionsVersion = access.Permissions.Count,
+                    Theme = access.Theme
                 };
 
                 return Ok(response);

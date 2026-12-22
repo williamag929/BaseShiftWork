@@ -13,7 +13,7 @@
   display: block;
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--lz-shadow-card);
 }
 
 .photo-result {
@@ -24,11 +24,11 @@
   max-width: 100%;
   height: auto;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--lz-shadow-card);
 }
 
 .success-message {
-  color: #28a745;
+  color: var(--lz-success-ink);
   font-weight: 600;
   margin-bottom: 1rem;
 }
@@ -44,19 +44,17 @@
 }
 
 .countdown-overlay {
-  background-color: rgba(179, 207, 239, 0.9);
+  background-color: color-mix(in srgb, var(--lz-link) 90%, transparent);
   width: 100%;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(2px);
 }
 
 .countdown-text {
-  color: #2c3e50;
+  color: var(--lz-ink);
   font-weight: bold;
-  text-shadow: 0 2px 4px rgba(255, 255, 255, 0.8);
   animation: pulse 1s ease-in-out infinite;
 }
 
@@ -81,7 +79,7 @@
 
 .btn-lg:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--lz-shadow-card);
 }
 
 .btn-lg:disabled {
@@ -168,7 +166,7 @@
   transform: translate(-50%, -50%);
   width: 20px;
   height: 20px;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--lz-paper);
   border-top: 2px solid transparent;
   border-radius: 50%;
   animation: spin 1s linear infinite;

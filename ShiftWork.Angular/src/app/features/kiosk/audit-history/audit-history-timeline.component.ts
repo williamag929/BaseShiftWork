@@ -77,7 +77,7 @@ import {
     .no-data {
       text-align: center;
       padding: 40px 20px;
-      color: #999;
+      color: var(--lz-ink-soft);
     }
 
     .no-data mat-icon {
@@ -107,7 +107,7 @@ import {
       top: 40px;
       bottom: -30px;
       width: 2px;
-      background: #e0e0e0;
+      background: var(--lz-line-soft);
     }
 
     .timeline-marker {
@@ -120,7 +120,7 @@ import {
       display: flex;
       align-items: center;
       justify-content: center;
-      background: white;
+      background: var(--lz-paper);
       border: 2px solid;
       z-index: 10;
 
@@ -132,45 +132,45 @@ import {
     }
 
     .timeline-marker.created {
-      border-color: #4caf50;
-      background: rgba(76, 175, 80, 0.1);
-      color: #4caf50;
+      border-color: var(--lz-success);
+      background: var(--lz-success-bg);
+      color: var(--lz-success-ink);
     }
 
     .timeline-marker.updated {
-      border-color: #2196f3;
-      background: rgba(33, 150, 243, 0.1);
-      color: #2196f3;
+      border-color: var(--lz-link);
+      background: var(--lz-info-bg);
+      color: var(--lz-info-ink);
     }
 
     .timeline-marker.deleted {
-      border-color: #f44336;
-      background: rgba(244, 67, 54, 0.1);
-      color: #f44336;
+      border-color: var(--lz-danger);
+      background: var(--lz-danger-bg);
+      color: var(--lz-danger-ink);
     }
 
     .timeline-content {
       flex: 1;
-      background: #f5f5f5;
+      background: var(--lz-neutral-bg);
       border-radius: 4px;
       padding: 15px;
       border-left: 3px solid;
     }
 
     .timeline-content {
-      border-left-color: #e0e0e0;
+      border-left-color: var(--lz-line);
     }
 
     .timeline-item.created .timeline-content {
-      border-left-color: #4caf50;
+      border-left-color: var(--lz-success);
     }
 
     .timeline-item.updated .timeline-content {
-      border-left-color: #2196f3;
+      border-left-color: var(--lz-link);
     }
 
     .timeline-item.deleted .timeline-content {
-      border-left-color: #f44336;
+      border-left-color: var(--lz-danger);
     }
 
     .timeline-header {
@@ -190,28 +190,28 @@ import {
     }
 
     .action-type.created {
-      background: rgba(76, 175, 80, 0.2);
-      color: #2e7d32;
+      background: var(--lz-success-bg);
+      color: var(--lz-success-ink);
     }
 
     .action-type.updated {
-      background: rgba(33, 150, 243, 0.2);
-      color: #1565c0;
+      background: var(--lz-info-bg);
+      color: var(--lz-info-ink);
     }
 
     .action-type.deleted {
-      background: rgba(244, 67, 54, 0.2);
-      color: #c62828;
+      background: var(--lz-danger-bg);
+      color: var(--lz-danger-ink);
     }
 
     .entity-name {
       font-weight: 500;
-      color: #333;
+      color: var(--lz-ink);
     }
 
     .timestamp {
       font-size: 12px;
-      color: #666;
+      color: var(--lz-ink-muted);
       margin-left: auto;
       cursor: help;
     }
@@ -221,7 +221,7 @@ import {
       align-items: center;
       gap: 6px;
       font-size: 13px;
-      color: #555;
+      color: var(--lz-ink-muted);
       margin-bottom: 8px;
 
       mat-icon {
@@ -232,16 +232,16 @@ import {
     }
 
     .field-change {
-      background: white;
+      background: var(--lz-paper);
       border-radius: 3px;
       padding: 10px;
       margin: 8px 0;
-      border-left: 2px solid #ff9800;
+      border-left: 2px solid var(--lz-draft-border);
     }
 
     .field-name {
       font-weight: 600;
-      color: #333;
+      color: var(--lz-ink);
       margin-bottom: 6px;
       font-size: 13px;
     }
@@ -254,19 +254,19 @@ import {
 
     .old-value, .new-value {
       font-size: 12px;
-      color: #666;
+      color: var(--lz-ink-muted);
     }
 
     .old-value {
-      color: #d32f2f;
+      color: var(--lz-danger-ink);
     }
 
     .new-value {
-      color: #388e3c;
+      color: var(--lz-success-ink);
     }
 
     code {
-      background: #f0f0f0;
+      background: var(--lz-neutral-bg);
       padding: 2px 6px;
       border-radius: 2px;
       font-family: 'Courier New', monospace;
@@ -276,17 +276,17 @@ import {
 
     .description {
       font-size: 13px;
-      color: #555;
+      color: var(--lz-ink-muted);
       margin-top: 8px;
       font-style: italic;
     }
 
     .metadata {
       font-size: 11px;
-      color: #999;
+      color: var(--lz-ink-soft);
       margin-top: 6px;
       padding-top: 6px;
-      border-top: 1px solid #e0e0e0;
+      border-top: 1px solid var(--lz-line);
     }
 
     /* Responsive adjustments */
