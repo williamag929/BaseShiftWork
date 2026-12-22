@@ -33,7 +33,11 @@ public class DailyReportServiceTests : IDisposable
 
         var procoreMock = new Mock<IProcoreService>();
 
-        _sut = new DailyReportService(_context, weatherMock.Object, procoreMock.Object, NullLogger<DailyReportService>.Instance);
+        var workedTimeMock = new Mock<IWorkedTimeService>();
+        workedTimeMock.Setup(w => w.GetAsync(It.IsAny<string>(), It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<int?>(), It.IsAny<int?>()))
+                      .ReturnsAsync(Array.Empty<AttributedShift>());
+
+        _sut = new DailyReportService(_context, weatherMock.Object, procoreMock.Object, workedTimeMock.Object, NullLogger<DailyReportService>.Instance);
     }
 
     // ── GetOrCreateAsync ──────────────────────────────────────────────────────

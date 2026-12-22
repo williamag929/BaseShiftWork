@@ -24,13 +24,15 @@ namespace ShiftWork.Api.Services
         private readonly ShiftWorkContext _context;
         private readonly IWeatherService _weather;
         private readonly IProcoreService _procore;
+        private readonly IWorkedTimeService _workedTime;
         private readonly ILogger<DailyReportService> _logger;
 
-        public DailyReportService(ShiftWorkContext context, IWeatherService weather, IProcoreService procore, ILogger<DailyReportService> logger)
+        public DailyReportService(ShiftWorkContext context, IWeatherService weather, IProcoreService procore, IWorkedTimeService workedTime, ILogger<DailyReportService> logger)
         {
             _context = context;
             _weather = weather;
             _procore = procore;
+            _workedTime = workedTime;
             _logger = logger;
         }
 
@@ -53,7 +55,11 @@ namespace ShiftWork.Api.Services
                 .Include(r => r.Media)
                 .FirstOrDefaultAsync(r => r.CompanyId == companyId && r.LocationId == locationId && r.ReportDate == date);
 
-            if (report != null) return report;
+            if (report != null)
+            {
+                await RefreshDraftTotalsAsync(report);
+                return report;
+            }
 
             // Auto-create draft for the requested date
             report = new LocationDailyReport
@@ -195,44 +201,25 @@ namespace ShiftWork.Api.Services
             return true;
         }
 
+        // A draft follows the punches during the day; the totals stop moving once it is submitted.
+        private async Task RefreshDraftTotalsAsync(LocationDailyReport report)
+        {
+            if (report.Status != "Draft") return;
+            var (employees, hours) = await AggregateShiftTotalsAsync(report.CompanyId, report.LocationId, report.ReportDate);
+            if (report.TotalEmployees == employees && report.TotalHours == hours) return;
+
+            report.TotalEmployees = employees;
+            report.TotalHours = hours;
+            await _context.SaveChangesAsync();
+        }
+
         private async Task<(int employees, decimal hours)> AggregateShiftTotalsAsync(string companyId, int locationId, DateOnly date)
         {
-            var dayStart = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            var dayEnd   = date.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-
-            var events = await _context.ShiftEvents
-                .Where(e => e.CompanyId == companyId
-                    && e.EventDate >= dayStart
-                    && e.EventDate <= dayEnd)
-                .ToListAsync();
-
-            // Filter by location via schedule — ShiftEvent has no direct LocationId
-            var scheduledPersonIds = await _context.ScheduleShifts
-                .Where(ss => ss.LocationId == locationId
-                    && _context.Schedules.Any(s => s.ScheduleId == ss.ScheduleId && s.CompanyId == companyId
-                        && s.StartDate <= dayEnd && s.EndDate >= dayStart))
-                .Select(ss => ss.PersonId)
-                .Distinct()
-                .ToListAsync();
-
-            var locationEvents = events.Where(e => scheduledPersonIds.Contains(e.PersonId)).ToList();
-
-            var clockIns  = locationEvents.Where(e => e.EventType == "clock_in").ToList();
-            var clockOuts = locationEvents.Where(e => e.EventType == "clock_out").ToList();
-
-            var uniqueEmployees = clockIns.Select(e => e.PersonId).Distinct().Count();
-
-            var totalHours = 0m;
-            foreach (var personId in scheduledPersonIds)
-            {
-                var ins  = clockIns.Where(e => e.PersonId == personId).OrderBy(e => e.EventDate).ToList();
-                var outs = clockOuts.Where(e => e.PersonId == personId).OrderBy(e => e.EventDate).ToList();
-
-                for (var i = 0; i < ins.Count && i < outs.Count; i++)
-                    totalHours += (decimal)(outs[i].EventDate - ins[i].EventDate).TotalHours;
-            }
-
-            return (uniqueEmployees, Math.Round(totalHours, 2));
+            var finished = (await _workedTime.GetAsync(companyId, date, date, locationId: locationId))
+                .Where(s => s.Shift.State == WorkedShiftState.Complete)
+                .ToList();
+            return (finished.Select(s => s.Shift.PersonId).Distinct().Count(),
+                Math.Round(finished.Sum(s => s.Shift.WorkedMinutes) / 60m, 2));
         }
 
         private static (double lat, double lon)? ParseCoordinates(string geoCoordinates)
