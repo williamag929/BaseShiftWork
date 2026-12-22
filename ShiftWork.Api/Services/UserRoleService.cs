@@ -10,12 +10,14 @@ using System.Threading.Tasks;
 
 namespace ShiftWork.Api.Services
 {
-    public record UserAccess(List<string> Roles, List<string> Permissions);
+    public record UserAccess(List<string> Roles, List<string> Permissions, string? Theme);
 
     public interface IUserRoleService
     {
         /// <summary>The roles and permissions the permission check gives this session, or null.</summary>
         Task<UserAccess?> GetAccessAsync(string companyId, ClaimsPrincipal user);
+        /// <summary>Saves the web colors of the person in this session. False when they are not in the company.</summary>
+        Task<bool> SetThemeAsync(string companyId, ClaimsPrincipal user, string theme);
         Task<List<Role>?> GetUserRolesAsync(string companyId, string uid);
         Task<List<string>?> GetUserPermissionsAsync(string companyId, string uid);
         Task<List<Role>?> UpdateUserRolesAsync(string companyId, string uid, IEnumerable<int> roleIds, string? userId = null, string? userName = null);
@@ -35,19 +37,35 @@ namespace ShiftWork.Api.Services
 
         public async Task<UserAccess?> GetAccessAsync(string companyId, ClaimsPrincipal user)
         {
-            var uid = UserClaims.GetUserId(user);
-            var email = UserClaims.EmailFor(user, companyId);
-            var member = await _context.CompanyUsers.AsNoTracking().FirstOrDefaultAsync(u => u.CompanyId == companyId && u.Uid == uid);
-            if (member == null && email != null)
-                member = await _context.CompanyUsers.AsNoTracking().FirstOrDefaultAsync(u => u.CompanyId == companyId && u.Email == email);
-            if (member is not { IsActive: true }) return null;
+            var member = await FindMemberAsync(_context.CompanyUsers.AsNoTracking(), companyId, user);
+            if (member == null) return null;
 
             var roles = _context.UserRoles.Where(ur => ur.CompanyUserId == member.CompanyUserId && ur.CompanyId == companyId);
             return new UserAccess(
                 await roles.Select(ur => ur.Role.Name).OrderBy(name => name).ToListAsync(),
                 await _context.RolePermissions
                     .Where(rp => roles.Any(ur => ur.RoleId == rp.RoleId))
-                    .Select(rp => rp.Permission.Key).Distinct().OrderBy(key => key).ToListAsync());
+                    .Select(rp => rp.Permission.Key).Distinct().OrderBy(key => key).ToListAsync(),
+                member.Theme);
+        }
+
+        public async Task<bool> SetThemeAsync(string companyId, ClaimsPrincipal user, string theme)
+        {
+            var member = await FindMemberAsync(_context.CompanyUsers, companyId, user);
+            if (member == null) return false;
+            member.Theme = theme;
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        private static async Task<CompanyUser?> FindMemberAsync(IQueryable<CompanyUser> users, string companyId, ClaimsPrincipal user)
+        {
+            var uid = UserClaims.GetUserId(user);
+            var email = UserClaims.EmailFor(user, companyId);
+            var member = await users.FirstOrDefaultAsync(u => u.CompanyId == companyId && u.Uid == uid);
+            if (member == null && email != null)
+                member = await users.FirstOrDefaultAsync(u => u.CompanyId == companyId && u.Email == email);
+            return member is { IsActive: true } ? member : null;
         }
 
         public async Task<List<Role>?> GetUserRolesAsync(string companyId, string uid)

@@ -9,6 +9,14 @@ html {
   --mat-dialog-container-elevation-shadow: var(--lz-shadow-overlay);
   --mat-app-background-color: var(--lz-paper);
 
+  // Buttons have the corners of the rest of the app, not Material's pill.
+  --mdc-filled-button-container-shape: var(--lz-radius-control);
+  --mdc-outlined-button-container-shape: var(--lz-radius-control);
+  --mdc-text-button-container-shape: var(--lz-radius-control);
+  --mdc-protected-button-container-shape: var(--lz-radius-control);
+  --mat-tonal-button-container-shape: var(--lz-radius-control);
+  --mat-standard-button-toggle-shape: var(--lz-radius-control);
+
   @include mat.theme((
     color: (
       theme-type: light,
@@ -22,8 +30,15 @@ html {
   ));
 
   @include mat.theme-overrides((
-    primary: var(--lz-ink),
+    primary: var(--lz-navy-800),
+    primary-container: var(--lz-info-bg),
+    on-primary-container: var(--lz-info-ink),
+    secondary-container: var(--lz-neutral-bg),
+    on-secondary-container: var(--lz-ink),
     on-primary: var(--lz-paper),
+    surface-variant: var(--lz-neutral-bg),
+    on-surface: var(--lz-ink),
+    on-surface-variant: var(--lz-ink-soft),
     surface: var(--lz-paper),
     surface-dim: var(--lz-paper),
     surface-bright: var(--lz-paper),

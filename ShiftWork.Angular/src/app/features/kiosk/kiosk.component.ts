@@ -15,6 +15,7 @@ import { AnalogClockComponent } from "./analog-clock/analog-clock.component";
 import { MatButtonModule } from '@angular/material/button';
 import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
+import { ThemeService } from 'src/app/core/services/theme.service';
 import { AppState } from 'src/app/store/app.state';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 
@@ -37,8 +38,10 @@ export class KioskComponent implements OnInit, OnDestroy {
     private kioskService: KioskService,
     private locationService: LocationService,
     private dialog: MatDialog,
-    private readonly store: Store<AppState>
+    private readonly store: Store<AppState>,
+    private readonly theme: ThemeService
   ) {
+    this.theme.showDefault();
     this.timeSubscription = new Subscription();
     this.currentTime = new Date();
     this.activeCompany$ = this.store.select(selectActiveCompany);
@@ -107,6 +110,7 @@ export class KioskComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.theme.showChosen();
     if (this.timeSubscription) {
       this.timeSubscription.unsubscribe();
     }

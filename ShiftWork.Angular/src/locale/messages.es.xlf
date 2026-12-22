@@ -195,7 +195,7 @@
         <target state="translated">Crear cuenta</target>
       </trans-unit>
       <trans-unit id="auth.register.subtitle" datatype="html">
-        <source>Join ShiftWork in 3 easy steps</source>
+        <source>Join Loqzen in 3 easy steps</source>
         <target state="translated">Únete en 3 sencillos pasos</target>
       </trans-unit>
       <trans-unit id="auth.register.step_account" datatype="html">
@@ -1007,8 +1007,8 @@
         <target state="translated">Actualizar a Pro</target>
       </trans-unit>
       <trans-unit id="upgrade.subtitle" datatype="html">
-        <source>Unlock the full power of ShiftWork for your team.</source>
-        <target state="translated">Desbloquea todo el potencial de ShiftWork para tu equipo.</target>
+        <source>Unlock the full power of Loqzen for your team.</source>
+        <target state="translated">Desbloquea todo el potencial de Loqzen para tu equipo.</target>
       </trans-unit>
       <trans-unit id="upgrade.col_feature" datatype="html">
         <source>Feature</source>
@@ -1359,12 +1359,12 @@
         <target state="translated">Centro de operaciones</target>
       </trans-unit>
       <trans-unit id="overview.title" datatype="html">
-        <source>Workforce Intelligence Dashboard</source>
-        <target state="translated">Panel de inteligencia laboral</target>
+        <source>Overview</source>
+        <target state="translated">Resumen</target>
       </trans-unit>
       <trans-unit id="overview.subtitle" datatype="html">
-        <source>real-time visibility of attendance, GPS compliance, labor health, and location-level exceptions.</source>
-        <target state="translated">visibilidad en tiempo real de asistencia, cumplimiento GPS, salud laboral y excepciones por ubicación.</target>
+        <source>Attendance and lineup for every job site</source>
+        <target state="translated">Asistencia y cuadrillas de cada obra</target>
       </trans-unit>
       <trans-unit id="overview.live_sync" datatype="html">
         <source>Live Sync</source>
@@ -5111,8 +5111,8 @@ Opción C</target>
         <target state="translated">Eliminar</target>
       </trans-unit>
       <trans-unit id="index.title" datatype="html">
-        <source>ShiftWork Mobile</source>
-        <target state="translated">ShiftWork Móvil</target>
+        <source>Loqzen Mobile</source>
+        <target state="translated">Loqzen Móvil</target>
       </trans-unit>
       <trans-unit id="index.subtitle" datatype="html">
         <source>Workforce Management</source>
@@ -5139,8 +5139,8 @@ Opción C</target>
         <target state="translated">Marca entrada para iniciar tu turno</target>
       </trans-unit>
       <trans-unit id="profile.footer" datatype="html">
-        <source>ShiftWork Mobile · v1.0.0</source>
-        <target state="translated">ShiftWork Mobile · v1.0.0</target>
+        <source>Loqzen Mobile · v1.0.0</source>
+        <target state="translated">Loqzen Mobile · v1.0.0</target>
       </trans-unit>
       <trans-unit id="schedule.offline_cached" datatype="html">
         <source>Offline · cached data</source>
@@ -6803,6 +6803,30 @@ What would you like to do?</source>
       <trans-unit id="auth.account_link.offline" datatype="html">
         <source>We couldn't reach Loqzen. Check your connection and try again.</source>
         <target state="translated">No pudimos conectar con Loqzen. Revisa tu conexión y prueba otra vez.</target>
+      </trans-unit>
+      <trans-unit id="theme.title" datatype="html">
+        <source>Colors</source>
+        <target state="translated">Colores</target>
+      </trans-unit>
+      <trans-unit id="theme.patina" datatype="html">
+        <source>Patina</source>
+        <target state="translated">Pátina</target>
+      </trans-unit>
+      <trans-unit id="theme.blue" datatype="html">
+        <source>Blue</source>
+        <target state="translated">Azul</target>
+      </trans-unit>
+      <trans-unit id="theme.vest" datatype="html">
+        <source>Safety vest</source>
+        <target state="translated">Chaleco</target>
+      </trans-unit>
+      <trans-unit id="theme.moss" datatype="html">
+        <source>Moss</source>
+        <target state="translated">Musgo</target>
+      </trans-unit>
+      <trans-unit id="theme.not_saved" datatype="html">
+        <source>Your colors were not saved. Try again.</source>
+        <target state="translated">Tus colores no se guardaron. Prueba otra vez.</target>
       </trans-unit>
     </body>
   </file>

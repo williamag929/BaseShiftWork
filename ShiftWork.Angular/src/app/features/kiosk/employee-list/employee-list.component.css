@@ -15,7 +15,7 @@
   padding: 0.5rem;
   font-size: 1rem;
   border-radius: 5px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--lz-line-strong);
 }
 
 .employee-grid {
@@ -32,7 +32,7 @@
 
 .last-updated {
   font-size: 0.9rem;
-  color: #666;
+  color: var(--lz-ink-muted);
 }
 
 .inline-spinner {
@@ -52,12 +52,12 @@
 
 .legend-toggle .info-icon {
   margin-left: 0.25rem;
-  color: #6c757d;
+  color: var(--lz-ink-soft);
   text-decoration: none;
 }
 
 .legend-toggle .info-icon:hover {
-  color: #495057;
+  color: var(--lz-ink);
 }
 
 .legend.mobile-only {
@@ -81,8 +81,8 @@
   align-items: center;
   padding: 1rem;
   border-radius: 10px;
-  background-color: white;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background-color: var(--lz-paper);
+  box-shadow: var(--lz-shadow-card);
   cursor: pointer;
   transition: transform 0.2s;
 }
@@ -95,9 +95,9 @@
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--lz-navy-800);
   
-  color: white;
+  color: var(--lz-paper);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -107,22 +107,22 @@
 
 /* Blue styling for employees with published schedules */
 .initials-circle.scheduled {
-  background: linear-gradient(135deg, #4099ff 0%, #73b4ff 100%);
-  border: 3px solid #0066cc;
+  background: var(--lz-navy-800);
+  border: 3px solid var(--lz-link);
 }
 
 /* Green styling for employees on shift */
 .initials-circle.on-shift {
-  background-color: #28a745;
-  border: 3px solid #155724;
+  background-color: var(--lz-success);
+  border: 3px solid var(--lz-success);
 }
 
 .status-indicator {
   position: absolute;
   bottom: -5px;
   right: -5px;
-  background-color: #155724;
-  color: white;
+  background-color: var(--lz-success);
+  color: var(--lz-paper);
   border-radius: 50%;
   width: 24px;
   height: 24px;
@@ -130,15 +130,15 @@
   justify-content: center;
   align-items: center;
   font-size: 0.8rem;
-  border: 2px solid white;
+  border: 2px solid var(--lz-paper);
 }
 
 .schedule-indicator {
   position: absolute;
   bottom: -5px;
   right: -5px;
-  background-color: #0066cc;
-  color: white;
+  background-color: var(--lz-navy-800);
+  color: var(--lz-paper);
   border-radius: 50%;
   width: 24px;
   height: 24px;
@@ -146,7 +146,7 @@
   justify-content: center;
   align-items: center;
   font-size: 0.8rem;
-  border: 2px solid white;
+  border: 2px solid var(--lz-paper);
 }
 
 .initials {
@@ -162,11 +162,11 @@
 .subtle-label {
   margin-top: 0.25rem;
   font-size: 0.85rem;
-  color: #6c757d; /* Bootstrap secondary text */
+  color: var(--lz-ink-soft); /* Bootstrap secondary text */
   text-align: center;
 }
 
 .subtle-label.on-shift-label {
-  color: #27ae60;
+  color: var(--lz-success-ink);
   font-weight: 600;
 }

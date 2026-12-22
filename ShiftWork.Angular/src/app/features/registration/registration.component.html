@@ -3,9 +3,7 @@
 
     <!-- ── Header ── -->
     <div class="reg-header">
-      <div class="logo-circle">
-        <i class="fa fa-calendar-check-o"></i>
-      </div>
+      <lz-logo class="mb-3 inline-block" [size]="56"></lz-logo>
       <h1 i18n="@@registration.title">Create your Loqzen account</h1>
       <p class="sub" i18n="@@registration.subtitle">Get started in just a few steps — it's free</p>
     </div>
@@ -46,7 +44,7 @@
       <p class="section-title" i18n="@@registration.step1_section">Your Account Details</p>
 
       <div class="form-group">
-        <label for="displayName" i18n="@@auth.register.full_name">Full Name <span style="color:#dc3545">*</span></label>
+        <label for="displayName" i18n="@@auth.register.full_name">Full Name <span style="color:var(--lz-danger-ink)">*</span></label>
         <div class="input-wrapper">
           <i class="fa fa-user input-icon"></i>
           <input id="displayName" type="text" class="form-control"
@@ -60,7 +58,7 @@
       </div>
 
       <div class="form-group">
-        <label for="email" i18n="@@auth.register.email">Email Address <span style="color:#dc3545">*</span></label>
+        <label for="email" i18n="@@auth.register.email">Email Address <span style="color:var(--lz-danger-ink)">*</span></label>
         <div class="input-wrapper">
           <i class="fa fa-envelope input-icon"></i>
           <input id="email" type="email" class="form-control"
@@ -74,7 +72,7 @@
       </div>
 
       <div class="form-group">
-        <label for="password" i18n="@@auth.register.password">Password <span style="color:#dc3545">*</span></label>
+        <label for="password" i18n="@@auth.register.password">Password <span style="color:var(--lz-danger-ink)">*</span></label>
         <div class="input-wrapper">
           <i class="fa fa-lock input-icon"></i>
           <input id="password" type="password" class="form-control"
@@ -100,7 +98,7 @@
       <p class="section-title" i18n="@@registration.step2_section">Your Company Details</p>
 
       <div class="form-group">
-        <label for="companyName" i18n="@@auth.register.company_name">Company Name <span style="color:#dc3545">*</span></label>
+        <label for="companyName" i18n="@@auth.register.company_name">Company Name <span style="color:var(--lz-danger-ink)">*</span></label>
         <div class="input-wrapper">
           <i class="fa fa-building input-icon"></i>
           <input id="companyName" type="text" class="form-control"
@@ -114,7 +112,7 @@
       </div>
 
       <div class="form-group">
-        <label for="companyEmail" i18n="@@auth.register.company_email">Company Email <span style="color:#dc3545">*</span></label>
+        <label for="companyEmail" i18n="@@auth.register.company_email">Company Email <span style="color:var(--lz-danger-ink)">*</span></label>
         <div class="input-wrapper">
           <i class="fa fa-envelope input-icon"></i>
           <input id="companyEmail" type="email" class="form-control"
@@ -128,7 +126,7 @@
       </div>
 
       <div class="form-group">
-        <label for="companyPhone" i18n="@@registration.phone_label">Phone Number <span style="color:#adb5bd;font-weight:400">(optional)</span></label>
+        <label for="companyPhone" i18n="@@registration.phone_label">Phone Number <span style="color:var(--lz-ink-soft);font-weight:400">(optional)</span></label>
         <div class="input-wrapper">
           <i class="fa fa-phone input-icon"></i>
           <input id="companyPhone" type="tel" class="form-control"
@@ -137,7 +135,7 @@
       </div>
 
       <div class="form-group">
-        <label for="timeZone" i18n="@@registration.time_zone">Time Zone <span style="color:#dc3545">*</span></label>
+        <label for="timeZone" i18n="@@registration.time_zone">Time Zone <span style="color:var(--lz-danger-ink)">*</span></label>
         <div class="input-wrapper">
           <i class="fa fa-globe input-icon"></i>
           <select id="timeZone" class="form-control" formControlName="timeZone">

@@ -4,7 +4,7 @@
   <div class="page-header">
     <div class="header-content">
       <div class="header-icon">
-        <i class="fas fa-calendar-check"></i>
+        <i class="fa fa-calendar-check-o"></i>
       </div>
       <div class="header-text">
         <h1 class="page-title" i18n="@@shift_summaries.page_title">Shift Summaries</h1>
@@ -18,11 +18,11 @@
     <div class="filters-card">
       <div class="card-header">
         <h3 class="card-title">
-          <i class="fas fa-filter"></i>
+          <i class="fa fa-filter"></i>
           <ng-container i18n="@@shift_summaries.filter_title">Filter Shifts</ng-container>
         </h3>
         <div class="result-count" *ngIf="(shifts$ | async) as shifts">
-          <i class="fas fa-list"></i>
+          <i class="fa fa-list"></i>
           {{ shifts.length }} result(s)
         </div>
       </div>
@@ -30,7 +30,7 @@
         <form [formGroup]="filterForm" (ngSubmit)="getShifts()" class="filters-grid">
           <div class="filter-group">
             <label class="filter-label">
-              <i class="fas fa-calendar-alt"></i>
+              <i class="fa fa-calendar"></i>
               <ng-container i18n="@@shift_summaries.start_date">Start Date</ng-container>
             </label>
             <input type="date" id="startDate" class="filter-input" formControlName="startDate">
@@ -38,7 +38,7 @@
 
           <div class="filter-group">
             <label class="filter-label">
-              <i class="fas fa-calendar-day"></i>
+              <i class="fa fa-calendar-o"></i>
               <ng-container i18n="@@shift_summaries.end_date">End Date</ng-container>
             </label>
             <input type="date" id="endDate" class="filter-input" formControlName="endDate">
@@ -46,7 +46,7 @@
 
           <div class="filter-group">
             <label class="filter-label">
-              <i class="fas fa-location-dot"></i>
+              <i class="fa fa-map-marker"></i>
               <ng-container i18n="@@shift_summaries.location_label">Location</ng-container>
             </label>
             <select id="locationId" class="filter-select" formControlName="locationId">
@@ -57,7 +57,7 @@
 
           <div class="filter-group">
             <label class="filter-label">
-              <i class="fas fa-user"></i>
+              <i class="fa fa-user"></i>
               <ng-container i18n="@@shift_summaries.person">Person</ng-container>
             </label>
             <select id="personId" class="filter-select" formControlName="personId">
@@ -68,7 +68,7 @@
 
           <div class="filter-actions">
             <button type="submit" class="btn-apply">
-              <i class="fas fa-check"></i>
+              <i class="fa fa-check"></i>
               <ng-container i18n="@@shift_summaries.apply_filters">Apply Filters</ng-container>
             </button>
           </div>
@@ -80,11 +80,11 @@
     <div class="results-toolbar" *ngIf="(shifts$ | async) as shifts">
       <div class="toggle-group">
         <button class="toggle-btn" [class.active]="viewMode === 'cards'" (click)="toggleView('cards')">
-          <i class="fas fa-th-large"></i>
+          <i class="fa fa-th-large"></i>
           <ng-container i18n="@@shift_summaries.view_cards">Cards</ng-container>
         </button>
         <button class="toggle-btn" [class.active]="viewMode === 'table'" (click)="toggleView('table')">
-          <i class="fas fa-table"></i>
+          <i class="fa fa-table"></i>
           <ng-container i18n="@@shift_summaries.view_table">Table</ng-container>
         </button>
       </div>
@@ -97,7 +97,7 @@
           <option *ngFor="let o of statusOptions" [ngValue]="o.value">{{ o.label }}</option>
         </select>
         <button class="export-btn" (click)="applyBulk()" title="Apply status to selected">
-          <i class="fas fa-check-double"></i>
+          <i class="fa fa-check-square-o"></i>
           <ng-container i18n="@@shift_summaries.apply_bulk">Apply</ng-container>
         </button>
       </div>
@@ -107,7 +107,7 @@
           <ng-container i18n="@@shift_summaries.export_approved">Export approved only</ng-container>
         </label>
         <button class="export-btn" (click)="exportToCsv()">
-          <i class="fas fa-file-export"></i>
+          <i class="fa fa-download"></i>
           <ng-container i18n="@@shift_summaries.export_csv">Export CSV</ng-container>
         </button>
       </div>
@@ -126,7 +126,7 @@
 
     <!-- Empty State -->
     <div *ngIf="!loading && ((shifts$ | async)?.length || 0) === 0" class="empty-state">
-      <i class="fas fa-folder-open empty-icon"></i>
+      <i class="fa fa-folder-open empty-icon"></i>
       <p class="empty-text" i18n="@@shift_summaries.empty_text">No results</p>
       <p class="empty-subtext" i18n="@@shift_summaries.empty_subtext">Try a different date range or filters</p>
     </div>
@@ -147,14 +147,14 @@
             <div class="person-info">
               <h4 class="person-name">{{ shift.personName || 'Unknown' }}</h4>
               <p class="shift-day">
-                <i class="fas fa-calendar-day"></i>
+                <i class="fa fa-calendar-o"></i>
                 {{ shift.day | date:'fullDate':'UTC' }}
               </p>
             </div>
           </div>
 
           <div class="time-range">
-            <i class="fas fa-clock"></i>
+            <i class="fa fa-clock"></i>
             <span>
               <ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | date:'shortTime' }}</ng-container>
               –
@@ -168,7 +168,7 @@
         <div class="card-body-grid">
           <div class="info-row">
             <span class="info-label">
-              <i class="fas fa-location-dot"></i>
+              <i class="fa fa-map-marker"></i>
               <ng-container i18n="@@shift_summaries.location_label">Location</ng-container>
             </span>
             <span class="info-value">{{ shift.locationName || '-' }}</span>
@@ -176,7 +176,7 @@
 
           <div class="info-row">
             <span class="info-label">
-              <i class="fas fa-layer-group"></i>
+              <i class="fa fa-object-group"></i>
               <ng-container i18n="@@shift_summaries.area_label">Area</ng-container>
             </span>
             <span class="info-value">{{ shift.areaName || '-' }}</span>
@@ -184,7 +184,7 @@
 
           <div class="info-row">
             <span class="info-label">
-              <i class="fas fa-mug-hot"></i>
+              <i class="fa fa-coffee"></i>
               <ng-container i18n="@@shift_summaries.break_label">Break Time</ng-container>
             </span>
             <span class="info-value">{{ shift.breakTime || 0 }} min</span>
@@ -192,14 +192,14 @@
 
           <div class="info-row">
             <span class="info-label">
-              <i class="fas fa-hourglass-half"></i>
+              <i class="fa fa-hourglass-half"></i>
               <ng-container i18n="@@shift_summaries.hours_label">Total Hours</ng-container>
             </span>
             <span class="info-value total-hours">{{ shift.totalHours | number:'1.2-2' }}</span>
           </div>
           <div class="info-row">
             <span class="info-label">
-              <i class="fas fa-circle-check"></i>
+              <i class="fa fa-check-circle"></i>
               <ng-container i18n="@@shift_summaries.status_label">Status</ng-container>
             </span>
             <span class="info-value">

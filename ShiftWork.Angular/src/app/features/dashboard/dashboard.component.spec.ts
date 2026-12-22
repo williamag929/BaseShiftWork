@@ -17,9 +17,10 @@ import { PermissionService } from 'src/app/core/services/permission.service';
 import { CredentialService } from 'src/app/core/services/credential.service';
 import { BillingService } from 'src/app/core/services/billing.service';
 import { ProcoreService } from 'src/app/core/services/procore.service';
+import { ThemeService } from 'src/app/core/services/theme.service';
 import { TourService } from 'src/app/shared/tour/tour.service';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
-import { LzButtonDirective, LzStatusChipComponent } from 'src/app/shared/ui';
+import { LzButtonDirective, LzLogoComponent, LzStatusChipComponent, LzThemePickerComponent } from 'src/app/shared/ui';
 import { NAV_SECTIONS, visibleSections } from './nav/nav.config';
 import './dashboard.module';
 
@@ -44,7 +45,7 @@ describe('DashboardComponent shell', () => {
     tour.shouldAutoStart.and.returnValue(false);
     await TestBed.configureTestingModule({
       declarations: [DashboardComponent],
-      imports: [NoopAnimationsModule, MatSidenavModule, MatMenuModule, MatIconModule, MatTooltipModule, MatDividerModule, LzButtonDirective, LzStatusChipComponent],
+      imports: [NoopAnimationsModule, MatSidenavModule, MatMenuModule, MatIconModule, MatTooltipModule, MatDividerModule, LzButtonDirective, LzLogoComponent, LzStatusChipComponent, LzThemePickerComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       providers: [
         provideRouter([
@@ -58,6 +59,7 @@ describe('DashboardComponent shell', () => {
         { provide: BillingService, useValue: billing },
         { provide: ProcoreService, useValue: procore },
         { provide: TourService, useValue: tour },
+        { provide: ThemeService, useValue: { theme$: of('patina') } },
         { provide: BreakpointObserver, useValue: { observe: () => of({ matches: false, breakpoints: {} }) } },
       ],
     }).compileComponents();

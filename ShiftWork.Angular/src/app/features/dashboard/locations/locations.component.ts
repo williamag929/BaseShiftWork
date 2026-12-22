@@ -12,6 +12,7 @@ import { Store } from '@ngrx/store';
 import { AppState } from 'src/app/store/app.state';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { TIMEZONES } from 'src/app/core/data/timezones';
+import { themeColor } from 'src/app/core/services/theme.service';
 import { Timezone } from 'src/app/core/models/timezone.model';
 
 @Component({
@@ -45,10 +46,10 @@ export class LocationsComponent implements OnInit {
   markerPosition?: google.maps.LatLngLiteral;
   circleOptions: google.maps.CircleOptions = {
     draggable: false,
-    strokeColor: '#FF0000',
+    strokeColor: themeColor('link'),
     strokeOpacity: 0.8,
     strokeWeight: 2,
-    fillColor: '#FF0000',
+    fillColor: themeColor('link'),
     fillOpacity: 0.25,
   };
   loading = false;

@@ -212,12 +212,12 @@ export class ShiftHistoryModalComponent implements OnInit {
 
   getStatusColor(status: string): string {
     switch (status) {
-      case 'completed': return '#4caf50';
-      case 'missed': return '#f44336';
-      case 'partial': return '#ff9800';
-      case 'sick': return '#9c27b0';
-      case 'timeoff': return '#2196f3';
-      default: return '#757575';
+      case 'completed': return 'var(--lz-success)';
+      case 'missed': return 'var(--lz-danger)';
+      case 'partial': return 'var(--lz-draft-border)';
+      case 'sick': return 'var(--lz-amber-ink)';
+      case 'timeoff': return 'var(--lz-info-ink)';
+      default: return 'var(--lz-ink-soft)';
     }
   }
 

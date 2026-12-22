@@ -1,3 +1,4 @@
+import { requestDay } from 'src/app/core/utils/request-day';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -190,6 +191,11 @@ export class TimeOffApprovalsComponent implements OnInit {
   formatDate(d: Date | string): string {
     const date = new Date(d);
     return date.toLocaleString();
+  }
+
+  days(r: { startDate: Date | string; endDate: Date | string }): string {
+    const [from, to] = [r.startDate, r.endDate].map((d) => requestDay(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }));
+    return from === to ? from : `${from} → ${to}`;
   }
 
   getInitials(name: string): string {

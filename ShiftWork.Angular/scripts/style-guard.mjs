@@ -93,8 +93,18 @@ export function run(root) {
     }
     matched.forEach((f) => all.add(f));
   }
-  const files = [...all].sort();
-  const violations = files.flatMap((f) => findViolations(f, fs.readFileSync(path.join(root, f), 'utf8')));
+  // Every other screen may keep its own layout rules, but its colors come from the theme.
+  const themed = new Set();
+  for (const entry of config.themed ?? []) {
+    const matched = expandGlob(entry, root);
+    if (!matched.length) {
+      console.log(`${entry}: matches no files`);
+      failed = true;
+    }
+    matched.filter((f) => !all.has(f)).forEach((f) => themed.add(f));
+  }
+  const files = [...all, ...themed].sort();
+  const violations = files.flatMap((f) => findViolations(f, fs.readFileSync(path.join(root, f), 'utf8')).filter((v) => all.has(f) || v.rule === 'raw-color'));
   for (const v of violations) console.log(`${v.path}:${v.line} ${v.rule} ${v.text}`);
   console.log(`${violations.length} violations in ${files.length} files`);
   return violations.length || failed ? 1 : 0;

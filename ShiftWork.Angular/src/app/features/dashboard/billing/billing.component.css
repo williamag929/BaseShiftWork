@@ -2,8 +2,8 @@
 .current-plan { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
 .tier { font-size: 1.5rem; font-weight: 600; }
 .trial-tag { font-size: 0.9rem; font-weight: 400; margin-left: 4px; }
-.sub { color: rgba(0, 0, 0, 0.6); }
-.warn { color: #b3261e; }
+.sub { color: color-mix(in srgb, var(--lz-navy-900) 60%, transparent); }
+.warn { color: var(--lz-danger-ink); }
 .usage { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
 .usage mat-progress-bar { grid-column: 1 / -1; }
 .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 16px; }

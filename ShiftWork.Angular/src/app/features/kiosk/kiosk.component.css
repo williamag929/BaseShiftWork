@@ -10,8 +10,7 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #f5f7fa;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--lz-paper-alt);
 }
 
 /* ==================== KIOSK HEADER ==================== */
@@ -20,38 +19,11 @@
   justify-content: space-between;
   align-items: center;
   padding: 1.5rem 2rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  background: var(--lz-navy-800);
+  color: var(--lz-paper);
+  box-shadow: var(--lz-shadow-card);
   position: relative;
   z-index: 100;
-}
-
-/* Animated gradient background effect */
-.kiosk-header::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(
-    45deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.1) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  animation: shimmer 3s infinite;
-  pointer-events: none;
-}
-
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
 }
 
 .header-left {
@@ -65,18 +37,17 @@
 .company-logo {
   width: 64px;
   height: 64px;
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--lz-paper) 20%, transparent);
   border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--lz-shadow-card);
 }
 
 .company-logo i {
   font-size: 2rem;
-  color: white;
+  color: var(--lz-paper);
 }
 
 .company-info {
@@ -89,12 +60,11 @@
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.5px;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .kiosk-label {
   font-size: 0.95rem;
-  color: rgba(255, 255, 255, 0.9);
+  color: color-mix(in srgb, var(--lz-paper) 90%, transparent);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -112,17 +82,16 @@
 .settings-btn {
   width: 48px;
   height: 48px;
-  background: rgba(255, 255, 255, 0.15);
+  background: color-mix(in srgb, var(--lz-paper) 15%, transparent);
   border-radius: 12px;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
+  border: 1px solid color-mix(in srgb, var(--lz-paper) 20%, transparent);
+  color: var(--lz-ink);
   transition: all 0.3s ease;
   cursor: pointer;
 }
 
 .settings-btn:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: color-mix(in srgb, var(--lz-paper) 25%, transparent);
   transform: scale(1.05);
 }
 
@@ -144,10 +113,9 @@
   align-items: flex-end;
   gap: 0.25rem;
   padding: 0.75rem 1.25rem;
-  background: rgba(255, 255, 255, 0.15);
+  background: color-mix(in srgb, var(--lz-paper) 15%, transparent);
   border-radius: 12px;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid color-mix(in srgb, var(--lz-paper) 20%, transparent);
 }
 
 .time-display {
@@ -156,12 +124,11 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.5px;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .date-display {
   font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.95);
+  color: color-mix(in srgb, var(--lz-paper) 95%, transparent);
   font-weight: 500;
 }
 
@@ -185,7 +152,7 @@
 .kiosk-content {
   flex: 1;
   overflow-y: auto;
-  background: #f5f7fa;
+  background: var(--lz-paper-alt);
   position: relative;
 }
 
@@ -198,17 +165,16 @@
   right: 0;
   bottom: 0;
   background-image: 
-    radial-gradient(circle at 25% 25%, rgba(102, 126, 234, 0.03) 0%, transparent 50%),
-    radial-gradient(circle at 75% 75%, rgba(118, 75, 162, 0.03) 0%, transparent 50%);
+    none;
   pointer-events: none;
 }
 
 /* ==================== KIOSK FOOTER ==================== */
 .kiosk-footer {
   padding: 1rem 2rem;
-  background: white;
-  border-top: 2px solid #e2e8f0;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+  background: var(--lz-paper);
+  border-top: 2px solid var(--lz-line);
+  box-shadow: var(--lz-shadow-card);
 }
 
 .footer-content {
@@ -224,12 +190,12 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.9rem;
-  color: #718096;
+  color: var(--lz-ink-soft);
   font-weight: 500;
 }
 
 .footer-text i {
-  color: #667eea;
+  color: var(--lz-link);
   font-size: 1rem;
 }
 
@@ -239,16 +205,16 @@
 }
 
 .kiosk-content::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: var(--lz-neutral-bg);
 }
 
 .kiosk-content::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--lz-navy-800);
   border-radius: 10px;
 }
 
 .kiosk-content::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(135deg, #5568d3 0%, #6a3f8f 100%);
+  background: var(--lz-navy-800);
 }
 
 /* ==================== RESPONSIVE DESIGN ==================== */

@@ -4,4 +4,5 @@ export interface UserClaims {
   roles: string[];
   permissions: string[];
   permissionsVersion: number;
+  theme?: string | null;
 }

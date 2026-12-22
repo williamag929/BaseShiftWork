@@ -28,10 +28,10 @@ import { AuditHistoryDialogComponent, AuditHistoryDialogData } from './audit-his
   `,
   styles: [`
     .audit-button {
-      color: #2196f3;
+      color: var(--lz-link);
 
       &:hover {
-        background-color: rgba(33, 150, 243, 0.1);
+        background-color: var(--lz-info-bg);
       }
     }
   `]

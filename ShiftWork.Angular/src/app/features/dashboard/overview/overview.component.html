@@ -1,11 +1,8 @@
 <section class="overview-page">
   <header class="overview-hero">
     <div>
-      <p class="eyebrow" i18n="@@overview.eyebrow">Operations Command</p>
-      <h1 i18n="@@overview.title">Workforce Intelligence Dashboard</h1>
-      <p class="hero-subtitle">
-        {{ activeCompanyName }}: <ng-container i18n="@@overview.subtitle">real-time visibility of attendance, GPS compliance, labor health, and location-level exceptions.</ng-container>
-      </p>
+      <h1 i18n="@@overview.title">Overview</h1>
+      <p class="hero-subtitle"><ng-container i18n="@@overview.subtitle">Attendance and lineup for every job site</ng-container></p>
     </div>
 
     <div class="hero-actions">
@@ -50,7 +47,6 @@
     <article class="panel">
       <div class="panel-header">
         <div>
-          <p class="panel-eyebrow" i18n="@@overview.shift_pulse">Shift Pulse</p>
           <h2 i18n="@@overview.clock_activity">Clock-in Activity</h2>
         </div>
         <button mat-stroked-button color="primary" routerLink="/dashboard/shiftsummaries" i18n="@@overview.open_summaries">
@@ -79,7 +75,6 @@
     <article class="panel notifications-panel">
       <div class="panel-header">
         <div>
-          <p class="panel-eyebrow" i18n="@@overview.action_queue">Action Queue</p>
           <h2 i18n="@@overview.alerts_title">Operational Alerts</h2>
         </div>
         <span class="notification-count">{{ notifications.length }} <ng-container i18n="@@overview.notifications_open">open</ng-container></span>
@@ -108,7 +103,6 @@
     <article class="panel location-panel">
       <div class="panel-header">
         <div>
-          <p class="panel-eyebrow" i18n="@@overview.by_location">By Location</p>
           <h2 i18n="@@overview.gps_compliance">GPS and Attendance Compliance</h2>
         </div>
         <button mat-stroked-button color="primary" routerLink="/dashboard/locations" i18n="@@overview.manage_locations">
@@ -142,7 +136,6 @@
     <article class="panel quick-actions-panel">
       <div class="panel-header">
         <div>
-          <p class="panel-eyebrow" i18n="@@overview.next_moves">Next Moves</p>
           <h2 i18n="@@overview.recommended_actions">Recommended Actions</h2>
         </div>
       </div>
@@ -162,7 +155,6 @@
   <section class="next-version-panel panel" aria-label="Recommended features for next dashboard version">
     <div class="panel-header">
       <div>
-        <p class="panel-eyebrow" i18n="@@overview.roadmap">Roadmap</p>
         <h2 i18n="@@overview.next_features">Recommended Features For Next Version</h2>
       </div>
     </div>

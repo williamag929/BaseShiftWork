@@ -3,8 +3,8 @@
   <!-- ── Invalid / expired link ── -->
   <div class="invite-card" *ngIf="invalidLink">
     <div class="card-header">
-      <div class="header-icon" style="background: #fee2e2;">
-        <i class="fas fa-exclamation-triangle" style="color:#dc2626;"></i>
+      <div class="header-icon" style="background: var(--lz-danger-bg);">
+        <i class="fa fa-exclamation-triangle" style="color:var(--lz-danger-ink);"></i>
       </div>
       <h1 class="card-title" i18n="@@auth.accept_invite.invalid_title">Invalid Invite Link</h1>
       <p class="card-subtitle">
@@ -21,7 +21,7 @@
   <div class="invite-card" *ngIf="success && !invalidLink">
     <div class="card-header">
       <div class="header-icon success-icon">
-        <i class="fas fa-check-circle"></i>
+        <i class="fa fa-check-circle"></i>
       </div>
       <h1 class="card-title" i18n="@@auth.accept_invite.success_title">You're All Set!</h1>
       <p class="card-subtitle" i18n="@@auth.accept_invite.success_subtitle">
@@ -31,7 +31,7 @@
 
     <div class="success-actions">
       <a routerLink="/auth/sign-in" class="btn-signin">
-        <i class="fas fa-sign-in-alt"></i>
+        <i class="fa fa-sign-in"></i>
         <ng-container i18n="@@auth.accept_invite.go_sign_in">Go to Sign In</ng-container>
       </a>
 
@@ -39,14 +39,14 @@
         <p class="app-download-label" i18n="@@auth.accept_invite.or_download">Or download the mobile app</p>
         <div class="app-badges">
           <div class="app-badge coming-soon">
-            <i class="fab fa-google-play"></i>
+            <i class="fa fa-google-play"></i>
             <div class="badge-text">
               <span class="badge-sub" i18n="@@auth.accept_invite.coming_soon">Coming Soon</span>
               <span class="badge-name">Google Play</span>
             </div>
           </div>
           <div class="app-badge coming-soon">
-            <i class="fab fa-apple"></i>
+            <i class="fa fa-apple"></i>
             <div class="badge-text">
               <span class="badge-sub" i18n="@@auth.accept_invite.coming_soon">Coming Soon</span>
               <span class="badge-name">App Store</span>
@@ -61,7 +61,7 @@
   <div class="invite-card" *ngIf="!success && !invalidLink">
     <div class="card-header">
       <div class="header-icon">
-        <i class="fas fa-envelope-open-text"></i>
+        <i class="fa fa-envelope-open"></i>
       </div>
       <h1 class="card-title" i18n="@@auth.accept_invite.title">Accept Invitation</h1>
       <p class="card-subtitle" i18n="@@auth.accept_invite.subtitle">Set a password to access the Loqzen mobile app</p>
@@ -88,7 +88,7 @@
 
         <div class="form-group">
           <label for="password" class="form-label">
-            <i class="fas fa-lock"></i>
+            <i class="fa fa-lock"></i>
             <ng-container i18n="@@auth.login.password_label">Password</ng-container>
           </label>
           <div class="input-wrapper">
@@ -102,18 +102,18 @@
               [class.error]="inviteForm.get('password')?.invalid && inviteForm.get('password')?.touched"
             />
             <button type="button" class="toggle-password" (click)="togglePasswordVisibility('password')" tabindex="-1">
-              <i [class]="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+              <i [class]="showPassword ? 'fa fa-eye-slash' : 'fa fa-eye'"></i>
             </button>
           </div>
           <div *ngIf="inviteForm.get('password')?.invalid && inviteForm.get('password')?.touched" class="error-message">
-            <i class="fas fa-exclamation-circle"></i>
+            <i class="fa fa-exclamation-circle"></i>
             <ng-container i18n="@@auth.accept_invite.password_min">Password must be at least 6 characters</ng-container>
           </div>
         </div>
 
         <div class="form-group">
           <label for="confirmPassword" class="form-label">
-            <i class="fas fa-lock"></i>
+            <i class="fa fa-lock"></i>
             <ng-container i18n="@@auth.accept_invite.confirm_password">Confirm Password</ng-container>
           </label>
           <div class="input-wrapper">
@@ -127,18 +127,18 @@
               [class.error]="inviteForm.hasError('passwordMismatch') && inviteForm.get('confirmPassword')?.touched"
             />
             <button type="button" class="toggle-password" (click)="togglePasswordVisibility('confirmPassword')" tabindex="-1">
-              <i [class]="showConfirmPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+              <i [class]="showConfirmPassword ? 'fa fa-eye-slash' : 'fa fa-eye'"></i>
             </button>
           </div>
           <div *ngIf="inviteForm.hasError('passwordMismatch') && inviteForm.get('confirmPassword')?.touched" class="error-message">
-            <i class="fas fa-exclamation-circle"></i>
+            <i class="fa fa-exclamation-circle"></i>
             <ng-container i18n="@@auth.accept_invite.password_mismatch">Passwords do not match</ng-container>
           </div>
         </div>
       </div>
 
       <button type="submit" class="btn-submit" [disabled]="inviteForm.invalid || loading">
-        <i [class]="loading ? 'fas fa-spinner fa-spin' : 'fas fa-check-circle'"></i>
+        <i [class]="loading ? 'fa fa-spinner fa-spin' : 'fa fa-check-circle'"></i>
         <ng-container *ngIf="loading" i18n="@@auth.accept_invite.setting">Setting Password...</ng-container>
         <ng-container *ngIf="!loading" i18n="@@auth.accept_invite.submit">Set Password & Activate Account</ng-container>
       </button>

@@ -76,23 +76,23 @@ import { AnalyticsDrilldownRow } from '../../../../core/models/analytics.model';
     </div>
   `,
   styles: [`
-    .dd-card { background: #fff; border: 1px solid rgba(11,11,11,0.08); border-radius: 14px; overflow: hidden; }
-    .dd-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #e1e0d9; }
-    .dd-title { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #0b0b0b; }
-    .dd-title mat-icon { color: #898781; }
-    .dd-context { color: #52514e; font-weight: 500; }
+    .dd-card { background: var(--lz-paper); border: 1px solid color-mix(in srgb, var(--lz-navy-900) 8%, transparent); border-radius: 14px; overflow: hidden; }
+    .dd-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--lz-line); }
+    .dd-title { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--lz-ink); }
+    .dd-title mat-icon { color: var(--lz-ink-soft); }
+    .dd-context { color: var(--lz-ink); font-weight: 500; }
     .dd-actions { display: flex; align-items: center; gap: 4px; }
     .dd-scroll { overflow-x: auto; }
     .dd-table { width: 100%; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
-    td.neg { color: #d03b3b; } td.pos { color: #006300; }
+    td.neg { color: var(--lz-danger-ink); } td.pos { color: var(--lz-success-ink); }
     .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    .st-on-time { background: rgba(12,163,12,0.12); color: #0a7a0a; }
-    .st-late { background: rgba(250,178,25,0.16); color: #8a6100; }
-    .st-no-show { background: rgba(208,59,59,0.12); color: #b02a2a; }
-    .st-open { background: rgba(235,104,52,0.12); color: #b8501f; }
-    .st-unscheduled { background: rgba(11,11,11,0.06); color: #52514e; }
-    .dd-empty { padding: 28px; text-align: center; color: #898781; }
+    .st-on-time { background: var(--lz-success-bg); color: var(--lz-success-ink); }
+    .st-late { background: var(--lz-draft-bg-1); color: var(--lz-amber-ink); }
+    .st-no-show { background: var(--lz-danger-bg); color: var(--lz-danger-ink); }
+    .st-open { background: var(--lz-draft-bg-1); color: var(--lz-amber-ink); }
+    .st-unscheduled { background: var(--lz-neutral-bg); color: var(--lz-ink); }
+    .dd-empty { padding: 28px; text-align: center; color: var(--lz-ink-soft); }
   `],
 })
 export class DrilldownTableComponent {

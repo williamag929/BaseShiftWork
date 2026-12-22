@@ -3,7 +3,7 @@
   <div class="page-header">
     <div class="header-content">
       <div class="header-icon">
-        <i class="fas fa-users"></i>
+        <i class="fa fa-users"></i>
       </div>
       <div class="header-text">
         <h1 class="page-title" i18n="@@people_mgmt.page_title">People Management</h1>
@@ -18,18 +18,18 @@
     <div class="search-card">
       <div class="card-header">
         <h3 class="card-title">
-          <i class="fas fa-search"></i>
+          <i class="fa fa-search"></i>
           <ng-container i18n="@@people_mgmt.search_title">Search Employees</ng-container>
         </h3>
         <div class="result-count" *ngIf="!loading">
-          <i class="fas fa-users"></i>
+          <i class="fa fa-users"></i>
           {{ filteredPeople.length }} employee(s) found
         </div>
       </div>
       <div class="card-body">
         <div class="search-group">
           <label class="search-label">
-            <i class="fas fa-user-search"></i>
+            <i class="fa fa-search"></i>
             <ng-container i18n="@@people_mgmt.search_label">Search by name or email</ng-container>
           </label>
           <input
@@ -52,7 +52,7 @@
 
     <!-- Empty State -->
     <div *ngIf="!loading && filteredPeople.length === 0" class="empty-state">
-      <i class="fas fa-user-slash empty-icon"></i>
+      <i class="fa fa-user-times empty-icon"></i>
       <p class="empty-text" i18n="@@people_mgmt.empty_text">No employees found</p>
       <p class="empty-subtext" i18n="@@people_mgmt.empty_subtext">Try adjusting your search criteria</p>
     </div>
@@ -72,13 +72,13 @@
             <div class="person-info">
               <h4 class="person-name">{{ person.name }}</h4>
               <p class="person-id">
-                <i class="fas fa-id-badge"></i>
+                <i class="fa fa-id-badge"></i>
                 ID: {{ person.personId }}
               </p>
             </div>
           </div>
           <button class="btn-pto" (click)="openPtoConfig(person)">
-            <i class="fas fa-cog"></i>
+            <i class="fa fa-cog"></i>
             <ng-container i18n="@@people_mgmt.configure_pto">Configure PTO</ng-container>
           </button>
         </div>
@@ -88,21 +88,21 @@
         <div class="card-body-grid">
           <div class="info-row" *ngIf="person.email">
             <span class="info-label">
-              <i class="fas fa-envelope"></i>
+              <i class="fa fa-envelope"></i>
               <ng-container i18n="@@people_mgmt.email_label">Email</ng-container>
             </span>
             <span class="info-value">{{ person.email }}</span>
           </div>
           <div class="info-row" *ngIf="person.phoneNumber">
             <span class="info-label">
-              <i class="fas fa-phone"></i>
+              <i class="fa fa-phone"></i>
               <ng-container i18n="@@people_mgmt.phone_label">Phone</ng-container>
             </span>
             <span class="info-value">{{ person.phoneNumber }}</span>
           </div>
           <div class="info-row" *ngIf="!person.email && !person.phoneNumber">
             <span class="info-label">
-              <i class="fas fa-info-circle"></i>
+              <i class="fa fa-info-circle"></i>
               Contact Info
             </span>
             <span class="info-value no-data" i18n="@@people_mgmt.no_contact">No contact information available</span>
@@ -114,7 +114,7 @@
     <!-- Pagination -->
     <div *ngIf="!loading && filteredPeople.length > 0" class="pagination-card">
       <button class="pagination-btn" (click)="prevPage()" [disabled]="page === 1">
-        <i class="fas fa-chevron-left"></i>
+        <i class="fa fa-chevron-left"></i>
         <ng-container i18n="@@people_mgmt.prev_btn">Previous</ng-container>
       </button>
       <div class="pagination-info">
@@ -125,7 +125,7 @@
       </div>
       <button class="pagination-btn" (click)="nextPage()" [disabled]="page === totalPages">
         <ng-container i18n="@@people_mgmt.next_btn">Next</ng-container>
-        <i class="fas fa-chevron-right"></i>
+        <i class="fa fa-chevron-right"></i>
       </button>
     </div>
   </div>

@@ -287,7 +287,7 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
       case 'OnTime':
         return 'bg-success';
       case 'Early':
-        return 'bg-warning text-dark';
+        return 'bg-warning';
       case 'Late':
         return 'bg-danger';
       case 'NoSchedule':

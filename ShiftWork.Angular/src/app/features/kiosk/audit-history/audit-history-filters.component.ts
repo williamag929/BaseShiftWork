@@ -115,8 +115,8 @@ export interface AuditFilterParams {
   `,
   styles: [`
     .audit-filters {
-      background: #f9f9f9;
-      border: 1px solid #e0e0e0;
+      background: var(--lz-paper-alt);
+      border: 1px solid var(--lz-line);
       border-radius: 4px;
       padding: 16px;
       margin-bottom: 20px;
@@ -149,18 +149,18 @@ export interface AuditFilterParams {
 
     .filter-info {
       font-size: 12px;
-      color: #666;
+      color: var(--lz-ink-muted);
       padding-top: 8px;
-      border-top: 1px solid #e0e0e0;
+      border-top: 1px solid var(--lz-line);
     }
 
     .reset-link {
-      color: #2196f3;
+      color: var(--lz-link);
       cursor: pointer;
       text-decoration: underline;
 
       &:hover {
-        color: #1976d2;
+        color: var(--lz-link);
       }
     }
 
