@@ -10,6 +10,7 @@ namespace ShiftWork.Api.Models
         public int ShiftId { get; set; }
         public string? CompanyId { get; set; }
         public int? InitiatedBy { get; set; }
+        [ConcurrencyCheck]
         public string Status { get; set; } = "Open"; // Open, Accepted, Cancelled
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public int? AcceptedBy { get; set; }

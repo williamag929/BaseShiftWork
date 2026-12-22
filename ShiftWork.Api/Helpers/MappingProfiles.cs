@@ -57,6 +57,7 @@ namespace ShiftWork.Api.Helpers
             CreateMap<CrewDto, Crew>();
             CreateMap<ShiftEvent, ShiftEventDto>();
             CreateMap<ShiftEventDto, ShiftEvent>();
+            CreateMap<ReplacementRequest, ReplacementRequestDto>();
             CreateMap<Schedule, ScheduleDetailDto>();
             CreateMap<CompanySettings, CompanySettingsDto>();
             CreateMap<CompanySettingsDto, CompanySettings>()

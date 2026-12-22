@@ -30,5 +30,7 @@ namespace ShiftWork.Api.DTOs
     public class AcceptReplacementDto
     {
         public int PersonId { get; set; }
+        /// <summary>Set after showing the warnings from a 409 to the person deciding.</summary>
+        public bool AcceptWarnings { get; set; } = false;
     }
 }

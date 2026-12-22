@@ -1,0 +1,181 @@
+using AutoMapper;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using ShiftWork.Api.Controllers;
+using ShiftWork.Api.Data;
+using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
+using ShiftWork.Api.Models;
+using ShiftWork.Api.Services;
+using ShiftWork.Api.Tests.TestHelpers;
+using Xunit;
+using static ShiftWork.Api.Tests.TestHelpers.WorkedTimeWorld;
+
+namespace ShiftWork.Api.Tests.Replacements;
+
+public class ReplacementServiceTests : IDisposable
+{
+    private static readonly ActingPerson Manager = new(9, "cu-9");
+    private readonly WorkedTimeWorld _w = new();
+    private readonly MemoryCache _cache = new(new MemoryCacheOptions());
+    private readonly Schedule _shift;
+
+    public ReplacementServiceTests()
+    {
+        // The clock is February 1, 2027. DateDiffMinute does not run in memory, so the hour limits are off.
+        var settings = _w.Db.CompanySettings.Single();
+        settings.MaximumDailyHours = null;
+        settings.MaximumWeeklyHours = null;
+        _w.Person(5, "Ana");
+        _w.Person(6, "Luis");
+        _w.Person(50, "Other", companyId: "88");
+        _shift = _w.Schedule(5, Wall(2, 10, 7), Wall(2, 10, 15), SiteA);
+        _w.Db.SaveChanges();
+        _w.Db.ReplacementRequests.Add(new ReplacementRequest { RequestId = 1, CompanyId = CompanyId, ShiftId = _shift.ScheduleId });
+        _w.Db.SaveChanges();
+    }
+
+    public void Dispose() => _w.Dispose();
+
+    private ReplacementService Sut(ShiftWorkContext? db = null)
+    {
+        db ??= _w.Db;
+        return new ReplacementService(db, new ScheduleValidationService(db, new CompanySettingsService(db)), new CompanyTimeZoneService(db),
+            FakePush.Create(db), _cache, _w.Clock, NullLogger<ReplacementService>.Instance);
+    }
+
+    private async Task<ReplacementResult> Accept(int personId = 6, bool acceptWarnings = false)
+    {
+        await _w.Db.SaveChangesAsync();
+        return await Sut().AcceptAsync(CompanyId, 1, personId, acceptWarnings, Manager);
+    }
+
+    private async Task AssertNothingChanged()
+    {
+        await using var db = _w.NewContext();
+        Assert.Equal("5", db.Schedules.Single(s => s.ScheduleId == _shift.ScheduleId).PersonId);
+        Assert.Equal("Open", db.ReplacementRequests.Single().Status);
+    }
+
+    [Fact]
+    public async Task Accept_MovesScheduleToNewPerson()
+    {
+        _cache.Set($"schedules_{CompanyId}", "old");
+        _w.Db.ScheduleShifts.Add(new ScheduleShift { ScheduleId = _shift.ScheduleId, CompanyId = CompanyId, PersonId = 5, LocationId = SiteA, StartDate = _shift.StartDate, EndDate = _shift.EndDate, Status = "published" });
+
+        var result = await Accept();
+
+        Assert.Equal(200, result.StatusCode);
+        await using var db = _w.NewContext();
+        var schedule = db.Schedules.Single();
+        Assert.Equal("6", schedule.PersonId);
+        Assert.Equal("9", schedule.UpdatedBy);
+        Assert.Equal(6, db.ScheduleShifts.Single().PersonId);
+        Assert.Equal(("Accepted", 6), (db.ReplacementRequests.Single().Status, db.ReplacementRequests.Single().AcceptedBy));
+        Assert.False(_cache.TryGetValue($"schedules_{CompanyId}", out _));
+    }
+
+    [Fact]
+    public async Task Accept_RuleError_ChangesNothing()
+    {
+        _w.Schedule(6, Wall(2, 10, 12), Wall(2, 10, 18), SiteB);
+
+        var result = await Accept();
+
+        Assert.Equal(409, result.StatusCode);
+        Assert.Contains(result.Errors, e => e.Contains("overlaps"));
+        await AssertNothingChanged();
+    }
+
+    [Fact]
+    public async Task Accept_Warning_NeedsConfirmation()
+    {
+        _w.Db.CompanySettings.Single().MaximumConsecutiveWorkDays = 1;
+        _w.Schedule(6, Wall(2, 9, 7), Wall(2, 9, 15), SiteB);
+
+        var first = await Accept();
+        Assert.Equal(409, first.StatusCode);
+        Assert.Empty(first.Errors);
+        Assert.Single(first.Warnings);
+        await AssertNothingChanged();
+
+        Assert.Equal(200, (await Accept(acceptWarnings: true)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Accept_PersonOnApprovedTimeOff_IsRefused()
+    {
+        _w.Db.TimeOffRequests.Add(new TimeOffRequest { CompanyId = CompanyId, PersonId = 6, Type = "PTO", Status = "Approved", StartDate = Wall(2, 10, 0), EndDate = Wall(2, 10, 0) });
+
+        Assert.Equal("This person has approved time off.", Assert.Single((await Accept()).Errors));
+        await AssertNothingChanged();
+    }
+
+    [Fact]
+    public async Task Accept_TimeOffOnTheDayBeforeOrOutsideThePartialHours_IsAllowed()
+    {
+        _w.Db.TimeOffRequests.Add(new TimeOffRequest { CompanyId = CompanyId, PersonId = 6, Type = "PTO", Status = "Approved", StartDate = Utc(2, 9, 20, 30), EndDate = Utc(2, 9, 20, 30) });
+        _w.Db.TimeOffRequests.Add(new TimeOffRequest
+        {
+            CompanyId = CompanyId, PersonId = 6, Type = "Personal", Status = "Approved", StartDate = Wall(2, 10, 0), EndDate = Wall(2, 10, 0),
+            IsPartialDay = true, PartialStartTime = new TimeSpan(16, 0, 0), PartialEndTime = new TimeSpan(18, 0, 0),
+        });
+
+        Assert.Equal(200, (await Accept()).StatusCode);
+    }
+
+    [Fact]
+    public async Task Accept_InactiveOrOtherCompanyPerson_IsRefused()
+    {
+        _w.Db.Persons.Single(p => p.PersonId == 6).Status = "Inactive";
+
+        Assert.Equal(409, (await Accept()).StatusCode);
+        Assert.Equal(404, (await Accept(personId: 50)).StatusCode);
+        await AssertNothingChanged();
+    }
+
+    [Fact]
+    public async Task Accept_VoidOrPastShift_IsRefused()
+    {
+        _shift.Status = "void";
+        Assert.Equal(409, (await Accept()).StatusCode);
+
+        _shift.Status = "published";
+        // 3:00 PM in New York is 20:00 UTC: still running at 19:59, over at 20:00.
+        _w.Clock.SetUtcNow(new DateTimeOffset(2027, 2, 10, 20, 0, 0, TimeSpan.Zero));
+        Assert.Equal("This shift has already ended.", Assert.Single((await Accept()).Errors));
+    }
+
+    [Fact]
+    public async Task Accept_SecondCaller_Gets409()
+    {
+        _w.Person(7, "Rosa");
+        await _w.Db.SaveChangesAsync();
+        await using var second = _w.NewContext();
+        await second.ReplacementRequests.SingleAsync();
+        await second.Schedules.SingleAsync();
+
+        Assert.Equal(200, (await Accept()).StatusCode);
+        var late = await Sut(second).AcceptAsync(CompanyId, 1, 7, false, Manager);
+
+        Assert.Equal((409, "This shift was already covered."), (late.StatusCode, late.Errors[0]));
+        await using var db = _w.NewContext();
+        Assert.Equal("6", db.Schedules.Single().PersonId);
+    }
+
+    [Fact]
+    public async Task Get_Works_WhenManagerApprovalIsRequired()
+    {
+        Assert.True(_w.Db.CompanySettings.Single().RequireManagerApprovalForSwaps);
+        var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
+        var controller = new ReplacementRequestsController(_w.Db, NullLogger<ReplacementRequestsController>.Instance, mapper,
+            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new CompanySettingsService(_w.Db), Sut(), new ActingPersonService(_w.Db));
+
+        var result = await controller.GetReplacementRequest(CompanyId, 1);
+
+        Assert.Equal(_shift.ScheduleId, Assert.IsType<ReplacementRequestDto>(Assert.IsType<OkObjectResult>(result.Result).Value).ShiftId);
+    }
+}

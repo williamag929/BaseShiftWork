@@ -143,6 +143,7 @@ builder.Services.AddScoped<IScheduleShiftSummaryService, ScheduleShiftSummarySer
 builder.Services.AddScoped<IKioskService, KioskService>();
 builder.Services.AddScoped<IPtoService, PtoService>();
 builder.Services.AddScoped<ITimeOffDecisionService, TimeOffDecisionService>();
+builder.Services.AddScoped<IReplacementService, ReplacementService>();
 builder.Services.AddScoped<ICompanySettingsService, CompanySettingsService>();
 builder.Services.AddScoped<IScheduleValidationService, ScheduleValidationService>();
 builder.Services.AddScoped<ICompanyTimeZoneService, CompanyTimeZoneService>();

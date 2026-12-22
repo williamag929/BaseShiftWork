@@ -11,6 +11,10 @@
     "title": "Shift Updated",
     "body": "Your shift on {{date}} has been updated: {{change}}"
   },
+  "shift_covered": {
+    "title": "Shift Covered",
+    "body": "{{name}} now has your shift on {{date}}"
+  },
   "time_off_approved": {
     "title": "Time Off Approved",
     "body": "Your {{type}} request for {{start}} - {{end}} has been approved"
