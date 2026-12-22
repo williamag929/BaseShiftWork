@@ -22,18 +22,18 @@ namespace ShiftWork.Api.Controllers
         private readonly ILogger<TimeOffRequestsController> _logger;
         private readonly IMapper _mapper;
     private readonly IPeopleService _peopleService;
-    private readonly IPtoService _ptoService;
+        private readonly ITimeOffDecisionService _decisions;
         private readonly INotificationService _notificationService;
         private readonly IActingPersonService _actingPerson;
 
-        public TimeOffRequestsController(ShiftWorkContext context, ILogger<TimeOffRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, IPtoService ptoService, IActingPersonService actingPerson)
+        public TimeOffRequestsController(ShiftWorkContext context, ILogger<TimeOffRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, ITimeOffDecisionService decisions, IActingPersonService actingPerson)
         {
             _context = context;
             _logger = logger;
             _mapper = mapper;
             _peopleService = peopleService;
             _notificationService = notificationService;
-            _ptoService = ptoService;
+            _decisions = decisions;
             _actingPerson = actingPerson;
         }
 
@@ -185,12 +185,8 @@ namespace ShiftWork.Api.Controllers
 
             try
             {
-                // Calculate hours requested
-                var totalHours = (decimal)(dto.EndDate - dto.StartDate).TotalHours;
-                if (dto.IsPartialDay && dto.PartialStartTime.HasValue && dto.PartialEndTime.HasValue)
-                {
-                    totalHours = (decimal)(dto.PartialEndTime.Value - dto.PartialStartTime.Value).TotalHours;
-                }
+                var (firstDay, lastDay) = await _decisions.CalendarDaysAsync(companyId, dto.StartDate, dto.EndDate);
+                var totalHours = _decisions.CalculateHours(firstDay, lastDay, dto.IsPartialDay, dto.PartialStartTime, dto.PartialEndTime);
 
                 // Check for overlapping approved requests
                 var overlapping = await _context.TimeOffRequests
@@ -251,6 +247,10 @@ namespace ShiftWork.Api.Controllers
                 return CreatedAtAction(nameof(GetTimeOffRequest), 
                     new { companyId, requestId = request.TimeOffRequestId }, result);
             }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating time off request");
@@ -276,76 +276,20 @@ namespace ShiftWork.Api.Controllers
         {
             try
             {
-                var request = await _context.TimeOffRequests
-                    .Include(t => t.Person)
-                    .FirstOrDefaultAsync(t => t.CompanyId == companyId && t.TimeOffRequestId == requestId);
-
-                if (request == null)
-                {
-                    return NotFound();
-                }
-
                 var actor = await _actingPerson.ResolveAsync(User, companyId);
                 if (!actor.IsKnown)
                 {
                     return StatusCode(403, "Your account is not linked to this company.");
                 }
 
-                if (request.Status != "Pending")
+                var decision = await _decisions.DecideAsync(companyId, requestId, dto.Approved, dto.Notes, actor);
+                if (decision.Request == null)
                 {
-                    return BadRequest($"Request is already {request.Status}");
-                }
-
-                request.Status = dto.Approved ? "Approved" : "Denied";
-                request.ApprovedBy = actor.PersonId;
-                request.ApprovedByCompanyUserId = actor.CompanyUserId;
-                request.ApprovedAt = DateTime.UtcNow;
-                request.ApprovalNotes = dto.Notes;
-
-                await _context.SaveChangesAsync();
-
-                // If approved, create ShiftEvent to mark shifts as needing coverage
-                if (dto.Approved)
-                {
-                    // If PTO/Vacation, deduct hours from PTO balance
-                    try
-                    {
-                        if (request.HoursRequested.HasValue &&
-                            (string.Equals(request.Type, "Vacation", StringComparison.OrdinalIgnoreCase) ||
-                             string.Equals(request.Type, "PTO", StringComparison.OrdinalIgnoreCase)))
-                        {
-                            var (before, after) = await _ptoService.ApplyTimeOff(companyId, request.PersonId, request.HoursRequested.Value, $"TimeOff #{request.TimeOffRequestId} ({request.Type})");
-                            request.PtoBalanceBefore = before;
-                            request.PtoBalanceAfter = after;
-                            await _context.SaveChangesAsync();
-                        }
-                    }
-                    catch (Exception ptoEx)
-                    {
-                        _logger.LogWarning(ptoEx, "Failed to apply PTO deduction for request {RequestId}", requestId);
-                    }
-
-                    var shiftEvent = new ShiftEvent
-                    {
-                        EventDate = DateTime.UtcNow,
-                        EventType = "timeoff",
-                        CompanyId = companyId,
-                        PersonId = request.PersonId,
-                        EventObject = System.Text.Json.JsonSerializer.Serialize(new
-                        {
-                            start = request.StartDate,
-                            end = request.EndDate,
-                            timeOffRequestId = request.TimeOffRequestId
-                        }),
-                        Description = $"Time off approved: {request.Type}",
-                        CreatedAt = DateTime.UtcNow
-                    };
-                    _context.ShiftEvents.Add(shiftEvent);
-                    await _context.SaveChangesAsync();
+                    return decision.StatusCode == 404 ? NotFound() : StatusCode(decision.StatusCode, decision.Error);
                 }
 
                 // Reload with approver
-                request = await _context.TimeOffRequests
+                var request = await _context.TimeOffRequests
                     .Include(t => t.Person)
                     .Include(t => t.Approver)
                     .FirstOrDefaultAsync(t => t.TimeOffRequestId == requestId);

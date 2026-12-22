@@ -16,6 +16,7 @@ namespace ShiftWork.Api.Models
         public TimeSpan? PartialStartTime { get; set; }
         public TimeSpan? PartialEndTime { get; set; }
         public string? Reason { get; set; }
+        [ConcurrencyCheck]
         public string Status { get; set; } = "Pending"; // Pending, Approved, Denied, Cancelled
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public int? ApprovedBy { get; set; }

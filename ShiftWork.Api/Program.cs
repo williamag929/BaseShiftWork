@@ -142,6 +142,7 @@ builder.Services.AddScoped<INfcPunchService, NfcPunchService>();
 builder.Services.AddScoped<IScheduleShiftSummaryService, ScheduleShiftSummaryService>();
 builder.Services.AddScoped<IKioskService, KioskService>();
 builder.Services.AddScoped<IPtoService, PtoService>();
+builder.Services.AddScoped<ITimeOffDecisionService, TimeOffDecisionService>();
 builder.Services.AddScoped<ICompanySettingsService, CompanySettingsService>();
 builder.Services.AddScoped<IScheduleValidationService, ScheduleValidationService>();
 builder.Services.AddScoped<ICompanyTimeZoneService, CompanyTimeZoneService>();

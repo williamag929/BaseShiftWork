@@ -77,7 +77,9 @@ public class ActingPersonServiceTests : IDisposable
 
     private TimeOffRequestsController TimeOff() => new(
         _w.Db, NullLogger<TimeOffRequestsController>.Instance, new Mock<IMapper>().Object, new Mock<IPeopleService>().Object,
-        new Mock<INotificationService>().Object, new Mock<IPtoService>().Object, new ActingPersonService(_w.Db));
+        new Mock<INotificationService>().Object,
+        new TimeOffDecisionService(_w.Db, new Mock<IPtoService>().Object, new CompanyTimeZoneService(_w.Db), _w.Clock, NullLogger<TimeOffDecisionService>.Instance),
+        new ActingPersonService(_w.Db));
 
     [Fact]
     public async Task ClientSuppliedApprover_IsIgnored_ForTimesheets()
