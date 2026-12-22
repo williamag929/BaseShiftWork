@@ -3073,6 +3073,9 @@ Option C</source>
       <trans-unit id="shift_summaries.error_save" datatype="html">
         <source>The status wasn't saved. Try again.</source>
       </trans-unit>
+      <trans-unit id="procore.auto_push_on_approval" datatype="html">
+        <source>Send to Procore when a report is approved</source>
+      </trans-unit>
       <trans-unit id="shift_summaries.page_title" datatype="html">
         <source>Shift Summaries</source>
       </trans-unit>

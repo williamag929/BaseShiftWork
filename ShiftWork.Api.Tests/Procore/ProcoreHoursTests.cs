@@ -78,6 +78,18 @@ public class ProcoreHoursTests : IDisposable
         Assert.Equal("2027-01-05", entry.GetProperty("date").GetString());
     }
 
+    [Fact]
+    public async Task ManualSync_UnapprovedReport_IsSkipped()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15, 30), SiteA);
+        _w.Db.LocationDailyReports.Local.Single().Status = "Submitted";
+        var sut = await Sut();
+
+        Assert.Equal("Approve the report first.", (await sut.PushDailyReportManpowerAsync(CompanyId, _reportId)).Message);
+        Assert.Equal("Approve the report first.", (await sut.PushDailyReportTimesheetsAsync(CompanyId, _reportId)).Message);
+        Assert.Empty(_http.Bodies);
+    }
+
     private sealed class Factory(HttpMessageHandler handler) : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);

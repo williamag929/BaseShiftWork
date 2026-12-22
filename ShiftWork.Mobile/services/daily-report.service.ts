@@ -46,6 +46,13 @@ export const dailyReportService = {
     );
   },
 
+  async approveReport(companyId: string, locationId: number, reportId: string): Promise<DailyReport> {
+    return apiClient.post(
+      `/api/companies/${companyId}/locations/${locationId}/daily-reports/${reportId}/approve`,
+      {}
+    );
+  },
+
   async addNoteText(
     companyId: string,
     locationId: number,

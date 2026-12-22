@@ -56,6 +56,12 @@ export class DailyReportService {
       .pipe(catchError(this.handleError));
   }
 
+  approveReport(companyId: string, locationId: number, reportId: string): Observable<DailyReport> {
+    return this.http
+      .post<DailyReport>(`${this.base(companyId, locationId)}/${reportId}/approve`, {}, this.jsonOptions)
+      .pipe(catchError(this.handleError));
+  }
+
   addMedia(
     companyId: string,
     locationId: number,

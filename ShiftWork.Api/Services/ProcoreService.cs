@@ -131,6 +131,10 @@ namespace ShiftWork.Api.Services
             {
                 return Fail("Daily report not found.");
             }
+            if (report.Status != "Approved")
+            {
+                return Skip("Approve the report first.");
+            }
 
             var projectId = report.Location?.ExternalCode;
             if (string.IsNullOrWhiteSpace(projectId))
@@ -251,6 +255,10 @@ namespace ShiftWork.Api.Services
             if (report == null)
             {
                 return Fail("Daily report not found.");
+            }
+            if (report.Status != "Approved")
+            {
+                return Skip("Approve the report first.");
             }
 
             var projectId = report.Location?.ExternalCode;

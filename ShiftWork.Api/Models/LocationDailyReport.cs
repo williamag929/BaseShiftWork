@@ -22,6 +22,7 @@ namespace ShiftWork.Api.Models
         public int TotalEmployees { get; set; }
         public decimal TotalHours { get; set; }
 
+        [ConcurrencyCheck]
         public string Status { get; set; } = "Draft"; // Draft | Submitted | Approved
 
         public int? SubmittedByPersonId { get; set; }

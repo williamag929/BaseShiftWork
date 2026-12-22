@@ -79,7 +79,7 @@ public class DailyReportServiceTests : IDisposable
         var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-3));
         var report = await _sut.GetOrCreateAsync(CompanyA, LocationId, date);
 
-        var updated = await _sut.UpdateAsync(report.ReportId, CompanyA, "Shift notes here", "Submitted", 10);
+        var updated = (await _sut.UpdateAsync(report.ReportId, CompanyA, "Shift notes here", "Submitted", 10)).Report;
 
         Assert.NotNull(updated);
         Assert.Equal("Submitted", updated!.Status);
@@ -95,7 +95,8 @@ public class DailyReportServiceTests : IDisposable
 
         var result = await _sut.UpdateAsync(report.ReportId, CompanyB, "notes", "Submitted", 10);
 
-        Assert.Null(result);
+        Assert.Null(result.Report);
+        Assert.Equal(404, result.StatusCode);
     }
 
     // ── AddMediaAsync / RemoveMediaAsync ──────────────────────────────────────

@@ -95,14 +95,29 @@ namespace ShiftWork.Api.Controllers
             try
             {
                 var personId = await GetPersonIdAsync(companyId);
-                var updated = await _reports.UpdateAsync(reportId, companyId, dto.Notes, dto.Status, personId);
-                if (updated == null) return NotFound();
-
-                return Ok(ToDto(updated));
+                return ToResult(await _reports.UpdateAsync(reportId, companyId, dto.Notes, dto.Status, personId));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating report {ReportId}", reportId);
+                return StatusCode(500, "An internal server error occurred.");
+            }
+        }
+
+        [HttpPost("{reportId:guid}/approve")]
+        [Authorize(Policy = "reports.approve")]
+        public async Task<ActionResult<DailyReportDto>> ApproveReport(string companyId, int locationId, Guid reportId)
+        {
+            try
+            {
+                var actor = await _actingPerson.ResolveAsync(User, companyId);
+                if (!actor.IsKnown) return StatusCode(403, new { message = "Your account is not linked to this company." });
+
+                return ToResult(await _reports.ApproveAsync(reportId, companyId, actor));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error approving report {ReportId}", reportId);
                 return StatusCode(500, "An internal server error occurred.");
             }
         }
@@ -155,6 +170,9 @@ namespace ShiftWork.Api.Controllers
                 return StatusCode(500, "An internal server error occurred.");
             }
         }
+
+        private ActionResult<DailyReportDto> ToResult(ReportDecision decision) =>
+            decision.Report != null ? Ok(ToDto(decision.Report)) : StatusCode(decision.StatusCode, new { message = decision.Error });
 
         private async Task<int> GetPersonIdAsync(string companyId) =>
             (await _actingPerson.ResolveAsync(User, companyId)).PersonId ?? 0;

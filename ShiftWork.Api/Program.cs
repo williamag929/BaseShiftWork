@@ -431,6 +431,7 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("reports.read", policy => policy.Requirements.Add(new PermissionRequirement("reports.read")));
     options.AddPolicy("reports.submit", policy => policy.Requirements.Add(new PermissionRequirement("reports.submit")));
+    options.AddPolicy("reports.approve", policy => policy.Requirements.Add(new PermissionRequirement("reports.approve")));
 
     options.AddPolicy("safety.read", policy => policy.Requirements.Add(new PermissionRequirement("safety.read")));
     options.AddPolicy("safety.create", policy => policy.Requirements.Add(new PermissionRequirement("safety.create")));

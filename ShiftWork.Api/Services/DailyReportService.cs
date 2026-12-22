@@ -10,11 +10,18 @@ using ShiftWork.Api.Models;
 
 namespace ShiftWork.Api.Services
 {
+    public record ReportDecision(LocationDailyReport? Report, int StatusCode, string? Error)
+    {
+        public static ReportDecision Ok(LocationDailyReport report) => new(report, 200, null);
+        public static ReportDecision Refused(int statusCode, string error) => new(null, statusCode, error);
+    }
+
     public interface IDailyReportService
     {
         Task<List<LocationDailyReport>> GetReportsAsync(string companyId, int locationId, DateOnly? startDate = null, DateOnly? endDate = null, string? status = null);
         Task<LocationDailyReport> GetOrCreateAsync(string companyId, int locationId, DateOnly date);
-        Task<LocationDailyReport?> UpdateAsync(Guid reportId, string companyId, string? notes, string status, int submittedByPersonId);
+        Task<ReportDecision> UpdateAsync(Guid reportId, string companyId, string? notes, string status, int submittedByPersonId);
+        Task<ReportDecision> ApproveAsync(Guid reportId, string companyId, ActingPerson actor);
         Task<ReportMedia?> AddMediaAsync(Guid reportId, string companyId, int personId, string mediaType, string mediaUrl, string? caption, Guid? shiftEventId = null);
         Task<bool> RemoveMediaAsync(Guid mediaId, Guid reportId, string companyId);
     }
@@ -99,66 +106,93 @@ namespace ShiftWork.Api.Services
             return report;
         }
 
-        public async Task<LocationDailyReport?> UpdateAsync(Guid reportId, string companyId, string? notes, string status, int submittedByPersonId)
+        public async Task<ReportDecision> UpdateAsync(Guid reportId, string companyId, string? notes, string status, int submittedByPersonId)
         {
-            var report = await _context.LocationDailyReports
-                .Include(r => r.Media)
-                .FirstOrDefaultAsync(r => r.ReportId == reportId && r.CompanyId == companyId);
+            if (status == "Approved") return ReportDecision.Refused(400, "Use approve.");
+            if (status is not ("Draft" or "Submitted")) return ReportDecision.Refused(400, "Unknown status.");
 
-            if (report == null) return null;
+            var report = await FindAsync(reportId, companyId);
+            if (report == null) return ReportDecision.Refused(404, "Daily report not found.");
+            if (report.Status == "Approved") return ReportDecision.Refused(409, "This report is already approved.");
 
             report.Notes = notes;
             report.UpdatedAt = DateTime.UtcNow;
-
-            var newlySubmitted = false;
             if (status == "Submitted" && report.Status == "Draft")
             {
-                // Snapshot live totals before locking the report
-                var (employees, hours) = await AggregateShiftTotalsAsync(companyId, report.LocationId, report.ReportDate);
-                report.TotalEmployees = employees;
-                report.TotalHours = hours;
-                report.Status = "Submitted";
+                await SnapshotTotalsAsync(report);
                 report.SubmittedByPersonId = submittedByPersonId;
-                newlySubmitted = true;
             }
-            else if (status == "Approved" && report.Status == "Submitted")
-            {
-                report.Status = "Approved";
-            }
-            else
-            {
-                report.Status = status;
-            }
+            report.Status = status;
 
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return ReportDecision.Refused(409, "Someone else changed this report. Open it again.");
+            }
 
             _logger.LogInformation("Report {ReportId} status changed to {Status} by Person {PersonId} at Company {CompanyId}", reportId, status, submittedByPersonId, companyId);
+            return ReportDecision.Ok(report);
+        }
 
-            // Auto-push manpower to Procore on submit. Non-fatal: never block report submission on the integration.
-            if (newlySubmitted)
+        public async Task<ReportDecision> ApproveAsync(Guid reportId, string companyId, ActingPerson actor)
+        {
+            var report = await FindAsync(reportId, companyId);
+            if (report == null) return ReportDecision.Refused(404, "Daily report not found.");
+            if (report.Status == "Approved") return ReportDecision.Refused(409, "This report is already approved.");
+            if (report.Status != "Submitted") return ReportDecision.Refused(409, "Submit the report first.");
+
+            await SnapshotTotalsAsync(report);
+            report.Status = "Approved";
+            report.UpdatedAt = DateTime.UtcNow;
+            try
             {
-                try
-                {
-                    var connection = await _procore.GetConnectionAsync(companyId);
-                    if (connection != null && connection.Enabled && connection.AutoPushOnSubmit)
-                    {
-                        var result = await _procore.PushDailyReportManpowerAsync(companyId, reportId);
-                        _logger.LogInformation("Procore manpower auto-push for report {ReportId}: {Status} — {Message}", reportId, result.Status, result.Message);
-
-                        if (connection.TimesheetSyncEnabled)
-                        {
-                            var tsResult = await _procore.PushDailyReportTimesheetsAsync(companyId, reportId);
-                            _logger.LogInformation("Procore timesheet auto-push for report {ReportId}: {Status} — {Message}", reportId, tsResult.Status, tsResult.Message);
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Procore auto-push failed for report {ReportId} (company {CompanyId}).", reportId, companyId);
-                }
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Two approvals at once: only the one that saved may send to Procore.
+                return ReportDecision.Refused(409, "This report is already approved.");
             }
 
-            return report;
+            _logger.LogInformation("Report {ReportId} approved by Person {PersonId} / CompanyUser {CompanyUserId} at Company {CompanyId}", reportId, actor.PersonId, actor.CompanyUserId, companyId);
+            await PushToProcoreAsync(companyId, reportId);
+            return ReportDecision.Ok(report);
+        }
+
+        private Task<LocationDailyReport?> FindAsync(Guid reportId, string companyId) =>
+            _context.LocationDailyReports
+                .Include(r => r.Media)
+                .FirstOrDefaultAsync(r => r.ReportId == reportId && r.CompanyId == companyId);
+
+        private async Task SnapshotTotalsAsync(LocationDailyReport report)
+        {
+            (report.TotalEmployees, report.TotalHours) = await AggregateShiftTotalsAsync(report.CompanyId, report.LocationId, report.ReportDate);
+        }
+
+        // Never undoes an approval: a report that Procore rejected can be sent again from the Procore page.
+        private async Task PushToProcoreAsync(string companyId, Guid reportId)
+        {
+            try
+            {
+                var connection = await _procore.GetConnectionAsync(companyId);
+                if (connection is not { Enabled: true, AutoPushOnSubmit: true }) return;
+
+                var result = await _procore.PushDailyReportManpowerAsync(companyId, reportId);
+                _logger.LogInformation("Procore manpower auto-push for report {ReportId}: {Status} — {Message}", reportId, result.Status, result.Message);
+
+                if (connection.TimesheetSyncEnabled)
+                {
+                    var tsResult = await _procore.PushDailyReportTimesheetsAsync(companyId, reportId);
+                    _logger.LogInformation("Procore timesheet auto-push for report {ReportId}: {Status} — {Message}", reportId, tsResult.Status, tsResult.Message);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Procore auto-push failed for report {ReportId} (company {CompanyId}).", reportId, companyId);
+            }
         }
 
         public async Task<ReportMedia?> AddMediaAsync(Guid reportId, string companyId, int personId, string mediaType, string mediaUrl, string? caption, Guid? shiftEventId = null)

@@ -4098,6 +4098,10 @@ Opción C</target>
         <source>The status wasn't saved. Try again.</source>
         <target state="translated">No se guardó el estado. Inténtalo de nuevo.</target>
       </trans-unit>
+      <trans-unit id="procore.auto_push_on_approval" datatype="html">
+        <source>Send to Procore when a report is approved</source>
+        <target state="translated">Enviar a Procore cuando se aprueba un reporte</target>
+      </trans-unit>
       <trans-unit id="shift_summaries.page_title" datatype="html">
         <source>Shift Summaries</source>
         <target state="translated">Resumen de turnos</target>

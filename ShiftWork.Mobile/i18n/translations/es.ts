@@ -1492,6 +1492,8 @@ export default {
     "save_draft": "Guardar borrador",
     "submit": "Enviar reporte",
     "approve": "Aprobar",
+    "approve_denied": "No puedes aprobar reportes.",
+    "approve_failed": "No se aprobó el reporte. Inténtalo de nuevo.",
     "no_access": "No tienes acceso a los reportes diarios.",
     "not_found": "No se encontró reporte para esta ubicación.",
     "add_note": "Agregar nota",

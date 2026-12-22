@@ -33,7 +33,7 @@ namespace ShiftWork.Api.Models
 
         public bool Enabled { get; set; } = false;
 
-        /// <summary>When true, submitting a daily report pushes manpower to Procore automatically.</summary>
+        /// <summary>When true, approving a daily report sends it to Procore. The name is from when submitting did; kept to avoid a rename migration.</summary>
         public bool AutoPushOnSubmit { get; set; } = true;
 
         /// <summary>

@@ -1492,6 +1492,8 @@ export default {
     "save_draft": "Save Draft",
     "submit": "Submit Report",
     "approve": "Approve",
+    "approve_denied": "You can't approve reports.",
+    "approve_failed": "The report wasn't approved. Try again.",
     "no_access": "You don't have access to daily reports.",
     "not_found": "No report found for this location.",
     "add_note": "Add Note",
