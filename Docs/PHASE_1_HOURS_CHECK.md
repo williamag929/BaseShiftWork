@@ -6,8 +6,8 @@ Phase 1 makes timesheets, daily reports, Procore and analytics count hours the s
 
 | Check | Result |
 |---|---|
-| API tests | @@ of @@ pass |
-| Web tests and production build | ## of ## pass; the build succeeds |
+| API tests | 475 of 475 pass |
+| Web tests and production build | 255 of 255 pass; the build succeeds |
 | Real SQL Server | Done on a temporary local database with invented data: migrations, timesheets, analytics, time off approval and a replacement accepted twice |
 | Old hours next to new hours on QA (`dbshiftbase`) | **Not done.** It needs the QA database password |
 | Walk through on QA with a phone and a kiosk | **Not done.** It needs this branch deployed to QA |
