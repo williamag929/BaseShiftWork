@@ -18,22 +18,8 @@ export default function AuthLayout() {
           headerBackTitle: 'Back',
         }}
       />
-      {/* New customer self-registration wizard (public - no auth required) */}
-      <Stack.Screen
-        name="register"
-        options={{
-          title: 'Create Account',
-          headerShown: false,
-        }}
-      />
-      {/* Onboarding sandbox management after registration */}
-      <Stack.Screen
-        name="accept-invite"
-        options={{
-          title: 'Accept Invitation',
-          headerShown: false,
-        }}
-      />
+      <Stack.Screen name="code" options={{ headerShown: false }} />
+      <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
       {/* Onboarding sandbox management after registration */}
       <Stack.Screen
         name="onboarding"

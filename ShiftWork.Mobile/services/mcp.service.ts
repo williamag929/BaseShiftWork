@@ -10,7 +10,7 @@
 import axios, { AxiosInstance } from 'axios';
 import Constants from 'expo-constants';
 import { logger } from '@/utils/logger';
-import { getToken } from '@/utils/storage.utils';
+import { getAccessToken } from './session';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -91,7 +91,7 @@ class McpService {
     // Forward the current session token on every request so the MCP server
     // can proxy it through to the ShiftWork API on behalf of the user.
     this.client.interceptors.request.use(async (config) => {
-      const token = await getToken();
+      const token = await getAccessToken();
       if (token) {
         config.headers['Authorization'] = `Bearer ${token}`;
       } else if (__DEV__ && process.env.EXPO_PUBLIC_DEV_TOKEN) {

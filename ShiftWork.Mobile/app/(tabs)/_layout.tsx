@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Tabs, useRouter } from 'expo-router';
+import { Redirect, Tabs, useRouter } from 'expo-router';
 import { Platform, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 import { useServerLocale } from '@/hooks/useServerLocale';
@@ -31,6 +32,8 @@ function TabIcon({
 export default function TabsLayout() {
   const { t } = useTranslation();
   useServerLocale();
+  // Android draws the app behind its own buttons, so the bar has to stand above them.
+  const bottom = useSafeAreaInsets().bottom;
   const router = useRouter();
   const personId = useAuthStore((s) => s.personId);
   const companyId = useAuthStore((s) => s.companyId);
@@ -41,6 +44,8 @@ export default function TabsLayout() {
     if (pending) router.push(`/t/${pending}` as any);
   }, [router, personId, companyId]);
 
+  // Android's back button brings here somebody who has just signed out.
+  if (!personId) return <Redirect href={'/(auth)/login' as any} />;
   return (
     <Tabs
       screenOptions={{
@@ -51,8 +56,8 @@ export default function TabsLayout() {
           borderTopWidth: 0.5,
           borderTopColor: colors.borderOpaque,
           // iOS-style blur tab bar height
-          height: Platform.OS === 'ios' ? 83 : 60,
-          paddingBottom: Platform.OS === 'ios' ? 28 : 8,
+          height: Platform.OS === 'ios' ? 83 : 60 + bottom,
+          paddingBottom: Platform.OS === 'ios' ? 28 : 8 + bottom,
           paddingTop: 8,
           elevation: 0,
         },

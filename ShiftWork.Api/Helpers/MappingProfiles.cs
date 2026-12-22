@@ -9,6 +9,9 @@ namespace ShiftWork.Api.Helpers
 {
     public class MappingProfiles : Profile
     {
+        private static GeoCoordinatesDto ToDto((double Lat, double Lon)? point) =>
+            point is { } p ? new GeoCoordinatesDto { Latitude = p.Lat, Longitude = p.Lon } : null;
+
         public MappingProfiles()
         {
             CreateMap<Area, AreaDto>();
@@ -28,9 +31,7 @@ namespace ShiftWork.Api.Helpers
             CreateMap<CompanyUserProfileDto, CompanyUserProfile>();
             CreateMap<Location, LocationDto>()
                 .ForMember(dest => dest.GeoCoordinates, opt => opt.MapFrom(src =>
-                    !string.IsNullOrEmpty(src.GeoCoordinates)
-                        ? JsonSerializer.Deserialize<GeoCoordinatesDto>(src.GeoCoordinates, (JsonSerializerOptions)null)
-                        : null));
+                    ToDto(GeoUtils.ParseCoordinates(src.GeoCoordinates))));
              CreateMap<LocationDto, Location>()
                 .ForMember(dest => dest.GeoCoordinates, opt => opt.MapFrom(src =>
                     src.GeoCoordinates != null ? JsonSerializer.Serialize(src.GeoCoordinates, (JsonSerializerOptions)null) : null))

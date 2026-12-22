@@ -5,7 +5,8 @@ import { useNfcPunch } from '@/hooks/useNfcPunch';
 import { useTagRelaunch } from '@/hooks/useTagRelaunch';
 import { usePendingTagStore } from '@/store/pendingTagStore';
 import { isValidTagKey } from '@/utils/nfcTag';
-import { getCompanyId, getToken, getUserData } from '@/utils/storage.utils';
+import { hasSession } from '@/services/session';
+import { getCompanyId, getUserData } from '@/utils/storage.utils';
 
 type Session = { companyId: string; personId: number };
 
@@ -22,9 +23,9 @@ export default function NfcTapScreen() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [token, user, companyId] = await Promise.all([getToken(), getUserData(), getCompanyId()]);
+      const [signedIn, user, companyId] = await Promise.all([hasSession(), getUserData(), getCompanyId()]);
       if (cancelled) return;
-      setSession(token && user?.personId && companyId ? { companyId, personId: Number(user.personId) } : null);
+      setSession(signedIn && user?.personId && companyId ? { companyId, personId: Number(user.personId) } : null);
     })();
     return () => { cancelled = true; };
   }, []);

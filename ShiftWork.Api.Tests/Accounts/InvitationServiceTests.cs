@@ -131,6 +131,41 @@ public class InvitationServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Send_ToSomeoneWithAnAccount_GoesToTheAccountsMailbox()
+    {
+        await Invite(roles: Employee);
+        await Accept(Token);
+        _w.Db.Persons.Single(p => p.PersonId == 7).Email = "manager-wrote-this@x.com";
+        await _w.Db.SaveChangesAsync();
+
+        var (result, isReset) = await Sut.SendAsync("A", Firebase("uid-sam"), 7, null);
+        Assert.Equal((204, true), (result.Status, isReset));
+        Assert.Equal("ana@x.com", _w.Mail.Last("reset").To);
+    }
+
+    [Fact]
+    public async Task Send_AResetForSomeoneWithMoreAccess_Is403()
+    {
+        var boss = _w.Account("boss@x.com");
+        _w.Person(8, "A", "boss@x.com", account: boss.Id);
+        _w.Db.CompanyUsers.Single(u => u.CompanyUserId == "boss").AccountId = boss.Id;
+        await _w.Db.SaveChangesAsync();
+        Assert.Equal(403, (await Sut.SendAsync("A", Firebase("uid-sam"), 8, null)).Result.Status);
+        Assert.Equal(0, _w.Mail.Count("reset"));
+    }
+
+    [Fact]
+    public async Task Accept_SetsTheOlderPhonePassword_OfThisEmployeeOnly()
+    {
+        var ana = _w.Account("ana@x.com").Id;
+        _w.Person(20, "B", "ana@x.com", "phone-in-b", ana);
+        await Invite();
+        await Accept(Token);
+        Assert.True(BCrypt.Net.BCrypt.Verify(Password, _w.Db.Persons.Single(p => p.PersonId == 7).PasswordHash));
+        Assert.True(BCrypt.Net.BCrypt.Verify("phone-in-b", _w.Db.Persons.Single(p => p.PersonId == 20).PasswordHash));
+    }
+
+    [Fact]
     public async Task Invite_SomeoneWithAccess_OrWithoutEmail_IsRefused()
     {
         await Invite();

@@ -79,7 +79,7 @@ export const upsertScheduleShifts = async (shifts: ScheduleShiftDto[]): Promise<
         scheduleShiftId, scheduleId, companyId, personId, locationId, areaId, startDate, endDate, status, updatedAt
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        s.scheduleShiftId,
+        s.scheduleShiftId ?? -s.scheduleId, // a schedule from the search; negative, so it can't be taken for a shift
         s.scheduleId,
         s.companyId,
         s.personId,

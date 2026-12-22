@@ -12,8 +12,8 @@ import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuthStore } from '@/store/authStore';
-import { saveCompanyId } from '@/utils/storage.utils';
-import { companyService, CompanySummary } from '@/services/company.service';
+import { Button } from '@/components/ui';
+import { accountService, type MyCompany } from '@/services/account.service';
 import { useToast } from '@/hooks/useToast';
 import { logger } from '@/utils/logger';
 import { colors, spacing, radius } from '@/styles/tokens';
@@ -23,48 +23,34 @@ export default function CompanySelectScreen() {
   const router = useRouter();
   const toast = useToast();
   const { t } = useTranslation();
-  const setCompanyId = useAuthStore((s) => s.setCompanyId);
-
-  const [companies, setCompanies] = useState<CompanySummary[]>([]);
-  const [loading, setLoading] = useState(true);
+  const stored = useAuthStore((s) => s.companies);
+  const signOut = useAuthStore((s) => s.signOut);
+  const [companies, setCompanies] = useState<MyCompany[]>(stored);
+  const [loading, setLoading] = useState(stored.length === 0);
   const [selecting, setSelecting] = useState<string | null>(null);
 
+  // Asked again: somebody may have invited them, or taken them off a company, since they signed in.
   useEffect(() => {
-    loadCompanies();
+    accountService.me()
+      .then((me) => setCompanies(me.companies))
+      .catch((err) => logger.warn('[CompanySelect] failed to refresh companies:', err))
+      .finally(() => setLoading(false));
   }, []);
 
-  const loadCompanies = async () => {
-    try {
-      const list = await companyService.getMyCompanies();
-      setCompanies(list);
-
-      // Single company — auto-select and skip the picker
-      if (list.length === 1) {
-        await selectCompany(list[0], true);
-      }
-    } catch (err) {
-      logger.error('[CompanySelect] failed to load companies:', err);
-      toast.error('Could not load your companies. Please log in again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const selectCompany = async (company: CompanySummary, auto = false) => {
+  const selectCompany = async (company: MyCompany) => {
     setSelecting(company.companyId);
     try {
-      setCompanyId(company.companyId);
-      await saveCompanyId(company.companyId);
-      if (!auto) {
-        await Haptics.selectionAsync();
-      }
+      await useAuthStore.getState().selectCompany(company);
+      Haptics.selectionAsync();
       router.replace('/(tabs)/dashboard' as any);
     } catch (err) {
       logger.error('[CompanySelect] failed to select company:', err);
-      toast.error('Could not switch company.');
+      toast.error(t('account.error.unknown'));
       setSelecting(null);
     }
   };
+
+  const leave = <Button variant="ghost" label={t('profile.sign_out')} onPress={async () => { await signOut(); router.replace('/(auth)/login' as any); }} />;
 
   if (loading) {
     return (
@@ -82,9 +68,9 @@ export default function CompanySelectScreen() {
         <StatusBar style="light" />
         <Text style={styles.emptyTitle}>{t('auth.company_select.no_companies')}</Text>
         <Text style={styles.emptySubtitle}>
-          {t('auth.company_select.not_linked')}{'\n'}
-          {t('auth.company_select.contact_admin')}
+          {t('account.company.none')}
         </Text>
+        {leave}
       </View>
     );
   }
@@ -102,6 +88,7 @@ export default function CompanySelectScreen() {
         data={companies}
         keyExtractor={(item) => item.companyId}
         contentContainerStyle={styles.list}
+        ListFooterComponent={leave}
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(index * 80).springify()}>
             <Pressable
@@ -111,7 +98,7 @@ export default function CompanySelectScreen() {
                 selecting === item.companyId && styles.cardSelecting,
               ]}
               onPress={() => selectCompany(item)}
-              disabled={selecting !== null}
+              disabled={selecting !== null || !item.personId}
             >
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>
@@ -120,9 +107,7 @@ export default function CompanySelectScreen() {
               </View>
               <View style={styles.cardBody}>
                 <Text style={styles.companyName}>{item.name}</Text>
-                {item.email && (
-                  <Text style={styles.companyEmail}>{item.email}</Text>
-                )}
+                {!item.personId && <Text style={styles.companyEmail}>{t('account.company.no_record')}</Text>}
               </View>
               {selecting === item.companyId ? (
                 <ActivityIndicator size="small" color={colors.primary} />

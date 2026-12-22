@@ -1,0 +1,77 @@
+<main class="page">
+  <section class="card">
+    <p class="brand">Loqzen</p>
+
+    @switch (state) {
+      @case ('loading') {
+        <p role="status" i18n="@@auth.account_link.loading">One moment…</p>
+      }
+      @case ('bad-link') {
+        <h1 i18n="@@auth.account_link.bad_title">This link no longer works</h1>
+        <p>
+          @if (kind === 'invitation') {
+            <ng-container i18n="@@auth.account_link.bad_invitation">It was already used or it expired. Ask your manager for a new invitation.</ng-container>
+          } @else {
+            <ng-container i18n="@@auth.account_link.bad_other">It was already used or it expired. Ask for a new one in the Loqzen app.</ng-container>
+          }
+        </p>
+      }
+      @case ('failed') {
+        <p role="alert">{{ problem }}</p>
+        <button lzButton variant="primary" type="button" (click)="retry()" i18n="@@common.try_again">Try again</button>
+      }
+      @case ('done') {
+        <h1 i18n="@@auth.account_link.done_title">All set</h1>
+        <p>
+          @if (kind === 'verify') {
+            <ng-container i18n="@@auth.account_link.done_verify">Your email is confirmed.</ng-container>
+          } @else if (kind === 'invitation') {
+            <ng-container i18n="@@auth.account_link.done_invitation">You now belong to {{ invitation?.companyName }}. Sign in to the Loqzen app with {{ invitation?.email }}.</ng-container>
+          } @else {
+            <ng-container i18n="@@auth.account_link.done_password">Your new password works from now on. We signed you out on your other devices.</ng-container>
+          }
+        </p>
+        @if (onPhone) {
+          <a class="open-app" lzButton variant="primary" href="loqzen://login" i18n="@@auth.account_link.open_app">Open Loqzen</a>
+        }
+      }
+      @case ('form') {
+        @if (kind === 'invitation') {
+          <h1 i18n="@@auth.account_link.invitation_title">Join {{ invitation?.companyName }}</h1>
+          @if (choosing) {
+            <p i18n="@@auth.account_link.invitation_new">Hi {{ invitation?.personName }}. Choose a password for {{ invitation?.email }}.</p>
+          } @else {
+            <p i18n="@@auth.account_link.invitation_known">You already have a Loqzen account. Enter the password of {{ invitation?.email }} to add this company.</p>
+          }
+        } @else if (kind === 'verify') {
+          <h1 i18n="@@auth.account_link.verify_title">Confirm your email</h1>
+          <p i18n="@@auth.account_link.verify_password">Choose the password for your account.</p>
+        } @else if (kind === 'create') {
+          <h1 i18n="@@auth.account_link.create_title">Create your password</h1>
+          <p i18n="@@auth.account_link.create_text">You will use it to sign in to Loqzen.</p>
+        } @else {
+          <h1 i18n="@@auth.account_link.reset_title">Choose a new password</h1>
+        }
+
+        <form (ngSubmit)="submit()">
+          <label for="password">
+            @if (choosing) { <ng-container i18n="@@auth.account_link.new_password">New password</ng-container> }
+            @else { <ng-container i18n="@@auth.account_link.your_password">Your password</ng-container> }
+          </label>
+          <input id="password" name="password" [type]="show ? 'text' : 'password'" [(ngModel)]="password" [attr.autocomplete]="choosing ? 'new-password' : 'current-password'" aria-describedby="hint problem" required />
+          @if (choosing) {
+            <p id="hint" class="hint" i18n="@@auth.account_link.hint">10 characters or more. A short sentence works well.</p>
+            <label for="confirmation" i18n="@@auth.account_link.confirmation">Repeat it</label>
+            <input id="confirmation" name="confirmation" [type]="show ? 'text' : 'password'" [(ngModel)]="confirmation" autocomplete="new-password" required />
+          }
+          <label class="show"><input type="checkbox" name="show" [(ngModel)]="show" /> <span i18n="@@auth.account_link.show">Show password</span></label>
+          <p id="problem" class="problem" role="alert">{{ problem }}</p>
+          <button lzButton variant="primary" type="submit" [disabled]="sending">
+            @if (kind === 'invitation') { <ng-container i18n="@@auth.account_link.join">Join</ng-container> }
+            @else { <ng-container i18n="@@auth.account_link.save">Save password</ng-container> }
+          </button>
+        </form>
+      }
+    }
+  </section>
+</main>

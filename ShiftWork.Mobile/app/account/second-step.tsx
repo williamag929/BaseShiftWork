@@ -1,0 +1,86 @@
+import { useEffect, useState } from 'react';
+import { BackHandler, Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePreventScreenCapture } from 'expo-screen-capture';
+import { Button } from '@/components/ui';
+import { Field, FormScreen } from '@/components/screens/account/FormScreen';
+import { useTranslation } from '@/i18n';
+import { accountService } from '@/services/account.service';
+import { colors, radius, spacing } from '@/styles/tokens';
+import { accountError } from '@/utils/accountError';
+
+export default function SecondStepScreen() {
+  usePreventScreenCapture('second-step');
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+  const { data: me, error: loadError } = useQuery({ queryKey: ['me'], queryFn: accountService.me });
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // They are shown once, so the way out is saying that they are saved.
+  useEffect(() => {
+    if (!codes) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => listener.remove();
+  }, [codes]);
+
+  const run = async (action: () => Promise<void>) => {
+    if (loading) return;
+    setLoading(true);
+    setError(null);
+    try { await action(); } catch (e) { setError(accountError(t, e)); } finally { setLoading(false); }
+  };
+  const leave = async () => { await queryClient.invalidateQueries({ queryKey: ['me'] }); router.back(); };
+
+  const start = () => run(async () => { setSetup(await accountService.startSecondStep(password)); setPassword(''); });
+  const confirm = () => run(async () => { setCodes((await accountService.confirmSecondStep(code.trim())).codes); });
+  const turnOff = () => run(async () => { await accountService.disableSecondStep(password, code.trim()); await leave(); });
+
+  const passwordField = <Field label={t('account.second_step.password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />;
+  const codeField = <Field label={t('account.second_step.code')} value={code} onChangeText={setCode} keyboardType={setup ? 'number-pad' : 'default'} autoComplete="one-time-code" />;
+
+  if (codes) {
+    return (
+      <FormScreen header title={t('account.second_step.codes_title')} text={t('account.second_step.codes_text')}>
+        <Stack.Screen options={{ headerBackVisible: false, gestureEnabled: false }} />
+        <View style={styles.box}>{codes.map((c) => <Text key={c} style={styles.mono} selectable>{c}</Text>)}</View>
+        <Button variant="secondary" label={t('account.second_step.save_codes')} onPress={() => { Share.share({ message: `Loqzen\n${codes.join('\n')}` }).catch(() => {}); }} />
+        <Button label={t('account.second_step.codes_saved')} onPress={leave} />
+      </FormScreen>
+    );
+  }
+  if (setup) {
+    return (
+      <FormScreen header title={t('account.second_step.secret_title')} text={t('account.second_step.secret_text')} error={error}>
+        <View style={styles.box}><Text style={styles.mono} selectable>{setup.secret.match(/.{1,4}/g)!.join(' ')}</Text></View>
+        <Button variant="secondary" label={t('account.second_step.open_app')} onPress={() => { Linking.openURL(setup.uri).catch(() => {}); }} />
+        {codeField}
+        <Button label={t('account.second_step.confirm')} onPress={confirm} loading={loading} />
+      </FormScreen>
+    );
+  }
+  if (!me) return <FormScreen header title={t('account.second_step.title')} error={loadError ? accountError(t, loadError) : null}>{null}</FormScreen>;
+  return me.secondStepOn ? (
+    <FormScreen header title={t('account.second_step.title')} text={t('account.second_step.off_text')} error={error}>
+      {passwordField}
+      {codeField}
+      <Button variant="danger" label={t('account.second_step.turn_off')} onPress={turnOff} loading={loading} />
+    </FormScreen>
+  ) : (
+    <FormScreen header title={t('account.second_step.title')} text={t('account.second_step.intro')} error={error}>
+      {passwordField}
+      <Button label={t('account.second_step.start')} onPress={start} loading={loading} />
+    </FormScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { padding: spacing.lg, gap: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.surface },
+  mono: { fontFamily: 'monospace', fontSize: 17, letterSpacing: 1, color: colors.text, textAlign: 'center' },
+});

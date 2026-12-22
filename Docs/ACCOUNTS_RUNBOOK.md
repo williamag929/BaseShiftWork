@@ -1,7 +1,7 @@
 # Loqzen accounts: runbook
 
-Loqzen's own accounts live in our database (ASP.NET Core Identity) and answer under `api/auth`. Until the web and the
-phone app move to them, the older logins keep working next to them. A password chosen in the new login also works on
+Loqzen's own accounts live in our database (ASP.NET Core Identity) and answer under `api/auth`. The phone
+app uses them. Until the web does too, the older logins keep working next to them. A password chosen in the new login also works on
 installed phone apps. One chosen in an older app stays in that app.
 
 ## Settings
@@ -43,6 +43,20 @@ What the counts mean:
   the people who only used the web, and those who work for several companies.
 - **Completed**: an employee record or a login added later in a company they already belong to.
 - **Without access, no account**: employees who only use the kiosk. Invite them when they need the phone.
+
+## Releasing the phone app that uses accounts
+
+The new app only knows the new login: whoever has no account can't sign in again. Keep this order.
+
+1. Deploy the API and the web together. The links in the emails open pages of the web.
+2. Run `accounts preview`, fix the "To review by hand" list and run `accounts create`.
+3. Send yourself an invitation or a password reset and open the link on a phone. It must open the page in the language
+   of the phone.
+4. Publish the new app. Phones that are signed in stay in with the session they have, at most 30 days, and then sign in
+   with the same email and password.
+5. Seven days later run `accounts create` again. It gives an account to people who accepted an older invitation meanwhile.
+
+Until step 5, somebody who joined with an older invitation and can't sign in to the new app needs `accounts create`.
 
 ## Changing the signing key without signing people out
 

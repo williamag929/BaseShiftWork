@@ -7,6 +7,7 @@ import { SectionHeader } from '@/components/ui';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { colors, spacing, radius } from '@/styles/tokens';
 import { pinChangeSchema, PinChangeFormData } from '@/utils/schemas/profile';
+import { useTranslation } from '@/i18n';
 import type { UseProfileReturn } from '@/hooks/useProfile';
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function SecuritySection({ profile }: Props) {
+  const { t } = useTranslation();
   const { saving, changingPin, setChangingPin, biometricAvailable, biometricEnabled, biometricType, handleToggleBiometric, handleChangePin } = profile;
   const { control, handleSubmit, reset, formState: { errors } } = useForm<PinChangeFormData>({ resolver: zodResolver(pinChangeSchema) });
 
@@ -34,8 +36,8 @@ export function SecuritySection({ profile }: Props) {
             <View style={styles.optionLeft}>
               <Ionicons name="finger-print" size={24} color={colors.primary} />
               <View style={styles.optionText}>
-                <Text style={styles.optionTitle}>{biometricType} Login</Text>
-                <Text style={styles.optionSubtitle}>Use {biometricType.toLowerCase()} to sign in quickly</Text>
+                <Text style={styles.optionTitle}>{t('account.lock.toggle', { biometricType })}</Text>
+                <Text style={styles.optionSubtitle}>{t('account.lock.toggle_desc')}</Text>
               </View>
             </View>
             <Switch value={biometricEnabled} onValueChange={handleToggleBiometric} trackColor={{ false: colors.border, true: colors.primary }} thumbColor="#fff" />

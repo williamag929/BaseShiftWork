@@ -3,6 +3,8 @@ import { Alert } from 'react-native';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
+import { useTranslation } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 import { peopleService, biometricAuthService } from '@/services';
 import { uploadPhoto } from '@/services/upload.service';
@@ -40,6 +42,8 @@ export interface UseProfileReturn {
 export function useProfile(): UseProfileReturn {
   const { companyId, personId, signOut, setPersonProfile } = useAuthStore();
   const toast = useToast();
+  const router = useRouter();
+  const { t } = useTranslation();
 
   const [person, setPerson] = useState<PersonDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,13 +81,9 @@ export function useProfile(): UseProfileReturn {
 
   const checkBiometric = useCallback(async () => {
     try {
-      const available = await biometricAuthService.isAvailable();
-      const enrolled = await biometricAuthService.isEnrolled();
-      const enabled = await biometricAuthService.isBiometricEnabled();
-      const types = await biometricAuthService.getSupportedTypes();
-      setBiometricAvailable(available && enrolled);
-      setBiometricEnabled(enabled);
-      setBiometricType(biometricAuthService.getAuthTypeName(types));
+      setBiometricAvailable(await biometricAuthService.isAvailable());
+      setBiometricEnabled(await biometricAuthService.isEnabled());
+      setBiometricType(t(await biometricAuthService.typeName()));
     } catch (error) {
       logger.error('[Profile] Error checking biometric:', error);
     }
@@ -98,18 +98,12 @@ export function useProfile(): UseProfileReturn {
   };
 
   const handleToggleBiometric = async (value: boolean) => {
-    if (!companyId || !personId || !person) return;
     try {
-      if (value) {
-        const success = await biometricAuthService.enableBiometric({ email: person.email || '', personId, companyId, name: person.name });
-        if (success) { setBiometricEnabled(true); toast.success(`${biometricType} login enabled`); await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); }
-        else { toast.error(`Could not enable ${biometricType} login`); await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); }
-      } else {
-        await biometricAuthService.disableBiometric();
-        setBiometricEnabled(false);
-        toast.success(`${biometricType} login disabled`);
-        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
+      // Turning it on or off both take the owner of the phone.
+      if (!(await biometricAuthService.authenticate(t('account.lock.prompt')))) return;
+      await biometricAuthService.setEnabled(value);
+      setBiometricEnabled(value);
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
       logger.error('[Profile] Error toggling biometric:', error);
       toast.error(error.message || 'Failed to update biometric settings');
@@ -180,9 +174,9 @@ export function useProfile(): UseProfileReturn {
   };
 
   const handleSignOut = () => {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: () => signOut() },
+    Alert.alert(t('profile.sign_out'), undefined, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('profile.sign_out'), style: 'destructive', onPress: async () => { await signOut(); router.replace('/(auth)/login' as any); } },
     ]);
   };
 

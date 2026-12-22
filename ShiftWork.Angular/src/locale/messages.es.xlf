@@ -6672,6 +6672,138 @@ What would you like to do?</source>
         <source>Add shift on <x id="day" equiv-text="day.dayName"/></source>
         <target state="translated">Añadir turno el <x id="day" equiv-text="day.dayName"/></target>
       </trans-unit>
+      <trans-unit id="auth.account_link.loading" datatype="html">
+        <source>One moment…</source>
+        <target state="translated">Un momento…</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.bad_title" datatype="html">
+        <source>This link no longer works</source>
+        <target state="translated">Este enlace ya no funciona</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.bad_invitation" datatype="html">
+        <source>It was already used or it expired. Ask your manager for a new invitation.</source>
+        <target state="translated">Ya se usó o venció. Pide a tu gerente una invitación nueva.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.bad_other" datatype="html">
+        <source>It was already used or it expired. Ask for a new one in the Loqzen app.</source>
+        <target state="translated">Ya se usó o venció. Pide uno nuevo en la app de Loqzen.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.done_title" datatype="html">
+        <source>All set</source>
+        <target state="translated">Todo listo</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.done_verify" datatype="html">
+        <source>Your email is confirmed.</source>
+        <target state="translated">Tu correo está confirmado.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.done_invitation" datatype="html">
+        <source>You now belong to <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/>. Sign in to the Loqzen app with <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</source>
+        <target state="translated">Ya formas parte de <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/>. Entra en la app de Loqzen con <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.done_password" datatype="html">
+        <source>Your new password works from now on. We signed you out on your other devices.</source>
+        <target state="translated">Tu contraseña nueva ya funciona. Cerramos tu sesión en tus otros dispositivos.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.open_app" datatype="html">
+        <source>Open Loqzen</source>
+        <target state="translated">Abrir Loqzen</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.invitation_title" datatype="html">
+        <source>Join <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/></source>
+        <target state="translated">Únete a <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/></target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.invitation_new" datatype="html">
+        <source>Hi <x id="INTERPOLATION" equiv-text="{{ invitation?.personName }}"/>. Choose a password for <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</source>
+        <target state="translated">Hola, <x id="INTERPOLATION" equiv-text="{{ invitation?.personName }}"/>. Elige una contraseña para <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.invitation_known" datatype="html">
+        <source>You already have a Loqzen account. Enter the password of <x id="INTERPOLATION" equiv-text="{{ invitation?.email }}"/> to add this company.</source>
+        <target state="translated">Ya tienes una cuenta de Loqzen. Escribe la contraseña de <x id="INTERPOLATION" equiv-text="{{ invitation?.email }}"/> para añadir esta empresa.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.verify_title" datatype="html">
+        <source>Confirm your email</source>
+        <target state="translated">Confirma tu correo</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.verify_password" datatype="html">
+        <source>Choose the password for your account.</source>
+        <target state="translated">Elige la contraseña de tu cuenta.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.create_title" datatype="html">
+        <source>Create your password</source>
+        <target state="translated">Crea tu contraseña</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.create_text" datatype="html">
+        <source>You will use it to sign in to Loqzen.</source>
+        <target state="translated">La usarás para entrar en Loqzen.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.reset_title" datatype="html">
+        <source>Choose a new password</source>
+        <target state="translated">Elige una contraseña nueva</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.new_password" datatype="html">
+        <source>New password</source>
+        <target state="translated">Contraseña nueva</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.your_password" datatype="html">
+        <source>Your password</source>
+        <target state="translated">Tu contraseña</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.hint" datatype="html">
+        <source>10 characters or more. A short sentence works well.</source>
+        <target state="translated">10 caracteres o más. Una frase corta funciona bien.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.confirmation" datatype="html">
+        <source>Repeat it</source>
+        <target state="translated">Repítela</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.show" datatype="html">
+        <source>Show password</source>
+        <target state="translated">Mostrar contraseña</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.join" datatype="html">
+        <source>Join</source>
+        <target state="translated">Unirme</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.save" datatype="html">
+        <source>Save password</source>
+        <target state="translated">Guardar contraseña</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.mismatch" datatype="html">
+        <source>The two passwords are different.</source>
+        <target state="translated">Las dos contraseñas son distintas.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.too_short" datatype="html">
+        <source>Use 10 characters or more.</source>
+        <target state="translated">Usa 10 caracteres o más.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.too_common" datatype="html">
+        <source>Many people use that password. Choose another one.</source>
+        <target state="translated">Mucha gente usa esa contraseña. Elige otra.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.same_as_email" datatype="html">
+        <source>Your password can't be your email.</source>
+        <target state="translated">Tu contraseña no puede ser tu correo.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.company_email_taken" datatype="html">
+        <source>Another company already uses that company email. Sign up again with a different one.</source>
+        <target state="translated">Otra empresa ya usa ese correo de empresa. Regístrate otra vez con uno distinto.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.already_in_company" datatype="html">
+        <source>You already belong to this company with another employee record. Ask your manager to check it.</source>
+        <target state="translated">Ya perteneces a esta empresa con otra ficha de empleado. Pide a tu gerente que la revise.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.wrong_password" datatype="html">
+        <source>That isn't your Loqzen password.</source>
+        <target state="translated">Esa no es tu contraseña de Loqzen.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.locked" datatype="html">
+        <source>Too many tries. Wait a few minutes and try again.</source>
+        <target state="translated">Demasiados intentos. Espera unos minutos y prueba otra vez.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.offline" datatype="html">
+        <source>We couldn't reach Loqzen. Check your connection and try again.</source>
+        <target state="translated">No pudimos conectar con Loqzen. Revisa tu conexión y prueba otra vez.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
