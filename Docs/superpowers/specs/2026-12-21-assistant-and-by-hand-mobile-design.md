@@ -259,34 +259,36 @@ One `WorkedTimeCalculator` replaces the separate calculations in summaries, anal
 
 ### 11.1 Colors and critique (2026-12-21)
 
+**Pátina replaces navy and amber (approved 2026-12-21).** Exact values for every app are in `Docs/brand/`. The web tokens keep their names, so only their values change.
+
 Source of truth: `ShiftWork.Angular/src/styles/tokens.css` and the design system approved on 2026-11-08. Generate `ShiftWork.Mobile/styles/theme.ts` from it, so both apps change together.
 
 | `theme.ts` key today | New token | Use on the phone |
 |---|---|---|
-| `primary` `#007AFF` | `--lz-ink` `#16263D` | Main button, headings. Links use a new `link` key |
-| new `link` | `--lz-link` `#2F6BD8` | Links, checkboxes, focus ring |
-| new `navy900` | `--lz-navy-900` `#0F1B2D` | Top and bottom bars |
-| new `amber` | `--lz-amber` `#F5A524` | Logo and current tab only. **Never a button** |
-| `background` `#F2F2F7` | `--lz-canvas` `#F4F6F9` | Page |
-| `text` `#000000` | `--lz-ink` `#16263D` | Text |
-| `muted` `#8E8E93` | `--lz-ink-soft` `#51637E` | Secondary text |
-| `success` `#34C759` | `--lz-success` `#1E8A5A`, text and filled button `--lz-success-ink` `#14653F` | Clock in, done |
-| `danger` `#FF3B30` | `--lz-danger` `#C2412D`, text `--lz-danger-ink` `#A3321F` | Clock out, conflict, decline |
-| `warning` `#FF9500` | `--lz-amber-ink` `#7A4300` on `--lz-draft-bg-1` `#FFF4E0` | Counts, draft |
-| `info` `#5856D6` | `--lz-info-ink` `#1F4FA8` on `--lz-info-bg` `#E7EFFC` | Information |
-| `border` | `--lz-line` `#DDE3EC`; input borders `--lz-open-border` `#5F7290` | `--lz-line-strong` is only 1.6:1 on white, too faint for inputs outdoors |
+| `primary` `#007AFF` | `--lz-navy-800` `#12463F` | Main button. Links use a new `link` key |
+| new `link` | `--lz-link` `#0E6B62` | Links, checkboxes, focus ring |
+| `primaryLight` | `--lz-rail-text` `#CFE6DC` | Top bar and current tab, with dark text. The bottom bar is white |
+| new `copper` | `#A8481F` | Logo and clock out only |
+| `background` `#F2F2F7` | `--lz-canvas` `#F5F9F7` | Page |
+| `text` `#000000` | `--lz-ink` `#12322D` | Text |
+| `muted` `#8E8E93` | `--lz-ink-soft` `#4A655F` | Secondary text |
+| `success` `#34C759` | `--lz-success` `#1B7A5A`, text `--lz-success-ink` `#12634F` | Done. Clock in uses the main button color |
+| `danger` `#FF3B30` | `--lz-danger` `#B0123B`, text `--lz-danger-ink` `#8E0E30` | Conflict, decline. Never clock out |
+| `warning` `#FF9500` | `--lz-amber-ink` `#7C3313` on `--lz-draft-bg-1` `#FBE9DF` | Counts, draft |
+| `info` `#5856D6` | `--lz-info-ink` `#0B5960` on `--lz-info-bg` `#E1F0F0` | Information |
+| `border` | `--lz-line` `#D3E2DC`; input borders `--lz-open-border` `#5E7D74` | `--lz-line-strong` is only 1.7:1 on white, too faint for inputs outdoors |
 
-**States** use the web schedule's language: striped amber with a dashed border means draft, pale blue means published, a red border means a conflict, a dashed gray border means waiting. Each also has a word or icon, never color alone.
+**States** use the web schedule's language: striped copper with a dashed border means draft, pale green means published, a carmine border means a conflict, a dashed gray border means waiting. Each also has a word or icon, never color alone.
 
-**Kept from the user app:** the large round clock button, green to clock in and red to clock out, tab icons, press feedback and haptics.
+**Kept from the user app:** the large round clock button, dark patina to clock in and copper to clock out, tab icons, press feedback and haptics.
 
-**Migration notes:** `colors.primary` is used 196 times for buttons, links and icons, so links must move to `link` by hand. At least 65 colors are written directly in screens (`#FF3B30` 22 times) and must become tokens. The app icon, splash screen and notification color are green `#1A6B47` and need the navy and amber mark before store submission.
+**Migration notes:** `colors.primary` is used 196 times for buttons, links and icons, so links must move to `link` by hand. At least 65 colors are written directly in screens (`#FF3B30` 22 times) and must become tokens. The app icon, splash screen and notification color are green `#1A6B47` and need the chosen logo in Pátina colors before store submission.
 
 **Critique findings applied to the screens**
 
 | Finding | Severity | Change |
 |---|---|---|
-| Amber was the main button, against the approved web rules | High | Main button is ink |
+| Amber was the main button, against the approved web rules | High | Main button is dark patina |
 | Problems had a green check ("Pedro hasn't clocked in") | High | Red warning icon |
 | No way back after approving with one tap | High | Undo |
 | Two different Lineup screens, one leading to the other | Medium | One Lineup screen |
@@ -299,6 +301,23 @@ Source of truth: `ShiftWork.Angular/src/styles/tokens.css` and the design system
 
 **Undo:** the server holds an approval for 10 seconds before it writes or sends anything. Closing the app does not cancel it. Undo is not available after that; the change is made by hand.
 
+### 11.2 Web themes (approved 2026-12-21)
+
+Each person can choose one of four themes on the web: **Pátina** (default), **Azul**, **Chaleco** or **Musgo**. Values: `Docs/brand/angular-themes.css`.
+
+| Changes with the theme | Never changes |
+|---|---|
+| Side menu, buttons, links, backgrounds, lines, plain text | Draft (striped copper), published (green), problems (carmine), information, time off, the logo |
+
+- **Why states stay fixed:** two people must be able to say "the copper ones are waiting" and mean the same thing.
+- **Where:** "My profile", as four options with a name and a color sample. It applies at once, without a Save button.
+- **Saved** on `CompanyUser.Theme` (`patina`, `blue`, `vest`, `moss`; empty means `patina`), so it follows the person to any computer. A copy in the browser avoids a flash of the wrong colors while loading. An unknown value shows Pátina.
+- **Who can change it:** only the person, for their own user. The API takes the user from the token.
+- **How:** `data-theme` on the `<html>` element. Components keep using the same tokens.
+- **Token to split first:** `--lz-amber` is used today both for menu icons (decoration) and for warning dots and charts (meaning). Menu icons and the brand icon tile move to a new `--lz-accent`. `--lz-amber` stays fixed.
+- **Charts** read colors when they are drawn, so they must be redrawn when the theme changes.
+- **Limits:** no more than four themes. No themes on the kiosk (shared) or in the mobile app for now. Emails, the website and app icons always use Pátina.
+
 ## 12. Phases
 
 | Phase | Contents | Usable result |
@@ -309,6 +328,8 @@ Source of truth: `ShiftWork.Angular/src/styles/tokens.css` and the design system
 | 4. Assistant | Proposals, offers, Today, attendance check, reminders, company rules, **the switch** | Both ways of working |
 | 5. Ask | `work/ask`, provider choice, messages, tasks, invitations | One admin can run the whole day with the assistant |
 | 6. Outside agents | MCP server rebuilt on the same actions (F10): read and prepare only; a person approves in the app | Customers' own agents can work with Loqzen |
+
+**Web look, separate from phases 1 to 6:** (a) merge `feature/angular-design-system-screens`; (b) Pátina and the new logo on the web; (c) the four themes. It needs its own plan and does not hold back any phase.
 
 By hand comes before Assistant because both need the same actions, and it gives the assistant a working fallback from its first day. F10 should be closed earlier by removing the shared token if the MCP server is reachable from the internet.
 
@@ -325,6 +346,7 @@ By hand comes before Assistant because both need the same actions, and it gives 
 - **A full day:** one admin account completes every row in 7.5 with the assistant, then the same day by hand.
 - **Undo:** inside and after 10 seconds, and with the app closed.
 - **Colors:** a test fails if a screen uses a color that is not a token; contrast of every text pair is at least 4.5:1.
+- **Web themes:** contrast is tested for every text pair in all four themes; a test fails if a theme changes a state color; the choice survives signing out and using another browser; one person cannot change another person's theme.
 - **All or nothing:** if assigning cover fails, the time off is not approved.
 - **Ask:** a fixed set of English and Spanish requests, including text that tries to give the agent orders.
 
