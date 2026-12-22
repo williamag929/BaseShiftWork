@@ -61,12 +61,12 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(CompanyUserDto), 200)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<CompanyUserDto>> GetCompanyUser(string uid)
+        public async Task<ActionResult<CompanyUserDto>> GetCompanyUser(string companyId, string uid)
         {
             try
             {
                 var user = await _companyUserService.GetByUidAsync(uid);
-                if (user == null)
+                if (user == null || user.CompanyId != companyId)
                 {
                     return NotFound($"User with UID {uid} not found.");
                 }
@@ -156,7 +156,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<IActionResult> UpdateCompanyUser(string uid, [FromBody] CompanyUserDto companyUserDto)
+        public async Task<IActionResult> UpdateCompanyUser(string companyId, string uid, [FromBody] CompanyUserDto companyUserDto, [FromServices] IRoleGrantRule roleGrants)
         {
             if (!ModelState.IsValid || uid != companyUserDto.Uid)
             {
@@ -165,6 +165,16 @@ namespace ShiftWork.Api.Controllers
 
             try
             {
+                var current = await _companyUserService.GetByUidAsync(uid);
+                if (current == null || current.CompanyId != companyId)
+                {
+                    return NotFound($"User with UID {uid} not found.");
+                }
+                if (!await roleGrants.CanRecoverAsync(companyId, User, current.CompanyUserId))
+                {
+                    return StatusCode(403, new { message = "You can't change someone with more access than yours." });
+                }
+
                 var companyUser = _mapper.Map<CompanyUser>(companyUserDto);
                 var updatedUser = await _companyUserService.UpdateAsync(uid, companyUser);
                 if (updatedUser == null)
@@ -185,12 +195,12 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(204)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<IActionResult> DeleteCompanyUser(string uid)
+        public async Task<IActionResult> DeleteCompanyUser(string companyId, string uid)
         {
             try
             {
                 var user = await _companyUserService.GetByUidAsync(uid);
-                if (user == null)
+                if (user == null || user.CompanyId != companyId)
                 {
                     return NotFound($"User with UID {uid} not found.");
                 }
@@ -313,15 +323,12 @@ namespace ShiftWork.Api.Controllers
         {
             try
             {
-                var updated = await _companyUserService.SetActiveAsync(companyUserId, dto.IsActive);
-                if (updated == null)
+                var current = await _companyUserService.GetByCompanyUserIdAsync(companyUserId);
+                if (current == null || current.CompanyId != companyId)
                 {
                     return NotFound($"CompanyUser with ID {companyUserId} not found.");
                 }
-                if (updated.CompanyId != companyId)
-                {
-                    return BadRequest("CompanyUser does not belong to this company.");
-                }
+                var updated = await _companyUserService.SetActiveAsync(companyUserId, dto.IsActive);
                 return Ok(_mapper.Map<CompanyUserDto>(updated));
             }
             catch (Exception ex)

@@ -28,7 +28,7 @@ public class PatchPersonTests
             new Mock<IShiftEventService>().Object, new Mock<ICompanyUserService>().Object, new Mock<ICompanyUserProfileService>().Object,
             new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper(), new MemoryCache(new MemoryCacheOptions()),
             NullLogger<PeopleController>.Instance, new Mock<IWebhookService>().Object, new Mock<INotificationService>().Object,
-            new Mock<IAuditLogService>().Object, _db);
+            new Mock<IAuditLogService>().Object, _db, new RoleGrantRule(_db, new UserRoleService(_db, new Mock<IAuditLogService>().Object)));
     }
 
     [Theory]

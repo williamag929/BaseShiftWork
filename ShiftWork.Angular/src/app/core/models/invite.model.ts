@@ -1,6 +1,5 @@
 export interface SendInviteRequest {
   roleIds: number[];
-  inviteUrl?: string;
 }
 
 export interface CompleteInviteRequest {
@@ -16,8 +15,6 @@ export interface InviteStatusResponse {
 }
 
 export interface SendInviteResponse {
-  inviteToken: string;
-  inviteUrl: string;
   expiresAt: Date;
   pendingUser: any;
 }

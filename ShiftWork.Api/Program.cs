@@ -125,6 +125,7 @@ builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IRolePermissionService, RolePermissionService>();
 builder.Services.AddScoped<IUserRoleService, UserRoleService>();
+builder.Services.AddScoped<IRoleGrantRule, RoleGrantRule>();
 builder.Services.AddScoped<ICompanyUserProfileService, CompanyUserProfileService>();
 builder.Services.AddScoped<IPermissionSeedService, PermissionSeedService>();
 builder.Services.AddScoped<IRoleSeedService, RoleSeedService>();

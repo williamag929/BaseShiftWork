@@ -55,7 +55,7 @@ public class PinVerificationTests : IDisposable
         new Mock<ICompanyUserService>().Object, new Mock<ICompanyUserProfileService>().Object,
         new Mock<IMapper>().Object, new MemoryCache(new MemoryCacheOptions()),
         NullLogger<PeopleController>.Instance, new Mock<IWebhookService>().Object,
-        new Mock<INotificationService>().Object, new Mock<IAuditLogService>().Object, _context);
+        new Mock<INotificationService>().Object, new Mock<IAuditLogService>().Object, _context, new Mock<IRoleGrantRule>().Object);
 
     private static bool? Verified(ActionResult<PinVerificationResponse> result) =>
         (Assert.IsType<OkObjectResult>(result.Result).Value as PinVerificationResponse)?.Verified;

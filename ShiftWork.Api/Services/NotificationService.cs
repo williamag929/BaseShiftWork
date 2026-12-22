@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace ShiftWork.Api.Services
@@ -43,12 +44,14 @@ namespace ShiftWork.Api.Services
         private readonly IConfiguration _config;
         private readonly ILogger<NotificationService> _logger;
         private readonly IHttpClientFactory? _httpClientFactory;
+        private readonly bool _logBodies;
 
-        public NotificationService(IConfiguration config, ILogger<NotificationService> logger, IHttpClientFactory? httpClientFactory = null)
+        public NotificationService(IConfiguration config, ILogger<NotificationService> logger, IHttpClientFactory? httpClientFactory = null, IHostEnvironment? environment = null)
         {
             _config = config;
             _logger = logger;
             _httpClientFactory = httpClientFactory;
+            _logBodies = environment?.IsDevelopment() == true;
         }
 
         public async Task<NotificationBatchResult> NotifyReplacementCandidates(
@@ -143,7 +146,8 @@ namespace ShiftWork.Api.Services
             }
             else
             {
-                _logger.LogInformation("[SIMULATED EMAIL] To={To} Subject={Subject} Body={Body}", toEmail, subject, htmlBody);
+                // Bodies carry invitation and password links, so a server never logs them.
+                _logger.LogWarning("Email not sent, SMTP is not configured. To={To} Subject={Subject} Body={Body}", toEmail, subject, _logBodies ? htmlBody : "(hidden)");
                 await Task.CompletedTask;
             }
         }

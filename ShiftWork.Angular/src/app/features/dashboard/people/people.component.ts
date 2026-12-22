@@ -282,8 +282,7 @@ export class PeopleComponent implements OnInit {
       this.activeCompany.companyId,
       this.selectedPerson.personId,
       {
-        roleIds: this.selectedRolesForInvite,
-        inviteUrl: window.location.origin + '/auth/accept-invite'
+        roleIds: this.selectedRolesForInvite
       }
     ).subscribe(
       response => {

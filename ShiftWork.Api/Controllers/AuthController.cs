@@ -479,6 +479,10 @@ namespace ShiftWork.Api.Controllers
             if (person == null)
                 return NotFound(new { message = "Employee record not found." });
 
+            // The person id comes from the link, so it must be the person who was invited.
+            if (!string.Equals(person.Email, companyUser.Email, StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { message = "This invitation is for another employee." });
+
             // Set password and activate CompanyUser
             person.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
             companyUser.Uid = $"api_{Guid.NewGuid():N}";   // stable non-invite UID
