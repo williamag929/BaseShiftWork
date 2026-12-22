@@ -33,6 +33,6 @@ SELECT h.CompanyId, h.PersonId, p.Name, h.TimeOffRequestId, h.Type, h.FirstDay, 
             THEN h.HoursRequested - h.NewHours END AS HoursToGiveBack,
        CASE WHEN CAST(h.StartDate AS time) <> '00:00' OR CAST(h.EndDate AS time) <> '00:00' THEN 1 ELSE 0 END AS DatesHaveTime
 FROM hours h
-LEFT JOIN dbo.Persons p ON p.PersonId = h.PersonId
+LEFT JOIN dbo.People p ON p.PersonId = h.PersonId
 WHERE h.HoursRequested IS NULL OR ABS(h.HoursRequested - h.NewHours) >= 0.01
 ORDER BY h.CompanyId, p.Name, h.FirstDay;
