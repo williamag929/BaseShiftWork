@@ -188,20 +188,6 @@ namespace ShiftWork.Api.Controllers
                 var (firstDay, lastDay) = await _decisions.CalendarDaysAsync(companyId, dto.StartDate, dto.EndDate);
                 var totalHours = _decisions.CalculateHours(firstDay, lastDay, dto.IsPartialDay, dto.PartialStartTime, dto.PartialEndTime);
 
-                // Check for overlapping approved requests
-                var overlapping = await _context.TimeOffRequests
-                    .Where(t => t.CompanyId == companyId && 
-                                t.PersonId == dto.PersonId && 
-                                t.Status == "Approved" &&
-                                t.StartDate < dto.EndDate && 
-                                t.EndDate > dto.StartDate)
-                    .AnyAsync();
-
-                if (overlapping)
-                {
-                    return BadRequest("This time off request overlaps with an existing approved request.");
-                }
-
                 var request = new TimeOffRequest
                 {
                     CompanyId = companyId,
@@ -217,6 +203,11 @@ namespace ShiftWork.Api.Controllers
                     CreatedAt = DateTime.UtcNow,
                     HoursRequested = totalHours
                 };
+
+                if (await _decisions.OverlapsApprovedAsync(request))
+                {
+                    return BadRequest("This time off request overlaps with an existing approved request.");
+                }
 
                 _context.TimeOffRequests.Add(request);
                 await _context.SaveChangesAsync();

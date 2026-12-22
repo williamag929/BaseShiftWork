@@ -309,7 +309,7 @@
       <div class="form-group">
         <label for="autoDeductBreakMinutes" i18n="@@settings.auto_deduct_break">Break taken off automatically (minutes)</label>
         <input type="number" id="autoDeductBreakMinutes" [(ngModel)]="settings.autoDeductBreakMinutes" min="0" max="120" step="1" aria-describedby="autoDeductBreakHint">
-        <small id="autoDeductBreakHint" i18n="@@settings.auto_deduct_break_hint">Used when nobody records a break.</small>
+        <small id="autoDeductBreakHint" i18n="@@settings.auto_deduct_break_hint">Used when nobody records a break. Changing it also changes past days, and approved ones will need approval again.</small>
       </div>
     </div>
 

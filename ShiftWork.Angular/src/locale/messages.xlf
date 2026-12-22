@@ -1719,7 +1719,7 @@
         <source>Break taken off automatically (minutes)</source>
       </trans-unit>
       <trans-unit id="settings.auto_deduct_break_hint" datatype="html">
-        <source>Used when nobody records a break.</source>
+        <source>Used when nobody records a break. Changing it also changes past days, and approved ones will need approval again.</source>
       </trans-unit>
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
@@ -2449,6 +2449,18 @@ Option C</source>
       <trans-unit id="shift_history.clock_out_label" datatype="html">
         <source>Clock Out</source>
       </trans-unit>
+      <trans-unit id="shift_history.delete_failed" datatype="html">
+        <source>The punch wasn't deleted. Try again.</source>
+      </trans-unit>
+      <trans-unit id="shift_history.delete_confirm" datatype="html">
+        <source>Delete this punch? You can't undo this.</source>
+      </trans-unit>
+      <trans-unit id="shift_history.save_failed" datatype="html">
+        <source>Some times weren't saved. Check them and try again.</source>
+      </trans-unit>
+      <trans-unit id="shift_history.delete_punch" datatype="html">
+        <source>Delete</source>
+      </trans-unit>
       <trans-unit id="shift_history.start" datatype="html">
         <source>Start</source>
       </trans-unit>
@@ -3066,6 +3078,9 @@ Option C</source>
       </trans-unit>
       <trans-unit id="shift_summaries.changed_after_approval" datatype="html">
         <source>Changed after approval</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.approved_without_hours" datatype="html">
+        <source>Approved before hours were kept</source>
       </trans-unit>
       <trans-unit id="shift_summaries.error_unfinished" datatype="html">
         <source>Finish the clock-in and clock-out first.</source>

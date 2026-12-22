@@ -139,6 +139,25 @@ public class TimeOffDecisionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Approve_ADayAlreadyApproved_Returns409()
+    {
+        _w.Db.TimeOffRequests.Add(new TimeOffRequest { TimeOffRequestId = 2, CompanyId = CompanyId, PersonId = 5, Type = "PTO", Status = "Approved", StartDate = Wall(1, 5, 0), EndDate = Wall(1, 5, 0) });
+        await Request(Wall(1, 5, 0), Wall(1, 5, 0));
+
+        Assert.Equal(409, (await Sut().DecideAsync(CompanyId, 1, true, null, Manager)).StatusCode);
+        _pto.VerifyNoOtherCalls();
+        Assert.Equal(200, (await Sut().DecideAsync(CompanyId, 1, false, null, Manager)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Approve_TheNextDay_IsNotAnOverlap()
+    {
+        _w.Db.TimeOffRequests.Add(new TimeOffRequest { TimeOffRequestId = 2, CompanyId = CompanyId, PersonId = 5, Type = "PTO", Status = "Approved", StartDate = Wall(1, 5, 0), EndDate = Wall(1, 5, 0) });
+        await Request(Wall(1, 6, 0), Wall(1, 6, 0));
+        Assert.Equal(200, (await Sut().DecideAsync(CompanyId, 1, true, null, Manager)).StatusCode);
+    }
+
+    [Fact]
     public async Task Decide_FromAnotherCompany_IsNotFound()
     {
         await Request(Wall(1, 5, 0), Wall(1, 5, 0));

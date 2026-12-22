@@ -2,8 +2,14 @@ import { Injectable } from '@angular/core';
 import { Location } from '../models/location.model';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+
+/** The API calls it timeZone. Without this the site form loses the saved zone and overwrites it. */
+function readZone(location: Location & { timeZone?: string }): Location {
+  const { timeZone, ...rest } = location;
+  return { ...rest, timezone: timeZone ?? location.timezone };
+}
 
 @Injectable({
   providedIn: 'root'
@@ -25,6 +31,7 @@ export class LocationService {
   getLocations(companyId: string): Observable<Location[]> {
     return this.http.get<Location[]>(`${this.apiUrl}/companies/${companyId}/locations`)
       .pipe(
+        map(list => list.map(readZone)),
         catchError(this.handleError)
       );
   }
@@ -32,6 +39,7 @@ export class LocationService {
   getLocation(companyId: string, id: number): Observable<Location> {
     return this.http.get<Location>(`${this.apiUrl}/companies/${companyId}/locations/${id}`)
       .pipe(
+        map(readZone),
         catchError(this.handleError)
       );
   }
@@ -39,6 +47,7 @@ export class LocationService {
   createLocation(companyId: string, location: Location): Observable<Location> {
     return this.http.post<Location>(`${this.apiUrl}/companies/${companyId}/locations`, location, this.getHttpOptions())
       .pipe(
+        map(readZone),
         catchError(this.handleError)
       );
   }
@@ -46,6 +55,7 @@ export class LocationService {
   updateLocation(companyId: string, id: number, location: Location): Observable<Location> {
     return this.http.put<Location>(`${this.apiUrl}/companies/${companyId}/locations/${id}`, location, this.getHttpOptions())
       .pipe(
+        map(readZone),
         catchError(this.handleError)
       );
   }
@@ -54,6 +64,7 @@ export class LocationService {
   regenerateNfcTag(companyId: string, id: number): Observable<Location> {
     return this.http.post<Location>(`${this.apiUrl}/companies/${companyId}/locations/${id}/nfc-tag/regenerate`, {}, this.getHttpOptions())
       .pipe(
+        map(readZone),
         catchError(this.handleError)
       );
   }

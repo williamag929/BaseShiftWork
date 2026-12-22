@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using ShiftWork.Api.Data;
@@ -44,6 +46,7 @@ namespace ShiftWork.Api.Services
                 return new ApprovalResult(404, "Person not found.");
 
             int? minutes = null;
+            string? fingerprint = null;
             if (request.Status == Approved)
             {
                 var day = DateOnly.FromDateTime(request.Day);
@@ -51,6 +54,7 @@ namespace ShiftWork.Api.Services
                 if (shifts.Count == 0 || HasUnfinished(shifts))
                     return new ApprovalResult(409, "Finish the clock-in and clock-out first.");
                 minutes = TotalMinutes(shifts);
+                fingerprint = Fingerprint(shifts);
             }
 
             var date = request.Day.Date;
@@ -67,6 +71,7 @@ namespace ShiftWork.Api.Services
             row.ApprovedByCompanyUserId = actor.CompanyUserId;
             row.ApprovedAt = request.Status == Approved ? _time.GetUtcNow().UtcDateTime : null;
             row.ApprovedMinutes = minutes;
+            row.ApprovedFingerprint = fingerprint;
             row.Notes = request.Notes;
 
             await _context.SaveChangesAsync();
@@ -76,5 +81,16 @@ namespace ShiftWork.Api.Services
         internal static bool HasUnfinished(IEnumerable<AttributedShift> day) => day.Any(s => s.Shift.State != WorkedShiftState.Complete);
 
         internal static int TotalMinutes(IEnumerable<AttributedShift> day) => day.Sum(s => s.Shift.WorkedMinutes);
+
+        internal static string Fingerprint(IEnumerable<AttributedShift> day)
+        {
+            var text = string.Join(";", day.OrderBy(s => s.Shift.InUtc ?? s.Shift.OutUtc)
+                .Select(s => $"{s.Shift.InUtc?.Ticks}|{s.Shift.OutUtc?.Ticks}|{s.Shift.WorkedMinutes}|{s.LocationId}"));
+            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+        }
+
+        internal static bool Matches(ShiftSummaryApproval approval, IReadOnlyCollection<AttributedShift> day) => approval.ApprovedFingerprint != null
+            ? approval.ApprovedFingerprint == Fingerprint(day)
+            : approval.ApprovedMinutes == null || approval.ApprovedMinutes == TotalMinutes(day);
     }
 }

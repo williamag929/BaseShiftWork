@@ -35,6 +35,10 @@ namespace ShiftWork.Api.Models
         /// the summary shows the day as waiting again. Null for approvals made before this existed.
         /// </summary>
         public int? ApprovedMinutes { get; set; }
+
+        /// <summary>Hash of the approved shifts, so moving a shift to another hour or site also counts as a change.</summary>
+        [MaxLength(64)]
+        public string? ApprovedFingerprint { get; set; }
         public string? Notes { get; set; }
     }
 }

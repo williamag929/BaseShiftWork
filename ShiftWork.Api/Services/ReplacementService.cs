@@ -89,6 +89,13 @@ namespace ShiftWork.Api.Services
             request.AcceptedBy = personId;
             request.AcceptedAt = now;
 
+            // Every "notify candidates" opens a new request, so the same shift can have several.
+            foreach (var other in await _context.ReplacementRequests
+                .Where(r => r.CompanyId == companyId && r.ShiftId == request.ShiftId && r.RequestId != requestId && r.Status == "Open").ToListAsync())
+            {
+                other.Status = "Cancelled";
+            }
+
             try
             {
                 await _context.SaveChangesAsync();
@@ -107,22 +114,8 @@ namespace ShiftWork.Api.Services
 
         private async Task<bool> IsOnTimeOffAsync(string companyId, int personId, Schedule schedule, TimeZoneInfo companyZone)
         {
-            // One day of margin on each side: phone requests are stored as instants, not dates.
-            var from = schedule.StartDate.Date.AddDays(-1);
-            var to = schedule.EndDate.Date.AddDays(2);
-            var approved = await _context.TimeOffRequests.AsNoTracking()
-                .Where(t => t.CompanyId == companyId && t.PersonId == personId && t.Status == "Approved" && t.StartDate < to && t.EndDate >= from)
-                .ToListAsync();
-
-            return approved.Any(t =>
-            {
-                var firstDay = TimeOffDecisionService.CalendarDay(t.StartDate, companyZone);
-                var lastDay = TimeOffDecisionService.CalendarDay(t.EndDate, companyZone);
-                var partial = t.IsPartialDay && t.PartialStartTime.HasValue && t.PartialEndTime.HasValue;
-                var start = partial ? firstDay + t.PartialStartTime!.Value : firstDay;
-                var end = partial ? lastDay + t.PartialEndTime!.Value : lastDay.AddDays(1);
-                return start < schedule.EndDate && end > schedule.StartDate;
-            });
+            var approved = await TimeOffDecisionService.ApprovedNear(_context, companyId, personId, schedule.StartDate, schedule.EndDate).ToListAsync();
+            return approved.Any(t => TimeOffDecisionService.Window(t, companyZone).Overlaps(schedule.StartDate, schedule.EndDate));
         }
 
         // The shift is already saved, so a push that fails must not look like a failed replacement.

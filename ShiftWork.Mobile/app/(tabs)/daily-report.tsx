@@ -12,8 +12,7 @@ import { locationService } from '@/services/location.service';
 import type { LocationDto } from '@/types/api';
 import { colors, spacing, radius } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
-
-const today = new Date().toISOString().split('T')[0];
+import { localDay } from '@/utils/date.utils';
 
 const STATUS_COLOR: Record<string, string> = {
   Draft:     '#8E8E93',
@@ -58,7 +57,7 @@ export default function DailyReportScreen() {
     setNoAccess(false);
     setLoadError(null);
     try {
-      const r = await dailyReportService.getReport(companyId, locationId, today);
+      const r = await dailyReportService.getReport(companyId, locationId, localDay());
       setReport(r);
       setNotes(r.notes ?? '');
     } catch (err: any) {

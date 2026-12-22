@@ -66,6 +66,13 @@ public class WorkedTimeCalculatorTests
     }
 
     [Fact]
+    public void BreakStartedTwice_UsesTheLastStart()
+    {
+        var shift = One(In(Jan(5, 7)), P("break_start", Jan(5, 9)), P("break_start", Jan(5, 12)), P("break_end", Jan(5, 12, 30)), Out(Jan(5, 15, 30)));
+        Assert.Equal((30, 480), (shift.BreakMinutes, shift.WorkedMinutes));
+    }
+
+    [Fact]
     public void UnpairedBreakStart_IsIgnored()
     {
         var shift = One(In(Jan(5, 7)), P("break_start", Jan(5, 12)), Out(Jan(5, 15, 30)));

@@ -128,7 +128,11 @@ namespace ShiftWork.Api.Services
             await _context.SaveChangesAsync();
 
             // Update person status + geofence check based on shift event
-            await ApplyStatusAndGeofenceAsync(shiftEvent, shiftEventDto.LocationId);
+            // unless a manager is filling in an old punch: a later one already says where the person is now.
+            var isOldManualPunch = shiftEvent.EventObject?.Contains("\"manualClock", StringComparison.Ordinal) == true
+                && await _context.ShiftEvents.AnyAsync(e => e.PersonId == shiftEvent.PersonId && e.CompanyId == shiftEvent.CompanyId
+                    && e.EventDate > shiftEvent.EventDate && (e.EventType == PunchTypes.ClockIn || e.EventType == PunchTypes.ClockOut));
+            if (!isOldManualPunch) await ApplyStatusAndGeofenceAsync(shiftEvent, shiftEventDto.LocationId);
 
             // Handle sick/timeoff events: open overlapping shifts for this person
             if (!string.IsNullOrEmpty(shiftEvent.EventType) &&

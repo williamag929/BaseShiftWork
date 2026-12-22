@@ -166,7 +166,7 @@ Code: API `ScheduleShiftSummariesController` (`GET`), `ShiftSummaryApprovalsCont
 | 8.7 | P1 | Web | Delete one photo from the report. | Media removed in web and mobile. | | |
 | 8.8 | P2 | Web | Analytics → export hours for the week (Pro feature). | On Free/Starter: upgrade prompt. On Pro: export file matches timesheet totals. | | |
 | 8.9 | P0 | Mobile, Web | Clock in at 5 PM and out at 11 PM local time. | One 6-hour shift, less the break, on the day it started, in timesheets, the daily report and analytics. | | | |
-| 8.10 | P0 | Web | Leave one clock-in without a clock-out until the next day. | The day shows a missing clock-out, counts no hours and cannot be approved. Adding the punch fixes it. | | | |
+| 8.10 | P0 | Web | Leave one clock-in without a clock-out until the next day. | Before the automatic clock-out (12 hours by default): the day shows it is unfinished and cannot be approved. After it: "Clocked out automatically", skipped by Select all, and correcting the time clears the label. | | | |
 | 8.11 | P0 | Web | Approve a day, then correct one of its punches. | The day goes back to waiting and shows that it changed after approval. | | | |
 | 8.12 | P0 | Web, Mobile | Request PTO from Friday to Monday and approve it. | 16 hours are taken from the balance, once. | | | |
 | 8.13 | P1 | Web | Compare analytics and timesheets for the same person and week. | The same hours. | | | |

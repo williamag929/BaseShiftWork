@@ -167,6 +167,24 @@ public class ReplacementServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Accept_ClosesTheOtherRequestsForTheShift()
+    {
+        _w.Person(7, "Rosa");
+        _w.Db.ReplacementRequests.Add(new ReplacementRequest { RequestId = 2, CompanyId = CompanyId, ShiftId = _shift.ScheduleId });
+        await _w.Db.SaveChangesAsync();
+        await using var second = _w.NewContext();
+        await second.ReplacementRequests.ToListAsync();
+        await second.Schedules.SingleAsync();
+
+        Assert.Equal(200, (await Accept()).StatusCode);
+        Assert.Equal(409, (await Sut(second).AcceptAsync(CompanyId, 2, 7, false, Manager)).StatusCode);
+
+        await using var db = _w.NewContext();
+        Assert.Equal("6", db.Schedules.Single().PersonId);
+        Assert.Equal("Cancelled", db.ReplacementRequests.Single(r => r.RequestId == 2).Status);
+    }
+
+    [Fact]
     public async Task Get_Works_WhenManagerApprovalIsRequired()
     {
         Assert.True(_w.Db.CompanySettings.Single().RequireManagerApprovalForSwaps);

@@ -49,6 +49,36 @@ public class ShiftSummaryApprovalServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SameMinutesAtAnotherHourOrSite_NeedsApprovalAgain()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15, 30), SiteA);
+        await Set("approved");
+        foreach (var punch in _w.Db.ShiftEvents) punch.EventDate = punch.EventDate.AddHours(1);
+        await _w.Db.SaveChangesAsync();
+        Assert.True(Assert.Single(await Summary()).ChangedAfterApproval);
+
+        await Set("approved");
+        Assert.False(Assert.Single(await Summary()).ChangedAfterApproval);
+        foreach (var punch in _w.Db.ShiftEvents) punch.LocationId = SiteB;
+        await _w.Db.SaveChangesAsync();
+        Assert.Equal("shifted", Assert.Single(await Summary()).Status);
+    }
+
+    [Fact]
+    public async Task ApprovedBeforeHoursWereKept_SaysSo()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 11), SiteA);
+        _w.Db.ShiftSummaryApprovals.Add(new ShiftSummaryApproval { CompanyId = CompanyId, PersonId = 5, Day = new DateTime(2027, 1, 5), Status = "approved" });
+        await _w.Db.SaveChangesAsync();
+
+        var row = Assert.Single(await Summary());
+        Assert.Equal(("approved", true), (row.Status, row.ApprovedWithoutHours));
+
+        await Set("approved");
+        Assert.False(Assert.Single(await Summary()).ApprovedWithoutHours);
+    }
+
+    [Fact]
     public async Task Approve_OpenOrUnfinishedDay_IsRefused()
     {
         _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 11), SiteA);

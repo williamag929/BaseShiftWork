@@ -30,5 +30,8 @@ namespace ShiftWork.Api.DTOs
 
         /// <summary>The day was approved, but its punches changed since, so it needs approval again.</summary>
         public bool ChangedAfterApproval { get; set; }
+
+        /// <summary>Approved before approvals kept the hours, so a later change can't be detected.</summary>
+        public bool ApprovedWithoutHours { get; set; }
     }
 }

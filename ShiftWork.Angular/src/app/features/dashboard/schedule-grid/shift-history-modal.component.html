@@ -110,6 +110,12 @@
             </div>
 
             <div class="clock-edit" *ngIf="editingClockEntryKey === entry.date.toDateString()">
+              <div class="time-row" *ngFor="let punch of punches(entry)">
+                <span class="time-label" *ngIf="punchType(punch) === 'clockin'" i18n="@@shift_history.clock_in">Clock In:</span>
+                <span class="time-label" *ngIf="punchType(punch) === 'clockout'" i18n="@@shift_history.clock_out">Clock Out:</span>
+                <span class="time-value">{{ punch.eventDate | date:'MMM d, HH:mm' }}</span>
+                <button class="action-btn warn" (click)="deletePunch(punch)" i18n="@@shift_history.delete_punch">Delete</button>
+              </div>
               <label>
                 <ng-container i18n="@@shift_history.clock_in_label">Clock In</ng-container>
                 <input type="time" [(ngModel)]="editClockInTime" />

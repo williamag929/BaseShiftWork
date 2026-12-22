@@ -16,6 +16,8 @@ DECLARE @From date = DATEADD(DAY, 1 - @Days, @To);
 
 WITH punches AS (
     SELECT e.PersonId, e.EventDate AS AtUtc,
+           -- The old screens only read these exact spellings; the kiosk stored ClockIn and ClockOut.
+           CASE WHEN e.EventType COLLATE Latin1_General_BIN2 IN ('clockin', 'clockout') THEN 1 ELSE 0 END AS OldScreensSawIt,
            CASE REPLACE(LOWER(e.EventType), '_', '')
                WHEN 'clockin' THEN 'in' WHEN 'clockout' THEN 'out'
                WHEN 'breakstart' THEN 'bs' WHEN 'startbreak' THEN 'bs'
@@ -62,16 +64,21 @@ newhours AS (
            MAX(CASE WHEN RecordedBreak IS NOT NULL THEN 1 ELSE 0 END) AS HasRecordedBreak
     FROM shifts GROUP BY PersonId, LocalDay
 ),
+kioskdays AS (
+    SELECT DISTINCT PersonId, CAST(AtUtc AT TIME ZONE 'UTC' AT TIME ZONE @Zone AS date) AS LocalDay
+    FROM punches WHERE Kind IN ('in', 'out') AND OldScreensSawIt = 0
+),
 oldhours AS (   -- the old rule: one clock-in and one clock-out per UTC day, always minus 30 minutes
     SELECT PersonId, CAST(AtUtc AS date) AS LocalDay,
            ROUND(DATEDIFF(SECOND, MIN(CASE WHEN Kind = 'in' THEN AtUtc END), MIN(CASE WHEN Kind = 'out' THEN AtUtc END)) / 3600.0 - 0.5, 2) AS OldHours
-    FROM punches WHERE Kind IN ('in', 'out')
+    FROM punches WHERE Kind IN ('in', 'out') AND OldScreensSawIt = 1
     GROUP BY PersonId, CAST(AtUtc AS date)
     HAVING MIN(CASE WHEN Kind = 'in' THEN AtUtc END) IS NOT NULL AND MIN(CASE WHEN Kind = 'out' THEN AtUtc END) IS NOT NULL
 )
 SELECT p.Name, COALESCE(n.LocalDay, o.LocalDay) AS Day, o.OldHours, n.NewHours,
        CASE
            WHEN n.UnfinishedPunches > 0 THEN 'A punch is missing: shown as unfinished, no hours until fixed'
+           WHEN k.PersonId IS NOT NULL THEN 'Kiosk punches: they were not counted before'
            WHEN n.Shifts > 1 THEN 'Several shifts that day: all are counted now'
            WHEN o.OldHours IS NULL OR n.NewHours IS NULL OR o.OldHours < 0 THEN 'Evening or night shift: now on the local day it started'
            WHEN n.HasRecordedBreak = 1 THEN 'The real break is used instead of 30 minutes'
@@ -80,6 +87,7 @@ SELECT p.Name, COALESCE(n.LocalDay, o.LocalDay) AS Day, o.OldHours, n.NewHours,
        END AS Reason
 FROM newhours n
 FULL JOIN oldhours o ON o.PersonId = n.PersonId AND o.LocalDay = n.LocalDay
+LEFT JOIN kioskdays k ON k.PersonId = n.PersonId AND k.LocalDay = n.LocalDay
 LEFT JOIN dbo.People p ON p.PersonId = COALESCE(n.PersonId, o.PersonId)
 WHERE COALESCE(n.LocalDay, o.LocalDay) BETWEEN @From AND @To
   AND (o.OldHours IS NULL OR n.NewHours IS NULL OR n.UnfinishedPunches > 0 OR ABS(o.OldHours - n.NewHours) >= 0.02)
@@ -89,3 +97,10 @@ ORDER BY p.Name, Day;
 SELECT l.LocationId, l.Name, l.TimeZone
 FROM dbo.Locations l
 WHERE l.CompanyId = @CompanyId AND (l.TimeZone IS NULL OR l.TimeZone IN ('', 'UTC', 'Etc/UTC', 'GMT'));
+
+-- The company zone, for punches with no site and for time off. If CompanyZone is UTC and the company
+-- isn't, an older save of Company settings replaced it: choose the zone there again and save.
+SELECT c.CompanyId, c.Name, c.TimeZone AS CompanyZone, s.DefaultTimeZone AS SettingsZone
+FROM dbo.Companies c
+LEFT JOIN dbo.CompanySettings s ON s.CompanyId = c.CompanyId
+WHERE c.CompanyId = @CompanyId;

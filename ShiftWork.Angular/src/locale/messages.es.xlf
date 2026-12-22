@@ -2291,8 +2291,8 @@
         <target state="translated">Descanso descontado automáticamente (minutos)</target>
       </trans-unit>
       <trans-unit id="settings.auto_deduct_break_hint" datatype="html">
-        <source>Used when nobody records a break.</source>
-        <target state="translated">Se usa cuando nadie registra un descanso.</target>
+        <source>Used when nobody records a break. Changing it also changes past days, and approved ones will need approval again.</source>
+        <target state="translated">Se usa cuando nadie registra un descanso. Si lo cambias, también cambian los días pasados, y los aprobados necesitarán aprobación otra vez.</target>
       </trans-unit>
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
@@ -3266,6 +3266,22 @@ Opción C</target>
         <source>Clock Out</source>
         <target state="translated">Salida</target>
       </trans-unit>
+      <trans-unit id="shift_history.delete_failed" datatype="html">
+        <source>The punch wasn't deleted. Try again.</source>
+        <target state="translated">La marca no se eliminó. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="shift_history.delete_confirm" datatype="html">
+        <source>Delete this punch? You can't undo this.</source>
+        <target state="translated">¿Eliminar esta marca? No se puede deshacer.</target>
+      </trans-unit>
+      <trans-unit id="shift_history.save_failed" datatype="html">
+        <source>Some times weren't saved. Check them and try again.</source>
+        <target state="translated">Algunas horas no se guardaron. Revísalas e intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="shift_history.delete_punch" datatype="html">
+        <source>Delete</source>
+        <target state="translated">Eliminar</target>
+      </trans-unit>
       <trans-unit id="shift_history.start" datatype="html">
         <source>Start</source>
         <target state="translated">Inicio</target>
@@ -4089,6 +4105,10 @@ Opción C</target>
       <trans-unit id="shift_summaries.changed_after_approval" datatype="html">
         <source>Changed after approval</source>
         <target state="translated">Cambió después de aprobar</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.approved_without_hours" datatype="html">
+        <source>Approved before hours were kept</source>
+        <target state="translated">Aprobado antes de guardar las horas</target>
       </trans-unit>
       <trans-unit id="shift_summaries.error_unfinished" datatype="html">
         <source>Finish the clock-in and clock-out first.</source>

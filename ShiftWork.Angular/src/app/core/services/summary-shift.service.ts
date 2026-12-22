@@ -21,6 +21,7 @@ export interface SummaryShift {
   shiftCount?: number;
   issue?: SummaryShiftIssue | null;
   changedAfterApproval?: boolean;
+  approvedWithoutHours?: boolean;
   status?: 'not_shifted' | 'shifted' | 'approved' | 'avoid';
   approvedBy?: number | null;
   approvedAt?: string | null;

@@ -98,7 +98,7 @@ namespace ShiftWork.Api.Services
             {
                 if (punch.Type == PunchTypes.BreakStart)
                 {
-                    breakStart ??= punch.AtUtc;
+                    breakStart = punch.AtUtc;
                 }
                 else if (punch.Type == PunchTypes.BreakEnd && breakStart != null)
                 {

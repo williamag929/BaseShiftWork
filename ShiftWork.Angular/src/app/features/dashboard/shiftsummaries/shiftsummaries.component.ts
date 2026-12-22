@@ -180,6 +180,12 @@ export class ShiftsummariesComponent implements OnInit {
     return !this.shiftsList.some(s => this.selectionKey(s) === key && !!s.issue && s.issue !== 'auto-clock-out');
   }
 
+  /** The clock-out time was invented, so someone has to look at the day before approving it. */
+  private hasAutoClockOut(shift: SummaryShift): boolean {
+    const key = this.selectionKey(shift);
+    return this.shiftsList.some(s => this.selectionKey(s) === key && s.issue === 'auto-clock-out');
+  }
+
   onStatusChange(shift: SummaryShift, status: 'not_shifted'|'shifted'|'approved'|'avoid') {
     if (!this.activeCompany) return;
     this.actionError = null;
@@ -195,6 +201,7 @@ export class ShiftsummariesComponent implements OnInit {
           this.shiftsList.filter(s => this.selectionKey(s) === key).forEach(s => {
             s.status = status;
             s.changedAfterApproval = false;
+            s.approvedWithoutHours = false;
           });
         },
         error: err => {
@@ -244,7 +251,7 @@ export class ShiftsummariesComponent implements OnInit {
     const keys = Array.from(this.selectedKeys);
     keys.forEach(k => {
       const s = map.get(k);
-      if (s && (status !== 'approved' || this.canApprove(s))) this.onStatusChange(s, status);
+      if (s && (status !== 'approved' || (this.canApprove(s) && !this.hasAutoClockOut(s)))) this.onStatusChange(s, status);
     });
   }
 

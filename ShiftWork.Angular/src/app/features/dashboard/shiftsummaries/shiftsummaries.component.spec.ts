@@ -66,6 +66,19 @@ describe('ShiftsummariesComponent', () => {
     expect(component.canApprove(component.shiftsList[0])).toBeTrue();
   });
 
+  it('leaves automatic clock-outs out of a bulk approval', () => {
+    const upsert = spyOn(TestBed.inject(SummaryShiftService), 'upsertApproval').and.callThrough();
+    show([row({ issue: 'auto-clock-out' }), row({ personId: 6 })]);
+    component.toggleSelectAll(true);
+    component.applyBulk();
+    expect(upsert.calls.allArgs().map(a => a[1].personId)).toEqual([6]);
+  });
+
+  it('marks days approved before hours were kept', () => {
+    show([row({ status: 'approved', approvedWithoutHours: true })]);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Approved before hours were kept');
+  });
+
   it('skips unfinished days in a bulk approval', () => {
     const upsert = spyOn(TestBed.inject(SummaryShiftService), 'upsertApproval').and.callThrough();
     show([row({ issue: 'open' }), row({ personId: 6 })]);

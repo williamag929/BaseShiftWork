@@ -55,8 +55,7 @@ namespace ShiftWork.Api.Services
                 .GroupBy(s => (s.Shift.PersonId, s.Shift.Day))
                 .Where(day => approvals.TryGetValue(day.Key, out var a)
                     && a.Status == ShiftSummaryApprovalService.Approved
-                    && a.ApprovedMinutes.HasValue
-                    && (a.ApprovedMinutes != ShiftSummaryApprovalService.TotalMinutes(day) || ShiftSummaryApprovalService.HasUnfinished(day)))
+                    && (ShiftSummaryApprovalService.HasUnfinished(day) || !ShiftSummaryApprovalService.Matches(a, day.ToList())))
                 .Select(day => day.Key)
                 .ToHashSet();
 
@@ -88,6 +87,7 @@ namespace ShiftWork.Api.Services
                         Issue = IssueFor(row.Select(s => s.Shift)),
                         Status = changed ? "shifted" : approval?.Status ?? "shifted",
                         ChangedAfterApproval = changed,
+                        ApprovedWithoutHours = !changed && approval is { Status: ShiftSummaryApprovalService.Approved, ApprovedMinutes: null },
                         ApprovedBy = approval?.ApprovedBy,
                         ApprovedAt = approval?.ApprovedAt,
                     };
