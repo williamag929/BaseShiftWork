@@ -8,8 +8,11 @@ using ShiftWork.Api.Data;
 
 namespace ShiftWork.Api.Services
 {
-    /// <summary>A worked shift with the site and area it is counted at.</summary>
-    public record AttributedShift(WorkedShift Shift, int? LocationId, int? AreaId);
+    /// <summary>
+    /// A worked shift with the site and area it is counted at. WallStart is its first punch as local
+    /// wall time, the same kind of value as a planned start.
+    /// </summary>
+    public record AttributedShift(WorkedShift Shift, int? LocationId, int? AreaId, DateTime WallStart);
 
     public interface IWorkedTimeService
     {
@@ -129,7 +132,7 @@ namespace ShiftWork.Api.Services
 
             var locationId = shift.LocationId ?? candidates.FirstOrDefault(p => p.LocationId.HasValue)?.LocationId;
             var areaId = locationId == null ? null : candidates.FirstOrDefault(p => p.LocationId == locationId && p.AreaId.HasValue)?.AreaId;
-            return new AttributedShift(shift, locationId, areaId);
+            return new AttributedShift(shift, locationId, areaId, wall);
         }
 
         private static bool IsVoid(string? status) => string.Equals(status, "void", StringComparison.OrdinalIgnoreCase);
