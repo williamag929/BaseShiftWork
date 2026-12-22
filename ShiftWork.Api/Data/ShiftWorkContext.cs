@@ -78,6 +78,8 @@ namespace ShiftWork.Api.Data
             modelBuilder.Entity<Role>().ToTable("Roles");
             modelBuilder.Entity<Schedule>().ToTable("Schedules");
             modelBuilder.Entity<ScheduleShift>().ToTable("ScheduleShifts");
+            // The sentinel keeps an explicit 0 ("take nothing off") from being replaced by the database default.
+            modelBuilder.Entity<CompanySettings>().Property(s => s.AutoDeductBreakMinutes).HasDefaultValue(30).HasSentinel(30);
             modelBuilder.Entity<TaskShift>().ToTable("TaskShifts");
             modelBuilder.Entity<Crew>().ToTable("Crews");
             modelBuilder.Entity<CompanyUser>().ToTable("CompanyUsers");

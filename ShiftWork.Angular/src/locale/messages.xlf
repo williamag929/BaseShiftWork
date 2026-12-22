@@ -1715,6 +1715,12 @@
       <trans-unit id="settings.min_break_duration" datatype="html">
         <source>Minimum Break Duration (minutes)</source>
       </trans-unit>
+      <trans-unit id="settings.auto_deduct_break" datatype="html">
+        <source>Break taken off automatically (minutes)</source>
+      </trans-unit>
+      <trans-unit id="settings.auto_deduct_break_hint" datatype="html">
+        <source>Used when nobody records a break.</source>
+      </trans-unit>
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
       </trans-unit>

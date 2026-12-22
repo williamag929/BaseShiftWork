@@ -2286,6 +2286,14 @@
         <source>Minimum Break Duration (minutes)</source>
         <target state="translated">Duración mínima de descanso (minutos)</target>
       </trans-unit>
+      <trans-unit id="settings.auto_deduct_break" datatype="html">
+        <source>Break taken off automatically (minutes)</source>
+        <target state="translated">Descanso descontado automáticamente (minutos)</target>
+      </trans-unit>
+      <trans-unit id="settings.auto_deduct_break_hint" datatype="html">
+        <source>Used when nobody records a break.</source>
+        <target state="translated">Se usa cuando nadie registra un descanso.</target>
+      </trans-unit>
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
         <target state="translated">Configuración de notificaciones</target>

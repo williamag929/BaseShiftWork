@@ -17,7 +17,7 @@ namespace ShiftWork.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.0")
+                .HasAnnotation("ProductVersion", "8.0.31")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -295,6 +295,11 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<int>("AutoClockOutAfter")
                         .HasColumnType("int");
+
+                    b.Property<int>("AutoDeductBreakMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
 
                     b.Property<string>("CompanyId")
                         .IsRequired()
@@ -975,6 +980,9 @@ namespace ShiftWork.Api.Migrations
                     b.Property<int>("RatioMax")
                         .HasColumnType("int");
 
+                    b.Property<string>("Region")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("RequireNfc")
                         .HasColumnType("bit");
 
@@ -983,9 +991,6 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<bool>("RequirePin")
                         .HasColumnType("bit");
-
-                    b.Property<string>("Region")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Settings")
                         .HasColumnType("nvarchar(max)");

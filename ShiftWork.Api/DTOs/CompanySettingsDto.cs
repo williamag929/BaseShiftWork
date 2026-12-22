@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace ShiftWork.Api.DTOs;
 
 public class CompanySettingsDto
@@ -52,6 +54,9 @@ public class CompanySettingsDto
     public int AllowEarlyClockIn { get; set; }
     public bool RequireBreakClocks { get; set; }
     public int MinimumBreakDuration { get; set; }
+    /// <summary>Null means "leave as it is", so clients that predate this field cannot reset it to 0.</summary>
+    [Range(0, 120)]
+    public int? AutoDeductBreakMinutes { get; set; }
 
     // ==================== Notification Settings ====================
     public bool EmailNotificationsEnabled { get; set; }

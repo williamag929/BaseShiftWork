@@ -62,6 +62,8 @@ public class CompanySettings : BaseEntity
     public int AllowEarlyClockIn { get; set; } = 15; // minutes before shift
     public bool RequireBreakClocks { get; set; } = false;
     public int MinimumBreakDuration { get; set; } = 30; // minutes
+    /// <summary>Minutes taken off a finished shift when nobody recorded a break. 0 = take nothing off.</summary>
+    public int AutoDeductBreakMinutes { get; set; } = 30;
 
     // ==================== Notification Settings ====================
     public bool EmailNotificationsEnabled { get; set; } = true;
