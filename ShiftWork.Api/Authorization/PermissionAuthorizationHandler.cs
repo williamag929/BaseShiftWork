@@ -43,7 +43,7 @@ namespace ShiftWork.Api.Authorization
                 return;
             }
 
-            var uid = GetUserId(context.User);
+            var uid = UserClaims.GetUserId(context.User);
             if (string.IsNullOrWhiteSpace(uid))
             {
                 return;
@@ -57,7 +57,7 @@ namespace ShiftWork.Api.Authorization
             // Match by email so invite-accepted users can pass authorization.
             if (companyUser == null)
             {
-                var email = context.User.FindFirstValue(ClaimTypes.Email);
+                var email = UserClaims.EmailFor(context.User, companyId);
                 if (!string.IsNullOrWhiteSpace(email))
                 {
                     companyUser = await _context.CompanyUsers
@@ -66,7 +66,7 @@ namespace ShiftWork.Api.Authorization
                 }
             }
 
-            if (companyUser == null)
+            if (companyUser is not { IsActive: true })
             {
                 return;
             }
@@ -82,15 +82,6 @@ namespace ShiftWork.Api.Authorization
             {
                 context.Succeed(requirement);
             }
-        }
-
-        private static string? GetUserId(ClaimsPrincipal user)
-        {
-            return user.FindFirstValue(ClaimTypes.NameIdentifier)
-                ?? user.FindFirstValue("user_id")
-                ?? user.FindFirstValue("uid")
-                ?? user.FindFirstValue(ClaimTypes.Name)
-                ?? user.FindFirstValue("sub");
         }
     }
 }

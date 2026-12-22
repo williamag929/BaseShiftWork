@@ -268,6 +268,7 @@ namespace ShiftWork.Api.Controllers
             {
                 var settings = await _settingsService.GetOrCreateSettings(companyId);
                 var scheduleShift = _mapper.Map<ScheduleShift>(scheduleShiftDto);
+                scheduleShift.CompanyId = companyId;
 
                 var validation = await _validationService.ValidateScheduleShift(companyId, scheduleShift, scheduleShiftDto.PersonId, shiftId);
                 if (validation.Errors.Any() || validation.Warnings.Any())
@@ -276,6 +277,10 @@ namespace ShiftWork.Api.Controllers
                 }
 
                 var existingShift = await _scheduleShiftService.Get(companyId, shiftId);
+                if (existingShift == null)
+                {
+                    return NotFound($"Schedule shift with ID {shiftId} not found.");
+                }
                 bool wasPublished = existingShift?.Status?.Equals("Published", StringComparison.OrdinalIgnoreCase) ?? false;
 
                 if (settings.AutoApproveShifts)
@@ -345,6 +350,7 @@ namespace ShiftWork.Api.Controllers
         /// <summary>
         /// Gets replacement candidates for a specific shift.
         /// </summary>
+        [Authorize(Policy = "schedule-shifts.read")]
         [HttpGet("{shiftId}/replacement-candidates")]
         [ProducesResponseType(typeof(IEnumerable<ReplacementCandidateDto>), 200)]
         [ProducesResponseType(404)]
@@ -372,6 +378,7 @@ namespace ShiftWork.Api.Controllers
         /// <summary>
         /// Gets replacement candidates for an arbitrary time window.
         /// </summary>
+        [Authorize(Policy = "schedule-shifts.read")]
         [HttpGet("replacement-candidates")]
         [ProducesResponseType(typeof(IEnumerable<ReplacementCandidateDto>), 200)]
         [ProducesResponseType(500)]

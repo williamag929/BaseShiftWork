@@ -36,7 +36,9 @@ namespace ShiftWork.Api.Helpers
                 // Server-owned: clients send the whole location back on save, but may never set these.
                 .ForMember(dest => dest.NfcTagKey, opt => opt.Ignore())
                 .ForMember(dest => dest.NfcLastTappedAt, opt => opt.Ignore());
-            CreateMap<Person, PersonDto>();
+            CreateMap<Person, PersonDto>()
+                .ForMember(dest => dest.Pin, opt => opt.Ignore())
+                .ForMember(dest => dest.Password, opt => opt.Ignore());
              CreateMap<PersonDto, Person>();
             // Role.Permissions is an obsolete string field; RoleDto.Permissions is List<string>.
             // Ignore on both sides — permissions are loaded from RolePermission join table.

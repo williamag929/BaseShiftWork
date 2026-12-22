@@ -1,3 +1,4 @@
+using ShiftWork.Api.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -43,7 +44,7 @@ namespace ShiftWork.Api.Controllers
         /// Retrieves all companies.
         /// </summary>
         [HttpGet]
-        [AllowAnonymous]
+        [Authorize]
         [ProducesResponseType(typeof(IEnumerable<Company>), 200)]
         [ProducesResponseType(500)]
         public async Task<ActionResult<IEnumerable<Company>>> GetCompanies()
@@ -74,8 +75,8 @@ namespace ShiftWork.Api.Controllers
                 ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
                 ?? User.FindFirst("sub")?.Value;
 
-            var email = User.FindFirst(ClaimTypes.Email)?.Value
-                ?? User.FindFirst("email")?.Value;
+            // A phone session is only good for its own company, which its uid already finds.
+            var email = UserClaims.EmailFor(User, companyId: null);
 
             if (string.IsNullOrEmpty(uid) && string.IsNullOrEmpty(email))
                 return Unauthorized("Authentication required.");
