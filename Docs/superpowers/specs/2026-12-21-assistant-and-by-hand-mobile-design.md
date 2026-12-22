@@ -244,6 +244,8 @@ One `WorkedTimeCalculator` replaces the separate calculations in summaries, anal
 - Order punches by time, pair each clock-in with the next clock-out, and assign the shift to the day it started in the job site's time zone.
 - A clock-in with no clock-out appears as **missing**, never hidden.
 - Recorded breaks are subtracted. With none recorded, subtract `AutoDeductBreakMinutes`, a new setting that starts at today's 30, and show the deduction. *My call: it keeps current behavior.* William should confirm the break rule with whoever is responsible for payroll.
+- **An automatic clock-out can be approved** (William, 2026-12-21), one day at a time. It stays out of group approval, so someone looks at the time first.
+- **The automatic break gets a start date** (William, 2026-12-21, phase 2). A new value applies from that date on; earlier days keep the old value and approved days stay approved. Until then, a change also affects past days and the settings page says so.
 - Store the approved minutes. If punches change later, the day goes back to waiting with "Changed after approval".
 
 **Nothing unusual** means: all punches paired, no automatic clock-out, no manual correction, no unreviewed location flag, no overtime, and start and end within 15 minutes of the schedule. Only these are approved as a group. The 15 minutes is my call.
@@ -323,7 +325,7 @@ Each person can choose one of four themes on the web: **Pátina** (default), **A
 | Phase | Contents | Usable result |
 |---|---|---|
 | 1. Trustworthy records | F1–F8 and F11–F14, `WorkedTimeCalculator` | Correct hours, approvals and Procore totals on the existing web |
-| 2. Roles and Lineup | API part of the November roles spec, own actions (F9), merge the Lineup branches | Lineup on the phone |
+| 2. Roles and Lineup | API part of the November roles spec, own actions (F9), merge the Lineup branches, start date for the automatic break (section 10) | Lineup on the phone |
 | 3. By hand | Action layer, manual screens, new look | Full approvals on the phone without AI |
 | 4. Assistant | Proposals, offers, Today, attendance check, reminders, company rules, **the switch** | Both ways of working |
 | 5. Ask | `work/ask`, provider choice, messages, tasks, invitations | One admin can run the whole day with the assistant |
