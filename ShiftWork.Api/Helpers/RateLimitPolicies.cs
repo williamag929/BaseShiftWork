@@ -14,6 +14,29 @@ namespace ShiftWork.Api.Helpers
         /// <summary>Deprecated /api/auth/verify-pin: 30 attempts per minute per client IP.</summary>
         public const string PinVerifyLegacy = "pin-verify-legacy";
 
+        /// <summary>Accounts: 30 sign-ins, codes or links per 15 minutes per client IP.</summary>
+        public const string AccountSignIn = "account-sign-in";
+
+        /// <summary>Accounts: 10 requests that send an email per 15 minutes per client IP.</summary>
+        public const string AccountEmail = "account-email";
+
+        public static void AddAccountPolicies(this RateLimiterOptions options)
+        {
+            options.AddPolicy(AccountSignIn, http => PerAddress(http, 30));
+            options.AddPolicy(AccountEmail, http => PerAddress(http, 10));
+        }
+
+        // Without a real address the limit would stop everybody at once. The lock per email still applies.
+        private static RateLimitPartition<string> PerAddress(HttpContext http, int permits) => ClientAddress.IsShared(http)
+            ? RateLimitPartition.GetNoLimiter("shared")
+            : RateLimitPartition.GetFixedWindowLimiter(ClientAddress.Of(http)!, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permits,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            });
+
         public const int PinVerifyPermitLimit = 5;
         public static readonly TimeSpan PinVerifyWindow = TimeSpan.FromMinutes(5);
 

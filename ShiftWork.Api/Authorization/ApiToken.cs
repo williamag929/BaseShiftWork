@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
@@ -27,15 +28,29 @@ namespace ShiftWork.Api.Authorization
             "AF0C1049FD55D6183C59F0C5B8414C66C9DE20022AAB64F583B46D8EB6E63FD5",
         };
 
+        public const string PreviousSecretVariable = "JWT_SECRET_KEY_PREVIOUS";
+
+        /// <summary>The key before the current one, so changing it signs nobody out. Usually null.</summary>
+        public static string? ResolvePrevious(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return null;
+            return Problem(value) is { } problem
+                ? throw new InvalidOperationException($"{PreviousSecretVariable} {problem}. Remove it.")
+                : value;
+        }
+
+        private static string? Problem(string? secret) =>
+            string.IsNullOrWhiteSpace(secret) ? "is not set"
+                : secret.Length < MinimumLength ? $"is shorter than {MinimumLength} characters"
+                : PublishedSecrets.Contains(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(secret)))) ? "is a key published in the repository"
+                : null;
+
         public static string ResolveSecret(IConfiguration configuration, bool isDevelopment)
         {
             var secret = Environment.GetEnvironmentVariable(SecretVariable);
             if (string.IsNullOrWhiteSpace(secret)) secret = configuration["JwtSettings:SecretKey"];
 
-            var problem = string.IsNullOrWhiteSpace(secret) ? "is not set"
-                : secret.Length < MinimumLength ? $"is shorter than {MinimumLength} characters"
-                : PublishedSecrets.Contains(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(secret)))) ? "is a key published in the repository"
-                : null;
+            var problem = Problem(secret);
             if (problem == null) return secret!;
             if (isDevelopment) return DevelopmentSecret;
             throw new InvalidOperationException($"{SecretVariable} {problem}. Set it to a new random value, for example from: openssl rand -base64 48");
@@ -43,30 +58,34 @@ namespace ShiftWork.Api.Authorization
 
         public static SymmetricSecurityKey Key(string secret) => new(Encoding.UTF8.GetBytes(secret));
 
-        public static TokenValidationParameters Validation(string secret) => new()
+        public static TokenValidationParameters Validation(string secret, string? previous = null) => new()
         {
             ValidateIssuer = true,
             ValidIssuer = Issuer,
             ValidateAudience = true,
             ValidAudience = Audience,
             ValidateLifetime = true,
-            IssuerSigningKey = Key(secret),
+            IssuerSigningKeys = previous == null ? new[] { Key(secret) } : new[] { Key(secret), Key(previous) },
         };
 
         /// <summary>The subject is CompanyUser.Uid, which permission checks look up, or the person id when there is no CompanyUser.</summary>
-        public static string Create(Person person, string? companyUserUid, string secret, int expirationDays)
+        public static string Create(Person person, string? companyUserUid, string secret, int expirationDays, Guid? sessionId = null)
         {
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, companyUserUid ?? person.PersonId.ToString()),
+                new(ClaimTypes.Email, person.Email),
+                new(ClaimTypes.Name, person.Email),
+                new("companyId", person.CompanyId),
+                new("personId", person.PersonId.ToString()),
+            };
+            // People with an account get a session that can be ended, also in apps that can't renew it.
+            if (sessionId != null) claims.Add(new Claim(AccountAccessToken.SessionClaim, sessionId.Value.ToString()));
+
             var token = new JwtSecurityToken(
                 issuer: Issuer,
                 audience: Audience,
-                claims: new[]
-                {
-                    new Claim(ClaimTypes.NameIdentifier, companyUserUid ?? person.PersonId.ToString()),
-                    new Claim(ClaimTypes.Email, person.Email),
-                    new Claim(ClaimTypes.Name, person.Email),
-                    new Claim("companyId", person.CompanyId),
-                    new Claim("personId", person.PersonId.ToString()),
-                },
+                claims: claims,
                 expires: DateTime.UtcNow.AddDays(expirationDays),
                 signingCredentials: new SigningCredentials(Key(secret), SecurityAlgorithms.HmacSha256));
             return new JwtSecurityTokenHandler().WriteToken(token);

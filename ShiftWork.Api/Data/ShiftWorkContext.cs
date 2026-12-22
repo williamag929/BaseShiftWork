@@ -1,14 +1,22 @@
+using System;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ShiftWork.Api.Models;
 
 // ... other using statements
 namespace ShiftWork.Api.Data
 {
-    public class ShiftWorkContext : DbContext
+    public class ShiftWorkContext : IdentityUserContext<Account, Guid>
     {
         public ShiftWorkContext(DbContextOptions<ShiftWorkContext> options) : base(options)
         {
         }
+
+        public DbSet<AccountSession> AccountSessions { get; set; }
+        public DbSet<AccountSessionToken> AccountSessionTokens { get; set; }
+        public DbSet<AccountToken> AccountTokens { get; set; }
+        public DbSet<Invitation> Invitations { get; set; }
+        public DbSet<SignInEvent> SignInEvents { get; set; }
 
         public DbSet<Area> Areas { get; set; }
         public DbSet<CostCode> CostCodes { get; set; }
@@ -53,6 +61,9 @@ namespace ShiftWork.Api.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            base.OnModelCreating(modelBuilder);
+            AccountModelConfiguration.Apply(modelBuilder);
+
             modelBuilder.Entity<ShiftEvent>().ToTable("ShiftEvents");
             modelBuilder.Entity<Company>().ToTable("Companies");
             modelBuilder.Entity<Company>()

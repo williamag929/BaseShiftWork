@@ -12,6 +12,7 @@ using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
+using ShiftWork.Api.Services.Accounts;
 using Xunit;
 
 namespace ShiftWork.Api.Tests.ShiftEvents;
@@ -117,9 +118,9 @@ public class ClockInOutIntegrationTests : IDisposable
     }
 
     private AuthController Auth() => new(
-        _context, _mapper, NullLogger<AuthController>.Instance, new Mock<ISandboxService>().Object,
+        _context, _mapper, NullLogger<AuthController>.Instance,
         new ConfigurationBuilder().Build(), new Mock<INotificationService>().Object,
-        new Mock<IRoleSeedService>().Object);
+        new Mock<ICompanyRegistrationService>().Object, new Mock<IAccountSessionService>().Object);
 
     private static ShiftEventDto Punch(string companyId, int personId, string type, DateTime? at = null) => new()
     {

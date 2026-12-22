@@ -20,6 +20,7 @@ using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
+using ShiftWork.Api.Services.Accounts;
 using Xunit;
 
 namespace ShiftWork.Api.Tests.Authorization;
@@ -62,8 +63,8 @@ public class SessionIdentityTests : IDisposable
     }
 
     private AuthController Auth(ClaimsPrincipal? user = null) => new(
-        _db, _mapper, NullLogger<AuthController>.Instance, new Mock<ISandboxService>().Object, new ConfigurationBuilder().Build(),
-        new Mock<INotificationService>().Object, new Mock<IRoleSeedService>().Object)
+        _db, _mapper, NullLogger<AuthController>.Instance, new ConfigurationBuilder().Build(),
+        new Mock<INotificationService>().Object, new Mock<ICompanyRegistrationService>().Object, new Mock<IAccountSessionService>().Object)
     {
         ControllerContext = new ControllerContext
         {

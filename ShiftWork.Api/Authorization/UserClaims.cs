@@ -20,6 +20,9 @@ namespace ShiftWork.Api.Authorization
         /// </summary>
         public static string? EmailFor(ClaimsPrincipal user, string? companyId)
         {
+            // Accounts are linked by id.
+            if (AccountId(user) != null) return null;
+
             var email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("email");
             if (string.IsNullOrWhiteSpace(email)) return null;
 
@@ -28,6 +31,13 @@ namespace ShiftWork.Api.Authorization
 
             return string.Equals(user.FindFirstValue("email_verified"), "true", StringComparison.OrdinalIgnoreCase) ? email : null;
         }
+
+        /// <summary>The account of a session signed for our own accounts, or null for the older logins.</summary>
+        public static Guid? AccountId(ClaimsPrincipal user) =>
+            user.FindFirstValue("iss") == AccountAccessToken.Issuer && Guid.TryParse(user.FindFirstValue("sub"), out var id) ? id : null;
+
+        public static Guid? SessionId(ClaimsPrincipal user) =>
+            Guid.TryParse(user.FindFirstValue(AccountAccessToken.SessionClaim), out var id) ? id : null;
 
         public static bool IsApiSession(ClaimsPrincipal user) => user.FindFirstValue("iss") == ApiToken.Issuer;
     }

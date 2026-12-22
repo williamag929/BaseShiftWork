@@ -15,6 +15,7 @@ using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
+using ShiftWork.Api.Services.Accounts;
 using Xunit;
 
 namespace ShiftWork.Api.Tests.People;
@@ -77,8 +78,8 @@ public class AccountRecoveryTests : IDisposable
         new Mock<ICompanyUserProfileService>().Object, NullLogger<CompanyUsersController>.Instance, _mapper)
     { ControllerContext = As(uid) };
 
-    private AuthController Auth() => new(_db, _mapper, NullLogger<AuthController>.Instance, new Mock<ISandboxService>().Object,
-        new ConfigurationBuilder().Build(), _email.Object, new Mock<IRoleSeedService>().Object);
+    private AuthController Auth() => new(_db, _mapper, NullLogger<AuthController>.Instance,
+        new ConfigurationBuilder().Build(), _email.Object, new Mock<ICompanyRegistrationService>().Object, new Mock<IAccountSessionService>().Object);
 
     private static int? Code<T>(ActionResult<T> result) => (result.Result as ObjectResult)?.StatusCode;
     private static PersonDto Dto(Person p, string email) => new() { PersonId = p.PersonId, CompanyId = "A", Name = p.Name, Email = email, Password = "chosen-by-other" };

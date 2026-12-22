@@ -13,6 +13,7 @@ using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
+using ShiftWork.Api.Services.Accounts;
 using Xunit;
 
 namespace ShiftWork.Api.Tests.Registration;
@@ -52,9 +53,10 @@ public class RegisterEndpointTests : IDisposable
     {
         var claims = tokenUid == null ? Array.Empty<Claim>() : new[] { new Claim(ClaimTypes.NameIdentifier, tokenUid) };
         return new AuthController(
-            _context, _mapper, NullLogger<AuthController>.Instance, _sandbox.Object,
+            _context, _mapper, NullLogger<AuthController>.Instance,
             new ConfigurationBuilder().Build(), new Mock<INotificationService>().Object,
-            new RoleSeedService(_context))
+            new CompanyRegistrationService(_context, _sandbox.Object, new RoleSeedService(_context)),
+            new Mock<IAccountSessionService>().Object)
         {
             ControllerContext = new ControllerContext
             {

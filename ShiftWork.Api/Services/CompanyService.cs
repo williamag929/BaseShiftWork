@@ -16,6 +16,7 @@ namespace ShiftWork.Api.Services
     {
         Task<IEnumerable<Company>> GetAllCompanies();
         Task<IEnumerable<Company>> GetCompaniesByUidAsync(string uid, string? email = null);
+        Task<IEnumerable<Company>> GetCompaniesByAccountAsync(Guid accountId);
         Task<Company> GetCompanyByIdAsync(string id);
         Task CreateCompanyAsync(Company company);
         Task<bool> UpdateCompanyAsync(Company company);
@@ -74,6 +75,14 @@ namespace ShiftWork.Api.Services
 
             return byUid;
         }
+
+        public async Task<IEnumerable<Company>> GetCompaniesByAccountAsync(Guid accountId) =>
+            await _context.Companies
+                .Where(c => (_context.CompanyUsers.Any(u => u.CompanyId == c.CompanyId && u.AccountId == accountId) ||
+                             _context.Persons.Any(p => p.CompanyId == c.CompanyId && p.AccountId == accountId)) &&
+                            !_context.CompanyUsers.Any(u => u.CompanyId == c.CompanyId && u.AccountId == accountId && !u.IsActive) &&
+                            !_context.Persons.Any(p => p.CompanyId == c.CompanyId && p.AccountId == accountId && p.Status == "Inactive"))
+                .ToListAsync();
 
         public async Task<Company> GetCompanyByIdAsync(string id)
         {

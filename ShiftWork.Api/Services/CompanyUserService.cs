@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.Models;
+using ShiftWork.Api.Services.Accounts;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -12,9 +13,12 @@ namespace ShiftWork.Api.Services
     {
         private readonly ShiftWorkContext _context;
 
-        public CompanyUserService(ShiftWorkContext context)
+        private readonly IAccountSessionService? _sessions;
+
+        public CompanyUserService(ShiftWorkContext context, IAccountSessionService? sessions = null)
         {
             _context = context;
+            _sessions = sessions;
         }
 
         public async Task<IEnumerable<CompanyUser>> GetAllByCompanyIdAsync(string companyId)
@@ -99,6 +103,11 @@ namespace ShiftWork.Api.Services
             companyUser.IsActive = isActive;
             companyUser.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
+
+            // Blocked in this company is refused on every request. With no company left, sign them out too.
+            if (!isActive && _sessions != null && companyUser.AccountId is { } accountId &&
+                !await _context.CompanyUsers.AnyAsync(cu => cu.AccountId == accountId && cu.IsActive))
+                await _sessions.EndAllAsync(accountId, "blocked");
             return companyUser;
         }
     }
