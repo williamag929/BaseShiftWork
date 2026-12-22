@@ -1,66 +1,53 @@
-jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
-  Link: 'Link',
-}));
-jest.mock('@/config/firebase', () => ({ auth: {} }));
-jest.mock('firebase/auth', () => ({
-  signInWithEmailAndPassword: jest.fn(),
-  signOut: jest.fn(),
-}));
-jest.mock('@/services', () => ({
-  authService: {
-    loginWithEmail: jest.fn(),
-    loginWithBiometrics: jest.fn(),
-  },
-  biometricAuthService: {
-    shouldOfferBiometric: jest.fn().mockResolvedValue(false),
-    authenticate: jest.fn(),
-  },
-}));
-jest.mock('@/hooks/useToast', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
-jest.mock('@/store/authStore', () => {
-  const s = {
-    setCompanyId: jest.fn(),
-    setPersonId: jest.fn(),
-    setPersonProfile: jest.fn(),
-    signOut: jest.fn(),
-  };
-  return {
-    useAuthStore: jest.fn((selector?: (st: typeof s) => unknown) =>
-      typeof selector === 'function' ? selector(s) : s,
-    ),
-  };
-});
-jest.mock('@/utils/storage.utils', () => ({ saveUserData: jest.fn(), saveCompanyId: jest.fn(), clearAllStorage: jest.fn() }));
-jest.mock('@/utils/logger', () => ({ logger: { log: jest.fn(), error: jest.fn(), warn: jest.fn() } }));
-jest.mock('@/utils/firebase-error.utils', () => ({ getFirebaseAuthError: jest.fn((e) => e?.message ?? 'Error') }));
-jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
-jest.mock('expo-status-bar', () => ({ StatusBar: 'StatusBar' }));
+const mockRouter = { replace: jest.fn(), push: jest.fn() };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+jest.mock('expo-haptics', () => ({ notificationAsync: jest.fn(), NotificationFeedbackType: { Success: 's', Error: 'e' } }));
+jest.mock('@/services/account.service', () => ({ accountService: { signIn: jest.fn() } }));
+jest.mock('@/store/authStore', () => { const s = { enter: jest.fn(), selectCompany: jest.fn() }; return { useAuthStore: { getState: () => s } }; });
 
-import { renderHook } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 import { useLogin } from '@/hooks/useLogin';
+import { accountService } from '@/services/account.service';
+import { useAuthStore } from '@/store/authStore';
+
+const signIn = accountService.signIn as jest.Mock;
+const { enter, selectCompany } = useAuthStore.getState() as unknown as { enter: jest.Mock; selectCompany: jest.Mock };
+const A = { companyId: 'A', name: 'A', roles: [], personId: 1 };
+const login = async () => {
+  const { result } = renderHook(() => useLogin());
+  await act(() => result.current.handleLogin({ email: ' ana@x.com ', password: 'tejas rojas 2027' }));
+  return result.current;
+};
 
 describe('useLogin', () => {
-  it('returns the expected interface shape', () => {
-    const { result } = renderHook(() => useLogin());
-    expect(result.current.form).toBeDefined();
-    expect(typeof result.current.handleLogin).toBe('function');
-    expect(typeof result.current.loading).toBe('boolean');
-    expect(typeof result.current.showBiometric).toBe('boolean');
+  beforeEach(() => { jest.clearAllMocks(); signIn.mockResolvedValue({ accessToken: 'a' }); });
+
+  it('goes straight in with one company', async () => {
+    enter.mockResolvedValue([A]);
+    await login();
+    expect(signIn).toHaveBeenCalledWith('ana@x.com', 'tejas rojas 2027');
+    expect(selectCompany).toHaveBeenCalledWith(A);
+    expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/dashboard');
   });
 
-  it('form starts with no errors', () => {
-    const { result } = renderHook(() => useLogin());
-    expect(result.current.form.formState.errors).toEqual({});
+  it.each([['several companies', [A, { ...A, companyId: 'B' }]], ['no employee record', [{ ...A, personId: null }]], ['no company', []]])(
+    'asks which one with %s', async (_, companies) => {
+      enter.mockResolvedValue(companies);
+      await login();
+      expect(selectCompany).not.toHaveBeenCalled();
+      expect(mockRouter.replace).toHaveBeenCalledWith('/(auth)/company-select');
+    });
+
+  it('asks for the code when there is a second step', async () => {
+    signIn.mockResolvedValue({ secondStep: true, ticket: 'T' });
+    await login();
+    expect(enter).not.toHaveBeenCalled();
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(auth)/code', params: { ticket: 'T' } });
   });
 
-  it('form has the expected RHF methods', () => {
-    const { result } = renderHook(() => useLogin());
-    // Verify the form exposes the required RHF API
-    expect(result.current.form.control).toBeDefined();
-    expect(typeof result.current.form.register).toBe('function');
-    expect(typeof result.current.form.trigger).toBe('function');
-    expect(typeof result.current.form.getValues).toBe('function');
+  it('says something different for a wrong password, a lock and no signal', async () => {
+    const said = [];
+    for (const statusCode of [401, 429, 0]) { signIn.mockRejectedValue({ statusCode }); said.push((await login()).error); }
+    expect(new Set(said).size).toBe(3);
+    expect(said.every(Boolean)).toBe(true);
   });
 });
-

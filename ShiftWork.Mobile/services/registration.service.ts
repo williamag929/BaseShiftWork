@@ -1,22 +1,5 @@
 import { apiClient } from './api-client';
 
-export interface CompanyRegistrationRequest {
-  firebaseUid: string;
-  userEmail: string;
-  userDisplayName: string;
-  companyName: string;
-  companyEmail: string;
-  companyPhone?: string;
-  timeZone: string;
-}
-
-export interface CompanyRegistrationResponse {
-  companyId: string;
-  plan: string;
-  onboardingStatus: string;
-  adminUser: any;
-}
-
 export interface SandboxStatusResponse {
   hasSandboxData: boolean;
   sandboxPersonCount: number;
@@ -25,10 +8,6 @@ export interface SandboxStatusResponse {
 }
 
 export const registrationService = {
-  async register(request: CompanyRegistrationRequest): Promise<CompanyRegistrationResponse> {
-    return apiClient.post<CompanyRegistrationResponse>('/api/auth/register', request);
-  },
-
   async getSandboxStatus(companyId: string): Promise<SandboxStatusResponse> {
     return apiClient.get<SandboxStatusResponse>(`/api/companies/${companyId}/sandbox/status`);
   },

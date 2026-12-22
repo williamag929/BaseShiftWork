@@ -53,7 +53,7 @@ export default {
     },
     "register": {
       "title": "Create Account",
-      "subtitle": "Join ShiftWork in 3 easy steps",
+      "subtitle": "Join Loqzen in 3 easy steps",
       "step_account": "Your Account",
       "step_company": "Your Company",
       "step_review": "Review & Create",
@@ -323,7 +323,7 @@ export default {
   },
   "upgrade": {
     "title": "Upgrade to Pro",
-    "subtitle": "Unlock the full power of ShiftWork for your team.",
+    "subtitle": "Unlock the full power of Loqzen for your team.",
     "col_feature": "Feature",
     "feat_kiosk": "Kiosk Clock-In / Out",
     "feat_basic_schedule": "Basic Scheduling",
@@ -1408,7 +1408,7 @@ export default {
     "empty": "No companies available"
   },
   "index": {
-    "title": "ShiftWork Mobile",
+    "title": "Loqzen",
     "subtitle": "Workforce Management",
     "get_started": "Get Started",
     "info": "Clock in/out • View Schedules • Track Hours",
@@ -1695,5 +1695,101 @@ export default {
     "write_success": "Tag written for {{site}}",
     "write_failed": "Could not write the tag. Try again, holding the phone still.",
     "write_managers_only": "Only managers can write tags."
+  },
+  "account": {
+    "error": {
+      "wrong_sign_in": "That email or password isn't right.",
+      "locked": "Too many tries. Wait a few minutes and try again.",
+      "offline": "We can't reach Loqzen. Check your signal and try again.",
+      "wrong_password": "That isn't your current password.",
+      "wrong_code": "That code isn't right. Use the newest one.",
+      "ticket_expired": "That took too long. Enter your password again.",
+      "too_short": "Use 10 characters or more.",
+      "too_common": "Many people use that password. Choose another one.",
+      "same_as_email": "Your password can't be your email.",
+      "email_not_verified": "Confirm your email first.",
+      "mismatch": "The two passwords are different.",
+      "unknown": "Something went wrong. Try again."
+    },
+    "code": {
+      "title": "Enter your code",
+      "text": "Open your authenticator app and type the 6 digits for Loqzen.",
+      "label": "Code",
+      "recovery": "Lost that phone? Type one of your recovery codes.",
+      "submit": "Sign in"
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "text": "We will email you a link to choose a new one.",
+      "submit": "Send link",
+      "sent_title": "Check your email",
+      "sent": "If {{email}} has an account, we sent a link. It works for 30 minutes.",
+      "back": "Back to sign in"
+    },
+    "company": {
+      "no_record": "You have no employee record here. Use Loqzen on the web.",
+      "none": "You don't belong to any company yet. Ask your manager for an invitation.",
+      "change": "Change company"
+    },
+    "security": {
+      "entry": "Account and security",
+      "title": "Account and security",
+      "unverified": "Your email isn't confirmed.",
+      "resend": "Send the link again",
+      "resent": "Link sent to {{email}}.",
+      "password": "Change password",
+      "second_step": "Second step",
+      "second_step_on": "On",
+      "second_step_off": "Off",
+      "devices": "Your devices"
+    },
+    "password": {
+      "title": "Change password",
+      "current": "Current password",
+      "new": "New password",
+      "hint": "10 characters or more. A short sentence works well.",
+      "repeat": "Repeat the new password",
+      "submit": "Save password",
+      "done": "Password changed. We signed you out on your other devices."
+    },
+    "second_step": {
+      "title": "Second step",
+      "intro": "Besides your password, Loqzen will ask for a code from an app on your phone. You need an authenticator app, such as Google Authenticator or 1Password.",
+      "password": "Your password",
+      "start": "Continue",
+      "secret_title": "Add Loqzen to your app",
+      "secret_text": "Open your authenticator and add this key. Then type the code it shows.",
+      "open_app": "Open my authenticator",
+      "code": "6-digit code",
+      "confirm": "Turn on",
+      "codes_title": "Save your recovery codes",
+      "codes_text": "If you lose your phone, each code lets you in once. Keep them somewhere else.",
+      "save_codes": "Save or share codes",
+      "codes_saved": "I saved my codes",
+      "off_text": "The second step is on. To turn it off, enter your password and a code.",
+      "turn_off": "Turn off"
+    },
+    "devices": {
+      "title": "Your devices",
+      "text": "Sign out of a phone you lost or no longer use.",
+      "this_one": "This phone",
+      "last_used": "Last used {{date}}",
+      "web": "Web browser",
+      "phone": "Phone",
+      "sign_out": "Sign out",
+      "others": "Sign out of all the others",
+      "ended": "Signed out."
+    },
+    "lock": {
+      "title": "Loqzen is locked",
+      "unlock": "Unlock",
+      "use_password": "Sign in with your password",
+      "face": "your face",
+      "fingerprint": "your fingerprint",
+      "phone": "your phone's lock",
+      "prompt": "Unlock Loqzen",
+      "toggle": "Lock with {{biometricType}}",
+      "toggle_desc": "Ask when you open Loqzen or come back after 5 minutes. Tapping an NFC tag doesn't ask."
+    }
   }
 } as const;

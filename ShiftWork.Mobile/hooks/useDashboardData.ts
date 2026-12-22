@@ -27,6 +27,9 @@ interface DashboardQueryData {
 const EMPTY_EVENTS: ShiftEventDto[] = [];
 const EMPTY_SHIFTS: ScheduleShiftDto[] = [];
 
+/** The search answers with schedules, which have no scheduleShiftId. Joined by it, only the last one was left. */
+export const shiftKey = (s: ScheduleShiftDto): string => (s.scheduleShiftId ? `shift-${s.scheduleShiftId}` : `schedule-${s.scheduleId}`);
+
 async function fetchDashboardData(companyId: string, personId: number): Promise<DashboardQueryData> {
   await dbService.initDb().catch(() => {});
 
@@ -54,8 +57,8 @@ async function fetchDashboardData(companyId: string, personId: number): Promise<
     const sortedEvents = [...events].sort(
       (a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime(),
     );
-    const byId = new Map<number, ScheduleShiftDto>();
-    [...shiftsWeek, ...shiftsNext7].forEach((s) => byId.set(s.scheduleShiftId, s));
+    const byId = new Map<string, ScheduleShiftDto>();
+    [...shiftsWeek, ...shiftsNext7].forEach((s) => byId.set(shiftKey(s), s));
     const sortedUpcoming = Array.from(byId.values()).sort(
       (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
     );

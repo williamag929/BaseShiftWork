@@ -70,7 +70,7 @@ export default function AiChatScreen() {
       setMessages([
         makeMessage(
           'assistant',
-          `👋 Hi${name ? ` ${name}` : ''}! I'm your ShiftWork AI assistant.\n\nI connect to the MCP server to fetch schedules, find unpublished shifts, and more.\n\nTry typing **"my schedule"**, **"tools"**, or **"ping"**.`,
+          `👋 Hi${name ? ` ${name}` : ''}! I'm your Loqzen AI assistant.\n\nI connect to the MCP server to fetch schedules, find unpublished shifts, and more.\n\nTry typing **"my schedule"**, **"tools"**, or **"ping"**.`,
         ),
       ]);
 

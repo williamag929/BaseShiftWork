@@ -3,21 +3,23 @@ import { View, Text, StyleSheet, ActivityIndicator, Pressable } from 'react-nati
 import { useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/styles/theme';
-import { getToken } from '@/utils/storage.utils';
+import { hasSession } from '@/services/session';
 import { useTranslation } from '@/i18n';
 
 export default function Index() {
   const router = useRouter();
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const [authState, setAuthState] = useState<'checking' | 'authenticated' | 'unauthenticated'>('checking');
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const token = await getToken();
-        if (!cancelled) setAuthState(token ? 'authenticated' : 'unauthenticated');
+        const signedIn = await hasSession();
+        if (!cancelled) setAuthState(signedIn ? 'authenticated' : 'unauthenticated');
       } catch {
         if (!cancelled) setAuthState('unauthenticated');
       }
@@ -54,7 +56,7 @@ export default function Index() {
         <Text style={styles.infoText}>{t('index.info')}</Text>
       </View>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
         <Text style={styles.footerText}>{t('index.version')}</Text>
       </View>
     </View>

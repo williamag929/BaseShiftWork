@@ -26,7 +26,8 @@ namespace ShiftWork.Api.Services.Accounts
 
     public class AccountSessionService : IAccountSessionService
     {
-        private const int MaximumRetries = 5;
+        // Only bounds the rows: a phone on a slow network retries for a long time, and a copied token shows by itself.
+        private const int MaximumRetries = 100;
         private static readonly TimeSpan OpenCache = TimeSpan.FromSeconds(60);
         private static readonly TimeSpan OldTokens = TimeSpan.FromDays(7);
 

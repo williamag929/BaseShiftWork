@@ -73,7 +73,7 @@ public class AccountSessionServiceTests : IDisposable
     public async Task TooManyRetries_EndTheSession()
     {
         var token = (await Start()).RenewalToken;
-        for (var i = 0; i < 5; i++) Assert.NotNull(await Renew(token));
+        for (var i = 0; i < 100; i++) Assert.NotNull(await Renew(token));
         Assert.Null(await Renew(token));
         Assert.Equal("reused", EndReason);
     }

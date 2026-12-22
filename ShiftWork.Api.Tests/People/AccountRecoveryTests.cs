@@ -16,6 +16,7 @@ using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
 using ShiftWork.Api.Services.Accounts;
+using ShiftWork.Api.Tests.TestHelpers;
 using Xunit;
 
 namespace ShiftWork.Api.Tests.People;
@@ -28,8 +29,9 @@ public class AccountRecoveryTests : IDisposable
     private readonly ShiftWorkContext _db = new(new DbContextOptionsBuilder<ShiftWorkContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
     private readonly IMapper _mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
     private readonly Mock<INotificationService> _email = new();
+    private readonly FakeAccountEmails _emails = new();
     private readonly RoleGrantRule _rule;
-    private string? _body;
+    private readonly InvitationService _invitations;
 
     public AccountRecoveryTests()
     {
@@ -50,8 +52,7 @@ public class AccountRecoveryTests : IDisposable
         _db.SaveChanges();
 
         _rule = new RoleGrantRule(_db, new UserRoleService(_db, new Mock<IAuditLogService>().Object));
-        _email.Setup(e => e.SendEmailAsync(It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<string>()))
-            .Callback((string? _, string _, string body) => _body = body).Returns(Task.CompletedTask);
+        _invitations = new InvitationService(_db, TimeProvider.System, _rule, new ActingPersonService(_db), new Mock<IAccountService>().Object, _emails);
     }
 
     public void Dispose() => _db.Dispose();
@@ -70,8 +71,8 @@ public class AccountRecoveryTests : IDisposable
     private PeopleController People(string uid) => new(
         new PeopleService(_db, NullLogger<PeopleService>.Instance, new Mock<IPlanEnforcementService>().Object), new Mock<IShiftEventService>().Object,
         new CompanyUserService(_db), new CompanyUserProfileService(_db, NullLogger<CompanyUserProfileService>.Instance), _mapper,
-        new MemoryCache(new MemoryCacheOptions()), NullLogger<PeopleController>.Instance, new Mock<IWebhookService>().Object, _email.Object,
-        new Mock<IAuditLogService>().Object, _db, _rule)
+        new MemoryCache(new MemoryCacheOptions()), NullLogger<PeopleController>.Instance, new Mock<IWebhookService>().Object,
+        new Mock<IAuditLogService>().Object, _db, _rule, _invitations)
     { ControllerContext = As(uid) };
 
     private CompanyUsersController Users(string uid) => new(new CompanyUserService(_db), new UserRoleService(_db, new Mock<IAuditLogService>().Object),
@@ -91,19 +92,16 @@ public class AccountRecoveryTests : IDisposable
     public async Task Invite_AnswerHasNoTokenOrLink()
     {
         var answer = Assert.IsType<SendInviteResponse>(Assert.IsType<OkObjectResult>((await Invite("uid-sam", Ana, Employee)).Result).Value);
-        var token = _db.CompanyUsers.Single(u => u.Email == "ana@x.com").Uid;
-        Assert.StartsWith("invite_", token);
-        Assert.DoesNotContain(token, System.Text.Json.JsonSerializer.Serialize(answer));
+        Assert.DoesNotContain(_emails.Last("invite").Token, System.Text.Json.JsonSerializer.Serialize(answer));
     }
 
     [Fact]
-    public async Task Invite_LinkIsOurs_AndTheNameIsEscaped()
+    public async Task Invite_LinkIsOurs_AndNobodyGetsInBeforeAccepting()
     {
         await Invite("uid-sam", Ana, Employee);
-        Assert.Contains("https://app.loqzen.com/auth/accept-invite?token=invite_", _body);
-        Assert.DoesNotContain("evil.test", _body);
-        Assert.Contains("&lt;b&gt;Ana&lt;/b&gt;", _body);
-        Assert.DoesNotContain("<b>Ana", _body);
+        Assert.StartsWith("https://app.loqzen.com/auth/invitation?token=", _emails.Last("invite").Link);
+        Assert.Equal(Employee.ToString(), _db.Invitations.Single().RoleIds);
+        Assert.DoesNotContain(_db.CompanyUsers, u => u.Email == "ana@x.com");
     }
 
     [Theory]
@@ -114,7 +112,7 @@ public class AccountRecoveryTests : IDisposable
     {
         Assert.Equal(403, Code(await Invite("uid-sam", Ana, Employee, role)));
         Assert.DoesNotContain(_db.CompanyUsers, u => u.Email == "ana@x.com");
-        Assert.Null(_body);
+        Assert.Empty(_emails.Sent);
     }
 
     [Theory]
@@ -133,9 +131,23 @@ public class AccountRecoveryTests : IDisposable
     public async Task Admin_CanResetASupervisor() => Assert.IsType<OkObjectResult>((await Invite("uid-boss", Sam)).Result);
 
     [Fact]
-    public async Task PendingToken_IsHiddenWhereUsersAreListed()
+    public async Task InviteStatus_IsPending_UntilItIsAccepted()
     {
         await Invite("uid-sam", Ana, Employee);
+        var status = Assert.IsType<InviteStatusResponse>(Assert.IsType<OkObjectResult>((await People("uid-sam").GetInviteStatus("A", Ana)).Result).Value);
+        Assert.Equal("Pending", status.Status);
+    }
+
+    private void OlderInvitation(string token)
+    {
+        _db.CompanyUsers.Add(new CompanyUser { CompanyUserId = "cu-ana", Uid = token, Email = "ana@x.com", DisplayName = "Ana", CompanyId = "A", UpdatedAt = DateTime.UtcNow });
+        _db.SaveChanges();
+    }
+
+    [Fact]
+    public async Task PendingToken_IsHiddenWhereUsersAreListed()
+    {
+        OlderInvitation("invite_secret");
         var status = Assert.IsType<InviteStatusResponse>(Assert.IsType<OkObjectResult>((await People("uid-sam").GetInviteStatus("A", Ana)).Result).Value);
         Assert.Equal(("Pending", "invite_pending"), (status.Status, status.CompanyUser!.Uid));
         var all = Assert.IsAssignableFrom<IEnumerable<CompanyUserDto>>(Assert.IsType<OkObjectResult>((await Users("uid-sam").GetCompanyUsers("A")).Result).Value);
@@ -145,8 +157,8 @@ public class AccountRecoveryTests : IDisposable
     [Fact]
     public async Task Accept_ForAnotherEmployee_IsRefused()
     {
-        await Invite("uid-sam", Ana, Employee);
-        var token = _db.CompanyUsers.Single(u => u.Email == "ana@x.com").Uid;
+        const string token = "invite_secret";
+        OlderInvitation(token);
         Assert.IsType<BadRequestObjectResult>(await Auth().AcceptInvite(new AcceptInviteRequest(token, "A", Boss, "ana@x.com", "stolen-password")));
         Assert.Equal("boss-hash", Row(Boss).PasswordHash);
         Assert.IsType<OkObjectResult>(await Auth().AcceptInvite(new AcceptInviteRequest(token, "A", Ana, "ana@x.com", "my-own-password")));

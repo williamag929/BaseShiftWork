@@ -1,5 +1,5 @@
 // Export all services
-export { authService } from './auth.service';
+export { accountService } from './account.service';
 export { scheduleService } from './schedule.service';
 export { shiftEventService } from './shift-event.service';
 export { kioskService } from './kiosk.service';
@@ -14,5 +14,3 @@ export { biometricAuthService } from './biometricAuth.service';
 export { mcpService } from './mcp.service';
 // Registration & Onboarding feature (Phase 4)
 export { registrationService } from './registration.service';
-export { companyService } from './company.service';
-export type { CompanySummary } from './company.service';

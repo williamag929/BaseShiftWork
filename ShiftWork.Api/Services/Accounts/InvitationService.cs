@@ -14,6 +14,9 @@ namespace ShiftWork.Api.Services.Accounts
     public interface IInvitationService
     {
         Task<AccountResult> InviteAsync(string companyId, ClaimsPrincipal actor, int personId, IReadOnlyCollection<int>? roleIds);
+        /// <summary>For "Send invite" on the web: an invitation, or a new password for someone who already has access.</summary>
+        Task<(AccountResult Result, bool IsReset)> SendAsync(string companyId, ClaimsPrincipal actor, int personId, IReadOnlyCollection<int>? roleIds);
+        Task<bool> IsPendingAsync(string companyId, int personId);
         Task<AccountResult> CancelAsync(string companyId, int personId);
         Task<AccountResult> GetAsync(string token);
         Task<AccountResult> AcceptAsync(AcceptInvitationRequest request, string? address);
@@ -21,7 +24,7 @@ namespace ShiftWork.Api.Services.Accounts
 
     public class InvitationService : IInvitationService
     {
-        private static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
+        public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
         private readonly ShiftWorkContext _db;
         private readonly TimeProvider _clock;
@@ -67,6 +70,25 @@ namespace ShiftWork.Api.Services.Accounts
             _emails.Queue(AccountEmailKind.Invite, person.Email.Trim(), person.Name, person.PreferredLanguage,
                 PublicLinks.For($"auth/invitation?token={token}"), await CompanyNameAsync(companyId));
             return AccountResult.Done;
+        }
+
+        public async Task<(AccountResult Result, bool IsReset)> SendAsync(string companyId, ClaimsPrincipal actor, int personId, IReadOnlyCollection<int>? roleIds)
+        {
+            var person = await _db.Persons.AsNoTracking().FirstOrDefaultAsync(p => p.CompanyId == companyId && p.PersonId == personId);
+            if (person?.AccountId is not { } accountId || person.Status == "Inactive") return (await InviteAsync(companyId, actor, personId, roleIds), false);
+
+            var userId = await _db.CompanyUsers.Where(u => u.CompanyId == companyId && u.AccountId == accountId).Select(u => u.CompanyUserId).FirstOrDefaultAsync();
+            if (userId != null && !await _grants.CanRecoverAsync(companyId, actor, userId)) return (AccountResult.Problem(403, "more_access_than_yours"), true);
+            // To the account's own mailbox. The company can change the email on the employee record.
+            var email = await _db.Users.Where(a => a.Id == accountId).Select(a => a.Email!).FirstAsync();
+            await _accounts.ForgotPasswordAsync(email);
+            return (AccountResult.Done, true);
+        }
+
+        public Task<bool> IsPendingAsync(string companyId, int personId)
+        {
+            var now = Now;
+            return _db.Invitations.AnyAsync(i => i.CompanyId == companyId && i.PersonId == personId && i.AcceptedAt == null && i.CancelledAt == null && i.ExpiresAt > now);
         }
 
         public async Task<AccountResult> CancelAsync(string companyId, int personId)
@@ -152,6 +174,8 @@ namespace ShiftWork.Api.Services.Accounts
 
             invitation.AcceptedAt = Now;
             person.AccountId = account.Id;
+            // Phones that still have an older app sign in with this one.
+            person.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
             if (user == null)
             {
                 user = new CompanyUser { CompanyUserId = Guid.NewGuid().ToString(), CompanyId = companyId, DisplayName = person.Name, PhotoURL = string.Empty, CreatedAt = Now };

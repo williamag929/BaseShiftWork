@@ -9,7 +9,10 @@
       "i18n": {
         "sourceLocale": "en-US",
         "locales": {
-          "es-SP": "src/locale/messages.es.xlf"
+          "es-SP": {
+            "translation": "src/locale/messages.es.xlf",
+            "baseHref": ""
+          }
         }
       },
       "projectType": "application",

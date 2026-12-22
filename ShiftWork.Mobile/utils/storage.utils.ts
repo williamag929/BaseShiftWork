@@ -1,30 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 
-const TOKEN_KEY = 'auth_token';
 const USER_KEY = 'user_data';
 const COMPANY_KEY = 'company_id';
 const ACTIVE_CLOCKIN_AT_KEY = 'active_clockin_at';
-
-/**
- * Save auth token securely
- */
-export const saveToken = async (token: string): Promise<void> => {
-  await SecureStore.setItemAsync(TOKEN_KEY, token);
-};
-
-/**
- * Get saved auth token
- */
-export const getToken = async (): Promise<string | null> => {
-  return await SecureStore.getItemAsync(TOKEN_KEY);
-};
-
-/**
- * Remove auth token
- */
-export const removeToken = async (): Promise<void> => {
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
-};
 
 /**
  * Save user data
@@ -70,10 +48,9 @@ export const removeCompanyId = async (): Promise<void> => {
 };
 
 /**
- * Clear all secure storage
+ * Clear who was signed in. The tokens belong to services/session.ts.
  */
 export const clearAllStorage = async (): Promise<void> => {
-  await removeToken();
   await removeUserData();
   await removeCompanyId();
 };

@@ -11,9 +11,9 @@ Cross-platform mobile application for workforce scheduling and time tracking, bu
 - ✅ **Time Off Requests** - Submit requests with PTO balance tracking and validation
 - ✅ **Profile Management** - Update personal info, change PIN, view details
 - ✅ **Push Notifications** - Real-time updates for schedules, shifts, and time off
-- ✅ **Biometric Authentication** - Face ID/Fingerprint login support
+- ✅ **App lock** - Face ID, fingerprint or the phone's PIN, on opening and after 5 minutes away
 - ✅ **Real-time Updates** - Background polling and app state monitoring
-- ✅ **Photo Uploads** - S3 integration with Firebase auth headers
+- ✅ **Photo Uploads** - Straight to S3
 - 📱 **Cross-Platform** - iOS and Android support via Expo
 
 ### 🚧 Planned
@@ -82,12 +82,6 @@ Required environment variables (see `.env` file - must use `EXPO_PUBLIC_` prefix
 
 - `EXPO_PUBLIC_API_URL` - Backend API URL (use machine IP for device testing, not localhost)
 - `EXPO_PUBLIC_API_TIMEOUT` - API timeout in milliseconds
-- `EXPO_PUBLIC_FIREBASE_API_KEY` - Firebase configuration
-- `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`
-- `EXPO_PUBLIC_FIREBASE_PROJECT_ID`
-- `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET`
-- `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
-- `EXPO_PUBLIC_FIREBASE_APP_ID`
 - `EXPO_PUBLIC_DEFAULT_COMPANY_ID` - Default company ID for the app
 
 ## Documentation
@@ -110,7 +104,7 @@ For detailed documentation, see:
 - Zustand 4.x (state management)
 - TanStack Query 5.x (data fetching)
 - Axios (API client)
-- Firebase Auth (currently disabled - see Known Issues)
+- Loqzen accounts (`services/session.ts`, `services/account.service.ts`): short sessions that renew, kept in the phone's secure storage
 - expo-camera 17.x, expo-location 19.x, expo-secure-store 15.x
 
 ## Scripts
@@ -160,27 +154,6 @@ eas build --platform android --profile production
 ## License
 
 ## Known Issues
-
-### Firebase Authentication (CRITICAL)
-Firebase 10.x has a critical bug with React Native where the auth component cannot be initialized, throwing:
-```
-Error: Component auth has not been registered yet
-```
-
-**Current Status:** Firebase Auth is **temporarily disabled** with a mock implementation in `config/firebase.ts`
-
-**Workarounds:**
-1. **Recommended:** Downgrade to Firebase 9.x:
-   ```bash
-   npm install firebase@^9.23.0 --legacy-peer-deps
-   ```
-   Then restore the proper Firebase initialization code in `config/firebase.ts`
-
-2. Use alternative authentication (custom JWT, OAuth, etc.)
-
-3. Wait for Firebase to fix the React Native compatibility in v10.x
-
-**Impact:** Authentication features will not work until this is resolved. The app will load and run, but login functionality is disabled.
 
 ### Expo Camera API Changes
 The app now uses expo-camera v17 with the new `CameraView` component and `useCameraPermissions()` hook. If you experience camera issues:

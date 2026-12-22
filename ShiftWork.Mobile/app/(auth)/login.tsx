@@ -2,8 +2,9 @@ import {
   View, Text, TextInput, Pressable, StyleSheet,
   KeyboardAvoidingView, Platform, ScrollView, Linking,
 } from 'react-native';
+import { useState } from 'react';
 import { Controller } from 'react-hook-form';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,13 +13,17 @@ import { Button } from '@/components/ui';
 import { colors, spacing, radius } from '@/styles/tokens';
 import { useLogin } from '@/hooks/useLogin';
 import { useTranslation } from '@/i18n';
+import { useAuthStore } from '@/store/authStore';
 
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
-  const { form, loading, showBiometric, biometricType, handleLogin, handleBiometricLogin } = useLogin();
+  const { form, loading, error, handleLogin } = useLogin();
   const { control, handleSubmit, formState: { errors } } = form;
+  // "Open Loqzen" on the web pages comes here, also for somebody who is already in.
+  const [alreadyIn] = useState(() => !!useAuthStore.getState().personId);
+  if (alreadyIn) return <Redirect href={'/(tabs)/dashboard' as any} />;
 
   return (
     <KeyboardAvoidingView
@@ -67,7 +72,7 @@ export default function LoginScreen() {
               )}
             />
             {errors.email && (
-              <Text style={styles.errorMsg}>{errors.email.message}</Text>
+              <Text style={styles.errorMsg}>{t('auth.login.email_invalid')}</Text>
             )}
           </View>
 
@@ -95,9 +100,11 @@ export default function LoginScreen() {
               )}
             />
             {errors.password && (
-              <Text style={styles.errorMsg}>{errors.password.message}</Text>
+              <Text style={styles.errorMsg}>{t('auth.login.password_required')}</Text>
             )}
           </View>
+
+          {!!error && <Text style={styles.signInError} accessibilityRole="alert">{error}</Text>}
 
           <View style={styles.ctaBlock}>
             <Button
@@ -107,38 +114,19 @@ export default function LoginScreen() {
             />
           </View>
 
-          {showBiometric && (
-            <>
-              <View style={styles.divider}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerLabel}>{t('auth.login.or_continue')}</Text>
-                <View style={styles.dividerLine} />
-              </View>
-              <Pressable
-                style={({ pressed }) => [styles.biometricBtn, pressed && { opacity: 0.75 }]}
-                onPress={handleBiometricLogin}
-                accessible
-                accessibilityRole="button"
-                accessibilityLabel={t('auth.login.biometric', { biometricType })}
-              >
-                <Ionicons name="finger-print" size={22} color={colors.primary} />
-                <Text style={styles.biometricLabel}>{t('auth.login.biometric', { biometricType })}</Text>
-              </Pressable>
-            </>
-          )}
+          <Pressable
+            style={({ pressed }) => [styles.linkRow, pressed && { opacity: 0.65 }]}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/(auth)/forgot-password', params: { email: form.getValues('email') ?? '' } } as any)}
+          >
+            <Text style={[styles.linkText, styles.linkAccent]}>{t('auth.login.forgot_password')}</Text>
+          </Pressable>
 
           <Pressable
             style={({ pressed }) => [styles.linkRow, pressed && { opacity: 0.65 }]}
-            onPress={() => {
-              // Company signup needs Firebase, which is off in the mobile app, so send new
-              // customers to the web signup wizard. Without a web URL, fall back to the in-app screen.
-              const appUrl = process.env.EXPO_PUBLIC_APP_URL;
-              if (appUrl) {
-                Linking.openURL(`${appUrl.replace(/\/$/, '')}/register`);
-              } else {
-                router.push('/(auth)/register' as any);
-              }
-            }}
+            accessibilityRole="link"
+            // A company signs up on the web, where its first Admin goes on working.
+            onPress={() => Linking.openURL(`${(process.env.EXPO_PUBLIC_APP_URL || 'https://app.loqzen.com').replace(/\/$/, '')}/register`)}
           >
             <Text style={styles.linkText}>
               {t('auth.login.no_account')}{' '}
@@ -219,40 +207,11 @@ const styles = StyleSheet.create({
   },
   errorMsg: { marginTop: 6, fontSize: 12, color: colors.danger, letterSpacing: 0.1 },
 
+  signInError: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: '#B3261E', backgroundColor: colors.dangerLight, padding: 12, borderRadius: radius.md },
   ctaBlock: { marginTop: 8, marginBottom: 16 },
 
-  // Divider
-  divider: { flexDirection: 'row', alignItems: 'center', marginVertical: 20 },
-  dividerLine: { flex: 1, height: 0.5, backgroundColor: colors.borderOpaque },
-  dividerLabel: {
-    marginHorizontal: 14,
-    fontSize: 13,
-    color: colors.muted,
-    fontWeight: '500',
-  },
-
-  // Biometric
-  biometricBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingVertical: 15,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
-    marginBottom: 16,
-  },
-  biometricLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.primary,
-    letterSpacing: -0.3,
-  },
-
   // Footer link
-  linkRow: { alignItems: 'center', paddingVertical: 12 },
+  linkRow: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   linkText: { fontSize: 15, color: colors.muted },
   linkAccent: { color: colors.primary, fontWeight: '600' },
 });

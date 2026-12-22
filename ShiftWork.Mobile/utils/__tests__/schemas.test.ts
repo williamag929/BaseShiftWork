@@ -1,4 +1,4 @@
-import { loginSchema, registerStep1Schema, registerStep2Schema } from '../schemas/auth';
+import { loginSchema } from '../schemas/auth';
 import { timeOffSchema } from '../schemas/timeoff';
 
 describe('loginSchema', () => {
@@ -15,56 +15,6 @@ describe('loginSchema', () => {
 
   it('rejects empty password', () => {
     const res = loginSchema.safeParse({ email: 'user@example.com', password: '' });
-    expect(res.success).toBe(false);
-  });
-});
-
-describe('registerStep1Schema', () => {
-  it('parses valid registration data', () => {
-    expect(() =>
-      registerStep1Schema.parse({
-        displayName: 'Alice',
-        email: 'alice@example.com',
-        password: 'Password1!',
-      }),
-    ).not.toThrow();
-  });
-
-  it('rejects password shorter than 8 characters', () => {
-    const res = registerStep1Schema.safeParse({
-      displayName: 'Alice',
-      email: 'alice@example.com',
-      password: 'pass',
-    });
-    expect(res.success).toBe(false);
-  });
-
-  it('rejects empty display name', () => {
-    const res = registerStep1Schema.safeParse({
-      displayName: '',
-      email: 'alice@example.com',
-      password: 'Password1!',
-    });
-    expect(res.success).toBe(false);
-  });
-});
-
-describe('registerStep2Schema', () => {
-  it('parses valid company data', () => {
-    expect(() =>
-      registerStep2Schema.parse({
-        companyName: 'Acme Corp',
-        companyEmail: 'info@acme.com',
-        timeZone: 'America/New_York',
-      }),
-    ).not.toThrow();
-  });
-
-  it('rejects invalid company email', () => {
-    const res = registerStep2Schema.safeParse({
-      companyName: 'Acme Corp',
-      companyEmail: 'not-an-email',
-    });
     expect(res.success).toBe(false);
   });
 });

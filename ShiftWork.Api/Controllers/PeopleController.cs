@@ -10,10 +10,10 @@ using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
+using ShiftWork.Api.Services.Accounts;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
 using BCrypt.Net;
 
@@ -35,10 +35,10 @@ namespace ShiftWork.Api.Controllers
         private readonly IMemoryCache _memoryCache;
         private readonly ILogger<PeopleController> _logger;
         private readonly IWebhookService _webhookService;
-        private readonly INotificationService _notificationService;
         private readonly IAuditLogService _auditLogService;
         private readonly ShiftWorkContext _context;
         private readonly IRoleGrantRule _roleGrants;
+        private readonly IInvitationService _invitations;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="PeopleController"/> class.
@@ -52,10 +52,10 @@ namespace ShiftWork.Api.Controllers
             IMemoryCache memoryCache, 
             ILogger<PeopleController> logger, 
             IWebhookService webhookService,
-            INotificationService notificationService,
             IAuditLogService auditLogService,
             ShiftWorkContext context,
-            IRoleGrantRule roleGrants)
+            IRoleGrantRule roleGrants,
+            IInvitationService invitations)
         {
             _peopleService = peopleService ?? throw new ArgumentNullException(nameof(peopleService));
             _shiftEventService = shiftEventService ?? throw new ArgumentNullException(nameof(shiftEventService));
@@ -65,10 +65,10 @@ namespace ShiftWork.Api.Controllers
             _memoryCache = memoryCache ?? throw new ArgumentNullException(nameof(memoryCache));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _webhookService = webhookService ?? throw new ArgumentNullException(nameof(webhookService));
-            _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
             _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _roleGrants = roleGrants ?? throw new ArgumentNullException(nameof(roleGrants));
+            _invitations = invitations ?? throw new ArgumentNullException(nameof(invitations));
         }
 
         /// <summary>
@@ -585,168 +585,20 @@ namespace ShiftWork.Api.Controllers
                 return BadRequest(ModelState);
             }
 
-            try
+            var (result, isReset) = await _invitations.SendAsync(companyId, User, personId, request.RoleIds);
+            if (result.Status != 204)
             {
-                // Get existing Person
-                var person = await _peopleService.Get(companyId, personId);
-                if (person == null || person.CompanyId != companyId)
+                return (result.Body as AccountError)?.Code switch
                 {
-                    return NotFound($"Person with ID {personId} not found.");
-                }
-
-                if (string.IsNullOrEmpty(person.Email))
-                {
-                    return BadRequest("Employee must have an email address to receive app invite.");
-                }
-
-                // Check existing CompanyUser state
-                var existingUsers = await _companyUserService.GetAllByCompanyIdAsync(companyId);
-                var existingUser = existingUsers?.FirstOrDefault(u => string.Equals(u.Email, person.Email, StringComparison.OrdinalIgnoreCase));
-
-                if (existingUser != null
-                    ? !await _roleGrants.CanRecoverAsync(companyId, User, existingUser.CompanyUserId)
-                    : !await _roleGrants.CanGrantAsync(companyId, User, request.RoleIds))
-                {
-                    return StatusCode(403, new { message = "You can't invite or reset someone with more access than yours." });
-                }
-
-                bool isResend = existingUser != null && existingUser.Uid.StartsWith("invite_");
-                bool isPasswordReset = existingUser != null && !existingUser.Uid.StartsWith("invite_");
-
-                // Generate new invite token
-                var inviteToken = $"invite_{Guid.NewGuid():N}";
-                var inviteUrl = PublicLinks.For("auth/accept-invite");
-
-                var encodedEmail = System.Web.HttpUtility.UrlEncode(person.Email);
-                var encodedName = System.Web.HttpUtility.UrlEncode(person.Name);
-                var fullInviteUrl = $"{inviteUrl}?token={inviteToken}&companyId={companyId}&personId={personId}&email={encodedEmail}&name={encodedName}";
-
-                // Create or update CompanyUser
-                CompanyUser companyUser;
-                if (existingUser != null)
-                {
-                    // Resend pending invite OR reset password for an active user.
-                    // Uid is NOT the PK (CompanyUserId is), so we can update it directly.
-                    var tracked = await _context.CompanyUsers.FindAsync(existingUser.CompanyUserId);
-                    if (tracked == null) return NotFound("CompanyUser record not found.");
-
-                    tracked.Uid = inviteToken;
-                    tracked.EmailVerified = false;
-                    tracked.UpdatedAt = DateTime.UtcNow;
-                    await _context.SaveChangesAsync();
-                    companyUser = tracked;
-
-                    if (isPasswordReset)
-                    {
-                        // Clear stored password so the accept-invite flow sets a fresh one
-                        var personRecord = await _context.Persons.FindAsync(personId);
-                        if (personRecord != null)
-                        {
-                            personRecord.PasswordHash = null;
-                            await _context.SaveChangesAsync();
-                        }
-                    }
-                }
-                else
-                {
-                    companyUser = new CompanyUser
-                    {
-                        CompanyUserId = Guid.NewGuid().ToString(),
-                        Uid = inviteToken,
-                        Email = person.Email,
-                        DisplayName = person.Name,
-                        PhotoURL = person.PhotoUrl ?? string.Empty,
-                        CompanyId = companyId,
-                        EmailVerified = false
-                    };
-                    companyUser = await _companyUserService.CreateAsync(companyUser);
-                }
-
-                // Assign roles (only for new invites; keep existing roles on resend/reset)
-                var assignedBy = User?.Identity?.Name ?? "Admin";
-                if (!isResend && !isPasswordReset && request.RoleIds != null)
-                {
-                    foreach (var roleId in request.RoleIds)
-                    {
-                        await _profileService.AssignRoleToUser(
-                            companyId,
-                            companyUser.CompanyUserId,
-                            roleId,
-                            personId,
-                            assignedBy
-                        );
-                    }
-                }
-
-                // Build email — different copy for reset vs first invite
-                var emailSubject = isPasswordReset
-                    ? "Reset your Loqzen app password"
-                    : "You've been invited to Loqzen";
-
-                var headline = isPasswordReset ? "Reset Your Password" : "Welcome to Loqzen!";
-                var bodyIntro = isPasswordReset
-                    ? $"<p>Hi {WebUtility.HtmlEncode(person.Name)},</p><p>A password reset was requested for your Loqzen account. Click the button below to set a new password and regain access to the app.</p>"
-                    : $"<p>Hi {WebUtility.HtmlEncode(person.Name)},</p><p>You've been invited to join your team on Loqzen. Accept your invitation to start managing your shifts and time tracking.</p>";
-                var btnLabel = isPasswordReset ? "Reset Password" : "Accept Invitation";
-
-                var emailBody = $@"
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <style>
-                            body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
-                            .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
-                            .header {{ background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0; }}
-                            .content {{ background: #f9fafb; padding: 30px; border-radius: 0 0 8px 8px; }}
-                            .button {{ display: inline-block; padding: 12px 24px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px; margin: 20px 0; }}
-                            .footer {{ text-align: center; margin-top: 20px; color: #6b7280; font-size: 12px; }}
-                        </style>
-                    </head>
-                    <body>
-                        <div class='container'>
-                            <div class='header'>
-                                <h1>{headline}</h1>
-                            </div>
-                            <div class='content'>
-                                {bodyIntro}
-                                <p style='text-align: center;'>
-                                    <a href='{WebUtility.HtmlEncode(fullInviteUrl)}' class='button'>{btnLabel}</a>
-                                </p>
-                                <p>Or copy and paste this link into your browser:</p>
-                                <p style='word-break: break-all; color: #667eea;'>{WebUtility.HtmlEncode(fullInviteUrl)}</p>
-                                <p><strong>This link will expire in 7 days.</strong></p>
-                                <p>If you did not request this, please contact your administrator.</p>
-                            </div>
-                            <div class='footer'>
-                                <p>&copy; 2026 Loqzen. All rights reserved.</p>
-                            </div>
-                        </div>
-                    </body>
-                    </html>
-                ";
-
-                await _notificationService.SendEmailAsync(person.Email, emailSubject, emailBody);
-
-                // Audit log
-                await _auditLogService.LogInviteSentAsync(
-                    companyId, assignedBy, personId, person.Email, isResend, isPasswordReset);
-
-                var actionLabel = isPasswordReset ? "Password reset invite" : (isResend ? "Invite resent" : "Invite sent");
-                _logger.LogInformation("{Action}: PersonId={PersonId}, Email={Email}", actionLabel, personId, person.Email);
-
-                var response = new SendInviteResponse
-                {
-                    ExpiresAt = DateTime.UtcNow.AddDays(7),
-                    PendingUser = _mapper.Map<CompanyUserDto>(companyUser)
+                    "person_not_found" => NotFound($"Person with ID {personId} not found."),
+                    "email_missing" => BadRequest("Employee must have an email address to receive app invite."),
+                    _ => StatusCode(403, new { message = "You can't invite or reset someone with more access than yours." }),
                 };
+            }
 
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error sending invite to person {PersonId}.", personId);
-                return StatusCode(500, "An internal server error occurred.");
-            }
+            var person = await _context.Persons.AsNoTracking().FirstAsync(p => p.CompanyId == companyId && p.PersonId == personId);
+            await _auditLogService.LogInviteSentAsync(companyId, User?.Identity?.Name ?? "Admin", personId, person.Email, isResend: false, isReset);
+            return Ok(new SendInviteResponse { ExpiresAt = DateTime.UtcNow + (isReset ? TimeSpan.FromMinutes(30) : InvitationService.Lifetime) });
         }
 
         /// <summary>
@@ -898,7 +750,13 @@ namespace ShiftWork.Api.Controllers
 
                 // Check for CompanyUser
                 var existingUsers = await _companyUserService.GetAllByCompanyIdAsync(companyId);
-                var companyUser = existingUsers?.FirstOrDefault(u => string.Equals(u.Email, person.Email, StringComparison.OrdinalIgnoreCase));
+                var companyUser = existingUsers?.FirstOrDefault(u => person.AccountId != null && u.AccountId == person.AccountId)
+                    ?? existingUsers?.FirstOrDefault(u => string.Equals(u.Email, person.Email, StringComparison.OrdinalIgnoreCase));
+
+                if (companyUser == null || companyUser.Uid.StartsWith(InviteToken.Prefix))
+                {
+                    if (await _invitations.IsPendingAsync(companyId, personId)) response.Status = "Pending";
+                }
 
                 if (companyUser != null)
                 {

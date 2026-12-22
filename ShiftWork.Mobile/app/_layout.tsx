@@ -1,15 +1,15 @@
 import { Stack, useRouter } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Linking } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useAuthStore } from '@/store/authStore';
 import { useNotifications } from '@/hooks/useNotifications';
+import { AppLock } from '@/components/AppLock';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ToastContainer } from '@/components/ui';
 import { logger } from '@/utils/logger';
-import { getToken, getUserData, getCompanyId } from '@/utils/storage.utils';
 import { LocaleProvider } from '@/i18n';
 import { isTagLaunchUrl } from '@/utils/nfcTag';
 
@@ -24,12 +24,8 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
-  const setCompanyId = useAuthStore((s) => s.setCompanyId);
-  const setPersonId = useAuthStore((s) => s.setPersonId);
+  const restore = useAuthStore((s) => s.restore);
   const router = useRouter();
-  const setPersonProfile = useAuthStore((s) => s.setPersonProfile);
-  // Track whether the initial auth check has completed to avoid redirect loops
-  const authInitialized = useRef(false);
 
   // Initialize push notifications
   const { expoPushToken, error: notificationError, isRegistered } = useNotifications();
@@ -43,42 +39,26 @@ export default function RootLayout() {
     }
   }, [isRegistered, expoPushToken, notificationError]);
 
-  // Restore auth state from SecureStore on cold start.
-  // Firebase auth is DISABLED — we read the stored API JWT and user data instead.
+  // Restore who was signed in, on cold start.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [token, userData, companyId, initialUrl] = await Promise.all([
-          getToken(),
-          getUserData(),
-          getCompanyId(),
-          Linking.getInitialURL(),
-        ]);
-
-        if (cancelled) return;
-
-        if (token && userData) {
-          setPersonId(Number(userData.personId));
-          setPersonProfile({ email: userData.email ?? null, name: userData.name ?? null });
-          if (companyId) setCompanyId(companyId);
-          // Only redirect to dashboard on the very first mount
-          // A tag tap cold-starts the app on /t/<key>; replacing it with the dashboard would drop the punch.
-          if (!authInitialized.current && !isTagLaunchUrl(initialUrl)) {
-            router.replace('/(tabs)/dashboard' as any);
-          }
-        } else {
-          setPersonId(null);
-          setPersonProfile({ email: null, name: null, photoUrl: null });
-        }
+        const [who, initialUrl] = await Promise.all([restore(), Linking.getInitialURL()]);
+        // A tag tap cold-starts the app on /t/<key>; replacing it with the dashboard would drop the punch.
+        if (cancelled || who === 'nobody' || isTagLaunchUrl(initialUrl)) return;
+        router.replace((who === 'person' ? '/(tabs)/dashboard' : '/(auth)/company-select') as any);
       } catch (e) {
         logger.warn('[Auth] Failed to restore auth from storage:', e);
-      } finally {
-        if (!cancelled) authInitialized.current = true;
       }
     })();
     return () => { cancelled = true; };
   }, []);
+
+  // What one person or company loaded must not show up for the next one.
+  useEffect(() => useAuthStore.subscribe((now, before) => {
+    if (before.personId && (now.personId !== before.personId || now.companyId !== before.companyId)) queryClient.clear();
+  }), []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -89,8 +69,10 @@ export default function RootLayout() {
               <Stack.Screen name="index" options={{ headerShown: false }} />
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="account" options={{ headerShown: false }} />
               <Stack.Screen name="t/[tagKey]" options={{ headerShown: false }} />
             </Stack>
+            <AppLock />
             <ToastContainer />
             <StatusBar style="auto" />
           </QueryClientProvider>

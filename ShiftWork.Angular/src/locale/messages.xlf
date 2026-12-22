@@ -5003,6 +5003,105 @@ What would you like to do?</source>
       <trans-unit id="schedule_grid.add_shift_on" datatype="html">
         <source>Add shift on <x id="day" equiv-text="day.dayName"/></source>
       </trans-unit>
+      <trans-unit id="auth.account_link.loading" datatype="html">
+        <source>One moment…</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.bad_title" datatype="html">
+        <source>This link no longer works</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.bad_invitation" datatype="html">
+        <source>It was already used or it expired. Ask your manager for a new invitation.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.bad_other" datatype="html">
+        <source>It was already used or it expired. Ask for a new one in the Loqzen app.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.done_title" datatype="html">
+        <source>All set</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.done_verify" datatype="html">
+        <source>Your email is confirmed.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.done_invitation" datatype="html">
+        <source>You now belong to <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/>. Sign in to the Loqzen app with <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.done_password" datatype="html">
+        <source>Your new password works from now on. We signed you out on your other devices.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.open_app" datatype="html">
+        <source>Open Loqzen</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.invitation_title" datatype="html">
+        <source>Join <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/></source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.invitation_new" datatype="html">
+        <source>Hi <x id="INTERPOLATION" equiv-text="{{ invitation?.personName }}"/>. Choose a password for <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.invitation_known" datatype="html">
+        <source>You already have a Loqzen account. Enter the password of <x id="INTERPOLATION" equiv-text="{{ invitation?.email }}"/> to add this company.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.verify_title" datatype="html">
+        <source>Confirm your email</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.verify_password" datatype="html">
+        <source>Choose the password for your account.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.create_title" datatype="html">
+        <source>Create your password</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.create_text" datatype="html">
+        <source>You will use it to sign in to Loqzen.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.reset_title" datatype="html">
+        <source>Choose a new password</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.new_password" datatype="html">
+        <source>New password</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.your_password" datatype="html">
+        <source>Your password</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.hint" datatype="html">
+        <source>10 characters or more. A short sentence works well.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.confirmation" datatype="html">
+        <source>Repeat it</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.show" datatype="html">
+        <source>Show password</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.join" datatype="html">
+        <source>Join</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.save" datatype="html">
+        <source>Save password</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.mismatch" datatype="html">
+        <source>The two passwords are different.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.too_short" datatype="html">
+        <source>Use 10 characters or more.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.too_common" datatype="html">
+        <source>Many people use that password. Choose another one.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.same_as_email" datatype="html">
+        <source>Your password can't be your email.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.company_email_taken" datatype="html">
+        <source>Another company already uses that company email. Sign up again with a different one.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.already_in_company" datatype="html">
+        <source>You already belong to this company with another employee record. Ask your manager to check it.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.wrong_password" datatype="html">
+        <source>That isn't your Loqzen password.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.locked" datatype="html">
+        <source>Too many tries. Wait a few minutes and try again.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.offline" datatype="html">
+        <source>We couldn't reach Loqzen. Check your connection and try again.</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

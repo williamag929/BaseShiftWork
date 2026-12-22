@@ -35,6 +35,11 @@ public class DeviceTokensController : ControllerBase
         int personId,
         [FromBody] DeviceTokenDto dto)
     {
+        // A phone belongs to whoever used it last, in the company they chose.
+        _context.DeviceTokens.RemoveRange(await _context.DeviceTokens
+            .Where(dt => dt.Token == dto.DeviceToken && (dt.CompanyId != companyId || dt.PersonId != personId))
+            .ToListAsync());
+
         // Check if token already exists
         var existing = await _context.DeviceTokens
             .FirstOrDefaultAsync(dt => 

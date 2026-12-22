@@ -1,47 +1,19 @@
-import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
-import Constants from 'expo-constants';
+import axios, { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 import { router } from 'expo-router';
-// Firebase auth is DISABLED — token is now read from SecureStore.
-// import { auth } from '@/config/firebase';
-import { getToken } from '@/utils/storage.utils';
+import { API_BASE_URL } from './api-base';
+import { currentToken, getAccessToken, isAccountSession, renew } from './session';
 import { logger } from '@/utils/logger';
 import { useAuthStore } from '@/store/authStore';
 
-// Resolve API base URL, rewriting localhost/0.0.0.0 to the Expo host when running on device
-const resolveApiBaseUrl = () => {
-  let base = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5182';
-  // If base points to localhost/0.0.0.0, try to replace with Expo dev host IP
-  const isLocalHost = /^(https?:\/\/)?(0\.0\.0\.0|localhost)(:\d+)?/i.test(base);
-  if (isLocalHost) {
-    const hostUri: string | undefined =
-      // SDK 49/50
-      (Constants as any)?.expoConfig?.hostUri ||
-      // Fallbacks for older/newer shapes
-      (Constants as any)?.manifest?.hostUri ||
-      (Constants as any)?.manifest2?.extra?.expoClient?.hostUri;
-    if (hostUri) {
-      const host = hostUri.split(':')[0];
-      const scheme = base.startsWith('https') ? 'https' : 'http';
-      const portMatch = base.match(/:(\d+)(\/|$)/);
-      const port = portMatch ? portMatch[1] : undefined;
-      const rebuilt = `${scheme}://${host}${port ? `:${port}` : ''}`;
-      // Only accept if host looks like an IP
-      if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-        base = rebuilt;
-      }
-    }
-  }
-  return base;
-};
-
-const API_BASE_URL = resolveApiBaseUrl();
 const API_TIMEOUT = 30000;
-const AUTH_EXEMPT_PATHS = new Set(['/api/auth/login', '/api/auth/accept-invite']);
+/** Asked before there is a session. A 401 here is about what the person typed. */
+const WITHOUT_SESSION = new Set(['/api/auth/sign-in', '/api/auth/sign-in/code', '/api/auth/password/forgot', '/api/auth/email/resend']);
+type Request = InternalAxiosRequestConfig & { repeated?: boolean };
 
 class ApiClient {
   private client: AxiosInstance;
   private inflight: Map<string, Promise<any>> = new Map();
-  private unauthorizedRecovery: Promise<void> | null = null;
+  private ending: Promise<void> | null = null;
 
   constructor() {
     this.client = axios.create({
@@ -58,18 +30,12 @@ class ApiClient {
     // Request interceptor to add auth token
     this.client.interceptors.request.use(
       async (config) => {
-        // Firebase auth is DISABLED. Read the stored API JWT from SecureStore.
-        // When Firebase was active the token came from auth.currentUser.getIdToken().
-        const token = await getToken();
+        const token = WITHOUT_SESSION.has(config.url ?? '') ? null : await getAccessToken();
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
-          logger.log('[API] Using stored API JWT');
         } else if (__DEV__ && process.env.EXPO_PUBLIC_DEV_TOKEN) {
           // DEV-ONLY fallback — strip EXPO_PUBLIC_DEV_TOKEN before any production build.
           config.headers.Authorization = `Bearer ${process.env.EXPO_PUBLIC_DEV_TOKEN}`;
-          logger.log('[API] Using EXPO_PUBLIC_DEV_TOKEN (dev only — no stored token)');
-        } else {
-          logger.warn('[API] No auth token available. Request may fail with 401.');
         }
 
         // Workaround Android RN cache rename bug: avoid shared cache entries
@@ -100,8 +66,15 @@ class ApiClient {
       (response) => response,
       async (error) => {
         if (error.response) {
-          if (await this.shouldRecoverFromUnauthorized(error)) {
-            await this.recoverFromUnauthorized();
+          if (error.response.status === 401 && !WITHOUT_SESSION.has(error.config?.url ?? '')) {
+            const next = await this.afterUnauthorized(error.config);
+            if (next === 'repeat') {
+              (error.config as Request).repeated = true;
+              return this.client.request(error.config);
+            }
+            if (next === 'offline') {
+              return Promise.reject({ message: 'Network error. Please check your connection and API URL.', statusCode: 0 });
+            }
           }
 
           // Server responded with error status
@@ -116,9 +89,10 @@ class ApiClient {
           return Promise.reject({
             message: isUnauthorized
               ? 'Your session expired. Please sign in again.'
-              : error.response.data.message || 'An error occurred',
+              : error.response.data?.message || 'An error occurred',
             statusCode: error.response.status,
-            errors: error.response.data.errors,
+            code: error.response.data?.code,
+            errors: error.response.data?.errors,
           });
         } else if (error.request) {
           // Request made but no response
@@ -195,34 +169,29 @@ class ApiClient {
     return this.client.defaults.baseURL || API_BASE_URL;
   }
 
-  private async shouldRecoverFromUnauthorized(error: any): Promise<boolean> {
-    if (error?.response?.status !== 401) {
-      return false;
+  /** Renews and repeats once. Right after a renewal a 401 is about that route, so it doesn't sign anybody out. */
+  private async afterUnauthorized(config: Request): Promise<'repeat' | 'offline' | 'refused'> {
+    if (config.repeated) return 'refused';
+    if (await isAccountSession()) {
+      const sent = String(config.headers?.Authorization ?? '');
+      // Another request already renewed while this one was on its way.
+      if (sent !== `Bearer ${await currentToken()}`) return 'repeat';
+      const result = await renew();
+      if (result === 'renewed') return 'repeat';
+      if (result === 'offline') return 'offline';
+    } else if (!(await currentToken())) {
+      return 'refused';
     }
-
-    const requestUrl = error?.config?.url as string | undefined;
-    if (!requestUrl || AUTH_EXEMPT_PATHS.has(requestUrl)) {
-      return false;
-    }
-
-    const token = await getToken();
-    return !!token;
+    await this.sessionEnded();
+    return 'refused';
   }
 
-  private async recoverFromUnauthorized(): Promise<void> {
-    if (this.unauthorizedRecovery) {
-      return this.unauthorizedRecovery;
-    }
-
-    this.unauthorizedRecovery = (async () => {
-      logger.warn('[API] Received 401 for authenticated request. Clearing stored session.');
-      await useAuthStore.getState().signOut();
+  private sessionEnded(): Promise<void> {
+    this.ending ??= (async () => {
+      await useAuthStore.getState().forget();
       router.replace('/(auth)/login' as any);
-    })().finally(() => {
-      this.unauthorizedRecovery = null;
-    });
-
-    return this.unauthorizedRecovery;
+    })().finally(() => { this.ending = null; });
+    return this.ending;
   }
 }
 

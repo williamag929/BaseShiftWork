@@ -1,7 +1,5 @@
 import { apiClient } from './api-client';
-// Firebase auth is DISABLED — token is read from SecureStore instead.
-// import { auth } from '@/config/firebase';
-import { getToken } from '@/utils/storage.utils';
+import { getAccessToken } from './session';
 import { logger } from '@/utils/logger';
 
 /**
@@ -31,7 +29,7 @@ export async function uploadPhoto(localUri: string, bucketName: string = 'shiftw
     const baseURL = await apiClient.getBaseURL();
     
     // Get stored API token for authorization
-    const token = await getToken();
+    const token = await getAccessToken();
     const headers: Record<string, string> = {
       'Accept': 'application/json',
     };
