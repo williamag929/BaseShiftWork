@@ -18,7 +18,7 @@ public class AccountRoutesTests : IDisposable
     private readonly AccountsWorld _w = new();
     public void Dispose() => _w.Dispose();
 
-    private AccountController As(System.Security.Claims.ClaimsPrincipal user) => new(_w.Accounts, _w.Sessions, _w.Get<ISecondStepService>(), _w.Get<IInvitationService>())
+    private AccountController As(System.Security.Claims.ClaimsPrincipal user) => new(_w.Accounts, _w.Sessions, _w.Get<ISecondStepService>(), _w.Get<IInvitationService>(), new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Production" })
     { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = user } } };
 
     [Fact]

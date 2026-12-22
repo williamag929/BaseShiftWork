@@ -41,29 +41,9 @@ namespace ShiftWork.Api.Controllers
         }
 
         /// <summary>
-        /// Retrieves all companies.
-        /// </summary>
-        [HttpGet]
-        [Authorize]
-        [ProducesResponseType(typeof(IEnumerable<Company>), 200)]
-        [ProducesResponseType(500)]
-        public async Task<ActionResult<IEnumerable<Company>>> GetCompanies()
-        {
-            try
-            {
-                var companies = await _companyService.GetAllCompanies();
-                return Ok(companies);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "An error occurred while retrieving all companies.");
-                return StatusCode(500, "An internal server error occurred.");
-            }
-        }
-
-        /// <summary>
         /// Retrieves companies linked to the currently authenticated user.
         /// </summary>
+        [HttpGet]
         [HttpGet("my")]
         [Authorize]
         [ProducesResponseType(typeof(IEnumerable<Company>), 200)]
@@ -217,7 +197,7 @@ namespace ShiftWork.Api.Controllers
         /// Called by the client after Firebase email verification is confirmed.
         /// </summary>
         [HttpPatch("{companyId}/onboarding-status")]
-        [Authorize]
+        [Authorize(Policy = "company-settings.update")]
         [ProducesResponseType(204)]
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]

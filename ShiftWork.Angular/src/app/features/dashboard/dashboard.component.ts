@@ -8,6 +8,7 @@ import { Store } from '@ngrx/store';
 import { AppState } from 'src/app/store/app.state';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { AuthService } from 'src/app/core/services/auth.service';
+import { SessionService } from 'src/app/core/services/session.service';
 import { PeopleService } from 'src/app/core/services/people.service';
 import { PermissionService } from 'src/app/core/services/permission.service';
 import { CredentialService } from 'src/app/core/services/credential.service';
@@ -43,6 +44,7 @@ export class DashboardComponent implements OnDestroy, AfterViewInit {
     );
 
   user$: Observable<any>;
+  readonly me$ = this.session.me$;
   personStatus$: Observable<string | null> = of(null);
   lastStatusUpdate: Date | null = null;
   refreshing = false;
@@ -66,6 +68,7 @@ export class DashboardComponent implements OnDestroy, AfterViewInit {
   constructor(
     private breakpointObserver: BreakpointObserver,
     private authService: AuthService,
+    private session: SessionService,
     private store: Store<AppState>,
     private router: Router,
     private peopleService: PeopleService,
@@ -203,8 +206,7 @@ export class DashboardComponent implements OnDestroy, AfterViewInit {
   }
 
   logout() {
-    this.authService.signOut();
-    this.router.navigate(['/sign-in']);
+    void this.authService.signOut();
   }
 
   ngOnDestroy(): void {

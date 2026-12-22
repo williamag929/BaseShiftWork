@@ -67,6 +67,14 @@ jobs:
         run: npm run lint:styles
         working-directory: ShiftWork.Angular
 
+      - name: Production build in English and Spanish
+        run: >
+          npm run test:bundle-guard &&
+          npx ng build --configuration=production --output-path=dist/build-en &&
+          npx ng build --configuration=production,es-SP --output-path=dist/build-es &&
+          npm run guard:bundle
+        working-directory: ShiftWork.Angular
+
       - name: TypeScript check (v2 modules)
         run: >
           npx tsc --noEmit

@@ -3,22 +3,14 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-export interface CompanyRegistrationRequest {
-  firebaseUid: string;
-  userEmail: string;
-  userDisplayName: string;
+export interface SignUpRequest {
+  email: string;
+  displayName: string;
   companyName: string;
   companyEmail: string;
   companyPhone?: string;
   timeZone: string;
-}
-
-export interface CompanyRegistrationResponse {
-  companyId: string;
-  plan: string;
-  trialEndsAt?: string | null;
-  onboardingStatus: string;
-  adminUser: any;
+  language?: string;
 }
 
 export interface SandboxStatusResponse {
@@ -40,23 +32,13 @@ export class RegistrationService {
     return { headers: new HttpHeaders({ 'Content-Type': 'application/json' }) };
   }
 
-  /**
-   * POST /api/auth/register — public endpoint.
-   * `idToken` is the Firebase ID token for the newly-created account and is sent
-   * as the Authorization: Bearer header. Passing it explicitly avoids a race
-   * condition where the HttpInterceptor's authState observable hasn't yet
-   * received the freshly-created user and would omit the header entirely.
-   */
-  register(request: CompanyRegistrationRequest, idToken: string): Observable<CompanyRegistrationResponse> {
-    const headers = new HttpHeaders({
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${idToken}`
-    });
-    return this.http.post<CompanyRegistrationResponse>(
-      `${this.apiUrl}/auth/register`,
-      request,
-      { headers }
-    );
+  /** No password: it is chosen from the email, so nobody can sign up with someone else's address. */
+  signUp(request: SignUpRequest): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/auth/sign-up`, request, this.jsonHeaders());
+  }
+
+  resend(email: string): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/auth/email/resend`, { email }, this.jsonHeaders());
   }
 
   getSandboxStatus(companyId: string): Observable<SandboxStatusResponse> {
@@ -85,19 +67,6 @@ export class RegistrationService {
     return this.http.post<void>(
       `${this.apiUrl}/companies/${companyId}/sandbox/delete`,
       {},
-      this.jsonHeaders()
-    );
-  }
-
-  /**
-   * PATCH /api/companies/{companyId}/onboarding-status
-   * Sets OnboardingStatus ("Pending" | "Verified" | "Complete") on the company.
-   * Called client-side after Firebase email verification is confirmed.
-   */
-  patchOnboardingStatus(companyId: string, status: string): Observable<void> {
-    return this.http.patch<void>(
-      `${this.apiUrl}/companies/${companyId}/onboarding-status`,
-      { status },
       this.jsonHeaders()
     );
   }

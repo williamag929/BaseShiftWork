@@ -1,0 +1,72 @@
+<main class="page">
+  @if (!codes && !next) { <a class="back" routerLink="/account" i18n="@@account.title">Account and security</a> }
+  @if (!codes && next) {
+    <div class="actions">
+      @if ((me?.companies?.length ?? 0) > 1) { <a class="back" routerLink="/company-switch" i18n="@@account.other_company">Choose another company</a> }
+      <app-sign-out></app-sign-out>
+    </div>
+  }
+
+  @if (codes) {
+    <h1 i18n="@@account.codes.title">Save your recovery codes</h1>
+    <section>
+      <p i18n="@@account.codes.text">If you lose your phone, each code lets you in once. Keep them somewhere else.</p>
+      <ul class="codes">@for (c of codes; track c) { <li>{{ c }}</li> }</ul>
+      <p role="status">@if (copied) { <ng-container i18n="@@account.codes.copied">Codes copied.</ng-container> }</p>
+      <div class="actions">
+        <button lzButton type="button" (click)="download()" i18n="@@account.codes.download">Download</button>
+        <button lzButton type="button" (click)="copy()" i18n="@@account.codes.copy">Copy</button>
+        <button lzButton variant="primary" type="button" (click)="saved()" i18n="@@account.codes.saved">I saved my codes</button>
+      </div>
+    </section>
+  } @else if (setup) {
+    <h1 i18n="@@account.setup.title">Add Loqzen to your app</h1>
+    <section>
+      <p i18n="@@account.setup.text">Scan this with your authenticator app. Then type the code it shows.</p>
+      <img class="qr" [src]="setup.qr" alt="QR code. The key below is the same." i18n-alt="@@account.setup.qr" />
+      <p><ng-container i18n="@@account.setup.key">Can't scan it? Type this key in the app:</ng-container><br><span class="key">{{ key }}</span></p>
+      <form (ngSubmit)="confirm()">
+        <label for="code" i18n="@@account.second_step.code">6-digit code</label>
+        <input id="code" name="code" [(ngModel)]="code" inputmode="numeric" autocomplete="one-time-code" required aria-describedby="problem" />
+        <p id="problem" class="problem" role="alert">{{ problem }}</p>
+        <button lzButton variant="primary" type="submit" [disabled]="sending || !code.trim()" i18n="@@account.second_step.turn_on">Turn on</button>
+      </form>
+    </section>
+  } @else if (me) {
+    <h1 i18n="@@account.second_step.title">Second step</h1>
+    @if (next && !me.secondStepOn) {
+      <p class="reason" i18n="@@account.second_step.admins">Admins need a second step. It takes a minute, and then you go on where you were.</p>
+    }
+    @if (me.secondStepOn) {
+      <section>
+        <p i18n="@@account.second_step.on_text">The second step is on. To change it, enter your password and a code. If you lost the phone, use a recovery code.</p>
+        <form (ngSubmit)="move()">
+          <label for="password" i18n="@@auth.account_link.your_password">Your password</label>
+          <input id="password" name="password" type="password" [(ngModel)]="password" autocomplete="current-password" required aria-describedby="problem" />
+          <label for="code" i18n="@@auth.code.label">Code</label>
+          <input id="code" name="code" [(ngModel)]="code" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" required aria-describedby="problem" />
+          <p id="problem" class="problem" role="alert">{{ problem }}</p>
+          <div class="actions">
+            <button lzButton variant="primary" type="submit" [disabled]="sending || !password || !code.trim()" i18n="@@account.second_step.move">Move to another phone</button>
+            @if (!me.secondStepRequired) {
+              <button lzButton variant="danger" type="button" (click)="turnOff()" [disabled]="sending || !password || !code.trim()" i18n="@@account.second_step.turn_off">Turn off</button>
+            }
+          </div>
+        </form>
+      </section>
+    } @else if (!me.emailVerified) {
+      <app-resend-email [email]="me.email"></app-resend-email>
+      <button lzButton class="after" variant="primary" type="button" (click)="ngOnInit()" i18n="@@account.confirmed">I confirmed it</button>
+    } @else {
+      <section>
+        <p i18n="@@account.second_step.intro">Besides your password, Loqzen will ask for a code from an app on your phone. You need an authenticator app, such as Google Authenticator or 1Password.</p>
+        <form (ngSubmit)="start()">
+          <label for="password" i18n="@@auth.account_link.your_password">Your password</label>
+          <input id="password" name="password" type="password" [(ngModel)]="password" autocomplete="current-password" required aria-describedby="problem" />
+          <p id="problem" class="problem" role="alert">{{ problem }}</p>
+          <button lzButton variant="primary" type="submit" [disabled]="sending || !password" i18n="@@account.second_step.start">Continue</button>
+        </form>
+      </section>
+    }
+  }
+</main>

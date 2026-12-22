@@ -1,89 +1,68 @@
 import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { AuthService } from '../../../core/services/auth.service';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { SessionService } from 'src/app/core/services/session.service';
+import { accountProblem, problemCode } from 'src/app/core/utils/account-problem';
+import { ownPath } from 'src/app/core/utils/own-path';
+import { LzButtonDirective, LzLogoComponent } from 'src/app/shared/ui';
+import { SignInCodeComponent } from '../code/code.component';
+
+/** Where to go once signed in: the company first, except for pages about the person. */
+export function enter(router: Router, next: string | null): Promise<boolean> {
+  return next?.startsWith('/account') ? router.navigateByUrl(next) : router.navigate(['/company-switch'], { queryParams: next ? { next } : {} });
+}
 
 @Component({
   selector: 'app-sign-in',
+  standalone: true,
+  imports: [FormsModule, RouterLink, LzButtonDirective, LzLogoComponent, SignInCodeComponent],
   templateUrl: './sign-in.component.html',
-  styleUrls: ['./sign-in.component.css'],
-  standalone: false,
+  styleUrls: ['../account-card.css'],
 })
 export class SignInComponent implements OnInit {
-  signInForm: FormGroup;
-  loading = false;
-  errorMessage: string | null = null;
+  state: 'loading' | 'offline' | 'password' | 'code' = 'loading';
+  email = '';
+  password = '';
+  remember = false;
+  show = false;
+  ticket = '';
+  problem = '';
+  sending = false;
+  private next: string | null = null;
 
-  constructor(
-    private fb: FormBuilder,
-    public authService: AuthService
-  ) {
-    this.signInForm = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required]]
-    });
+  constructor(private session: SessionService, private router: Router, private route: ActivatedRoute) {}
+
+  async ngOnInit(): Promise<void> {
+    this.next = ownPath(this.route.snapshot.queryParamMap.get('next'));
+    this.state = 'loading';
+    const found = await this.session.restore();
+    if (found === 'in') await this.done();
+    else this.state = found === 'offline' ? 'offline' : 'password';
   }
 
-  ngOnInit(): void {
-  }
-
-  async signIn() {
-    if (this.signInForm.valid) {
-      this.loading = true;
-      this.errorMessage = null;
-      const { email, password } = this.signInForm.value;
-      try {
-        await this.authService.SignIn(email, password);
-      } catch (error: any) {
-        this.errorMessage = this.getFirebaseErrorMessage(error);
-      } finally {
-        this.loading = false;
-      }
-    }
-  }
-
-  async googleSignIn() {
-    this.loading = true;
-    this.errorMessage = null;
+  async submit(): Promise<void> {
+    if (this.sending || !this.email.trim() || !this.password) return;
+    this.sending = true;
+    this.problem = '';
     try {
-      await this.authService.googleSignIn();
-    } catch (error: any) {
-      this.errorMessage = this.getFirebaseErrorMessage(error);
+      const answer = await this.session.signIn(this.email.trim(), this.password, this.remember);
+      this.password = '';
+      if ('ticket' in answer) {
+        this.ticket = answer.ticket;
+        this.state = 'code';
+      } else await this.done();
+    } catch (error) {
+      const code = problemCode(error);
+      this.problem = code.startsWith('wrong_') ? $localize`:@@auth.login.wrong:That email or password isn't right.` : accountProblem(code);
     } finally {
-      this.loading = false;
+      this.sending = false;
     }
   }
 
-  dismissError(): void {
-    this.errorMessage = null;
+  expired(problem: string): void {
+    this.state = 'password';
+    this.problem = problem;
   }
 
-  private getFirebaseErrorMessage(error: any): string {
-    const code = error?.code || '';
-    switch (code) {
-      case 'auth/user-not-found':
-        return 'No account found with this email address. Please check and try again, or sign up.';
-      case 'auth/wrong-password':
-      case 'auth/invalid-credential':
-        return 'Incorrect password. Please try again or use "Forgot Password" to reset it.';
-      case 'auth/invalid-email':
-        return 'The email address is not valid. Please check the format.';
-      case 'auth/user-disabled':
-        return 'This account has been disabled. Please contact your administrator.';
-      case 'auth/too-many-requests':
-        return 'Too many failed attempts. Please wait a few minutes before trying again.';
-      case 'auth/network-request-failed':
-        return 'Unable to connect. Please check your internet connection and try again.';
-      case 'auth/popup-closed-by-user':
-        return 'Sign-in popup was closed. Please try again.';
-      case 'auth/account-exists-with-different-credential':
-        return 'An account already exists with this email using a different sign-in method.';
-      case 'auth/email-already-in-use':
-        return 'This email is already associated with another account.';
-      default:
-        if (!navigator.onLine) {
-          return 'You appear to be offline. Please check your internet connection.';
-        }
-        return error?.message || 'An unexpected error occurred. Please try again.';
-    }
-  }
+  async done(): Promise<void> { await enter(this.router, this.next); }
 }

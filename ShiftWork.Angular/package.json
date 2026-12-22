@@ -8,7 +8,9 @@
     "watch": "ng build --watch --configuration development",
     "test": "karma start karma.conf.js",
     "lint:styles": "node scripts/style-guard.mjs",
-    "test:style-guard": "node --test scripts/style-guard.test.mjs"
+    "test:style-guard": "node --test scripts/style-guard.test.mjs",
+    "guard:bundle": "node scripts/bundle-guard.mjs dist",
+    "test:bundle-guard": "node --test scripts/bundle-guard.test.mjs"
   },
   "private": true,
   "dependencies": {
@@ -17,7 +19,6 @@
     "@angular/common": "19.2.14",
     "@angular/compiler": "19.2.14",
     "@angular/core": "19.2.14",
-    "@angular/fire": "^19.0.1",
     "@angular/forms": "19.2.14",
     "@angular/google-maps": "19.2.19",
     "@angular/material": "^19.2.14",
@@ -52,7 +53,6 @@
     "date-fns": "2.30.0",
     "dexie": "4.0.10",
     "echarts": "^5.6.0",
-    "firebase": "^11.10.0",
     "font-awesome": "^4.7.0",
     "material-icons": "^1.13.14",
     "ngrx-store-persist": "^1.0.26",
@@ -60,6 +60,7 @@
     "ngx-pagination": "6.0.3",
     "ngx-toastr": "18.0.0",
     "ngx-webcam": "0.4.1",
+    "qrcode-generator": "^2.0.4",
     "rxjs": "^7.8.2",
     "tslib": "^2.8.1",
     "uuid": "^8.3.2",

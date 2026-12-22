@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { SendInviteRequest, SendInviteResponse, CompleteInviteRequest, InviteStatusResponse } from '../models/invite.model';
+import { SendInviteRequest, SendInviteResponse, InviteStatusResponse } from '../models/invite.model';
 
 @Injectable({
   providedIn: 'root'
@@ -29,24 +29,6 @@ export class InviteService {
       `${this.apiUrl}/companies/${companyId}/people/${personId}/send-invite`,
       request,
       this.getHttpOptions()
-    ).pipe(catchError(this.handleError));
-  }
-
-  /**
-   * Complete invite after Firebase account creation
-   */
-  completeInvite(companyId: string, request: CompleteInviteRequest, firebaseToken?: string): Observable<any> {
-    const headers = firebaseToken 
-      ? new HttpHeaders({
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${firebaseToken}`
-        })
-      : new HttpHeaders({ 'Content-Type': 'application/json' });
-
-    return this.http.post<any>(
-      `${this.apiUrl}/companies/${companyId}/people/complete-invite`,
-      request,
-      { headers }
     ).pipe(catchError(this.handleError));
   }
 

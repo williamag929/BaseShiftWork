@@ -1,9 +1,14 @@
 import '@angular/localize/init';
 import { Component, OnInit } from '@angular/core';
+import { Store } from '@ngrx/store';
+import { take } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Router } from '@angular/router';
+import { BillingService } from '../../core/services/billing.service';
 import { RegistrationService, SandboxStatusResponse } from '../../core/services/registration.service';
+import { AppState } from '../../store/app.state';
+import { selectActiveCompany } from '../../store/company/company.selectors';
 
 @Component({
   standalone: true,
@@ -57,16 +62,22 @@ export class OnboardingComponent implements OnInit {
 
   constructor(
     private registrationService: RegistrationService,
+    private billing: BillingService,
+    private store: Store<AppState>,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.companyId = sessionStorage.getItem('onboarding_company_id') ?? '';
-    const trialEnd = new Date(sessionStorage.getItem('onboarding_trial_ends_at') ?? '');
-    this.trialEndsAt = trialEnd.getTime() > Date.now() ? trialEnd : null;
-    if (this.companyId) {
+    // From the session, so it also works when the link in the email opens in another browser.
+    this.store.select(selectActiveCompany).pipe(take(1)).subscribe((company) => {
+      if (!company) return;
+      this.companyId = company.companyId;
       this.loadSandboxStatus();
-    }
+      this.billing.getSummary(this.companyId).subscribe({
+        next: (summary) => (this.trialEndsAt = summary.isTrial && summary.trialEndsAt ? new Date(summary.trialEndsAt) : null),
+        error: () => {},
+      });
+    });
   }
 
   loadSandboxStatus(): void {
@@ -137,15 +148,8 @@ export class OnboardingComponent implements OnInit {
     });
   }
 
-  /**
-   * Leaves onboarding through company-switch: that is what loads the new company
-   * into the store (and auto-selects it), so dashboard pages have an active company.
-   */
-  goToDashboard(next?: string): void {
-    sessionStorage.removeItem('onboarding_company_id');
-    sessionStorage.removeItem('onboarding_plan');
-    sessionStorage.removeItem('onboarding_trial_ends_at');
-    this.router.navigate(['/company-switch'], next ? { queryParams: { next } } : {});
+  goToDashboard(next = '/dashboard'): void {
+    void this.router.navigateByUrl(next);
   }
 
   private clearMessages(): void {

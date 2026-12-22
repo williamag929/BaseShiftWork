@@ -39,21 +39,6 @@
   font-weight: 500;
 }
 
-.badge-firebase {
-  background: var(--lz-info-bg);
-  color: var(--lz-info-ink);
-}
-
-.badge-api {
-  background: var(--lz-draft-bg-1);
-  color: var(--lz-amber-ink);
-}
-
-.badge-invite {
-  background: var(--lz-line-soft);
-  color: var(--lz-info-ink);
-}
-
 .status-chip {
   padding: 4px 12px;
   border-radius: 16px;

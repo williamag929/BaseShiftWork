@@ -14,7 +14,6 @@ namespace ShiftWork.Api.Services
     /// </summary>
     public interface ICompanyService
     {
-        Task<IEnumerable<Company>> GetAllCompanies();
         Task<IEnumerable<Company>> GetCompaniesByUidAsync(string uid, string? email = null);
         Task<IEnumerable<Company>> GetCompaniesByAccountAsync(Guid accountId);
         Task<Company> GetCompanyByIdAsync(string id);
@@ -38,11 +37,6 @@ namespace ShiftWork.Api.Services
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        }
-
-        public async Task<IEnumerable<Company>> GetAllCompanies()
-        {
-            return await _context.Companies.ToListAsync();
         }
 
         public async Task<IEnumerable<Company>> GetCompaniesByUidAsync(string uid, string? email = null)

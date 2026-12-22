@@ -18,7 +18,8 @@ namespace ShiftWork.Api.Services.Accounts
         Task<AccountResult> ForgotPasswordAsync(string email);
         Task<AccountResult> ResetPasswordAsync(string token, string password);
         Task<AccountResult> ChangePasswordAsync(Guid accountId, Guid? sessionId, string current, string password);
-        Task<AccountResult> VerifyEmailAsync(string token, string? password);
+        /// <summary>With a client, whoever just chose the password also gets in, without typing it again.</summary>
+        Task<AccountResult> VerifyEmailAsync(string token, string? password, string? client = null, string? device = null, string? address = null);
         Task<AccountResult> ResendVerificationAsync(string email);
         Task<AccountResult> MeAsync(Guid accountId);
 
@@ -152,7 +153,7 @@ namespace ShiftWork.Api.Services.Accounts
 
         private static string Link(string path, string token) => PublicLinks.For($"{path}?token={token}");
 
-        public async Task<AccountResult> VerifyEmailAsync(string token, string? password)
+        public async Task<AccountResult> VerifyEmailAsync(string token, string? password, string? client = null, string? device = null, string? address = null)
         {
             var found = await _tokens.FindAsync(token, TokenPurpose.Verify);
             if (found == null) return AccountResult.BadLink;
@@ -162,7 +163,13 @@ namespace ShiftWork.Api.Services.Accounts
                 if (password == null) return AccountResult.Problem(400, "password_required");
                 if (PasswordRules.Problem(password, account.Email!) is { } problem) return AccountResult.Problem(400, problem);
             }
-            return await MailboxProvenAsync(found, account.PasswordHash == null ? password : null);
+            // A link alone never opens a session: the password has to be new, chosen here.
+            var chosen = account.PasswordHash == null ? password : null;
+            var result = await MailboxProvenAsync(found, chosen);
+            if (result.Status != 204 || chosen == null || client == null) return result;
+            result = await StartSessionAsync(account, client, device, remember: false, address);
+            await _db.SaveChangesAsync();
+            return result;
         }
 
         /// <summary>The person opened a link sent to this email. Everything that waited for it happens together.</summary>

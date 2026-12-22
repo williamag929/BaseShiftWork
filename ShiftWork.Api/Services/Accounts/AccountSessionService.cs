@@ -17,7 +17,8 @@ namespace ShiftWork.Api.Services.Accounts
 
         /// <summary>A session for installed phone apps that keep one long token and can't renew it.</summary>
         Task<Guid> StartForOldPhoneAsync(Guid accountId, int days);
-        Task<SessionTokens?> RenewAsync(string renewalToken);
+        /// <summary>A web token only counts in the cookie and a phone token only in the body, so one can't be used as the other.</summary>
+        Task<SessionTokens?> RenewAsync(string renewalToken, bool fromCookie);
         Task<bool> IsOpenAsync(Guid sessionId);
         Task<bool> EndAsync(Guid accountId, Guid sessionId, string reason);
         Task EndAllAsync(Guid accountId, string reason, Guid? except = null);
@@ -74,19 +75,19 @@ namespace ShiftWork.Api.Services.Accounts
             return session;
         }
 
-        public async Task<SessionTokens?> RenewAsync(string renewalToken)
+        public async Task<SessionTokens?> RenewAsync(string renewalToken, bool fromCookie)
         {
             if (string.IsNullOrEmpty(renewalToken)) return null;
             var hash = SecretToken.Hash(renewalToken);
             try
             {
-                return await TryRenewAsync(hash);
+                return await TryRenewAsync(hash, fromCookie);
             }
             catch (DbUpdateConcurrencyException)
             {
                 // Two requests used the same token at once. The second now sees it as used and gets a brother.
                 _db.ChangeTracker.Clear();
-                return await TryRenewAsync(hash);
+                return await TryRenewAsync(hash, fromCookie);
             }
         }
 
@@ -94,10 +95,11 @@ namespace ShiftWork.Api.Services.Accounts
         /// Every use creates a child. A used token whose children were never used means the answer was lost on
         /// the way, so it may try again. If one of its children, or a brother, was used, somebody copied it.
         /// </summary>
-        private async Task<SessionTokens?> TryRenewAsync(string hash)
+        private async Task<SessionTokens?> TryRenewAsync(string hash, bool fromCookie)
         {
             var token = await _db.AccountSessionTokens.Include(t => t.Session).FirstOrDefaultAsync(t => t.Hash == hash);
             if (token == null || token.Session.EndedAt != null || token.Session.ExpiresAt <= Now) return null;
+            if ((token.Session.Client == AccountClients.Web) != fromCookie) return null;
 
             var copied = false;
             if (token.UsedAt == null)
@@ -122,7 +124,8 @@ namespace ShiftWork.Api.Services.Accounts
             }
 
             session.LastUsedAt = Now;
-            if (session.Client != AccountClients.Web) session.ExpiresAt = Now + LifetimeOf(session.Client, session.Remember);
+            // A browser that wasn't asked to remember ends 12 hours after signing in, in use or not.
+            if (session.Client != AccountClients.Web || session.Remember) session.ExpiresAt = Now + LifetimeOf(session.Client, session.Remember);
             // A used token stays while a brother of it was never used: it is what shows that one of them was copied.
             var limit = Now - OldTokens;
             _db.AccountSessionTokens.RemoveRange(await _db.AccountSessionTokens
@@ -136,7 +139,11 @@ namespace ShiftWork.Api.Services.Accounts
             var (token, hash) = SecretToken.Create();
             _db.AccountSessionTokens.Add(new AccountSessionToken { SessionId = session.SessionId, Session = session, Hash = hash, ParentId = parentId, CreatedAt = Now });
             await _db.SaveChangesAsync();
-            return new SessionTokens(AccountAccessToken.Create(session.AccountId, session.SessionId, _keys, Now), Now + AccountAccessToken.Lifetime, token, session.ExpiresAt);
+            return new SessionTokens(AccountAccessToken.Create(session.AccountId, session.SessionId, _keys, Now), Now + AccountAccessToken.Lifetime, token, session.ExpiresAt)
+            {
+                Client = session.Client,
+                Remember = session.Remember,
+            };
         }
 
         public async Task<bool> IsOpenAsync(Guid sessionId)

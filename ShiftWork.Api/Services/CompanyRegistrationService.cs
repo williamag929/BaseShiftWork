@@ -42,7 +42,7 @@ namespace ShiftWork.Api.Services
                 Address = string.Empty,
                 TimeZone = request.TimeZone,
                 Plan = "Free",
-                OnboardingStatus = "Pending"
+                OnboardingStatus = owner.EmailVerified ? "Verified" : "Pending"
             };
             PlanCatalog.StartTrial(company, DateTime.UtcNow);
             _context.Companies.Add(company);

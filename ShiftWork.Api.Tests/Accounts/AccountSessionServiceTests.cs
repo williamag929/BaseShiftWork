@@ -20,7 +20,7 @@ public class AccountSessionServiceTests : IDisposable
     public void Dispose() => _w.Dispose();
 
     private Task<SessionTokens> Start(string client = "phone", bool remember = false) => _w.Sessions.StartAsync(_ana, client, "Pixel", remember);
-    private async Task<string?> Renew(string token) => (await _w.Sessions.RenewAsync(token))?.RenewalToken;
+    private async Task<string?> Renew(string token, bool fromCookie = false) => (await _w.Sessions.RenewAsync(token, fromCookie))?.RenewalToken;
     private string? EndReason => _w.Db.AccountSessions.AsNoTracking().Single().EndReason;
 
     [Fact]
@@ -84,7 +84,7 @@ public class AccountSessionServiceTests : IDisposable
         var token = (await Start()).RenewalToken;
         using var one = _w.NewRequest();
         using var two = _w.NewRequest();
-        var answers = await Task.WhenAll(new[] { one, two }.Select(r => r.ServiceProvider.GetRequiredService<IAccountSessionService>().RenewAsync(token)));
+        var answers = await Task.WhenAll(new[] { one, two }.Select(r => r.ServiceProvider.GetRequiredService<IAccountSessionService>().RenewAsync(token, false)));
         Assert.All(answers, Assert.NotNull);
     }
 
@@ -96,11 +96,11 @@ public class AccountSessionServiceTests : IDisposable
     {
         var token = (await Start(client, remember)).RenewalToken;
         _w.Clock.Advance(TimeSpan.FromHours(hours) - TimeSpan.FromMinutes(1));
-        var next = await Renew(token);
+        var next = await Renew(token, client == "web");
         Assert.NotNull(next);
-        // A phone in use stays signed in. On the web the time counts from signing in.
+        // In use, a phone or a remembered browser stays signed in. Otherwise the time counts from signing in.
         _w.Clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.Equal(client == "phone", await Renew(next!) != null);
+        Assert.Equal(client == "phone" || remember, await Renew(next!, client == "web") != null);
     }
 
     [Fact]

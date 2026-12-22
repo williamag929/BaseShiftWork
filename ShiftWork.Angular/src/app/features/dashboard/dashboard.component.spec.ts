@@ -11,6 +11,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { DashboardComponent } from './dashboard.component';
+import { SessionService } from 'src/app/core/services/session.service';
 import { AuthService } from 'src/app/core/services/auth.service';
 import { PeopleService } from 'src/app/core/services/people.service';
 import { PermissionService } from 'src/app/core/services/permission.service';
@@ -52,6 +53,7 @@ describe('DashboardComponent shell', () => {
           { path: 'dashboard', component: StubPage, children: [{ path: 'people', component: StubPage }] },
         ]),
         provideMockStore({ selectors: [{ selector: selectActiveCompany, value: { companyId: 'co-1', name: 'Acme' } }] }),
+        { provide: SessionService, useValue: { me$: of({ displayName: 'Ana', email: 'ana@x.com', companies: [{}, {}] }) } },
         { provide: AuthService, useValue: { user$: of({ name: 'Ann', email: 'a@b.c', personId: opts.shiftStatus ? 7 : undefined }), signOut: () => {} } },
         { provide: PeopleService, useValue: { getPersonStatus: () => of(opts.shiftStatus ?? null) } },
         { provide: PermissionService, useValue: perm },

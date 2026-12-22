@@ -2,7 +2,8 @@ import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { SessionService, browserName } from 'src/app/core/services/session.service';
 import { environment } from 'src/environments/environment';
 import { AccountLinkComponent, AccountLinkKind } from './account-link.component';
 
@@ -10,6 +11,8 @@ describe('AccountLinkComponent', () => {
   let fixture: ComponentFixture<AccountLinkComponent>;
   let http: HttpTestingController;
   let location: jasmine.SpyObj<Location>;
+  let session: jasmine.SpyObj<SessionService>;
+  const WEB = { accessToken: 'A', accessExpiresAt: '', sessionExpiresAt: '' };
   const url = (path: string) => `${environment.apiUrl}/auth/${path}`;
   const text = () => (fixture.nativeElement as HTMLElement).textContent!;
   const settle = async () => { await new Promise(r => setTimeout(r)); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
@@ -17,9 +20,12 @@ describe('AccountLinkComponent', () => {
   async function open(kind: AccountLinkKind, token: string | null = 'TOKEN') {
     location = jasmine.createSpyObj('Location', ['replaceState', 'path']);
     location.path.and.returnValue(`/auth/x?token=${token}`);
+    session = jasmine.createSpyObj('SessionService', ['start', 'signInCode']);
+    session.start.and.resolveTo({} as any);
     TestBed.configureTestingModule({
       imports: [AccountLinkComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: Location, useValue: location },
+      providers: [provideRouter([]), { provide: SessionService, useValue: session },
+        provideHttpClient(), provideHttpClientTesting(), { provide: Location, useValue: location },
         { provide: ActivatedRoute, useValue: { snapshot: { data: { kind }, queryParamMap: convertToParamMap(token ? { token } : {}) } } }],
     });
     http = TestBed.inject(HttpTestingController);
@@ -33,6 +39,15 @@ describe('AccountLinkComponent', () => {
     c.confirmation = confirmation ?? password;
     (fixture.nativeElement as HTMLElement).querySelector('form')!.dispatchEvent(new Event('submit'));
     await settle();
+  }
+
+  /** Presses the button that goes on, and says where it goes. */
+  async function continues(): Promise<string> {
+    const go = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+    buttons.find((b) => b.textContent!.includes('Continue'))!.click();
+    await settle();
+    return String(go.calls.mostRecent().args[0]);
   }
 
   afterEach(() => http.verify());
@@ -60,9 +75,11 @@ describe('AccountLinkComponent', () => {
     expect(text()).toContain('Join Techos Peña');
     expect(fixture.nativeElement.querySelector('#confirmation')).not.toBeNull();
     await type('tejas rojas 2027');
-    http.expectOne(url('invitations/accept')).flush({});
+    http.expectOne(url('invitations/accept')).flush(WEB);
     await settle();
     expect(text()).toContain('You now belong to Techos Peña');
+    expect(session.start).toHaveBeenCalledOnceWith(WEB);
+    expect(await continues()).toBe('/company-switch');
   });
 
   it('invitation: someone with an account enters their password once', async () => {
@@ -74,6 +91,46 @@ describe('AccountLinkComponent', () => {
     http.expectOne(url('invitations/accept')).flush({ code: 'wrong_sign_in' }, { status: 401, statusText: 'Unauthorized' });
     await settle();
     expect(text()).toContain("That isn't your Loqzen password.");
+  });
+
+  it('invitation: someone with a second step types the code here', async () => {
+    await open('invitation');
+    http.expectOne(url('invitations/TOKEN')).flush({ companyName: 'Techos Peña', personName: 'Ana', email: 'ana@x.com', hasAccount: true });
+    await settle();
+    await type('old', '');
+    http.expectOne(url('invitations/accept')).flush({ secondStep: true, ticket: 'T' });
+    await settle();
+    expect(text()).toContain('Enter your code');
+    session.signInCode.and.resolveTo({} as any);
+    const input = fixture.nativeElement.querySelector('#code') as HTMLInputElement;
+    input.value = '123456';
+    input.dispatchEvent(new Event('input'));
+    (fixture.nativeElement as HTMLElement).querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle();
+    expect(session.signInCode).toHaveBeenCalledOnceWith('T', '123456');
+    expect(await continues()).toBe('/company-switch');
+  });
+
+  it('verify: a new company goes on to its first steps, without typing the password again', async () => {
+    await open('verify');
+    http.expectOne(url('email/verify')).flush({ code: 'password_required' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    await type('tejas rojas 2027');
+    const request = http.expectOne(url('email/verify'));
+    expect(request.request.body).toEqual({ token: 'TOKEN', password: 'tejas rojas 2027', client: 'web', device: browserName() });
+    request.flush(WEB);
+    await settle();
+    expect(session.start).toHaveBeenCalledOnceWith(WEB);
+    expect(await continues()).toBe('/company-switch?next=%2Fonboarding');
+  });
+
+  it('when the account can not be read after the link worked, it asks to sign in', async () => {
+    await open('verify');
+    session.start.and.rejectWith(new Error('offline'));
+    http.expectOne(url('email/verify')).flush(WEB);
+    await settle();
+    expect(text()).toContain('Your email is confirmed.');
+    expect(fixture.nativeElement.querySelector('a[href="/auth/sign-in"]')).not.toBeNull();
   });
 
   it('verify: confirms by itself, and asks for a password only when there is none', async () => {

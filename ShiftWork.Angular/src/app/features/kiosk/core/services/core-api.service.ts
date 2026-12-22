@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable, switchMap, catchError, from, of, throwError } from 'rxjs';
 import { environment } from 'src/environments/environment';
@@ -19,11 +19,8 @@ export abstract class CoreApiService<T> {
   activeCompany: any;
 
   url = environment.apiUrl;
-  companyId = localStorage.getItem('CompanyId') || '';
 
   abstract dbPath: string;
-  private readonly token: string;
-  private httpOptions: any;
 
     constructor(
           protected store: Store<AppState>,
@@ -43,15 +40,6 @@ export abstract class CoreApiService<T> {
         console.log('No active company found');
       }
     });
-
-    const user = JSON.parse(localStorage.getItem('user')!);
-    this.token = user.stsTokenManager.accessToken;
-    this.httpOptions = {
-      headers: new HttpHeaders({
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.token}`,
-      }),
-    };
   }
 
   create(data: T & { [x: string]: any }): Observable<T> {
@@ -145,16 +133,11 @@ export abstract class CoreApiService<T> {
   }
 
   get(id: string): Observable<T | null> {
-    const companyId = localStorage.getItem('CompanyId');
-    const endpoint = `${this.url}/companies/${companyId}/${this.dbPath}/${id}`;
+    const endpoint = `${this.url}/companies/${this.activeCompany.companyId}${this.dbPath}/${id}`;
     const key = `${this.dbPath}_${id}`;
 
     if (navigator.onLine) {
-      return this.http.get<T>(endpoint,{
-        headers:{
-          Authorization: `Bearer ${this.token}`,
-        }
-      }).pipe(
+      return this.http.get<T>(endpoint).pipe(
         switchMap((response) => this.dataService.setLocalData(this.dbPath, key, response).pipe(map(() => response))),
         catchError((error) =>
           from(this.dataService.getLocalData<T>(this.dbPath, key)).pipe(
@@ -170,20 +153,13 @@ export abstract class CoreApiService<T> {
   }
 
   getAll(queryOptions: string): Observable<T[]> { 
-    const companyId = localStorage.getItem('CompanyId');
     const endpoint = `${this.url}/companies/${this.activeCompany.companyId}${this.dbPath}`;
-    queryOptions = `queryOptions_${companyId}`;
+    queryOptions = `queryOptions_${this.activeCompany.companyId}`;
     console.log('navigator',navigator.onLine);
 
     const key = this.generateKeyFromQueryOptions(queryOptions);
     if (navigator.onLine) {
-      return this.http.get<any[]>(endpoint,
-        {
-          headers:{
-            Authorization: `Bearer ${this.token}`,
-          }
-        }
-      ).pipe(
+      return this.http.get<any[]>(endpoint).pipe(
         switchMap((response) => this.dataService.setLocalData(this.dbPath, key, response).pipe(map(() => response))),
         catchError((error) =>
           //console.log('error',error.toString());

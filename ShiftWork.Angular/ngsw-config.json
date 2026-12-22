@@ -29,31 +29,6 @@
   ],
   "dataGroups": [
     {
-      "name": "api",
-      "urls": [
-        "/api/**"
-      ],
-      "cacheConfig": {
-        "maxSize": 100,
-        "maxAge": "1d",
-        "timeout": "5s",
-        "strategy": "freshness"
-      }
-    },
-    {
-      "name": "api-non-cacheable-posts",
-      "urls": [
-        "/api/companies/*/shiftevents",
-        "/api/s3/file/**"
-      ],
-      "cacheConfig": {
-        "maxSize": 0,
-        "maxAge": "0s",
-        "timeout": "5s",
-        "strategy": "freshness"
-      }
-    },
-    {
       "name": "google-fonts",
       "urls": [
         "https://fonts.googleapis.com/**",

@@ -1,6 +1,6 @@
 <main class="page">
   <section class="card">
-    <p class="brand">Loqzen</p>
+    <lz-logo class="logo" [size]="48"></lz-logo>
 
     @switch (state) {
       @case ('loading') {
@@ -12,13 +12,17 @@
           @if (kind === 'invitation') {
             <ng-container i18n="@@auth.account_link.bad_invitation">It was already used or it expired. Ask your manager for a new invitation.</ng-container>
           } @else {
-            <ng-container i18n="@@auth.account_link.bad_other">It was already used or it expired. Ask for a new one in the Loqzen app.</ng-container>
+            <ng-container i18n="@@auth.account_link.bad_other">It was already used or it expired. Ask for a new one where you sign in.</ng-container>
           }
         </p>
+        <a lzButton class="wide" variant="primary" routerLink="/auth/sign-in" i18n="@@auth.login.title">Sign In</a>
       }
       @case ('failed') {
         <p role="alert">{{ problem }}</p>
         <button lzButton variant="primary" type="button" (click)="retry()" i18n="@@common.try_again">Try again</button>
+      }
+      @case ('code') {
+        <app-sign-in-code [ticket]="ticket" (done)="codeDone()" (expired)="codeExpired()"></app-sign-in-code>
       }
       @case ('done') {
         <h1 i18n="@@auth.account_link.done_title">All set</h1>
@@ -26,13 +30,24 @@
           @if (kind === 'verify') {
             <ng-container i18n="@@auth.account_link.done_verify">Your email is confirmed.</ng-container>
           } @else if (kind === 'invitation') {
-            <ng-container i18n="@@auth.account_link.done_invitation">You now belong to {{ invitation?.companyName }}. Sign in to the Loqzen app with {{ invitation?.email }}.</ng-container>
+            <ng-container i18n="@@auth.account_link.done_invitation">You now belong to {{ invitation?.companyName }}. Your email for Loqzen is {{ invitation?.email }}.</ng-container>
           } @else {
             <ng-container i18n="@@auth.account_link.done_password">Your new password works from now on. We signed you out on your other devices.</ng-container>
           }
         </p>
         @if (onPhone) {
           <a class="open-app" lzButton variant="primary" href="loqzen://login" i18n="@@auth.account_link.open_app">Open Loqzen</a>
+        }
+        @if (signedIn) {
+          <button lzButton class="wide" [variant]="onPhone ? 'secondary' : 'primary'" type="button" (click)="continue()">
+            @if (onPhone) { <ng-container i18n="@@auth.account_link.continue_web">Continue on the web</ng-container> }
+            @else { <ng-container i18n="@@auth.account_link.continue">Continue</ng-container> }
+          </button>
+        } @else {
+          <a lzButton class="wide" [variant]="onPhone ? 'secondary' : 'primary'" routerLink="/auth/sign-in">
+            @if (onPhone) { <ng-container i18n="@@auth.account_link.sign_in_web">Sign in on the web</ng-container> }
+            @else { <ng-container i18n="@@auth.login.title">Sign In</ng-container> }
+          </a>
         }
       }
       @case ('form') {

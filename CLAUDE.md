@@ -34,8 +34,9 @@ Three client surfaces share one API:
 **Multi-tenancy:** Every resource is scoped by `CompanyId`. Always include it in queries and DTOs.
 
 **Auth:**
-- Web/Admin → Firebase JWT (Bearer token from Firebase)
-- Mobile/Employee → API JWT issued by `POST /api/auth/login` or `POST /api/auth/accept-invite`
+- Web and phone → Loqzen's own accounts (ASP.NET Core Identity) under `api/auth`: a 15-minute access token and a renewal token used once. On the web the renewal token is an HttpOnly cookie and the access token stays in memory (`session.service.ts`): never store either
+- Admins need a second step: without it the API answers `403 { code: "second_step_required" }`
+- Older logins (Firebase JWT, `POST /api/auth/login`) → still accepted by the API for apps not updated yet; new code must not use them. See `Docs/ACCOUNTS_RUNBOOK.md`
 - Kiosk → PIN verification (`POST /api/companies/{companyId}/people/{personId}/verify-pin`, company-scoped and rate-limited; `/api/auth/verify-pin` is deprecated), no persistent session
 
 **Authorization:** Custom `PermissionAuthorizationHandler` evaluates `[Authorize(Policy = "permission.key")]` against `CompanyUser → UserRole → Role → RolePermission → Permission` chain.
@@ -142,13 +143,14 @@ Three client surfaces share one API:
 | Variable | Used By | Purpose |
 |---|---|---|
 | `DB_CONNECTION_STRING` | API | SQL Server connection |
-| `FIREBASE_PROJECT_ID` | API, Angular | Firebase project |
-| `FIREBASE_API_KEY` | API, Angular | Firebase web key |
+| `FIREBASE_PROJECT_ID` | API | Older logins, until every app has moved |
 | `AWS_REGION` | API | S3 bucket region |
 | `Smtp:Host/Port/Username/From` | API | Email notifications |
 | `EXPO_PUSH_API_URL` | API | Expo push endpoint |
 | `OPENWEATHER_API_KEY` | API | Weather for daily reports (v2 new) |
-| `API_URL` | Angular, Mobile | Backend base URL |
+| `APP_BASE_URL` | API | Address of the web: links in emails and the browser session |
+| `JWT_SECRET_KEY` | API | Signs sessions |
+| `API_URL` | Mobile | Backend base URL. The web uses `/api` at its own address |
 
 ---
 

@@ -10,6 +10,7 @@ const ERROR_TEXT: Record<NfcPunchErrorKind, string> = {
   offline: 'nfc.error_offline',
   unknown_tag: 'nfc.error_unknown_tag',
   signed_out: 'nfc.sign_in_first',
+  second_step: 'nfc.error_second_step',
   rejected: 'nfc.error_failed',
   failed: 'nfc.error_failed',
 };
@@ -48,7 +49,7 @@ export function NfcPunchResultView({ state, onRetry, onDone }: Props) {
     );
   }
 
-  const canRetry = state.kind === 'offline' || state.kind === 'failed';
+  const canRetry = state.kind === 'offline' || state.kind === 'failed' || state.kind === 'second_step';
   return (
     <View style={styles.center}>
       <Ionicons name="alert-circle-outline" size={96} color={colors.danger} />

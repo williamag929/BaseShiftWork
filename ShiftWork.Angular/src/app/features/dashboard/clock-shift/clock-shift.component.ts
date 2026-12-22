@@ -79,38 +79,31 @@ export class ClockShiftComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.activeCompany$.subscribe(company => {
-      console.log('company', company);
       this.activeCompany = company;
       if (this.activeCompany) {
         this.authService.user$.pipe(takeUntil(this.destroy$)).subscribe(user => {
-          console.log('user', user);
-          if (user && user.email) {
-            this.peopleService.getPersonByEmail(this.activeCompany!.companyId, user.email).subscribe(person => {
-              console.log('person', person);
-              this.currentUser = person;
-              if (this.currentUser) {
-                this.employeeStatus = this.currentUser.status || null;
-                this.peopleService.getPersonStatus(this.activeCompany!.companyId, this.currentUser.personId)
-                  .pipe(takeUntil(this.destroy$))
-                  .subscribe(status => {
-                    this.employeeStatus = status;
-                  });
+          this.currentUser = user;
+          if (this.currentUser) {
+            this.employeeStatus = this.currentUser.status || null;
+            this.peopleService.getPersonStatus(this.activeCompany!.companyId, this.currentUser.personId)
+              .pipe(takeUntil(this.destroy$))
+              .subscribe(status => {
+                this.employeeStatus = status;
+              });
 
-                if (this.currentUser.scheduleDetails) {
-                  const today = new Date();
-                  today.setHours(0, 0, 0, 0);
-                  this.employeeSchedule = this.currentUser.scheduleDetails.find(s => {
-                    const scheduleDate = new Date(s.startDate);
-                    scheduleDate.setHours(0, 0, 0, 0);
-                    return s.personId === this.currentUser?.personId && scheduleDate.getTime() === today.getTime();
-                  }) || null;
+            if (this.currentUser.scheduleDetails) {
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              this.employeeSchedule = this.currentUser.scheduleDetails.find(s => {
+                const scheduleDate = new Date(s.startDate);
+                scheduleDate.setHours(0, 0, 0, 0);
+                return s.personId === this.currentUser?.personId && scheduleDate.getTime() === today.getTime();
+              }) || null;
 
-                  if (this.employeeSchedule && this.employeeSchedule.location) {
-                    this.selectedLocation = this.employeeSchedule.location;
-                  }
-                }
+              if (this.employeeSchedule && this.employeeSchedule.location) {
+                this.selectedLocation = this.employeeSchedule.location;
               }
-            });
+            }
           }
         });
       }

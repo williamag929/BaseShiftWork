@@ -1,11 +1,11 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { RegistrationComponent } from './registration.component';
-import { VerifyEmailComponent } from './verify-email.component';
+import { CheckEmailComponent } from './check-email.component';
 
 const routes: Routes = [
   { path: '', component: RegistrationComponent },
-  { path: 'verify', component: VerifyEmailComponent }
+  { path: 'verify', component: CheckEmailComponent }
 ];
 
 @NgModule({

@@ -9,7 +9,7 @@ import { rememberPunch } from '@/hooks/punchCache';
 import { usePendingTagStore } from '@/store/pendingTagStore';
 import type { NfcPunchResult, ShiftEventDto } from '@/types/api';
 
-export type NfcPunchErrorKind = 'offline' | 'unknown_tag' | 'signed_out' | 'rejected' | 'failed';
+export type NfcPunchErrorKind = 'offline' | 'unknown_tag' | 'signed_out' | 'second_step' | 'rejected' | 'failed';
 
 export type NfcPunchState =
   | { status: 'idle' }
@@ -19,7 +19,8 @@ export type NfcPunchState =
 
 /** api-client rejects with { statusCode, message }; statusCode 0 means no response (offline). */
 export function classifyNfcPunchError(error: unknown): NfcPunchErrorKind {
-  const statusCode = (error as { statusCode?: number } | undefined)?.statusCode;
+  const { statusCode, code } = (error ?? {}) as { statusCode?: number; code?: string };
+  if (code === 'second_step_required') return 'second_step';
   if (statusCode === 0) return 'offline';
   if (statusCode === 404) return 'unknown_tag';
   if (statusCode === 401) return 'signed_out';

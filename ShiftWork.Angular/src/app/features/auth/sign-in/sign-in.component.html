@@ -1,97 +1,37 @@
-<div class="auth-container">
-  <div class="auth-box">
-    <!-- Logo/Brand Section -->
-    <div class="auth-header">
-      <lz-logo class="mb-3 inline-block" [size]="56"></lz-logo>
-      <h2 i18n="@@auth.login.welcome">Welcome Back</h2>
-      <p class="subtitle" i18n="@@auth.login.welcome_subtitle">Sign in to continue to your account</p>
-    </div>
+<main class="page">
+  <section class="card">
+    <lz-logo class="logo" [size]="48"></lz-logo>
 
-    <!-- Error Alert -->
-    <div *ngIf="errorMessage" class="sign-in-alert">
-      <div class="sign-in-alert-content">
-        <i class="fa fa-exclamation-triangle"></i>
-        <span>{{ errorMessage }}</span>
-      </div>
-      <button type="button" class="sign-in-alert-close" (click)="dismissError()">
-        <i class="fa fa-times"></i>
-      </button>
-    </div>
-
-    <!-- Sign In Form -->
-    <form [formGroup]="signInForm" (ngSubmit)="signIn()">
-      <div class="form-group">
-        <label for="email" i18n="@@auth.login.email_label">Email address</label>
-        <div class="input-wrapper">
-          <i class="fa fa-envelope input-icon"></i>
-          <input
-            type="email"
-            class="form-control"
-            id="email"
-            formControlName="email"
-            placeholder="Enter your email"
-            i18n-placeholder="@@auth.login.email_placeholder"
-            [ngClass]="{ 'is-invalid': signInForm.get('email')?.touched && signInForm.get('email')?.invalid }"
-          />
-        </div>
-        <div *ngIf="signInForm.get('email')?.touched && signInForm.get('email')?.invalid" class="error-message">
-          <i class="fa fa-exclamation-circle"></i>
-          <span *ngIf="signInForm.get('email')?.errors?.['required']" i18n="@@auth.login.email_required">Email is required</span>
-          <span *ngIf="signInForm.get('email')?.errors?.['email']" i18n="@@auth.login.email_invalid">Please enter a valid email</span>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="password" i18n="@@auth.login.password_label">Password</label>
-        <div class="input-wrapper">
-          <i class="fa fa-lock input-icon"></i>
-          <input
-            type="password"
-            class="form-control"
-            id="password"
-            formControlName="password"
-            placeholder="Enter your password"
-            i18n-placeholder="@@auth.login.password_placeholder"
-            [ngClass]="{ 'is-invalid': signInForm.get('password')?.touched && signInForm.get('password')?.invalid }"
-          />
-        </div>
-        <div *ngIf="signInForm.get('password')?.touched && signInForm.get('password')?.invalid" class="error-message">
-          <i class="fa fa-exclamation-circle"></i>
-          <span *ngIf="signInForm.get('password')?.errors?.['required']" i18n="@@auth.login.password_required">Password is required</span>
-        </div>
-      </div>
-
-      <div class="forgot-password-link">
-        <a routerLink="/auth/forgot-password" i18n="@@auth.login.forgot_password">Forgot Password?</a>
-      </div>
-
-      <button type="submit" class="btn-primary" [disabled]="!signInForm.valid || loading">
-        <span *ngIf="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-        <ng-container *ngIf="!loading" i18n="@@auth.login.title">Sign In</ng-container>
-        <ng-container *ngIf="loading" i18n="@@auth.login.signing_in">Signing in...</ng-container>
-      </button>
-    </form>
-
-    <!-- Divider -->
-    <div class="or-separator">
-      <span class="or-text" i18n="@@auth.login.or_divider">OR</span>
-    </div>
-
-    <!-- Google Sign In -->
-    <button type="button" class="btn-google" (click)="googleSignIn()" [disabled]="loading">
-      <svg width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-      </svg>
-      <span i18n="@@auth.login.google">Log in with Google</span>
-    </button>
-
-    <!-- Sign Up Link (new company self-serve signup; employees join by invite) -->
-    <div class="auth-link">
-      <span i18n="@@auth.login.newToLoqzen">New to Loqzen?</span>
-      <a routerLink="/register" i18n="@@auth.login.createCompany">Create a company account</a>
-    </div>
-  </div>
-</div>
+    @switch (state) {
+      @case ('loading') {
+        <p role="status" i18n="@@auth.account_link.loading">One moment…</p>
+      }
+      @case ('offline') {
+        <h1 i18n="@@auth.login.offline_title">We can't reach Loqzen</h1>
+        <p i18n="@@auth.login.offline_text">You are not signed out. Check your connection and try again.</p>
+        <button lzButton class="wide" variant="primary" type="button" (click)="ngOnInit()" i18n="@@common.try_again">Try again</button>
+      }
+      @case ('code') {
+        <app-sign-in-code [ticket]="ticket" (done)="done()" (expired)="expired($event)"></app-sign-in-code>
+      }
+      @case ('password') {
+        <h1 i18n="@@auth.login.heading">Sign in to Loqzen</h1>
+        <form (ngSubmit)="submit()">
+          <label for="email" i18n="@@auth.login.email_label">Email address</label>
+          <input id="email" name="email" type="email" [(ngModel)]="email" autocomplete="username" autocapitalize="off" spellcheck="false" required aria-describedby="problem" />
+          <label for="password" i18n="@@auth.login.password_label">Password</label>
+          <input id="password" name="password" [type]="show ? 'text' : 'password'" [(ngModel)]="password" autocomplete="current-password" required aria-describedby="problem" />
+          <label class="show"><input type="checkbox" name="show" [(ngModel)]="show" /> <span i18n="@@auth.account_link.show">Show password</span></label>
+          <label class="show"><input type="checkbox" name="remember" [(ngModel)]="remember" /> <span i18n="@@auth.login.keep">Keep me signed in on this device</span></label>
+          <p id="problem" class="problem" role="alert">{{ problem }}</p>
+          <button lzButton variant="primary" type="submit" [disabled]="sending || !email.trim() || !password" i18n="@@auth.login.title">Sign In</button>
+        </form>
+        <p class="links">
+          <a routerLink="/auth/forgot-password" i18n="@@auth.login.forgot_password">Forgot Password?</a>
+          <a routerLink="/register" i18n="@@auth.login.create_company">Create a company</a>
+        </p>
+        <p class="note" i18n="@@auth.login.changed">Did you sign in with Google, or is this your first time since the change? Choose “Forgot Password?” and we'll email you a link to create your password.</p>
+      }
+    }
+  </section>
+</main>
