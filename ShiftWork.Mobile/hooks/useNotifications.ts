@@ -104,7 +104,7 @@ export function useNotifications(): UseNotificationsReturn {
       switch (data.type) {
         case 'schedule_published':
           // Navigate to weekly schedule or dashboard
-          router.push('/(tabs)/weekly-schedule' as any);
+          router.push('/(tabs)/schedule' as any);
           break;
         
         case 'time_off_approved':

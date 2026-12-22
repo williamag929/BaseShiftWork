@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/ui';
@@ -67,5 +68,5 @@ const styles = StyleSheet.create({
   name: { fontSize: 16, fontWeight: '600', color: colors.text },
   when: { fontSize: 14, color: colors.textSecondary },
   end: { minHeight: 48, justifyContent: 'center', paddingLeft: spacing.md },
-  endText: { fontSize: 15, fontWeight: '600', color: '#B3261E' },
+  endText: { fontSize: 15, fontWeight: '600', color: colors.danger },
 });

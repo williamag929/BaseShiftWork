@@ -96,7 +96,7 @@ public class ActingPersonServiceTests : IDisposable
         _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
         await _w.Db.SaveChangesAsync();
 
-        await As(Approvals(), ("personId", "5")).Upsert(int.Parse(CompanyId), new UpdateShiftSummaryApprovalRequest
+        await As(Approvals(), ("personId", "5")).Upsert(CompanyId, new UpdateShiftSummaryApprovalRequest
         {
             PersonId = 5, Day = new DateTime(2027, 1, 5), Status = "approved", ApprovedBy = 999,
         });
@@ -123,7 +123,7 @@ public class ActingPersonServiceTests : IDisposable
     [Fact]
     public async Task UnknownUser_CannotApproveATimesheet()
     {
-        var result = await As(Approvals(), ("personId", "50")).Upsert(int.Parse(CompanyId), new UpdateShiftSummaryApprovalRequest { PersonId = 5, Day = new DateTime(2027, 1, 5), Status = "approved" });
+        var result = await As(Approvals(), ("personId", "50")).Upsert(CompanyId, new UpdateShiftSummaryApprovalRequest { PersonId = 5, Day = new DateTime(2027, 1, 5), Status = "approved" });
 
         Assert.Equal(403, Assert.IsType<ObjectResult>(result).StatusCode);
         Assert.Empty(_w.Db.ShiftSummaryApprovals);

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing } from '@/styles/theme';
 
@@ -37,7 +38,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'rgba(120,120,128,0.10)',
+    backgroundColor: colors.neutralLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,

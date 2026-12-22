@@ -11,7 +11,7 @@
  *   ['dashboard', companyId, personId]   ← wide query used by useDashboardData
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { shiftEventService, dbService } from '@/services';
 import { scheduleService } from '@/services/schedule.service';
@@ -21,6 +21,7 @@ import { nfcPunchService } from '@/services/nfc-punch.service';
 import { uploadService } from '@/services/upload.service';
 import { companySettingsService } from '@/services/company-settings.service';
 import { getCurrentLocation, saveActiveClockInAt, clearActiveClockInAt } from '@/utils';
+import { rememberPunch } from '@/hooks/punchCache';
 import * as Device from 'expo-device';
 import type { ShiftEventDto, ScheduleShiftDto } from '@/types/api';
 import type { TimeOffRequest } from '@/services/time-off-request.service';
@@ -47,18 +48,23 @@ export const companyTimeZoneKey = (companyId: string) =>
 // Shift events — supports offline fallback via SQLite
 // ---------------------------------------------------------------------------
 export function useShiftEvents(companyId?: string | null, personId?: number | null) {
-  return useQuery({
-    queryKey: shiftEventsKey(companyId ?? '', personId ?? 0),
+  const client = useQueryClient();
+  const key = shiftEventsKey(companyId ?? '', personId ?? 0);
+  const { data: fromPhone } = useQuery({ queryKey: [...key, 'fromPhone'], queryFn: () => false, enabled: false, initialData: false });
+  const query = useQuery({
+    queryKey: key,
     queryFn: async (): Promise<ShiftEventDto[]> => {
       try {
         const data = await shiftEventService.getPersonShiftEvents(companyId!, personId!);
         try { await dbService.upsertShiftEvents(data); } catch { /* silent */ }
+        client.setQueryData([...key, 'fromPhone'], false);
         return [...data].sort(
           (a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime(),
         );
       } catch {
         // Network failure → fall back to SQLite
         const cached = await dbService.getRecentEvents(personId!, 20);
+        client.setQueryData([...key, 'fromPhone'], true);
         return [...cached].sort(
           (a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime(),
         );
@@ -68,6 +74,7 @@ export function useShiftEvents(companyId?: string | null, personId?: number | nu
     staleTime: 30_000,
     retry: 1,
   });
+  return { ...query, fromPhone };
 }
 
 // ---------------------------------------------------------------------------
@@ -126,6 +133,20 @@ export function useLocationName(companyId?: string | null, locationId?: string |
     },
     enabled: !!companyId && !!locationId,
     staleTime: 5 * 60_000,
+  });
+}
+
+/** Site names by id, for lists that only know the number of the site. */
+export function useLocationNames(companyId: string | null | undefined, locationIds: number[]): Record<number, string> {
+  const ids = [...new Set(locationIds.filter(Boolean))];
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: locationNameKey(companyId ?? '', id),
+      queryFn: async (): Promise<string | null> => (await locationService.getLocationById(companyId!, id))?.name ?? null,
+      enabled: !!companyId,
+      staleTime: 5 * 60_000,
+    })),
+    combine: (results) => Object.fromEntries(results.flatMap((r, i) => (r.data ? [[ids[i], r.data]] : []))),
   });
 }
 
@@ -207,12 +228,8 @@ export function useClockMutation() {
       }
       return result;
     },
-    onSuccess: (result, vars) => {
-      // Optimistically prepend the new event to the cache
-      queryClient.setQueryData<ShiftEventDto[]>(
-        shiftEventsKey(vars.companyId, vars.personId),
-        (prev) => [result, ...(prev ?? [])],
-      );
+    onSuccess: async (result, vars) => {
+      await rememberPunch(queryClient, vars.companyId, vars.personId, result);
       // Also invalidate the wide dashboard query
       queryClient.invalidateQueries({ queryKey: ['dashboard', vars.companyId, vars.personId] });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

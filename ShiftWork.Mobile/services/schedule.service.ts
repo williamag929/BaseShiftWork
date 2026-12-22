@@ -6,7 +6,32 @@ import type {
   PagedResult,
 } from '../types/api';
 
+/** The search answers the site as an object, without its number beside the schedule. */
+const fromSearch = (found: any): ScheduleShiftDto => ({
+  ...found,
+  locationId: found.locationId ?? found.location?.locationId,
+  locationName: found.location?.name,
+  notes: found.notes ?? found.description,
+});
+
 export const scheduleService = {
+  /** Everybody's schedules between two days. */
+  async getTeamSchedules(companyId: string, startDate: string, endDate: string, locationId?: number): Promise<ScheduleShiftDto[]> {
+    try {
+      return (await this.searchSchedules(companyId, { startDate, endDate, locationId })).map(fromSearch);
+    } catch (err: any) {
+      if (err?.statusCode === 404) return [];
+      throw err;
+    }
+  },
+
+  /** Reads the schedule again first: the update replaces every field, and the search leaves some out. */
+  async publish(companyId: string, scheduleId: number): Promise<void> {
+    const schedule = await this.getScheduleById(companyId, scheduleId);
+    if ((schedule.status ?? '').toLowerCase() !== 'unpublished') return;
+    await apiClient.put(`/api/companies/${companyId}/schedules/${scheduleId}`, { ...schedule, status: 'published' });
+  },
+
   /**
    * Get all schedules for a company
    */
@@ -110,9 +135,7 @@ export const scheduleService = {
         startDate,
         endDate,
       } as any);
-      // Some APIs may return ScheduleDto; normalize to shifts array if needed
-      // If API already returns ScheduleShiftDto[], cast directly
-      return (results as unknown as ScheduleShiftDto[]) ?? [];
+      return (results ?? []).map(fromSearch);
     } catch (err: any) {
       if (err?.statusCode === 404) {
         return [];

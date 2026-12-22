@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import * as Network from 'expo-network';
 import { scheduleService, shiftEventService } from '@/services';
 import { dbService } from '@/services/db';
-import { formatDateForApi } from '@/utils/date.utils';
+import { formatDateForApi, localDay } from '@/utils/date.utils';
+import { siteMidnight } from '@/utils/shift.utils';
 import type { ScheduleShiftDto, ShiftEventDto } from '@/types/api';
 
 export interface ScheduleDataResult {
@@ -43,8 +44,8 @@ export const useScheduleData = (
             scheduleService.getPersonShifts(
               companyId,
               personId,
-              formatDateForApi(from),
-              formatDateForApi(to)
+              siteMidnight(localDay(from)),
+              siteMidnight(localDay(to))
             ),
             shiftEventService.getPersonShiftEvents(companyId, personId),
           ]);
@@ -61,7 +62,7 @@ export const useScheduleData = (
           setEvents(rangedEvents.sort((a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime()));
         } else {
           const [cachedShifts, cachedEvents] = await Promise.all([
-            dbService.getUpcomingShifts(personId, formatDateForApi(from), formatDateForApi(to)),
+            dbService.getUpcomingShifts(personId, siteMidnight(localDay(from)), siteMidnight(localDay(to))),
             dbService.getEventsInRange(personId, formatDateForApi(from), formatDateForApi(to)),
           ]);
           if (canceled) return;
@@ -69,7 +70,7 @@ export const useScheduleData = (
           setEvents(cachedEvents.reverse()); // latest first
         }
       } catch (e: any) {
-        if (!canceled) setError(e?.message || 'Failed to load schedule data');
+        if (!canceled) setError(e?.message || 'schedule.error');
       } finally {
         if (!canceled) setLoading(false);
       }

@@ -21,16 +21,15 @@ namespace ShiftWork.Api.Controllers
 
         [HttpPut]
         [Authorize(Policy = "shift-summary-approvals.update")]
-        public async Task<IActionResult> Upsert(int companyId, [FromBody] UpdateShiftSummaryApprovalRequest request)
+        public async Task<IActionResult> Upsert(string companyId, [FromBody] UpdateShiftSummaryApprovalRequest request)
         {
             if (request == null || string.IsNullOrWhiteSpace(request.Status))
                 return BadRequest("Invalid request");
 
-            var companyKey = companyId.ToString();
-            var actor = await _actingPerson.ResolveAsync(User, companyKey);
+            var actor = await _actingPerson.ResolveAsync(User, companyId);
             if (!actor.IsKnown) return StatusCode(403, "Your account is not linked to this company.");
 
-            var result = await _approvals.SetAsync(companyKey, request, actor);
+            var result = await _approvals.SetAsync(companyId, request, actor);
             if (!result.Ok) return StatusCode(result.StatusCode, new { message = result.Error });
 
             return Ok(new { message = "Saved", request.PersonId, Day = request.Day.Date, request.Status });

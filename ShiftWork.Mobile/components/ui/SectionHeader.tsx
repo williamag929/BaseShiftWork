@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleSheet, View, ViewStyle } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { colors, spacing } from '@/styles/theme';
 
 type SectionHeaderProps = {

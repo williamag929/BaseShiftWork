@@ -61,16 +61,6 @@ describe('useClockAction', () => {
     expect(Object.prototype.hasOwnProperty.call(data, 'shiftLocationName')).toBe(true);
     expect(Object.prototype.hasOwnProperty.call(data, 'events')).toBe(true);
   });
-
-  it('fmtHMS correctly formats 3661 seconds as 01:01:01', () => {
-    const { result } = renderHook(() => useClockAction());
-    expect(result.current.fmtHMS(3661)).toBe('01:01:01');
-  });
-
-  it('fmtHMS correctly formats 0 seconds as 00:00:00', () => {
-    const { result } = renderHook(() => useClockAction());
-    expect(result.current.fmtHMS(0)).toBe('00:00:00');
-  });
 });
 
 import { useLocationDetails } from '@/hooks/queries';

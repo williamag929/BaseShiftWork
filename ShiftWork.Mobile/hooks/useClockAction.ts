@@ -6,6 +6,12 @@ import { scheduleService } from '@/services/schedule.service';
 import { peopleService } from '@/services/people.service';
 import { getActiveClockInAt } from '@/utils';
 import { logger } from '@/utils/logger';
+import { apiError } from '@/utils/apiError';
+import { localDay } from '@/utils/date.utils';
+import { addDays } from '@/utils/hours';
+import { isDraft, siteMidnight } from '@/utils/shift.utils';
+import { dbService } from '@/services/db';
+import { useTranslation } from '@/i18n';
 import { useToast } from '@/hooks/useToast';
 import { useShiftEvents, useClockMutation } from './queries';
 import type { KioskQuestionDto, ScheduleShiftDto } from '@/types/api';
@@ -25,6 +31,8 @@ export interface ClockActionData {
   activeClockInAt: Date | null;
   elapsedSeconds: number;
   todayShift: ScheduleShiftDto | null;
+  shiftLoading: boolean;
+  shiftFailed: boolean;
   safetyQuestions: KioskQuestionDto[];
   shiftLocationName: string | null;
   isClockedIn: boolean;
@@ -35,11 +43,11 @@ export interface ClockActionData {
   setCameraOpen: (open: boolean) => void;
   setAnswers: (answers: QuestionAnswers) => void;
   handleClock: () => Promise<void>;
-  fmtHMS: (totalSeconds: number) => string;
 }
 
 export const useClockAction = (): ClockActionData => {
   const toast = useToast();
+  const { t } = useTranslation();
   const { companyId, personId, name } = useAuthStore();
   const setPersonProfile = useAuthStore((s) => s.setPersonProfile);
 
@@ -55,24 +63,30 @@ export const useClockAction = (): ClockActionData => {
     isLoading: initializing,
     isError,
     error: eventsError,
+    fromPhone,
   } = useShiftEvents(companyId, personId);
 
   const lastEvent = useMemo(() => (events.length ? events[0] : null), [events]);
   const isClockedIn = lastEvent?.eventType === 'clockin' || !!activeClockInAt;
 
   // ── Today's shift query ──
-  const { data: todayShiftData } = useQuery({
-    queryKey: ['todayShift', companyId, personId],
+  const today = localDay();
+  const { data: todayShiftData, isLoading: shiftLoading, isError: shiftFailed } = useQuery({
+    queryKey: ['todayShift', companyId, personId, today],
     queryFn: async (): Promise<ScheduleShiftDto | null> => {
-      const now = new Date();
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const todayEnd = new Date(todayStart);
-      todayEnd.setDate(todayEnd.getDate() + 1);
-      const shifts = await scheduleService.getPersonShifts(
-        companyId!, personId!, todayStart.toISOString(), todayEnd.toISOString(),
-      );
-      return shifts?.[0] ?? null;
+      const from = siteMidnight(today);
+      const mine = (shifts: ScheduleShiftDto[]) => shifts.find((s) => !isDraft(s) && new Date(s.startDate).toISOString().slice(0, 10) === today) ?? null;
+      try {
+        // Two days, for a night shift that ends tomorrow.
+        return mine(await scheduleService.getPersonShifts(companyId!, personId!, from, siteMidnight(localDay(addDays(new Date(), 2)))));
+      } catch (e) {
+        // What this phone kept says where to go; if it kept nothing, that is not the same as having no shift.
+        const kept = mine(await dbService.getUpcomingShifts(personId!, from, siteMidnight(localDay(addDays(new Date(), 1)))).catch(() => []));
+        if (!kept) throw e;
+        return kept;
+      }
     },
+    retry: 1,
     enabled: !!companyId && !!personId,
     staleTime: 5 * 60_000,
   });
@@ -156,8 +170,8 @@ export const useClockAction = (): ClockActionData => {
   const clockMutation = useClockMutation();
 
   const handleClock = async () => {
-    if (!companyId) { toast.error('Company ID is not set.'); return; }
-    if (!personId) { toast.error('Please sign in to clock in/out.'); return; }
+    if (!companyId) { toast.error(t('clock.please_login')); return; }
+    if (!personId) { toast.error(t('clock.please_login')); return; }
     try {
       const result = await clockMutation.mutateAsync({
         companyId, personId, isClockedIn, photoUri, locationId: todayShift?.locationId,
@@ -179,32 +193,25 @@ export const useClockAction = (): ClockActionData => {
       // Reset answers after clock action
       setAnswers({});
 
-      toast.success(isClockedIn ? 'Clocked out successfully' : 'Clocked in successfully');
+      toast.success(isClockedIn ? t('clock.out_done') : t('clock.in_done'));
     } catch (e: any) {
-      const msg = e?.message || 'Clock action failed';
-      logger.error('[useClockAction] handleClock error:', msg);
-      toast.error(msg);
+      logger.error('[useClockAction] handleClock error:', e?.message);
+      toast.error(apiError(t, e, 'clock.failed'));
     }
-  };
-
-  const fmtHMS = (totalSeconds: number) => {
-    const h = Math.floor(totalSeconds / 3600);
-    const m = Math.floor((totalSeconds % 3600) / 60);
-    const s = totalSeconds % 60;
-    const pad = (n: number) => n.toString().padStart(2, '0');
-    return `${pad(h)}:${pad(m)}:${pad(s)}`;
   };
 
   return {
     events,
     loading: clockMutation.isPending,
     initializing,
-    error: isError ? ((eventsError as Error)?.message ?? 'Failed to load events') : null,
+    error: isError ? ((eventsError as Error)?.message ?? t('errors.load_failed')) : fromPhone ? t('today.offline') : null,
     photoUri,
     cameraOpen,
     activeClockInAt,
     elapsedSeconds,
     todayShift,
+    shiftLoading,
+    shiftFailed,
     safetyQuestions,
     shiftLocationName,
     isClockedIn,
@@ -215,7 +222,6 @@ export const useClockAction = (): ClockActionData => {
     setCameraOpen,
     setAnswers,
     handleClock,
-    fmtHMS,
   };
 };
 

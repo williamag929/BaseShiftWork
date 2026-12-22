@@ -7,6 +7,7 @@ jest.mock('@/utils', () => ({
 jest.mock('@/hooks/queries', () => ({
   shiftEventsKey: (companyId: string, personId: number) => ['shiftEvents', companyId, personId],
 }));
+jest.mock('@/services/db', () => ({ dbService: { upsertShiftEvents: jest.fn().mockResolvedValue(undefined) } }));
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn() }));
 jest.mock('expo-device', () => ({ modelName: 'Pixel 8' }));
 jest.mock('expo-haptics', () => ({
@@ -31,7 +32,7 @@ const result = (over: Partial<Record<string, unknown>> = {}) => ({
 });
 
 function setup() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   client.setQueryData(['shiftEvents', 'co', 1], []);
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/ui';
 import { colors, radius, spacing } from '@/styles/tokens';
@@ -40,7 +41,7 @@ export function NfcClockPanel({ siteName, required, availability, scanning, onSc
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: spacing.lg, marginTop: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, gap: spacing.md },
+  card: { borderWidth: 1, borderColor: colors.border, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { flex: 1, fontSize: 17, fontWeight: '600', color: colors.text },
   message: { fontSize: 15, color: colors.textSecondary },

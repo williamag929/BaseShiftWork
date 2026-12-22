@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView,
-  ActivityIndicator, TouchableOpacity, Linking,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useLocalSearchParams, Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,12 +8,15 @@ import { useAuthStore } from '@/store/authStore';
 import { bulletinService, Bulletin } from '@/services/bulletin.service';
 import { colors, spacing, radius } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
+import { labelOf } from '@/utils/labels';
+import { formatDate } from '@/utils/date.utils';
 
 const PRIORITY_COLOR: Record<string, string> = {
-  Critical: '#FF3B30',
-  High:     '#FF9500',
+  Critical: colors.danger,
+  Urgent:   colors.danger,
+  High:     colors.warning,
   Normal:   colors.primary,
-  Low:      colors.muted ?? '#8E8E93',
+  Low:      colors.muted,
 };
 
 export default function BulletinDetailScreen() {
@@ -77,7 +78,7 @@ export default function BulletinDetailScreen() {
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}>
         {/* Priority bar */}
         <View style={[styles.priorityBanner, { backgroundColor: PRIORITY_COLOR[bulletin.priority] ?? colors.primary }]}>
-          <Text style={styles.priorityText}>{bulletin.priority} · {bulletin.type}</Text>
+          <Text style={styles.priorityText}>{labelOf(t, 'priority', bulletin.priority)} · {labelOf(t, 'bulletin_type', bulletin.type)}</Text>
         </View>
 
         <View style={styles.body}>
@@ -89,13 +90,13 @@ export default function BulletinDetailScreen() {
             <Text style={styles.metaDot}>·</Text>
             <Ionicons name="time-outline" size={14} color={colors.muted} />
             <Text style={styles.metaText}>
-              {new Date(bulletin.publishedAt).toLocaleDateString()}
+              {formatDate(bulletin.publishedAt)}
             </Text>
             {bulletin.expiresAt && (
               <>
                 <Text style={styles.metaDot}>·</Text>
                 <Text style={[styles.metaText, styles.expires]}>
-                  {t('bulletin_detail.expires', { date: new Date(bulletin.expiresAt).toLocaleDateString() })}
+                  {t('bulletin_detail.expires', { date: formatDate(bulletin.expiresAt) })}
                 </Text>
               </>
             )}
@@ -119,7 +120,7 @@ export default function BulletinDetailScreen() {
 
           {/* Read confirmation */}
           <View style={styles.readConfirm}>
-            <Ionicons name="checkmark-circle" size={18} color="#34C759" />
+            <Ionicons name="checkmark-circle" size={18} color={colors.success} />
             <Text style={styles.readConfirmText}>{t('bulletin_detail.marked_read')}</Text>
           </View>
         </View>
@@ -135,18 +136,18 @@ const styles = StyleSheet.create({
   backBtnText:      { color: colors.primary, fontSize: 15 },
   scroll:           { flexGrow: 1 },
   priorityBanner:   { paddingHorizontal: spacing.md, paddingVertical: 8 },
-  priorityText:     { color: '#fff', fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
+  priorityText:     { color: colors.onPrimary, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
   body:             { padding: spacing.md },
   title:            { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: 12, letterSpacing: -0.3 },
   metaRow:          { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 20, flexWrap: 'wrap' },
   metaText:         { fontSize: 13, color: colors.muted },
   metaDot:          { color: colors.muted },
-  expires:          { color: '#FF9500' },
+  expires:          { color: colors.warning },
   content:          { fontSize: 16, color: colors.text, lineHeight: 26 },
   attachments:      { marginTop: 24 },
   attachTitle:      { fontSize: 14, fontWeight: '600', color: colors.text, marginBottom: 8 },
   attachItem:       { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, backgroundColor: colors.surface, borderRadius: radius.md ?? 8, marginBottom: 8 },
   attachUrl:        { flex: 1, fontSize: 14, color: colors.primary },
-  readConfirm:      { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 32, padding: 12, backgroundColor: '#E8F8ED', borderRadius: radius.md ?? 8 },
-  readConfirmText:  { fontSize: 14, color: '#248A3D', fontWeight: '500' },
+  readConfirm:      { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 32, padding: 12, backgroundColor: colors.successLight, borderRadius: radius.md ?? 8 },
+  readConfirmText:  { fontSize: 14, color: colors.successText, fontWeight: '500' },
 });

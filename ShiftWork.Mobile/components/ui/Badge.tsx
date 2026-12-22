@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/styles/theme';
 
 type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
@@ -13,11 +14,11 @@ type BadgeProps = {
 
 // iOS-accurate semantic fills
 const toneMap: Record<BadgeTone, { bg: string; text: string; dot: string }> = {
-  success: { bg: 'rgba(52,199,89,0.14)',   text: '#248A3D', dot: colors.success },
-  warning: { bg: 'rgba(255,149,0,0.14)',   text: '#B25000', dot: colors.warning },
-  danger:  { bg: 'rgba(255,59,48,0.14)',   text: '#C93028', dot: colors.danger },
-  info:    { bg: 'rgba(0,122,255,0.14)',   text: '#0056CC', dot: colors.primary },
-  neutral: { bg: 'rgba(120,120,128,0.12)', text: colors.muted, dot: colors.muted },
+  success: { bg: colors.successLight,   text: colors.successText, dot: colors.success },
+  warning: { bg: colors.warningLight,   text: colors.warningText, dot: colors.warning },
+  danger:  { bg: colors.dangerLight,   text: colors.danger, dot: colors.danger },
+  info:    { bg: colors.primaryLight,   text: colors.primary, dot: colors.primary },
+  neutral: { bg: colors.neutralLight, text: colors.muted, dot: colors.muted },
 };
 
 export default function Badge({ label, tone = 'neutral', size = 'md', dot = false }: BadgeProps) {

@@ -17,7 +17,7 @@ public class ScheduleShiftSummaryServiceTests : IDisposable
     {
         await _w.Db.SaveChangesAsync();
         return await new ScheduleShiftSummaryService(_w.Db, _w.Service())
-            .GetScheduleShiftSummary(int.Parse(CompanyId), new DateTime(2027, 1, day), new DateTime(2027, 1, day), site, null);
+            .GetScheduleShiftSummary(CompanyId, new DateTime(2027, 1, day), new DateTime(2027, 1, day), site, null);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class ScheduleShiftSummaryServiceTests : IDisposable
         await _w.Db.SaveChangesAsync();
 
         var rows = await new ScheduleShiftSummaryService(_w.Db, _w.Service())
-            .GetScheduleShiftSummary(int.Parse(CompanyId), new DateTime(2027, 2, 2), new DateTime(2027, 2, 2), null, null);
+            .GetScheduleShiftSummary(CompanyId, new DateTime(2027, 2, 2), new DateTime(2027, 2, 2), null, null);
 
         Assert.Equal("open", Assert.Single(rows).Issue);
     }

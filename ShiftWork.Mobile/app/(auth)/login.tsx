@@ -1,17 +1,14 @@
-import {
-  View, Text, TextInput, Pressable, StyleSheet,
-  KeyboardAvoidingView, Platform, ScrollView, Linking,
-} from 'react-native';
+import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Linking } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 import { Redirect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { Button } from '@/components/ui';
 import { colors, spacing, radius } from '@/styles/tokens';
 import { useLogin } from '@/hooks/useLogin';
+import { Logo } from '@/components/ui/Logo';
 import { useTranslation } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 
@@ -30,24 +27,16 @@ export default function LoginScreen() {
       style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
-      {/* Hero banner */}
-      <Animated.View entering={FadeInDown.duration(500)} style={[styles.hero, { paddingTop: insets.top + 32 }]}>
-        <View style={styles.logoMark}>
-          <Ionicons name="time" size={36} color="#fff" />
-        </View>
-        <Text style={styles.heroTitle}>Loqzen</Text>
-        <Text style={styles.heroSub}>{t('auth.login.subtitle')}</Text>
-      </Animated.View>
+      <ScrollView
+        contentContainerStyle={[styles.formScroll, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 28 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+          <View style={styles.brand}><Logo size={32} /><Text style={styles.brandName}>Loqzen</Text></View>
+          <Text style={styles.title} accessibilityRole="header">{t('auth.login.enter')}</Text>
 
-      {/* Form sheet */}
-      <Animated.View entering={FadeInUp.delay(120).duration(500)} style={styles.sheet}>
-        <ScrollView
-          contentContainerStyle={[styles.formScroll, { paddingBottom: insets.bottom + 32 }]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
           {/* Email */}
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>{t('auth.login.email_label')}</Text>
@@ -56,7 +45,6 @@ export default function LoginScreen() {
               name="email"
               render={({ field: { value, onChange } }) => (
                 <View style={[styles.inputWrap, !!errors.email && styles.inputError]}>
-                  <Ionicons name="mail-outline" size={18} color={colors.muted} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
                     placeholder={t('auth.login.email_placeholder')}
@@ -84,7 +72,6 @@ export default function LoginScreen() {
               name="password"
               render={({ field: { value, onChange } }) => (
                 <View style={[styles.inputWrap, !!errors.password && styles.inputError]}>
-                  <Ionicons name="lock-closed-outline" size={18} color={colors.muted} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
                     placeholder="••••••••"
@@ -133,57 +120,27 @@ export default function LoginScreen() {
               <Text style={styles.linkAccent}>{t('auth.login.create_one')}</Text>
             </Text>
           </Pressable>
-        </ScrollView>
-      </Animated.View>
+          <Text style={styles.invited}>{t('auth.login.invited')}</Text>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.primary },
+  root: { flex: 1, backgroundColor: colors.header },
 
-  // Hero
-  hero: {
-    alignItems: 'center',
-    paddingBottom: 36,
-    paddingHorizontal: spacing.xxxl,
-  },
-  logoMark: {
-    width: 72,
-    height: 72,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.3)',
-  },
-  heroTitle: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: '#fff',
-    letterSpacing: -0.5,
-    marginBottom: 6,
-  },
-  heroSub: { fontSize: 16, color: 'rgba(255,255,255,0.82)', letterSpacing: -0.2 },
-
-  // Form sheet (floats on top of hero)
-  sheet: {
-    flex: 1,
-    backgroundColor: colors.background,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    overflow: 'hidden',
-  },
-  formScroll: { paddingHorizontal: 28, paddingTop: 32 },
+  formScroll: { flexGrow: 1, paddingHorizontal: 20 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandName: { fontSize: 17, fontFamily: 'Sora-SemiBold', color: colors.onHeader },
+  title: { fontSize: 30, lineHeight: 37, fontWeight: '600', color: colors.onHeader, marginTop: 34, marginBottom: 24 },
+  invited: { marginTop: 'auto', paddingTop: 24, fontSize: 16, lineHeight: 23, color: colors.onHeaderMuted },
 
   // Field
   fieldGroup: { marginBottom: 20 },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    fontSize: 16,
+    fontWeight: '500',
+    color: colors.onHeader,
     marginBottom: 8,
     letterSpacing: 0.1,
   },
@@ -193,12 +150,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputLine,
     paddingHorizontal: 14,
     height: 52,
   },
   inputError: { borderColor: colors.danger },
-  inputIcon: { marginRight: 10 },
   input: {
     flex: 1,
     fontSize: 16,
@@ -207,11 +163,11 @@ const styles = StyleSheet.create({
   },
   errorMsg: { marginTop: 6, fontSize: 12, color: colors.danger, letterSpacing: 0.1 },
 
-  signInError: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: '#B3261E', backgroundColor: colors.dangerLight, padding: 12, borderRadius: radius.md },
+  signInError: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.danger, backgroundColor: colors.dangerLight, padding: 12, borderRadius: radius.md },
   ctaBlock: { marginTop: 8, marginBottom: 16 },
 
   // Footer link
   linkRow: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  linkText: { fontSize: 15, color: colors.muted },
+  linkText: { fontSize: 15, color: colors.onHeaderMuted },
   linkAccent: { color: colors.primary, fontWeight: '600' },
 });

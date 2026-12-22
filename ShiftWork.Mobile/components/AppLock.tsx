@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Modal, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { usePathname, useRouter } from 'expo-router';
 import { FullWindowOverlay } from 'react-native-screens';
 import { Ionicons } from '@expo/vector-icons';

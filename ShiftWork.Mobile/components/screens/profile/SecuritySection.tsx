@@ -1,4 +1,5 @@
-import { View, Text, TextInput, StyleSheet, ActivityIndicator, Switch } from 'react-native';
+import { View, TextInput, StyleSheet, ActivityIndicator, Switch } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +10,8 @@ import { colors, spacing, radius } from '@/styles/tokens';
 import { pinChangeSchema, PinChangeFormData } from '@/utils/schemas/profile';
 import { useTranslation } from '@/i18n';
 import type { UseProfileReturn } from '@/hooks/useProfile';
+
+const PIN_KEYS = { currentPin: 'current_pin', newPin: 'new_pin', confirmPin: 'confirm_pin' } as const;
 
 interface Props {
   profile: Pick<UseProfileReturn, 'saving' | 'changingPin' | 'setChangingPin' | 'biometricAvailable' | 'biometricEnabled' | 'biometricType' | 'handleToggleBiometric' | 'handleChangePin'>;
@@ -29,7 +32,7 @@ export function SecuritySection({ profile }: Props) {
 
   return (
     <View style={styles.section}>
-      <SectionHeader title="Security" />
+      <SectionHeader title={t('profile.security_section')} />
       <View style={styles.card}>
         {biometricAvailable && (
           <View style={styles.optionRow}>
@@ -40,7 +43,7 @@ export function SecuritySection({ profile }: Props) {
                 <Text style={styles.optionSubtitle}>{t('account.lock.toggle_desc')}</Text>
               </View>
             </View>
-            <Switch value={biometricEnabled} onValueChange={handleToggleBiometric} trackColor={{ false: colors.border, true: colors.primary }} thumbColor="#fff" />
+            <Switch value={biometricEnabled} onValueChange={handleToggleBiometric} trackColor={{ false: colors.border, true: colors.primary }} thumbColor={colors.onPrimary} />
           </View>
         )}
 
@@ -51,36 +54,36 @@ export function SecuritySection({ profile }: Props) {
           >
             <Ionicons name="lock-closed" size={24} color={colors.primary} />
             <View style={styles.optionText}>
-              <Text style={styles.optionTitle}>Change PIN</Text>
-              <Text style={styles.optionSubtitle}>Update your 4-digit PIN for kiosk access</Text>
+              <Text style={styles.optionTitle}>{t('profile.change_pin')}</Text>
+              <Text style={styles.optionSubtitle}>{t('profile.change_pin_desc')}</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.muted} />
           </PressableScale>
         ) : (
           <View style={[biometricAvailable && styles.optionBordered]}>
-            {(['currentPin', 'newPin', 'confirmPin'] as const).map((field, i) => (
+            {(['currentPin', 'newPin', 'confirmPin'] as const).map((field) => (
               <View key={field} style={styles.fieldGroup}>
-                <Text style={styles.label}>{['Current PIN', 'New PIN', 'Confirm New PIN'][i]}</Text>
+                <Text style={styles.label}>{t(`profile.${PIN_KEYS[field]}`)}</Text>
                 <Controller
                   control={control}
                   name={field}
                   render={({ field: { value, onChange } }) => (
-                    <TextInput style={styles.input} value={value} onChangeText={onChange} placeholder={['Enter current PIN', 'Enter new 4-digit PIN', 'Re-enter new PIN'][i]} keyboardType="numeric" maxLength={4} secureTextEntry />
+                    <TextInput style={styles.input} value={value} onChangeText={onChange} placeholder={t(`profile.${PIN_KEYS[field]}_placeholder`)} keyboardType="numeric" maxLength={4} secureTextEntry />
                   )}
                 />
-                {errors[field] && <Text style={styles.error}>{errors[field]?.message}</Text>}
+                {errors[field] && <Text style={styles.error}>{t(errors[field]?.message ?? '')}</Text>}
               </View>
             ))}
             <View style={styles.btnRow}>
               <PressableScale onPress={cancelPin} style={[styles.btn, styles.btnSecondary]} disabled={saving}>
-                <Text style={styles.btnSecondaryText}>Cancel</Text>
+                <Text style={styles.btnSecondaryText}>{t('common.cancel')}</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); handleSubmit(onSubmit)(); }}
                 style={[styles.btn, styles.btnPrimary]}
                 disabled={saving}
               >
-                {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.btnPrimaryText}>Update PIN</Text>}
+                {saving ? <ActivityIndicator color={colors.onPrimary} size="small" /> : <Text style={styles.btnPrimaryText}>{t('profile.update_pin')}</Text>}
               </PressableScale>
             </View>
           </View>
@@ -94,7 +97,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: spacing.lg, paddingTop: 16, paddingBottom: 4 },
   card: {
     backgroundColor: colors.surface, borderRadius: radius.xl, padding: 16,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 1,
+    shadowColor: colors.text, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 1,
   },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
   optionBordered: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 14, marginTop: 12 },
@@ -113,7 +116,7 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', gap: 12, marginTop: 12 },
   btn: { flex: 1, paddingVertical: 13, borderRadius: radius.lg, alignItems: 'center' },
   btnPrimary: { backgroundColor: colors.primary },
-  btnPrimaryText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  btnPrimaryText: { color: colors.onPrimary, fontSize: 15, fontWeight: '600' },
   btnSecondary: { borderWidth: 1, borderColor: colors.border },
   btnSecondaryText: { color: colors.text, fontSize: 15, fontWeight: '600' },
 });

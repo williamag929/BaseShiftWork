@@ -29,21 +29,21 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('documentService.getDocuments', () => {
   it('calls correct endpoint and returns document list', async () => {
-    mockGet.mockResolvedValue([MOCK_DOC]);
+    mockGet.mockResolvedValue({ items: [MOCK_DOC] });
 
     const result = await documentService.getDocuments('co-1');
 
-    expect(mockGet).toHaveBeenCalledWith('/api/companies/co-1/documents', { params: {} });
+    expect(mockGet).toHaveBeenCalledWith('/api/companies/co-1/documents', { params: { pageSize: 100 } });
     expect(result).toEqual([MOCK_DOC]);
   });
 
   it('includes optional filters in params', async () => {
-    mockGet.mockResolvedValue([]);
+    mockGet.mockResolvedValue({ items: [] });
 
     await documentService.getDocuments('co-1', 3, 'Manual', 'safety');
 
     expect(mockGet).toHaveBeenCalledWith('/api/companies/co-1/documents', {
-      params: { locationId: 3, type: 'Manual', search: 'safety' },
+      params: { pageSize: 100, locationId: 3, type: 'Manual', search: 'safety' },
     });
   });
 
@@ -69,4 +69,10 @@ describe('documentService.getById', () => {
 
     await expect(documentService.getById('co-1', 'nonexistent')).rejects.toThrow('Not found');
   });
+});
+
+it('reads the list out of the page that the API answers', async () => {
+  mockGet.mockResolvedValue({ items: [{ title: 'One' }], totalCount: 1, page: 1, pageSize: 100 });
+  expect(await documentService.getDocuments('co-1')).toEqual([{ title: 'One' }]);
+  expect(mockGet.mock.calls[0][1].params.pageSize).toBe(100);
 });

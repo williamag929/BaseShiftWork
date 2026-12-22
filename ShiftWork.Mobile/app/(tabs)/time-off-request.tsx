@@ -1,157 +1,90 @@
-import { View, Text, StyleSheet, ScrollView, Pressable, TextInput } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Controller } from 'react-hook-form';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Card, Button } from '@/components/ui';
-import { colors, spacing } from '@/styles/tokens';
+import { H2, Input, Page, Pair, Panel, Row, Rows, Title } from '@/components/kit';
+import { Button } from '@/components/ui';
+import { Text } from '@/components/ui/Text';
+import { useTimeOffRequests } from '@/hooks/queries';
 import { useTimeOffForm } from '@/hooks/useTimeOffForm';
-import { timeOffTypes } from '@/utils/schemas/timeoff';
 import { useTranslation } from '@/i18n';
+import { useAuthStore } from '@/store/authStore';
+import { colors } from '@/styles/tokens';
+import { formatDay } from '@/utils/date.utils';
+import { requestDay } from '@/utils/hours';
+import { labelOf } from '@/utils/labels';
+import { timeOffTypes } from '@/utils/schemas/timeoff';
+
+const num = (n: number) => String(Math.round(n * 100) / 100);
 
 export default function TimeOffRequestScreen() {
-  const router = useRouter();
   const { t } = useTranslation();
-  const { form, ptoBalance, estimatedHours, businessDays, showStartPicker, setShowStartPicker, showEndPicker, setShowEndPicker, submitting, onSubmit, onStartDateChange, onEndDateChange, formatDate } = useTimeOffForm();
-  const { control, handleSubmit, watch, formState: { errors } } = form;
-  const startDate = watch('startDate');
-  const endDate = watch('endDate');
-
+  const { companyId, personId } = useAuthStore();
+  const f = useTimeOffForm();
+  const { control, handleSubmit, watch, formState: { errors } } = f.form;
+  const { data: mine = [] } = useTimeOffRequests(companyId, personId);
+  const [type, start, end] = [watch('type'), watch('startDate'), watch('endDate')];
+  const usesBalance = type === 'PTO' || type === 'Vacation';
+  const day = (label: string, value: Date, open: () => void) => (
+    <View style={s.half}>
+      <Text style={s.label}>{label}</Text>
+      <Pressable style={s.date} onPress={open} accessibilityRole="button" accessibilityLabel={`${label}, ${formatDay(value)}`}><Text style={s.dateText}>{formatDay(value)}</Text></Pressable>
+    </View>
+  );
   return (
-    <ScrollView style={styles.container}>
-      <StatusBar style="light" />
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.back}>
-          <Text style={styles.backText}>{t('time_off.back')}</Text>
-        </Pressable>
-        <Text style={styles.title}>{t('time_off.title')}</Text>
+    <Page back="/(tabs)/dashboard">
+      <Title title={t('time_off.title')} text={f.ptoBalance === null ? null : t('hand.balance', { hours: num(f.ptoBalance) })} />
+      <View style={{ gap: 6 }}>
+        <Text style={s.label}>{t('time_off.type_label')}</Text>
+        <Controller control={control} name="type" render={({ field: { value, onChange } }) => (
+          <View style={s.types}>
+            {timeOffTypes.map((x) => (
+              <Pressable key={x} style={[s.type, value === x && s.typeOn]} onPress={() => onChange(x)} accessibilityRole="radio" accessibilityState={{ checked: value === x }}>
+                <Text style={[s.typeText, value === x && s.typeTextOn]}>{labelOf(t, 'time_off_type', x)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )} />
       </View>
-
-      {ptoBalance !== null && (
-        <Card style={styles.balanceCard}>
-          <Text style={styles.balanceLabel}>{t('time_off.balance_label')}</Text>
-          <Text style={styles.balanceValue}>{t('time_off.balance_hours', { value: ptoBalance.toFixed(2) })}</Text>
-        </Card>
+      <View style={s.pair}>
+        {day(t('time_off.start_date'), start, () => f.setShowStartPicker(true))}
+        {day(t('time_off.end_date'), end, () => f.setShowEndPicker(true))}
+      </View>
+      {f.showStartPicker && <DateTimePicker value={start} mode="date" onChange={f.onStartDateChange} minimumDate={new Date()} />}
+      {f.showEndPicker && <DateTimePicker value={end} mode="date" onChange={f.onEndDateChange} minimumDate={start} />}
+      {!!errors.endDate && <Text style={s.error} accessibilityRole="alert">{t(errors.endDate.message ?? '')}</Text>}
+      <Controller control={control} name="reason" render={({ field: { value, onChange } }) => (
+        <Input label={t('time_off.reason_label')} placeholder={t('time_off.reason_placeholder')} value={value} onChangeText={onChange} multiline />
+      )} />
+      <Panel>
+        <Pair name={t('time_off.would_use')} value={t('time_off.balance_hours', { value: num(f.estimatedHours) })} />
+        {usesBalance && f.ptoBalance !== null && <Pair name={t('time_off.would_keep')} value={t('time_off.balance_hours', { value: num(f.ptoBalance - f.estimatedHours) })} />}
+      </Panel>
+      <Button label={t('ask.send')} onPress={handleSubmit(f.onSubmit)} loading={f.submitting} />
+      {mine.length > 0 && (
+        <>
+          <H2>{t('time_off.yours')}</H2>
+          <Rows>
+            {mine.map((r) => {
+              const [from, to] = [formatDay(requestDay(r.startDate)), formatDay(requestDay(r.endDate))];
+              return <Row key={r.timeOffRequestId} title={from === to ? from : t('decide.days', { from, to })} text={`${labelOf(t, 'time_off_type', r.type)}, ${labelOf(t, 'status', r.status).toLowerCase()}`} />;
+            })}
+          </Rows>
+        </>
       )}
-
-      <View style={styles.form}>
-        <View style={styles.group}>
-          <Text style={styles.label}>{t('time_off.type_label')}</Text>
-          <Controller
-            control={control}
-            name="type"
-            render={({ field: { value, onChange } }) => (
-              <View style={styles.typeRow}>
-                {timeOffTypes.map((type) => (
-                  <Pressable key={type} style={[styles.typeBtn, value === type && styles.typeBtnActive]} onPress={() => onChange(type)}>
-                    <Text style={[styles.typeBtnText, value === type && styles.typeBtnTextActive]}>{type}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          />
-        </View>
-
-        <View style={styles.group}>
-          <Text style={styles.label}>{t('time_off.start_date')}</Text>
-          <Controller
-            control={control}
-            name="startDate"
-            render={() => (
-              <Pressable style={styles.dateBtn} onPress={() => setShowStartPicker(true)}>
-                <Text style={styles.dateBtnText}>{formatDate(startDate)}</Text>
-              </Pressable>
-            )}
-          />
-          {showStartPicker && <DateTimePicker value={startDate} mode="date" display="default" onChange={onStartDateChange} minimumDate={new Date()} />}
-          {errors.startDate && <Text style={styles.error}>{errors.startDate.message}</Text>}
-        </View>
-
-        <View style={styles.group}>
-          <Text style={styles.label}>{t('time_off.end_date')}</Text>
-          <Controller
-            control={control}
-            name="endDate"
-            render={() => (
-              <Pressable style={styles.dateBtn} onPress={() => setShowEndPicker(true)}>
-                <Text style={styles.dateBtnText}>{formatDate(endDate)}</Text>
-              </Pressable>
-            )}
-          />
-          {showEndPicker && <DateTimePicker value={endDate} mode="date" display="default" onChange={onEndDateChange} minimumDate={startDate} />}
-          {errors.endDate && <Text style={styles.error}>{errors.endDate.message}</Text>}
-        </View>
-
-        <Card style={styles.estimateCard}>
-          <Text style={styles.estimateLabel}>{t('time_off.estimated_hours')}</Text>
-          <Text style={styles.estimateValue}>{t('time_off.balance_hours', { value: estimatedHours })}</Text>
-          <Text style={styles.estimateNote}>{t('time_off.business_days', { days: businessDays })}</Text>
-        </Card>
-
-        <View style={styles.group}>
-          <Text style={styles.label}>{t('time_off.reason_label')}</Text>
-          <Controller
-            control={control}
-            name="reason"
-            render={({ field: { value, onChange } }) => (
-              <TextInput
-                style={styles.textArea}
-                value={value}
-                onChangeText={onChange}
-                placeholder={t('time_off.reason_placeholder')}
-                placeholderTextColor={colors.muted}
-                multiline
-                numberOfLines={4}
-                textAlignVertical="top"
-              />
-            )}
-          />
-        </View>
-
-        <Button
-          label={submitting ? t('time_off.submitting') : t('time_off.submit')}
-          onPress={handleSubmit(onSubmit)}
-          loading={submitting}
-          variant="primary"
-          style={styles.submitBtn}
-        />
-        <Button
-          label={t('common.cancel')}
-          onPress={() => router.back()}
-          disabled={submitting}
-          variant="secondary"
-          style={styles.cancelBtn}
-        />
-      </View>
-    </ScrollView>
+    </Page>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: { backgroundColor: colors.primary, padding: spacing.md, paddingTop: 60, paddingBottom: 30 },
-  back: { marginBottom: 12 },
-  backText: { color: '#fff', fontSize: 16 },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#fff' },
-  balanceCard: { margin: spacing.md, borderRadius: 12, elevation: 2, alignItems: 'center' },
-  balanceLabel: { fontSize: 14, color: colors.muted, marginBottom: 4 },
-  balanceValue: { fontSize: 32, fontWeight: 'bold', color: colors.primary },
-  form: { padding: spacing.md },
-  group: { marginBottom: 20 },
-  label: { fontSize: 16, fontWeight: '600', color: colors.text, marginBottom: 8 },
-  typeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  typeBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border },
-  typeBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  typeBtnText: { fontSize: 14, fontWeight: '600', color: colors.muted },
-  typeBtnTextActive: { color: '#fff' },
-  dateBtn: { backgroundColor: colors.surface, padding: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
-  dateBtnText: { fontSize: 16, color: colors.text },
-  error: { marginTop: 4, fontSize: 12, color: colors.danger },
-  estimateCard: { borderRadius: 8, marginBottom: 20, alignItems: 'center' },
-  estimateLabel: { fontSize: 14, color: colors.muted, marginBottom: 4 },
-  estimateValue: { fontSize: 24, fontWeight: 'bold', color: colors.primary, marginBottom: 4 },
-  estimateNote: { fontSize: 12, color: colors.muted },
-  textArea: { backgroundColor: colors.surface, padding: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.border, fontSize: 16, color: colors.text, minHeight: 100 },
-  submitBtn: { marginBottom: 12 },
-  cancelBtn: { marginBottom: 12 },
+const s = StyleSheet.create({
+  label: { fontSize: 16, fontWeight: '500', color: colors.text },
+  types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  type: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderWidth: 1, borderColor: colors.inputLine, borderRadius: 8, backgroundColor: colors.surface },
+  typeOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  typeText: { fontSize: 15, fontWeight: '500', color: colors.text },
+  typeTextOn: { color: colors.onPrimary },
+  pair: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1, gap: 6 },
+  date: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: colors.inputLine, borderRadius: 8, backgroundColor: colors.surface },
+  dateText: { fontSize: 16, color: colors.text },
+  error: { fontSize: 14, color: colors.danger },
 });

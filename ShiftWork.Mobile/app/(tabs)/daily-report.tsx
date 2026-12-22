@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, TextInput,
-  TouchableOpacity, ActivityIndicator, Alert, Image, Modal,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Alert, Image, Modal } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,18 +10,22 @@ import { locationService } from '@/services/location.service';
 import type { LocationDto } from '@/types/api';
 import { colors, spacing, radius } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
-import { localDay } from '@/utils/date.utils';
+import { Page, Title } from '@/components/kit';
+import { useAccess } from '@/hooks/useAccess';
+import { labelOf } from '@/utils/labels';
+import { formatDate, localDay } from '@/utils/date.utils';
 
 const STATUS_COLOR: Record<string, string> = {
-  Draft:     '#8E8E93',
-  Submitted: '#007AFF',
-  Approved:  '#34C759',
+  Draft:     colors.muted,
+  Submitted: colors.primary,
+  Approved:  colors.successText,
 };
 
 export default function DailyReportScreen() {
   const insets = useSafeAreaInsets();
   const { companyId } = useAuthStore();
   const { t } = useTranslation();
+  const { can } = useAccess();
 
   const [locations, setLocations]       = useState<LocationDto[]>([]);
   const [locationId, setLocationId]     = useState<number | null>(null);
@@ -40,16 +42,20 @@ export default function DailyReportScreen() {
   const [noteText, setNoteText]           = useState('');
   const [savingNote, setSavingNote]       = useState(false);
 
-  useEffect(() => {
-    locationService.getLocations(companyId)
+  const loadSites = useCallback(() => {
+    setLoadError(null);
+    setLoading(true);
+    return locationService.getLocations(companyId)
       .then(locs => {
-        const active = locs.filter(l => l.isActive);
+        const active = locs.filter(l => l.status === 'Active');
         setLocations(active);
         if (active.length > 0) setLocationId(active[0].locationId);
         else setLoading(false);
       })
-      .catch(() => setLoading(false));
-  }, [companyId]);
+      .catch(() => { setLoadError(t('daily_report.load_failed')); setLoading(false); });
+  }, [companyId, t]);
+
+  useEffect(() => { loadSites(); }, [loadSites]);
 
   const loadReport = useCallback(async () => {
     if (!locationId) return;
@@ -62,13 +68,14 @@ export default function DailyReportScreen() {
       setNotes(r.notes ?? '');
     } catch (err: any) {
       if (err?.statusCode === 403) setNoAccess(true);
-      else setLoadError('Could not load the daily report. Check your connection and try again.');
+      else setLoadError(t('daily_report.load_failed'));
     } finally {
       setLoading(false);
     }
   }, [companyId, locationId]);
 
   useEffect(() => { loadReport(); }, [loadReport]);
+  const retry = locationId ? loadReport : loadSites;
 
   const save = async (newStatus?: string) => {
     if (!report || !locationId) return;
@@ -78,9 +85,9 @@ export default function DailyReportScreen() {
         companyId, locationId, report.reportId, notes, newStatus ?? report.status
       );
       setReport(updated);
-      if (newStatus) Alert.alert('Success', `Report ${newStatus.toLowerCase()}.`);
+      if (newStatus) Alert.alert(t('daily_report.sent'));
     } catch {
-      Alert.alert('Error', 'Could not save report. Please try again.');
+      Alert.alert(t('daily_report.save_failed'));
     } finally {
       setSaving(false);
     }
@@ -103,11 +110,11 @@ export default function DailyReportScreen() {
   };
 
   const showAttachmentOptions = () => {
-    Alert.alert('Add Attachment', undefined, [
-      { text: 'Take Photo',            onPress: () => pickPhoto('camera') },
-      { text: 'Choose from Library',   onPress: () => pickPhoto('library') },
-      { text: 'Add Note',              onPress: () => { setNoteText(''); setNoteModalOpen(true); } },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('daily_report.add_attachment'), undefined, [
+      { text: t('daily_report.take_photo'), onPress: () => pickPhoto('camera') },
+      { text: t('daily_report.choose_photo'), onPress: () => pickPhoto('library') },
+      { text: t('daily_report.add_note'), onPress: () => { setNoteText(''); setNoteModalOpen(true); } },
+      { text: t('common.cancel'), style: 'cancel' },
     ]);
   };
 
@@ -120,10 +127,10 @@ export default function DailyReportScreen() {
 
     if (!permResult.granted) {
       Alert.alert(
-        'Permission Required',
+        t('daily_report.permission'),
         source === 'camera'
-          ? 'Camera access is required to take photos.'
-          : 'Photo library access is required to pick photos.'
+          ? t('daily_report.permission_camera')
+          : t('daily_report.permission_library')
       );
       return;
     }
@@ -151,7 +158,7 @@ export default function DailyReportScreen() {
       );
       setReport(prev => prev ? { ...prev, media: [...prev.media, media] } : prev);
     } catch {
-      Alert.alert('Error', 'Could not upload photo. Please try again.');
+      Alert.alert(t('daily_report.photo_failed'));
     } finally {
       setUploading(false);
     }
@@ -168,7 +175,7 @@ export default function DailyReportScreen() {
       setNoteModalOpen(false);
       setNoteText('');
     } catch {
-      Alert.alert('Error', 'Could not save note. Please try again.');
+      Alert.alert(t('daily_report.note_failed'));
     } finally {
       setSavingNote(false);
     }
@@ -178,23 +185,9 @@ export default function DailyReportScreen() {
   const noteAttachments = report?.media.filter(m => m.mediaType === 'Note') ?? [];
   const weather = report?.weatherData as any;
 
-  if (loading) {
-    return (
-      <View style={[styles.container, styles.centered, { paddingTop: insets.top }]}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    );
-  }
-
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{t('daily_report.title')}</Text>
-        <Text style={styles.headerDate}>
-          {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-        </Text>
-      </View>
+    <Page back="/(tabs)/dashboard" refreshing={false} onRefresh={retry}>
+      <Title title={t('daily_report.title')} text={formatDate(new Date())} />
 
       {/* Location picker */}
       {locations.length > 1 && (
@@ -202,7 +195,7 @@ export default function DailyReportScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.locationScroll}
-          contentContainerStyle={{ paddingHorizontal: spacing.md, gap: 8, flexDirection: 'row' }}
+          contentContainerStyle={{ gap: 8, flexDirection: 'row' }}
         >
           {locations.map(loc => (
             <TouchableOpacity
@@ -218,16 +211,16 @@ export default function DailyReportScreen() {
         </ScrollView>
       )}
 
-      {noAccess ? (
+      {loading ? <ActivityIndicator color={colors.primary} /> : noAccess ? (
         <View style={styles.centered}>
           <Ionicons name="lock-closed-outline" size={48} color={colors.muted} />
           <Text style={styles.emptyText}>{t('daily_report.no_access')}</Text>
         </View>
       ) : loadError ? (
         <View style={styles.errorCard}>
-          <Ionicons name="wifi-outline" size={28} color="#FF3B30" />
+          <Ionicons name="wifi-outline" size={28} color={colors.danger} />
           <Text style={styles.errorText}>{loadError}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={loadReport}>
+          <TouchableOpacity style={styles.retryBtn} onPress={retry}>
             <Text style={styles.retryText}>{t('common.try_again')}</Text>
           </TouchableOpacity>
         </View>
@@ -237,11 +230,11 @@ export default function DailyReportScreen() {
           <Text style={styles.emptyText}>{t('daily_report.not_found')}</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: spacing.md, paddingBottom: insets.bottom + 100 }}>
+        <View>
           {/* Status */}
           <View style={[styles.statusBadge, { backgroundColor: STATUS_COLOR[report.status] + '22' }]}>
             <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR[report.status] }]} />
-            <Text style={[styles.statusText, { color: STATUS_COLOR[report.status] }]}>{report.status}</Text>
+            <Text style={[styles.statusText, { color: STATUS_COLOR[report.status] }]}>{labelOf(t, 'status', report.status)}</Text>
           </View>
 
           {/* Weather */}
@@ -321,7 +314,7 @@ export default function DailyReportScreen() {
                   {noteAttachments.map(m => (
                     <View key={m.mediaId} style={styles.noteCard}>
                       <Ionicons name="document-text-outline" size={16} color={colors.primary} style={{ marginTop: 1 }} />
-                      <Text style={styles.noteCardText} numberOfLines={3}>{m.caption ?? '(no text)'}</Text>
+                      <Text style={styles.noteCardText} numberOfLines={3}>{m.caption ?? t('daily_report.note_empty')}</Text>
                     </View>
                   ))}
                 </View>
@@ -345,6 +338,7 @@ export default function DailyReportScreen() {
               placeholderTextColor={colors.muted}
               textAlignVertical="top"
               editable={report.status !== 'Approved'}
+              accessibilityLabel={t('daily_report.shift_notes')}
             />
           </View>
 
@@ -355,24 +349,24 @@ export default function DailyReportScreen() {
                 <Text style={styles.btnSecondaryText}>{saving ? t('daily_report.saving') : t('daily_report.save_draft')}</Text>
               </TouchableOpacity>
             )}
-            {report.status === 'Draft' && (
+            {report.status === 'Draft' && !can('reports.approve') && (
               <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={() => save('Submitted')} disabled={saving}>
                 {saving
-                  ? <ActivityIndicator color="#fff" size="small" />
+                  ? <ActivityIndicator color={colors.onPrimary} size="small" />
                   : <Text style={styles.btnPrimaryText}>{t('daily_report.submit')}</Text>
                 }
               </TouchableOpacity>
             )}
-            {report.status === 'Submitted' && (
-              <TouchableOpacity style={[styles.btn, { backgroundColor: colors.success }]} onPress={approve} disabled={saving}>
+            {report.status !== 'Approved' && can('reports.approve') && (
+              <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={approve} disabled={saving}>
                 {saving
-                  ? <ActivityIndicator color="#fff" size="small" />
+                  ? <ActivityIndicator color={colors.onPrimary} size="small" />
                   : <Text style={styles.btnPrimaryText}>{t('daily_report.approve')}</Text>
                 }
               </TouchableOpacity>
             )}
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* Add Note modal */}
@@ -402,25 +396,21 @@ export default function DailyReportScreen() {
           />
         </View>
       </Modal>
-    </View>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  container:              { flex: 1, backgroundColor: colors.background },
   centered:               { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  errorCard:              { margin: spacing.md, padding: spacing.lg, backgroundColor: '#FFF1F0', borderRadius: 12, alignItems: 'center', gap: 10 },
-  errorText:              { fontSize: 14, color: '#FF3B30', textAlign: 'center', lineHeight: 20 },
-  retryBtn:               { marginTop: 4, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: '#FF3B30' },
-  retryText:              { fontSize: 14, color: '#FF3B30', fontWeight: '600' },
-  header:                 { paddingHorizontal: spacing.md, paddingBottom: 8 },
-  headerTitle:            { fontSize: 28, fontWeight: '700', color: colors.text, letterSpacing: -0.5 },
-  headerDate:             { fontSize: 14, color: colors.muted, marginTop: 2 },
+  errorCard:              { margin: spacing.md, padding: spacing.lg, backgroundColor: colors.dangerLight, borderRadius: 12, alignItems: 'center', gap: 10 },
+  errorText:              { fontSize: 14, color: colors.danger, textAlign: 'center', lineHeight: 20 },
+  retryBtn:               { marginTop: 4, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.danger },
+  retryText:              { fontSize: 14, color: colors.danger, fontWeight: '600' },
   locationScroll:         { maxHeight: 44, marginBottom: 8 },
   locationChip:           { paddingHorizontal: 14, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   locationChipActive:     { backgroundColor: colors.primary, borderColor: colors.primary },
   locationChipText:       { fontSize: 13, fontWeight: '500', color: colors.text },
-  locationChipTextActive: { color: '#fff' },
+  locationChipTextActive: { color: colors.onPrimary },
   emptyText:              { fontSize: 15, color: colors.muted, textAlign: 'center', paddingHorizontal: spacing.xxl },
   statusBadge:            { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.sm, alignSelf: 'flex-start', marginBottom: 12 },
   statusDot:              { width: 7, height: 7, borderRadius: 4 },
@@ -449,7 +439,7 @@ const styles = StyleSheet.create({
   btn:                    { flex: 1, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
   btnPrimary:             { backgroundColor: colors.primary },
   btnSecondary:           { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  btnPrimaryText:         { color: '#fff', fontSize: 15, fontWeight: '700' },
+  btnPrimaryText:         { color: colors.onPrimary, fontSize: 15, fontWeight: '700' },
   btnSecondaryText:       { color: colors.text, fontSize: 15, fontWeight: '500' },
   noteModal:              { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.md },
   noteModalHeader:        { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: spacing.md, borderBottomWidth: 0.5, borderBottomColor: colors.border, marginBottom: spacing.md },

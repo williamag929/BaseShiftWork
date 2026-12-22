@@ -1,12 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  Pressable,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
+import { View, FlatList, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
@@ -17,6 +11,7 @@ import { accountService, type MyCompany } from '@/services/account.service';
 import { useToast } from '@/hooks/useToast';
 import { logger } from '@/utils/logger';
 import { colors, spacing, radius } from '@/styles/tokens';
+import { Logo } from '@/components/ui/Logo';
 import { useTranslation } from '@/i18n';
 
 export default function CompanySelectScreen() {
@@ -55,7 +50,7 @@ export default function CompanySelectScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>{t('auth.company_select.loading')}</Text>
       </View>
@@ -65,7 +60,7 @@ export default function CompanySelectScreen() {
   if (companies.length === 0) {
     return (
       <View style={styles.centered}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <Text style={styles.emptyTitle}>{t('auth.company_select.no_companies')}</Text>
         <Text style={styles.emptySubtitle}>
           {t('account.company.none')}
@@ -77,18 +72,18 @@ export default function CompanySelectScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <View style={styles.header}>
-        <Text style={styles.greeting}>{t('auth.company_select.welcome')}</Text>
-        <Text style={styles.subtitle}>{t('auth.company_select.select')}</Text>
+        <View style={styles.brand}><Logo size={32} /><Text style={styles.brandName}>Loqzen</Text></View>
+        <Text style={styles.greeting} accessibilityRole="header">{t('auth.company_select.where')}</Text>
       </View>
 
       <FlatList
         data={companies}
         keyExtractor={(item) => item.companyId}
         contentContainerStyle={styles.list}
-        ListFooterComponent={leave}
+        ListFooterComponent={<>{companies.length > 1 && <Text style={styles.each}>{t('auth.company_select.each')}</Text>}{leave}</>}
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(index * 80).springify()}>
             <Pressable
@@ -100,14 +95,9 @@ export default function CompanySelectScreen() {
               onPress={() => selectCompany(item)}
               disabled={selecting !== null || !item.personId}
             >
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {(item.name || '?')[0].toUpperCase()}
-                </Text>
-              </View>
               <View style={styles.cardBody}>
                 <Text style={styles.companyName}>{item.name}</Text>
-                {!item.personId && <Text style={styles.companyEmail}>{t('account.company.no_record')}</Text>}
+                <Text style={styles.companyEmail}>{item.personId ? item.roles.join(', ') || t('auth.company_select.employee') : t('account.company.no_record')}</Text>
               </View>
               {selecting === item.companyId ? (
                 <ActivityIndicator size="small" color={colors.primary} />
@@ -125,11 +115,11 @@ export default function CompanySelectScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.header,
   },
   centered: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.header,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.xl,
@@ -153,20 +143,21 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   header: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.header,
     paddingTop: 64,
     paddingBottom: spacing.xl,
     paddingHorizontal: spacing.xl,
   },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandName: { fontSize: 17, fontFamily: 'Sora-SemiBold', color: colors.onHeader },
+  each: { fontSize: 16, lineHeight: 23, color: colors.onHeaderMuted },
   greeting: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#fff',
+    fontSize: 30,
+    lineHeight: 37,
+    marginTop: 34,
+    fontWeight: '600',
+    color: colors.onHeader,
     marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.8)',
   },
   list: {
     padding: spacing.lg,
@@ -178,11 +169,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: colors.headerLine,
   },
   cardPressed: {
     opacity: 0.85,
@@ -190,20 +178,6 @@ const styles = StyleSheet.create({
   },
   cardSelecting: {
     opacity: 0.6,
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.md,
-  },
-  avatarText: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#fff',
   },
   cardBody: {
     flex: 1,

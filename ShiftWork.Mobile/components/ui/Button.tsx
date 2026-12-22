@@ -1,4 +1,5 @@
-import { ActivityIndicator, StyleSheet, Text, ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, ViewStyle } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import Animated, { useSharedValue, withSpring, useAnimatedStyle } from 'react-native-reanimated';
 import { Pressable } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -58,7 +59,7 @@ export default function Button({
 
   const textColor = variant === 'secondary' || variant === 'ghost'
     ? colors.primary
-    : '#FFFFFF';
+    : colors.onPrimary;
 
   return (
     <AnimatedPressable
@@ -85,8 +86,8 @@ export default function Button({
 const variantStyles: Record<string, ViewStyle> = StyleSheet.create({
   primary: { backgroundColor: colors.primary },
   secondary: {
-    backgroundColor: colors.primaryLight,
-    borderWidth: 1.5,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
     borderColor: colors.primary,
   },
   ghost: { backgroundColor: 'transparent' },
@@ -95,20 +96,20 @@ const variantStyles: Record<string, ViewStyle> = StyleSheet.create({
 
 const sizeStyles: Record<string, ViewStyle> = StyleSheet.create({
   sm: { paddingVertical: 10, paddingHorizontal: spacing.lg, borderRadius: radius.md },
-  md: { paddingVertical: 15, paddingHorizontal: spacing.xl, borderRadius: radius.lg },
-  lg: { paddingVertical: 18, paddingHorizontal: spacing.xxl, borderRadius: radius.lg },
+  md: { paddingVertical: 13, paddingHorizontal: spacing.lg, borderRadius: radius.md },
+  lg: { paddingVertical: 18, paddingHorizontal: spacing.xxl, borderRadius: radius.md },
 });
 
 const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 48,
   },
   disabled: { opacity: 0.45 },
   label: {
     ...typography.headline,
-    color: '#fff',
+    color: colors.onPrimary,
     letterSpacing: -0.3,
   },
   labelSm: { fontSize: 15, fontWeight: '600' as const },
