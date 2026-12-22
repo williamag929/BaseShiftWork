@@ -62,11 +62,16 @@ public class DailyReportServiceApprovalTests : IDisposable
     }
 
     [Fact]
-    public async Task Approve_Draft_IsRefused()
+    public async Task Approve_Draft_NeedsNoForeman()
     {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15, 30), SiteA);
+
         var result = await Sut().ApproveAsync(await Report("Draft"), CompanyId, Manager);
-        Assert.Equal((409, "Submit the report first."), (result.StatusCode, result.Error));
-        Pushes(0);
+
+        Assert.Equal("Approved", result.Report?.Status);
+        Assert.Equal(8.0m, result.Report!.TotalHours);
+        Assert.Null(result.Report.SubmittedByPersonId);
+        Pushes(1);
     }
 
     [Fact]

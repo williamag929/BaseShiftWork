@@ -8,8 +8,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDividerModule } from '@angular/material/divider';
-import { provideMockStore } from '@ngrx/store/testing';
-import { BehaviorSubject, of } from 'rxjs';
+import { MockStore, provideMockStore } from '@ngrx/store/testing';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { DashboardComponent } from './dashboard.component';
 import { AuthService } from 'src/app/core/services/auth.service';
 import { PeopleService } from 'src/app/core/services/people.service';
@@ -29,12 +29,16 @@ class StubPage {}
 describe('DashboardComponent shell', () => {
   let fixture: ComponentFixture<DashboardComponent>;
   let procore: jasmine.SpyObj<ProcoreService>;
+  let perm: jasmine.SpyObj<PermissionService>;
 
-  async function setup(opts: { can?: (k: string) => boolean; connection?: any; shiftStatus?: string } = {}) {
+  async function setup(opts: { can?: (k: string) => boolean; connection?: any; shiftStatus?: string; claims?: any } = {}) {
     localStorage.removeItem('lz.nav.collapsed');
     procore = jasmine.createSpyObj('ProcoreService', ['getConnection']);
     procore.getConnection.and.returnValue(of(opts.connection ?? null));
-    const perm = { hasPermission: opts.can ?? (() => true) };
+    const claims$ = new BehaviorSubject<any>(null);
+    perm = jasmine.createSpyObj('PermissionService', ['hasPermission', 'loadUserClaims', 'clearClaims'], { permissions$: claims$ });
+    perm.hasPermission.and.callFake(opts.can ?? (() => true));
+    perm.loadUserClaims.and.callFake(() => { claims$.next({ permissions: [] }); return opts.claims ?? of({} as any); });
     const billing = { refresh: () => {}, summary$: new BehaviorSubject(null) };
     const tour = jasmine.createSpyObj('TourService', ['startTour', 'shouldAutoStart'], { active$: of(false), stepIndex$: of(0), currentStep: null });
     tour.shouldAutoStart.and.returnValue(false);
@@ -71,6 +75,20 @@ describe('DashboardComponent shell', () => {
     expect(el().querySelectorAll('[data-nav-heading]').length).toBe(expected);
     expect(expected).toBe(5);
     expect(el().querySelectorAll('[data-nav-label]').length).toBe(visibleSections(NAV_SECTIONS, k => k !== 'active-sites.view' && k !== 'credentials.read').flatMap(x => x.items).length);
+  });
+
+  it('loads the permissions of the active company once', async () => {
+    await setup();
+    expect(perm.loadUserClaims).toHaveBeenCalledOnceWith('co-1');
+    TestBed.inject(MockStore).overrideSelector(selectActiveCompany, { companyId: 'co-2', name: 'Other' } as any);
+    TestBed.inject(MockStore).refreshState();
+    expect(perm.clearClaims).toHaveBeenCalled();
+    expect(perm.loadUserClaims.calls.mostRecent().args).toEqual(['co-2']);
+  });
+
+  it('keeps working when the permissions fail to load', async () => {
+    await setup({ claims: throwError(() => new Error('down')) });
+    expect(el().querySelector('mat-sidenav')).not.toBeNull();
   });
 
   it('marks the active item with aria-current="page"', async () => {

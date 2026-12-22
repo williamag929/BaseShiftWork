@@ -1,15 +1,21 @@
 using Microsoft.EntityFrameworkCore;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace ShiftWork.Api.Services
 {
+    public record UserAccess(List<string> Roles, List<string> Permissions);
+
     public interface IUserRoleService
     {
+        /// <summary>The roles and permissions the permission check gives this session, or null.</summary>
+        Task<UserAccess?> GetAccessAsync(string companyId, ClaimsPrincipal user);
         Task<List<Role>?> GetUserRolesAsync(string companyId, string uid);
         Task<List<string>?> GetUserPermissionsAsync(string companyId, string uid);
         Task<List<Role>?> UpdateUserRolesAsync(string companyId, string uid, IEnumerable<int> roleIds, string? userId = null, string? userName = null);
@@ -25,6 +31,23 @@ namespace ShiftWork.Api.Services
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
+        }
+
+        public async Task<UserAccess?> GetAccessAsync(string companyId, ClaimsPrincipal user)
+        {
+            var uid = UserClaims.GetUserId(user);
+            var email = UserClaims.EmailFor(user, companyId);
+            var member = await _context.CompanyUsers.AsNoTracking().FirstOrDefaultAsync(u => u.CompanyId == companyId && u.Uid == uid);
+            if (member == null && email != null)
+                member = await _context.CompanyUsers.AsNoTracking().FirstOrDefaultAsync(u => u.CompanyId == companyId && u.Email == email);
+            if (member is not { IsActive: true }) return null;
+
+            var roles = _context.UserRoles.Where(ur => ur.CompanyUserId == member.CompanyUserId && ur.CompanyId == companyId);
+            return new UserAccess(
+                await roles.Select(ur => ur.Role.Name).OrderBy(name => name).ToListAsync(),
+                await _context.RolePermissions
+                    .Where(rp => roles.Any(ur => ur.RoleId == rp.RoleId))
+                    .Select(rp => rp.Permission.Key).Distinct().OrderBy(key => key).ToListAsync());
         }
 
         public async Task<List<Role>?> GetUserRolesAsync(string companyId, string uid)

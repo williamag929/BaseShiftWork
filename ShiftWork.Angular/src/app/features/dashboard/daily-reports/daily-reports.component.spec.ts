@@ -161,6 +161,22 @@ describe('DailyReportsComponent', () => {
     expect(reportSvc.updateReport).toHaveBeenCalledBefore(reportSvc.approveReport);
   });
 
+  it('lets a manager approve a draft and keeps it a draft while saving notes', () => {
+    permSvc.hasPermission.and.callFake(key => key === 'reports.approve');
+    reportSvc.updateReport.and.returnValue(of({ ...MOCK_REPORT, notes: 'New note' }));
+    reportSvc.approveReport.and.returnValue(of({ ...MOCK_REPORT, status: 'Approved' }));
+    fixture.detectChanges();
+    const button = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find(b => b.textContent!.includes('Approve'))!;
+    expect(button.disabled).toBeFalse();
+    component.notes = 'New note';
+
+    button.click();
+
+    expect(reportSvc.updateReport).toHaveBeenCalledOnceWith('co-test', 1, 'r1', { notes: 'New note', status: 'Draft' });
+    expect(component.report?.status).toBe('Approved');
+  });
+
   it('weatherDesc returns No data when report has no weather', () => {
     fixture.detectChanges();
     component.report = { ...MOCK_REPORT, weatherData: null };

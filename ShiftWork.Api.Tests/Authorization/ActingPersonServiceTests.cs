@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using AutoMapper;
 using Moq;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.Controllers;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
@@ -48,9 +49,17 @@ public class ActingPersonServiceTests : IDisposable
     [Fact]
     public async Task MatchesWebUserByEmail()
     {
-        var actor = await Resolve((ClaimTypes.NameIdentifier, "uid-2"), (ClaimTypes.Email, "ANA@roofing.com"));
+        var actor = await Resolve((ClaimTypes.NameIdentifier, "uid-2"), (ClaimTypes.Email, "ANA@roofing.com"), ("email_verified", "true"));
         Assert.Equal(new ActingPerson(5, "cu-2"), actor);
     }
+
+    [Fact]
+    public async Task UnverifiedEmail_MatchesNobody() =>
+        Assert.False((await Resolve((ClaimTypes.NameIdentifier, "stranger"), (ClaimTypes.Email, "ana@roofing.com"), ("email_verified", "false"))).IsKnown);
+
+    [Fact]
+    public async Task PhoneSessionOfAnotherCompany_MatchesNobody() =>
+        Assert.False((await Resolve(("iss", ApiToken.Issuer), ("companyId", "88"), ("personId", "50"), (ClaimTypes.Email, "ana@roofing.com"))).IsKnown);
 
     [Fact]
     public async Task WebAdminWithoutPerson_ReturnsCompanyUserOnly()

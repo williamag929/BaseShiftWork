@@ -3,6 +3,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.Data;
 
 namespace ShiftWork.Api.Services
@@ -28,7 +29,7 @@ namespace ShiftWork.Api.Services
 
         public async Task<ActingPerson> ResolveAsync(ClaimsPrincipal user, string companyId)
         {
-            var email = (user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("email"))?.Trim().ToLowerInvariant();
+            var email = UserClaims.EmailFor(user, companyId)?.Trim().ToLowerInvariant();
             return new ActingPerson(
                 await FindPersonAsync(user, companyId, email),
                 await FindCompanyUserAsync(user, companyId, email));
@@ -52,7 +53,7 @@ namespace ShiftWork.Api.Services
 
         private async Task<string?> FindCompanyUserAsync(ClaimsPrincipal user, string companyId, string? email)
         {
-            var uid = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("user_id") ?? user.FindFirstValue("sub");
+            var uid = UserClaims.GetUserId(user);
             if (!string.IsNullOrEmpty(uid))
             {
                 var byUid = await _context.CompanyUsers

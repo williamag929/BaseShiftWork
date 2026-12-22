@@ -2,6 +2,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
@@ -85,11 +86,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(500)]
         public async Task<ActionResult<UserClaimsDto>> GetMyClaims(string companyId)
         {
-            var requesterUid = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                ?? User.FindFirstValue("user_id")
-                ?? User.FindFirstValue("uid")
-                ?? User.FindFirstValue(ClaimTypes.Name)
-                ?? User.FindFirstValue("sub");
+            var requesterUid = UserClaims.GetUserId(User);
 
             if (string.IsNullOrWhiteSpace(requesterUid))
             {
@@ -98,10 +95,9 @@ namespace ShiftWork.Api.Controllers
 
             try
             {
-                var roles = await _userRoleService.GetUserRolesAsync(companyId, requesterUid);
-                var permissions = await _userRoleService.GetUserPermissionsAsync(companyId, requesterUid);
+                var access = await _userRoleService.GetAccessAsync(companyId, User);
 
-                if (roles == null || permissions == null)
+                if (access == null)
                 {
                     return NotFound("User not found.");
                 }
@@ -110,9 +106,9 @@ namespace ShiftWork.Api.Controllers
                 {
                     CompanyId = companyId,
                     UserId = requesterUid,
-                    Roles = roles.Select(role => role.Name).ToList(),
-                    Permissions = permissions,
-                    PermissionsVersion = permissions.Count
+                    Roles = access.Roles,
+                    Permissions = access.Permissions,
+                    PermissionsVersion = access.Permissions.Count
                 };
 
                 return Ok(response);

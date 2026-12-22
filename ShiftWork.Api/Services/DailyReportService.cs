@@ -142,7 +142,6 @@ namespace ShiftWork.Api.Services
             var report = await FindAsync(reportId, companyId);
             if (report == null) return ReportDecision.Refused(404, "Daily report not found.");
             if (report.Status == "Approved") return ReportDecision.Refused(409, "This report is already approved.");
-            if (report.Status != "Submitted") return ReportDecision.Refused(409, "Submit the report first.");
 
             await SnapshotTotalsAsync(report);
             report.Status = "Approved";
