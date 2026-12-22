@@ -1,21 +1,21 @@
 # ── Build ────────────────────────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /app
 COPY . .
 RUN dotnet restore
 RUN dotnet publish -c Release -o out
 
 # ── Runtime ──────────────────────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/aspnet:9.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app/out .
 
-# Install curl for health check (slim Debian base)
+# Install curl for health check (not in the base image)
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
 # Run as non-root
-RUN adduser --disabled-password --home /app --shell /bin/sh appuser \
+RUN useradd --home-dir /app --no-create-home --shell /bin/sh appuser \
     && chown -R appuser /app
 USER appuser
 
