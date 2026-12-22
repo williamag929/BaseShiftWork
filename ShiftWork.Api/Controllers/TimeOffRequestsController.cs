@@ -24,8 +24,9 @@ namespace ShiftWork.Api.Controllers
     private readonly IPeopleService _peopleService;
     private readonly IPtoService _ptoService;
         private readonly INotificationService _notificationService;
+        private readonly IActingPersonService _actingPerson;
 
-        public TimeOffRequestsController(ShiftWorkContext context, ILogger<TimeOffRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, IPtoService ptoService)
+        public TimeOffRequestsController(ShiftWorkContext context, ILogger<TimeOffRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, IPtoService ptoService, IActingPersonService actingPerson)
         {
             _context = context;
             _logger = logger;
@@ -33,6 +34,7 @@ namespace ShiftWork.Api.Controllers
             _peopleService = peopleService;
             _notificationService = notificationService;
             _ptoService = ptoService;
+            _actingPerson = actingPerson;
         }
 
         /// <summary>
@@ -257,7 +259,8 @@ namespace ShiftWork.Api.Controllers
         }
 
         /// <summary>
-        /// Approve or deny a time off request
+        /// Approve or deny a time off request. The approver is the signed-in user; approverId is ignored
+        /// and only accepted so older clients keep working.
         /// </summary>
         [HttpPatch("{requestId}/approve")]
         [Authorize(Policy = "timeoff-requests.approve")]
@@ -282,13 +285,20 @@ namespace ShiftWork.Api.Controllers
                     return NotFound();
                 }
 
+                var actor = await _actingPerson.ResolveAsync(User, companyId);
+                if (!actor.IsKnown)
+                {
+                    return StatusCode(403, "Your account is not linked to this company.");
+                }
+
                 if (request.Status != "Pending")
                 {
                     return BadRequest($"Request is already {request.Status}");
                 }
 
                 request.Status = dto.Approved ? "Approved" : "Denied";
-                request.ApprovedBy = approverId;
+                request.ApprovedBy = actor.PersonId;
+                request.ApprovedByCompanyUserId = actor.CompanyUserId;
                 request.ApprovedAt = DateTime.UtcNow;
                 request.ApprovalNotes = dto.Notes;
 

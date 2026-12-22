@@ -58,7 +58,7 @@ export class SummaryShiftService {
 
   upsertApproval(
     companyId: string,
-    payload: { personId: number; day: string; status: 'not_shifted' | 'shifted' | 'approved' | 'avoid'; approvedBy?: number; notes?: string }
+    payload: { personId: number; day: string; status: 'not_shifted' | 'shifted' | 'approved' | 'avoid'; notes?: string }
   ): Observable<any> {
     return this.http.put(`${this.apiUrl}/companies/${companyId}/ShiftSummaryApprovals`, payload);
   }

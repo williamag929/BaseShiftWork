@@ -6,7 +6,6 @@ import { tap } from 'rxjs/operators';
 import { SummaryShift, SummaryShiftService } from 'src/app/core/services/summary-shift.service';
 import { LocationService } from 'src/app/core/services/location.service';
 import { PeopleService } from 'src/app/core/services/people.service';
-import { AuthService } from 'src/app/core/services/auth.service';
 import { Location } from 'src/app/core/models/location.model';
 import { People } from 'src/app/core/models/people.model';
 import { Company } from 'src/app/core/models/company.model';
@@ -37,7 +36,6 @@ export class ShiftsummariesComponent implements OnInit {
   activeCompany$: Observable<any>;
   activeCompany: any;
   loading = false;
-  currentApproverPersonId?: number;
 
   // UI state
   viewMode: 'cards' | 'table' = 'cards';
@@ -57,7 +55,6 @@ export class ShiftsummariesComponent implements OnInit {
     private summaryShiftService: SummaryShiftService,
     private locationService: LocationService,
     private peopleService: PeopleService,
-    private authService: AuthService,
     private store: Store<AppState>
   ) {
 
@@ -86,11 +83,6 @@ export class ShiftsummariesComponent implements OnInit {
         this.getShifts();
         this.loading = false;
       }
-    });
-
-    // Capture current user personId to stamp approvals
-    this.authService.user$.subscribe((p) => {
-      this.currentApproverPersonId = p?.personId ?? undefined;
     });
   }
 
@@ -194,7 +186,6 @@ export class ShiftsummariesComponent implements OnInit {
       personId: shift.personId,
       day: dayIso,
       status,
-      approvedBy: this.currentApproverPersonId,
     } as const;
     this.summaryShiftService.upsertApproval(this.activeCompany.companyId, payload)
       .subscribe({

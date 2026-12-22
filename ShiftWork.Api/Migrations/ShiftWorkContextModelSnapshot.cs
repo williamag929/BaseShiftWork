@@ -1804,6 +1804,10 @@ namespace ShiftWork.Api.Migrations
                     b.Property<int?>("ApprovedBy")
                         .HasColumnType("int");
 
+                    b.Property<string>("ApprovedByCompanyUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("CompanyId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -1923,6 +1927,10 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<int?>("ApprovedBy")
                         .HasColumnType("int");
+
+                    b.Property<string>("ApprovedByCompanyUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("CompanyId")
                         .HasColumnType("nvarchar(450)");

@@ -7,7 +7,6 @@ import { ShiftsummariesComponent } from './shiftsummaries.component';
 import { SummaryShift, SummaryShiftService } from 'src/app/core/services/summary-shift.service';
 import { LocationService } from 'src/app/core/services/location.service';
 import { PeopleService } from 'src/app/core/services/people.service';
-import { AuthService } from 'src/app/core/services/auth.service';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 
 describe('ShiftsummariesComponent', () => {
@@ -21,7 +20,6 @@ describe('ShiftsummariesComponent', () => {
     };
     const locationServiceStub = { getLocations: () => of([]) };
     const peopleServiceStub = { getPeople: () => of([]) };
-    const authServiceStub = { user$: of({ personId: 1 }) };
 
     await TestBed.configureTestingModule({
       imports: [ShiftsummariesComponent],
@@ -29,7 +27,6 @@ describe('ShiftsummariesComponent', () => {
         { provide: SummaryShiftService, useValue: summaryShiftServiceStub },
         { provide: LocationService, useValue: locationServiceStub },
         { provide: PeopleService, useValue: peopleServiceStub },
-        { provide: AuthService, useValue: authServiceStub },
         provideMockStore({ initialState: {}, selectors: [{ selector: selectActiveCompany, value: { companyId: 'test' } }] })
       ],
       schemas: [NO_ERRORS_SCHEMA]

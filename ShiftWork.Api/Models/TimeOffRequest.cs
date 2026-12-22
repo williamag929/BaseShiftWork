@@ -19,6 +19,9 @@ namespace ShiftWork.Api.Models
         public string Status { get; set; } = "Pending"; // Pending, Approved, Denied, Cancelled
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public int? ApprovedBy { get; set; }
+        /// <summary>The web account that decided. Set even when that account has no Person.</summary>
+        [MaxLength(450)]
+        public string? ApprovedByCompanyUserId { get; set; }
         public DateTime? ApprovedAt { get; set; }
         public string? ApprovalNotes { get; set; }
         public decimal? HoursRequested { get; set; }

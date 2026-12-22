@@ -25,6 +25,9 @@ namespace ShiftWork.Api.Models
         public string Status { get; set; } = "shifted";
 
         public int? ApprovedBy { get; set; }
+        /// <summary>The web account that decided. Set even when that account has no Person.</summary>
+        [MaxLength(450)]
+        public string? ApprovedByCompanyUserId { get; set; }
         public DateTime? ApprovedAt { get; set; }
         public string? Notes { get; set; }
     }

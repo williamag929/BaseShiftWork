@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
+using ShiftWork.Api.Services;
 using System.Threading.Tasks;
 
 namespace ShiftWork.Api.Controllers
@@ -13,10 +14,12 @@ namespace ShiftWork.Api.Controllers
     public class ShiftSummaryApprovalsController : ControllerBase
     {
         private readonly ShiftWorkContext _context;
+        private readonly IActingPersonService _actingPerson;
 
-        public ShiftSummaryApprovalsController(ShiftWorkContext context)
+        public ShiftSummaryApprovalsController(ShiftWorkContext context, IActingPersonService actingPerson)
         {
             _context = context;
+            _actingPerson = actingPerson;
         }
 
         [HttpPut]
@@ -27,6 +30,9 @@ namespace ShiftWork.Api.Controllers
                 return BadRequest("Invalid request");
 
             var companyKey = companyId.ToString();
+            var actor = await _actingPerson.ResolveAsync(User, companyKey);
+            if (!actor.IsKnown) return StatusCode(403, "Your account is not linked to this company.");
+
             var existing = await _context.ShiftSummaryApprovals.FirstOrDefaultAsync(a =>
                 a.CompanyId == companyKey && a.PersonId == request.PersonId && a.Day == request.Day.Date);
 
@@ -42,7 +48,8 @@ namespace ShiftWork.Api.Controllers
             }
 
             existing.Status = request.Status;
-            existing.ApprovedBy = request.ApprovedBy;
+            existing.ApprovedBy = actor.PersonId;
+            existing.ApprovedByCompanyUserId = actor.CompanyUserId;
             existing.ApprovedAt = request.Status == "approved" ? DateTime.UtcNow : null;
             existing.Notes = request.Notes;
 
