@@ -62,7 +62,7 @@ services:
       STRIPE_PRICE_STARTER: "${STRIPE_PRICE_STARTER}"
       STRIPE_PRICE_PRO: "${STRIPE_PRICE_PRO}"
       STRIPE_PRICE_BUSINESS: "${STRIPE_PRICE_BUSINESS}"
-      APP_BASE_URL: "${APP_BASE_URL:-http://localhost:4200}"
+      APP_BASE_URL: "${APP_BASE_URL:-https://app.loqzen.com}"
       # Observability — must match prometheus's copy of the same var below, or every scrape 401s.
       METRICS_SCRAPE_TOKEN: "${METRICS_SCRAPE_TOKEN}"
     ports:

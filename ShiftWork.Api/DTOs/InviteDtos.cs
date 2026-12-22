@@ -6,7 +6,7 @@ namespace ShiftWork.Api.DTOs
     public class SendInviteRequest
     {
         public List<int> RoleIds { get; set; } = new List<int>();
-        public string? InviteUrl { get; set; } // Optional custom URL for invite acceptance page
+        public string? InviteUrl { get; set; } // Ignored: the link always points to APP_BASE_URL
     }
 
     /// <summary>
@@ -34,8 +34,9 @@ namespace ShiftWork.Api.DTOs
     /// </summary>
     public class SendInviteResponse
     {
-        public string InviteToken { get; set; }
-        public string InviteUrl { get; set; }
+        // Always null: whoever sends an invitation must not be able to accept it. Kept for older clients.
+        public string? InviteToken { get; set; }
+        public string? InviteUrl { get; set; }
         public DateTime ExpiresAt { get; set; }
         public CompanyUserDto PendingUser { get; set; }
     }

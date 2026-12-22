@@ -19,7 +19,8 @@ namespace ShiftWork.Api.Data
         // Properties to exclude from audit logging (sensitive data)
         private static readonly HashSet<string> ExcludedProperties = new(StringComparer.OrdinalIgnoreCase)
         {
-            "Pin", "Password", "PasswordHash", "Token", "RefreshToken", "ApiKey", "Secret"
+            "Pin", "Password", "PasswordHash", "Token", "RefreshToken", "ApiKey", "Secret",
+            "Uid", // a pending invitation keeps its token here
         };
 
         // Child/log entities that have no CompanyId of their own. CompanyId is resolved by

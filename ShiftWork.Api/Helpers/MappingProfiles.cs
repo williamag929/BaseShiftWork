@@ -19,7 +19,8 @@ namespace ShiftWork.Api.Helpers
                 .ForMember(dest => dest.HasClientSecret, opt => opt.MapFrom(src => !string.IsNullOrEmpty(src.ClientSecret)));
             CreateMap<Company, CompanyDto>();
             CreateMap<CompanyDto, Company>();
-            CreateMap<CompanyUser, CompanyUserDto>();
+            CreateMap<CompanyUser, CompanyUserDto>()
+                .ForMember(dest => dest.Uid, opt => opt.MapFrom(src => InviteToken.Mask(src.Uid)));
             CreateMap<CompanyUserDto, CompanyUser>();
             CreateMap<Permission, PermissionDto>();
             CreateMap<PermissionDto, Permission>();

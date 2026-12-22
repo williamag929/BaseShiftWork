@@ -13,6 +13,7 @@ using ShiftWork.Api.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using BCrypt.Net;
 
@@ -37,6 +38,7 @@ namespace ShiftWork.Api.Controllers
         private readonly INotificationService _notificationService;
         private readonly IAuditLogService _auditLogService;
         private readonly ShiftWorkContext _context;
+        private readonly IRoleGrantRule _roleGrants;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="PeopleController"/> class.
@@ -52,7 +54,8 @@ namespace ShiftWork.Api.Controllers
             IWebhookService webhookService,
             INotificationService notificationService,
             IAuditLogService auditLogService,
-            ShiftWorkContext context)
+            ShiftWorkContext context,
+            IRoleGrantRule roleGrants)
         {
             _peopleService = peopleService ?? throw new ArgumentNullException(nameof(peopleService));
             _shiftEventService = shiftEventService ?? throw new ArgumentNullException(nameof(shiftEventService));
@@ -65,6 +68,7 @@ namespace ShiftWork.Api.Controllers
             _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
             _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
             _context = context ?? throw new ArgumentNullException(nameof(context));
+            _roleGrants = roleGrants ?? throw new ArgumentNullException(nameof(roleGrants));
         }
 
         /// <summary>
@@ -200,10 +204,6 @@ namespace ShiftWork.Api.Controllers
                 {
                     person.Pin = BCrypt.Net.BCrypt.HashPassword(personDto.Pin);
                 }
-                if (!string.IsNullOrEmpty(personDto.Password))
-                {
-                    person.PasswordHash = BCrypt.Net.BCrypt.HashPassword(personDto.Password);
-                }
                 var createdPerson = await _peopleService.Add(person);
 
                 if (createdPerson == null)
@@ -266,10 +266,13 @@ namespace ShiftWork.Api.Controllers
                 {
                     person.Pin = BCrypt.Net.BCrypt.HashPassword(personDto.Pin);
                 }
-                if (!string.IsNullOrEmpty(personDto.Password))
-                {
-                    person.PasswordHash = BCrypt.Net.BCrypt.HashPassword(personDto.Password);
-                }
+                var currentEmail = await _context.Persons
+                    .Where(p => p.CompanyId == companyId && p.PersonId == personId)
+                    .Select(p => p.Email)
+                    .FirstOrDefaultAsync();
+                if (!await _roleGrants.CanChangeEmailAsync(companyId, User, personId, currentEmail, personDto.Email))
+                    return StatusCode(403, new { message = "This email belongs to someone with more access than you." });
+
                 var updatedPerson = await _peopleService.Update(person);
 
                 if (updatedPerson == null)
@@ -598,14 +601,21 @@ namespace ShiftWork.Api.Controllers
 
                 // Check existing CompanyUser state
                 var existingUsers = await _companyUserService.GetAllByCompanyIdAsync(companyId);
-                var existingUser = existingUsers?.FirstOrDefault(u => u.Email == person.Email);
+                var existingUser = existingUsers?.FirstOrDefault(u => string.Equals(u.Email, person.Email, StringComparison.OrdinalIgnoreCase));
+
+                if (existingUser != null
+                    ? !await _roleGrants.CanRecoverAsync(companyId, User, existingUser.CompanyUserId)
+                    : !await _roleGrants.CanGrantAsync(companyId, User, request.RoleIds))
+                {
+                    return StatusCode(403, new { message = "You can't invite or reset someone with more access than yours." });
+                }
 
                 bool isResend = existingUser != null && existingUser.Uid.StartsWith("invite_");
                 bool isPasswordReset = existingUser != null && !existingUser.Uid.StartsWith("invite_");
 
                 // Generate new invite token
                 var inviteToken = $"invite_{Guid.NewGuid():N}";
-                var inviteUrl = request.InviteUrl ?? "https://app.loqzen.com/accept-invite";
+                var inviteUrl = PublicLinks.For("auth/accept-invite");
 
                 var encodedEmail = System.Web.HttpUtility.UrlEncode(person.Email);
                 var encodedName = System.Web.HttpUtility.UrlEncode(person.Name);
@@ -675,8 +685,8 @@ namespace ShiftWork.Api.Controllers
 
                 var headline = isPasswordReset ? "Reset Your Password" : "Welcome to Loqzen!";
                 var bodyIntro = isPasswordReset
-                    ? $"<p>Hi {person.Name},</p><p>A password reset was requested for your Loqzen account. Click the button below to set a new password and regain access to the app.</p>"
-                    : $"<p>Hi {person.Name},</p><p>You've been invited to join your team on Loqzen. Accept your invitation to start managing your shifts and time tracking.</p>";
+                    ? $"<p>Hi {WebUtility.HtmlEncode(person.Name)},</p><p>A password reset was requested for your Loqzen account. Click the button below to set a new password and regain access to the app.</p>"
+                    : $"<p>Hi {WebUtility.HtmlEncode(person.Name)},</p><p>You've been invited to join your team on Loqzen. Accept your invitation to start managing your shifts and time tracking.</p>";
                 var btnLabel = isPasswordReset ? "Reset Password" : "Accept Invitation";
 
                 var emailBody = $@"
@@ -700,10 +710,10 @@ namespace ShiftWork.Api.Controllers
                             <div class='content'>
                                 {bodyIntro}
                                 <p style='text-align: center;'>
-                                    <a href='{fullInviteUrl}' class='button'>{btnLabel}</a>
+                                    <a href='{WebUtility.HtmlEncode(fullInviteUrl)}' class='button'>{btnLabel}</a>
                                 </p>
                                 <p>Or copy and paste this link into your browser:</p>
-                                <p style='word-break: break-all; color: #667eea;'>{fullInviteUrl}</p>
+                                <p style='word-break: break-all; color: #667eea;'>{WebUtility.HtmlEncode(fullInviteUrl)}</p>
                                 <p><strong>This link will expire in 7 days.</strong></p>
                                 <p>If you did not request this, please contact your administrator.</p>
                             </div>
@@ -726,8 +736,6 @@ namespace ShiftWork.Api.Controllers
 
                 var response = new SendInviteResponse
                 {
-                    InviteToken = inviteToken,
-                    InviteUrl = fullInviteUrl,
                     ExpiresAt = DateTime.UtcNow.AddDays(7),
                     PendingUser = _mapper.Map<CompanyUserDto>(companyUser)
                 };
@@ -791,6 +799,10 @@ namespace ShiftWork.Api.Controllers
                 if (person == null || person.CompanyId != companyId)
                 {
                     return NotFound($"Person with ID {request.PersonId} not found.");
+                }
+                if (!string.Equals(person.Email, pendingUser.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    return BadRequest("This invitation is for another employee.");
                 }
 
                 // Update CompanyUser with real Firebase UID
@@ -886,7 +898,7 @@ namespace ShiftWork.Api.Controllers
 
                 // Check for CompanyUser
                 var existingUsers = await _companyUserService.GetAllByCompanyIdAsync(companyId);
-                var companyUser = existingUsers?.FirstOrDefault(u => u.Email == person.Email);
+                var companyUser = existingUsers?.FirstOrDefault(u => string.Equals(u.Email, person.Email, StringComparison.OrdinalIgnoreCase));
 
                 if (companyUser != null)
                 {
@@ -954,6 +966,9 @@ namespace ShiftWork.Api.Controllers
                 {
                     return BadRequest("User already registered for this company.");
                 }
+
+                if (!await _roleGrants.CanGrantAsync(companyId, User, request.RoleIds))
+                    return StatusCode(403, new { message = "You can't give a role with more access than yours." });
 
                 // Create Person entity
                 var person = new Person
@@ -1065,6 +1080,9 @@ namespace ShiftWork.Api.Controllers
                     return NotFound($"Person with ID {personId} not found.");
                 }
 
+                if (!await _roleGrants.CanGrantAsync(companyId, User, request.RoleIds))
+                    return StatusCode(403, new { message = "You can't give a role with more access than yours." });
+
                 // Check if CompanyUser already exists
                 var companyUser = await _companyUserService.GetByUidAsync(firebaseUid);
                 if (companyUser == null)
@@ -1136,6 +1154,9 @@ namespace ShiftWork.Api.Controllers
 
             try
             {
+                if (!await _roleGrants.CanGrantAsync(companyId, User, request.RoleIds))
+                    return StatusCode(403, new { message = "You can't give a role with more access than yours." });
+
                 // Create Person entity
                 var person = new Person
                 {
