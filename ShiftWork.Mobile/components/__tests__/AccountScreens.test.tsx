@@ -9,7 +9,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@/components/ui', () => { const { Text } = require('react-native'); return { Button: ({ label, onPress }: any) => <Text onPress={onPress}>{label}</Text> }; });
 jest.mock('@/hooks/useToast', () => { const toast = { success: jest.fn(), error: jest.fn() }; return { useToast: () => toast }; });
 jest.mock('@/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k, locale: 'es' }) }));
-jest.mock('@/store/authStore', () => ({ useAuthStore: { getState: () => ({ enter: jest.fn().mockResolvedValue([]) }) } }));
+jest.mock('@/store/authStore', () => ({ useAuthStore: { getState: () => ({ enter: jest.fn().mockResolvedValue([]), signOut: jest.fn().mockResolvedValue(undefined) }) } }));
 jest.mock('@/services/account.service', () => ({ accountService: { me: jest.fn(), changePassword: jest.fn(), startSecondStep: jest.fn(), confirmSecondStep: jest.fn(), disableSecondStep: jest.fn(), devices: jest.fn(), endDevice: jest.fn(), signInCode: jest.fn(), resendVerification: jest.fn(), forgotPassword: jest.fn() } }));
 
 import { BackHandler } from 'react-native';
@@ -125,4 +125,43 @@ it('opened from a link with nothing behind, both screens lead to signing in', as
   await press('account.forgot.back');
   expect(mockRouter.replace).toHaveBeenCalledWith('/(auth)/login');
   mockParams = { ticket: 'T' };
+});
+
+describe('when the server requires the second step', () => {
+  beforeEach(() => { mockParams = { required: '1' }; });
+  afterEach(() => { mockParams = { ticket: 'T' }; });
+
+  it('says why, offers a way out, and asks again for what was refused', async () => {
+    api.me.mockResolvedValue(me({ companies: [{}, {}] }));
+    api.startSecondStep.mockResolvedValue({ secret: 'ABCDEFGH', uri: 'otpauth://x' });
+    api.confirmSecondStep.mockResolvedValue({ codes: ['code-1'] });
+    await show(<SecondStepScreen />);
+    expect(screen.getByText(/account\.second_step\.admins/)).toBeTruthy();
+    expect(screen.getByText('account.company.change')).toBeTruthy();
+    const again = jest.spyOn(client, 'invalidateQueries');
+    type('account.second_step.password', 'x');
+    await press('account.second_step.start');
+    type('account.second_step.code', '123456');
+    await press('account.second_step.confirm');
+    await press('account.second_step.codes_saved');
+    expect(again).toHaveBeenCalledWith(undefined);
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+  });
+
+  it('signs out from here', async () => {
+    await show(<SecondStepScreen />);
+    await press('profile.sign_out');
+    expect(mockRouter.replace).toHaveBeenCalledWith('/(auth)/login');
+  });
+
+  it('first confirms the email', async () => {
+    api.me.mockResolvedValue(me({ emailVerified: false }));
+    await show(<SecondStepScreen />);
+    expect(screen.queryByLabelText('account.second_step.password')).toBeNull();
+    await press('account.security.resend');
+    expect(api.resendVerification).toHaveBeenCalledWith('ana@x.com');
+    api.me.mockResolvedValue(me());
+    await press('account.second_step.confirmed');
+    await waitFor(() => expect(screen.getByLabelText('account.second_step.password')).toBeTruthy());
+  });
 });

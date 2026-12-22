@@ -5,14 +5,7 @@ const dotenv = require('dotenv').config({ path: './.env' });
 // (e.g. AWS_SECRET_ACCESS_KEY) must never be inlined into client-side JS.
 // Add a key here only if it is safe to be public.
 const PUBLIC_ENV_KEYS = [
-  'API_URL',
   'MCP_URL',
-  'FIREBASE_API_KEY',
-  'FIREBASE_AUTH_DOMAIN',
-  'FIREBASE_PROJECT_ID',
-  'FIREBASE_STORAGE_BUCKET',
-  'FIREBASE_MESSAGING_SENDER_ID',
-  'FIREBASE_APP_ID',
 ];
 
 // Values from .env win; real environment variables (CI / Docker build args)

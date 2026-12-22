@@ -81,11 +81,4 @@ export class CompanyUsersAdminComponent implements OnInit {
       }
     });
   }
-
-  getUidType(uid: string): string {
-    if (!uid) return 'Unknown';
-    if (uid.startsWith('api_')) return 'API';
-    if (uid.startsWith('invite_')) return 'Invite';
-    return 'Firebase';
-  }
 }

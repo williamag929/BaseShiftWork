@@ -134,6 +134,8 @@
 }
 
 .company-item {
+  width: 100%;
+  font: inherit;
   display: flex;
   align-items: center;
   padding: 1.25rem 1.5rem;
@@ -161,6 +163,11 @@
   border-color: var(--lz-link);
   background: var(--lz-paper);
   box-shadow: var(--lz-shadow-card);
+}
+
+.company-item:focus-visible {
+  outline: 3px solid var(--lz-link);
+  outline-offset: 2px;
 }
 
 .company-item:active {
@@ -296,4 +303,9 @@
 
 .companies-list::-webkit-scrollbar-thumb:hover {
   background: var(--lz-navy-800);
+}
+
+.sign-out {
+  margin: 1rem 0 0;
+  text-align: center;
 }

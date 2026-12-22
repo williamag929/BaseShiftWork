@@ -13,6 +13,7 @@ COPY . .
 #   es-SP  → dist/build-es/es-SP/   base href "/es/"     (angular.json es-SP config)
 RUN npx ng build --configuration=production --output-path=dist/build-en
 RUN npx ng build --configuration=production,es-SP --output-path=dist/build-es
+RUN npm run guard:bundle
 
 # ── Runtime ──────────────────────────────────────────────────────────────────
 FROM nginx:alpine

@@ -3,9 +3,11 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Hosting;
 using ShiftWork.Api.Authorization;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
+using ShiftWork.Api.Models;
 using ShiftWork.Api.Services.Accounts;
 
 namespace ShiftWork.Api.Controllers
@@ -20,16 +22,28 @@ namespace ShiftWork.Api.Controllers
         private readonly IAccountSessionService _sessions;
         private readonly ISecondStepService _secondStep;
         private readonly IInvitationService _invitations;
+        private readonly IHostEnvironment _environment;
 
-        public AccountController(IAccountService accounts, IAccountSessionService sessions, ISecondStepService secondStep, IInvitationService invitations)
+        public AccountController(IAccountService accounts, IAccountSessionService sessions, ISecondStepService secondStep, IInvitationService invitations, IHostEnvironment environment)
         {
             _accounts = accounts;
             _sessions = sessions;
             _secondStep = secondStep;
             _invitations = invitations;
+            _environment = environment;
         }
 
-        private IActionResult Answer(AccountResult result) => result.Body == null ? StatusCode(result.Status) : StatusCode(result.Status, result.Body);
+        private IActionResult Answer(AccountResult result) =>
+            result.Body == null ? StatusCode(result.Status) : StatusCode(result.Status, result.Body is SessionTokens tokens ? ForClient(tokens) : result.Body);
+
+        /// <summary>A browser never sees its renewal token in an answer.</summary>
+        private object ForClient(SessionTokens tokens)
+        {
+            if (tokens.Client != AccountClients.Web) return tokens;
+            WebSessionCookie.Write(Response, tokens);
+            return new WebSession(tokens.AccessToken, tokens.AccessExpiresAt, tokens.SessionExpiresAt);
+        }
+
         private string? Address => ClientAddress.IsShared(HttpContext) ? null : ClientAddress.Of(HttpContext);
 
         /// <summary>For signed-in routes. The older logins have no account, so they can't use these.</summary>
@@ -44,7 +58,13 @@ namespace ShiftWork.Api.Controllers
         [HttpPost("sign-in")]
         [AllowAnonymous]
         [EnableRateLimiting(RateLimitPolicies.AccountSignIn)]
-        public async Task<IActionResult> SignIn([FromBody] SignInRequest request) => Answer(await _accounts.SignInAsync(request, Address));
+        public async Task<IActionResult> SignIn([FromBody] SignInRequest request)
+        {
+            // At another address the first reload couldn't renew, so it is better to say so now.
+            if (request.Client == AccountClients.Web && !WebSessionCookie.SameOrigin(Request, _environment.IsDevelopment()))
+                return StatusCode(403, new AccountError("other_address"));
+            return Answer(await _accounts.SignInAsync(request, Address));
+        }
 
         [HttpPost("sign-in/code")]
         [AllowAnonymous]
@@ -53,13 +73,23 @@ namespace ShiftWork.Api.Controllers
 
         [HttpPost("renew")]
         [AllowAnonymous]
-        public async Task<IActionResult> Renew([FromBody] RenewRequest request) =>
-            await _sessions.RenewAsync(request.RenewalToken) is { } tokens ? Ok(tokens) : Unauthorized();
+        public async Task<IActionResult> Renew([FromBody] RenewRequest request)
+        {
+            if (!string.IsNullOrEmpty(request.RenewalToken))
+                return await _sessions.RenewAsync(request.RenewalToken, fromCookie: false) is { } phone ? Ok(phone) : Unauthorized();
+
+            if (WebSessionCookie.Read(Request) is not { } cookie) return Unauthorized();
+            if (!WebSessionCookie.SameOrigin(Request, _environment.IsDevelopment())) return StatusCode(403);
+            if (await _sessions.RenewAsync(cookie, fromCookie: true) is { } tokens) return Ok(ForClient(tokens));
+            WebSessionCookie.Clear(Response);
+            return Unauthorized();
+        }
 
         [HttpPost("sign-out")]
         public Task<IActionResult> EndCurrentSession() => Own(async id =>
         {
             if (UserClaims.SessionId(User) is { } session) await _sessions.EndAsync(id, session, "signed_out");
+            WebSessionCookie.Clear(Response);
             return AccountResult.Done;
         });
 
@@ -83,7 +113,7 @@ namespace ShiftWork.Api.Controllers
         [HttpPost("email/verify")]
         [AllowAnonymous]
         [EnableRateLimiting(RateLimitPolicies.AccountSignIn)]
-        public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailRequest request) => Answer(await _accounts.VerifyEmailAsync(request.Token, request.Password));
+        public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailRequest request) => Answer(await _accounts.VerifyEmailAsync(request.Token, request.Password, request.Client, request.Device, Address));
 
         [HttpPost("email/resend")]
         [AllowAnonymous]

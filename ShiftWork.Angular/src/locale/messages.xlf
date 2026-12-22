@@ -26,9 +26,6 @@
       <trans-unit id="common.try_again" datatype="html">
         <source>Try again</source>
       </trans-unit>
-      <trans-unit id="common.or" datatype="html">
-        <source>Or</source>
-      </trans-unit>
       <trans-unit id="common.done" datatype="html">
         <source>Done</source>
       </trans-unit>
@@ -80,32 +77,11 @@
       <trans-unit id="auth.login.email_label" datatype="html">
         <source>Email address</source>
       </trans-unit>
-      <trans-unit id="auth.login.email_required" datatype="html">
-        <source>Email is required.</source>
-      </trans-unit>
-      <trans-unit id="auth.login.email_invalid" datatype="html">
-        <source>Please enter a valid email address.</source>
-      </trans-unit>
       <trans-unit id="auth.login.password_label" datatype="html">
         <source>Password</source>
       </trans-unit>
-      <trans-unit id="auth.login.password_required" datatype="html">
-        <source>Password is required.</source>
-      </trans-unit>
-      <trans-unit id="auth.login.submit" datatype="html">
-        <source>Log in</source>
-      </trans-unit>
       <trans-unit id="auth.login.submitting" datatype="html">
         <source>Signing in…</source>
-      </trans-unit>
-      <trans-unit id="auth.login.google" datatype="html">
-        <source>Log in with Google</source>
-      </trans-unit>
-      <trans-unit id="auth.login.newToLoqzen" datatype="html">
-        <source>New to Loqzen?</source>
-      </trans-unit>
-      <trans-unit id="auth.login.createCompany" datatype="html">
-        <source>Create a company account</source>
       </trans-unit>
       <trans-unit id="auth.login.biometric" datatype="html">
         <source>Sign in with <x id="INTERPOLATION" equiv-text="{{ biometricType }}"/></source>
@@ -119,29 +95,8 @@
       <trans-unit id="auth.login.no_account" datatype="html">
         <source>Don&apos;t have an account?</source>
       </trans-unit>
-      <trans-unit id="auth.login.sign_up_link" datatype="html">
-        <source>Sign Up</source>
-      </trans-unit>
       <trans-unit id="auth.login.create_one" datatype="html">
         <source>Create one</source>
-      </trans-unit>
-      <trans-unit id="auth.login.welcome" datatype="html">
-        <source>Welcome Back</source>
-      </trans-unit>
-      <trans-unit id="auth.login.welcome_subtitle" datatype="html">
-        <source>Sign in to continue to your account</source>
-      </trans-unit>
-      <trans-unit id="auth.login.email_placeholder" datatype="html">
-        <source>Enter your email</source>
-      </trans-unit>
-      <trans-unit id="auth.login.password_placeholder" datatype="html">
-        <source>Enter your password</source>
-      </trans-unit>
-      <trans-unit id="auth.login.or_divider" datatype="html">
-        <source>OR</source>
-      </trans-unit>
-      <trans-unit id="auth.login.signing_in" datatype="html">
-        <source>Signing in...</source>
       </trans-unit>
       <trans-unit id="auth.register.title" datatype="html">
         <source>Create Account</source>
@@ -164,17 +119,8 @@
       <trans-unit id="auth.register.email" datatype="html">
         <source>Email</source>
       </trans-unit>
-      <trans-unit id="auth.register.password" datatype="html">
-        <source>Password</source>
-      </trans-unit>
-      <trans-unit id="auth.register.password_hint" datatype="html">
-        <source>Min 8 characters</source>
-      </trans-unit>
       <trans-unit id="auth.register.password_short" datatype="html">
         <source>Password must be at least 8 characters long.</source>
-      </trans-unit>
-      <trans-unit id="auth.register.password_short_6" datatype="html">
-        <source>Password must be at least 6 characters long.</source>
       </trans-unit>
       <trans-unit id="auth.register.company_name" datatype="html">
         <source>Company Name</source>
@@ -193,15 +139,6 @@
       </trans-unit>
       <trans-unit id="auth.register.free_plan_note" datatype="html">
         <source>You&apos;ll start on the Free plan with sample data to explore.</source>
-      </trans-unit>
-      <trans-unit id="auth.register.already_account" datatype="html">
-        <source>Already have an account? Sign in</source>
-      </trans-unit>
-      <trans-unit id="auth.register.sign_up" datatype="html">
-        <source>Sign Up</source>
-      </trans-unit>
-      <trans-unit id="auth.register.google" datatype="html">
-        <source>Continue with Google</source>
       </trans-unit>
       <trans-unit id="auth.onboarding.title" datatype="html">
         <source>Welcome to <x id="INTERPOLATION" equiv-text="{{ appName }}"/>!</source>
@@ -308,29 +245,14 @@
       <trans-unit id="auth.forgot_password.title" datatype="html">
         <source>Forgot Password</source>
       </trans-unit>
-      <trans-unit id="auth.forgot_password.reset_title" datatype="html">
-        <source>Reset Password</source>
-      </trans-unit>
       <trans-unit id="auth.forgot_password.subtitle" datatype="html">
         <source>Enter your email to reset your password.</source>
-      </trans-unit>
-      <trans-unit id="auth.forgot_password.instruction" datatype="html">
-        <source>Please enter your email address to request a password reset.</source>
-      </trans-unit>
-      <trans-unit id="auth.forgot_password.email_label" datatype="html">
-        <source>Email address</source>
       </trans-unit>
       <trans-unit id="auth.forgot_password.submit" datatype="html">
         <source>Send reset link</source>
       </trans-unit>
-      <trans-unit id="auth.forgot_password.reset_submit" datatype="html">
-        <source>Reset Password</source>
-      </trans-unit>
       <trans-unit id="auth.forgot_password.back_to_login" datatype="html">
         <source>Back to Sign In</source>
-      </trans-unit>
-      <trans-unit id="auth.forgot_password.go_back_to" datatype="html">
-        <source>Go back to</source>
       </trans-unit>
       <trans-unit id="auth.forgot_password.sent" datatype="html">
         <source>Reset link sent. Check your inbox.</source>
@@ -392,18 +314,6 @@
       <trans-unit id="auth.accept_invite.submit" datatype="html">
         <source>Set Password &amp; Activate Account</source>
       </trans-unit>
-      <trans-unit id="auth.verify_email.title" datatype="html">
-        <source>Thank You for Registering</source>
-      </trans-unit>
-      <trans-unit id="auth.verify_email.sent" datatype="html">
-        <source>We have sent a confirmation email to <x id="INTERPOLATION" equiv-text="{{ email }}"/>.</source>
-      </trans-unit>
-      <trans-unit id="auth.verify_email.instruction" datatype="html">
-        <source>Please check your email and click on the link to verify your email address.</source>
-      </trans-unit>
-      <trans-unit id="auth.verify_email.resend" datatype="html">
-        <source>Resend Verification Email</source>
-      </trans-unit>
       <trans-unit id="auth.verify_email.back" datatype="html">
         <source>Go back to Sign in</source>
       </trans-unit>
@@ -430,9 +340,6 @@
       </trans-unit>
       <trans-unit id="registration.email_required" datatype="html">
         <source>A valid email is required.</source>
-      </trans-unit>
-      <trans-unit id="registration.password_min_8" datatype="html">
-        <source>Password must be at least 8 characters.</source>
       </trans-unit>
       <trans-unit id="registration.next_company" datatype="html">
         <source>Next: Company Info</source>
@@ -463,9 +370,6 @@
       </trans-unit>
       <trans-unit id="registration.summary_timezone" datatype="html">
         <source>Time Zone</source>
-      </trans-unit>
-      <trans-unit id="registration.notice" datatype="html">
-        <source>A verification email will be sent to your inbox. Your company starts with a free trial and demo data so you can explore the app right away.</source>
       </trans-unit>
       <trans-unit id="registration.legal_prefix" datatype="html">
         <source>By creating an account you agree to the</source>
@@ -3688,9 +3592,6 @@ Option C</source>
       <trans-unit id="company_users_admin.col_auth" datatype="html">
         <source>Auth Type</source>
       </trans-unit>
-      <trans-unit id="company_users_admin.col_auth_type" datatype="html">
-        <source>Auth Type</source>
-      </trans-unit>
       <trans-unit id="company_users_admin.col_status" datatype="html">
         <source>Status</source>
       </trans-unit>
@@ -4739,35 +4640,8 @@ What would you like to do?</source>
       <trans-unit id="auth.onboarding.remove_plan_required" datatype="html">
         <source>Permanently removing demo data needs a paid plan. You can hide it instead.</source>
       </trans-unit>
-      <trans-unit id="registration.error_email_in_use" datatype="html">
-        <source>This email already has an account. Sign in instead, or use a different email.</source>
-      </trans-unit>
-      <trans-unit id="registration.error_invalid_email" datatype="html">
-        <source>That email address doesn&apos;t look right. Please check it and try again.</source>
-      </trans-unit>
-      <trans-unit id="registration.error_weak_password" datatype="html">
-        <source>Please choose a stronger password.</source>
-      </trans-unit>
-      <trans-unit id="registration.error_too_many" datatype="html">
-        <source>Too many attempts. Please wait a few minutes and try again.</source>
-      </trans-unit>
-      <trans-unit id="registration.error_network" datatype="html">
-        <source>We couldn&apos;t connect. Please check your internet connection and try again.</source>
-      </trans-unit>
-      <trans-unit id="registration.error_generic" datatype="html">
-        <source>We couldn&apos;t create your account. Please try again.</source>
-      </trans-unit>
       <trans-unit id="registration.verify_title" datatype="html">
         <source>Check your email</source>
-      </trans-unit>
-      <trans-unit id="registration.verify_desc" datatype="html">
-        <source>We sent a verification link to your email address. Click the link to continue. This page will advance automatically.</source>
-      </trans-unit>
-      <trans-unit id="registration.verify_checking" datatype="html">
-        <source>Checking verification status...</source>
-      </trans-unit>
-      <trans-unit id="registration.verify_skip" datatype="html">
-        <source>Skip for now</source>
       </trans-unit>
       <trans-unit id="ui.shift_status.published" datatype="html">
         <source>Published</source>
@@ -4892,9 +4766,6 @@ What would you like to do?</source>
       <trans-unit id="nav.collapse" datatype="html">
         <source>Collapse navigation</source>
       </trans-unit>
-      <trans-unit id="nav.account.profile" datatype="html">
-        <source>My profile</source>
-      </trans-unit>
       <trans-unit id="nav.account.company_settings" datatype="html">
         <source>Company settings</source>
       </trans-unit>
@@ -5012,17 +4883,11 @@ What would you like to do?</source>
       <trans-unit id="auth.account_link.bad_invitation" datatype="html">
         <source>It was already used or it expired. Ask your manager for a new invitation.</source>
       </trans-unit>
-      <trans-unit id="auth.account_link.bad_other" datatype="html">
-        <source>It was already used or it expired. Ask for a new one in the Loqzen app.</source>
-      </trans-unit>
       <trans-unit id="auth.account_link.done_title" datatype="html">
         <source>All set</source>
       </trans-unit>
       <trans-unit id="auth.account_link.done_verify" datatype="html">
         <source>Your email is confirmed.</source>
-      </trans-unit>
-      <trans-unit id="auth.account_link.done_invitation" datatype="html">
-        <source>You now belong to <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/>. Sign in to the Loqzen app with <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</source>
       </trans-unit>
       <trans-unit id="auth.account_link.done_password" datatype="html">
         <source>Your new password works from now on. We signed you out on your other devices.</source>
@@ -5119,6 +4984,231 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="theme.not_saved" datatype="html">
         <source>Your colors were not saved. Try again.</source>
+      </trans-unit>
+      <trans-unit id="auth.sign_out_failed" datatype="html">
+        <source>You are still signed in. Check your connection and try again.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.wrong_code" datatype="html">
+        <source>That code isn&apos;t right. Use the newest one.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.ticket_expired" datatype="html">
+        <source>That took too long. Enter your password again.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.email_not_verified" datatype="html">
+        <source>Confirm your email first.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.unknown" datatype="html">
+        <source>Something went wrong. Try again.</source>
+      </trans-unit>
+      <trans-unit id="account.back" datatype="html">
+        <source>Back to Loqzen</source>
+      </trans-unit>
+      <trans-unit id="account.title" datatype="html">
+        <source>Account and security</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.title" datatype="html">
+        <source>Second step</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.is_on" datatype="html">
+        <source>On. Besides your password, Loqzen asks for a code from your phone.</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.is_off" datatype="html">
+        <source>Off. Turn it on, so your password alone doesn&apos;t open your account.</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.change" datatype="html">
+        <source>Change it</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.turn_on" datatype="html">
+        <source>Turn on</source>
+      </trans-unit>
+      <trans-unit id="account.password.title" datatype="html">
+        <source>Change password</source>
+      </trans-unit>
+      <trans-unit id="account.password.current" datatype="html">
+        <source>Current password</source>
+      </trans-unit>
+      <trans-unit id="account.password.done" datatype="html">
+        <source>Password changed. We signed you out on your other devices.</source>
+      </trans-unit>
+      <trans-unit id="account.devices.title" datatype="html">
+        <source>Your devices</source>
+      </trans-unit>
+      <trans-unit id="account.devices.text" datatype="html">
+        <source>Sign out of a device you lost or no longer use.</source>
+      </trans-unit>
+      <trans-unit id="account.devices.this_one" datatype="html">
+        <source>This browser</source>
+      </trans-unit>
+      <trans-unit id="account.devices.last_used" datatype="html">
+        <source>Last used <x id="INTERPOLATION" equiv-text="{{ device.lastUsedAt | date: &apos;short&apos; }}"/></source>
+      </trans-unit>
+      <trans-unit id="account.devices.sign_out" datatype="html">
+        <source>Sign out</source>
+      </trans-unit>
+      <trans-unit id="account.devices.sign_out_others" datatype="html">
+        <source>Sign out of all the others</source>
+      </trans-unit>
+      <trans-unit id="account.devices.web" datatype="html">
+        <source>Web browser</source>
+      </trans-unit>
+      <trans-unit id="account.devices.phone" datatype="html">
+        <source>Phone</source>
+      </trans-unit>
+      <trans-unit id="account.devices.sign_out_of" datatype="html">
+        <source>Sign out of <x id="device" equiv-text="this.deviceName(device)"/></source>
+      </trans-unit>
+      <trans-unit id="account.unverified" datatype="html">
+        <source>Your email isn&apos;t confirmed.</source>
+      </trans-unit>
+      <trans-unit id="account.resent" datatype="html">
+        <source>Link sent to <x id="INTERPOLATION" equiv-text="{{ email }}"/>. Open it, and then come back here.</source>
+      </trans-unit>
+      <trans-unit id="account.resend" datatype="html">
+        <source>Send the link again</source>
+      </trans-unit>
+      <trans-unit id="account.other_company" datatype="html">
+        <source>Choose another company</source>
+      </trans-unit>
+      <trans-unit id="account.codes.title" datatype="html">
+        <source>Save your recovery codes</source>
+      </trans-unit>
+      <trans-unit id="account.codes.text" datatype="html">
+        <source>If you lose your phone, each code lets you in once. Keep them somewhere else.</source>
+      </trans-unit>
+      <trans-unit id="account.codes.copied" datatype="html">
+        <source>Codes copied.</source>
+      </trans-unit>
+      <trans-unit id="account.codes.download" datatype="html">
+        <source>Download</source>
+      </trans-unit>
+      <trans-unit id="account.codes.copy" datatype="html">
+        <source>Copy</source>
+      </trans-unit>
+      <trans-unit id="account.codes.saved" datatype="html">
+        <source>I saved my codes</source>
+      </trans-unit>
+      <trans-unit id="account.setup.title" datatype="html">
+        <source>Add Loqzen to your app</source>
+      </trans-unit>
+      <trans-unit id="account.setup.text" datatype="html">
+        <source>Scan this with your authenticator app. Then type the code it shows.</source>
+      </trans-unit>
+      <trans-unit id="account.setup.qr" datatype="html">
+        <source>QR code. The key below is the same.</source>
+      </trans-unit>
+      <trans-unit id="account.setup.key" datatype="html">
+        <source>Can&apos;t scan it? Type this key in the app:</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.code" datatype="html">
+        <source>6-digit code</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.admins" datatype="html">
+        <source>Admins need a second step. It takes a minute, and then you go on where you were.</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.on_text" datatype="html">
+        <source>The second step is on. To change it, enter your password and a code. If you lost the phone, use a recovery code.</source>
+      </trans-unit>
+      <trans-unit id="auth.code.label" datatype="html">
+        <source>Code</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.move" datatype="html">
+        <source>Move to another phone</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.turn_off" datatype="html">
+        <source>Turn off</source>
+      </trans-unit>
+      <trans-unit id="account.confirmed" datatype="html">
+        <source>I confirmed it</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.intro" datatype="html">
+        <source>Besides your password, Loqzen will ask for a code from an app on your phone. You need an authenticator app, such as Google Authenticator or 1Password.</source>
+      </trans-unit>
+      <trans-unit id="account.second_step.start" datatype="html">
+        <source>Continue</source>
+      </trans-unit>
+      <trans-unit id="account.codes.leave" datatype="html">
+        <source>You won&apos;t see these codes again. Leave without saving them?</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.bad_other" datatype="html">
+        <source>It was already used or it expired. Ask for a new one where you sign in.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.done_invitation" datatype="html">
+        <source>You now belong to <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/>. Your email for Loqzen is <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.continue_web" datatype="html">
+        <source>Continue on the web</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.continue" datatype="html">
+        <source>Continue</source>
+      </trans-unit>
+      <trans-unit id="auth.account_link.sign_in_web" datatype="html">
+        <source>Sign in on the web</source>
+      </trans-unit>
+      <trans-unit id="auth.code.title" datatype="html">
+        <source>Enter your code</source>
+      </trans-unit>
+      <trans-unit id="auth.code.text" datatype="html">
+        <source>Open your authenticator app and type the 6 digits for Loqzen.</source>
+      </trans-unit>
+      <trans-unit id="auth.code.recovery" datatype="html">
+        <source>Lost that phone? Type one of your recovery codes.</source>
+      </trans-unit>
+      <trans-unit id="auth.forgot.sent" datatype="html">
+        <source>If <x id="INTERPOLATION" equiv-text="{{ email }}"/> has an account, we sent a link. It works for 30 minutes.</source>
+      </trans-unit>
+      <trans-unit id="auth.forgot.title" datatype="html">
+        <source>Forgot your password?</source>
+      </trans-unit>
+      <trans-unit id="auth.forgot.text" datatype="html">
+        <source>We will email you a link to choose a new one.</source>
+      </trans-unit>
+      <trans-unit id="auth.forgot.submit" datatype="html">
+        <source>Send link</source>
+      </trans-unit>
+      <trans-unit id="auth.forgot.back" datatype="html">
+        <source>Back to sign in</source>
+      </trans-unit>
+      <trans-unit id="auth.login.offline_title" datatype="html">
+        <source>We can&apos;t reach Loqzen</source>
+      </trans-unit>
+      <trans-unit id="auth.login.offline_text" datatype="html">
+        <source>You are not signed out. Check your connection and try again.</source>
+      </trans-unit>
+      <trans-unit id="auth.login.heading" datatype="html">
+        <source>Sign in to Loqzen</source>
+      </trans-unit>
+      <trans-unit id="auth.login.keep" datatype="html">
+        <source>Keep me signed in on this device</source>
+      </trans-unit>
+      <trans-unit id="auth.login.create_company" datatype="html">
+        <source>Create a company</source>
+      </trans-unit>
+      <trans-unit id="auth.login.changed" datatype="html">
+        <source>Did you sign in with Google, or is this your first time since the change? Choose “Forgot Password?” and we&apos;ll email you a link to create your password.</source>
+      </trans-unit>
+      <trans-unit id="auth.login.wrong" datatype="html">
+        <source>That email or password isn&apos;t right.</source>
+      </trans-unit>
+      <trans-unit id="nav.account.change_company" datatype="html">
+        <source>Change company</source>
+      </trans-unit>
+      <trans-unit id="registration.check_text" datatype="html">
+        <source>We sent a link to <x id="INTERPOLATION" equiv-text="{{ email }}"/>. Open it to choose your password and start.</source>
+      </trans-unit>
+      <trans-unit id="registration.resend_wait" datatype="html">
+        <source>Send it again in <x id="INTERPOLATION" equiv-text="{{ wait }}"/> s</source>
+      </trans-unit>
+      <trans-unit id="registration.resend" datatype="html">
+        <source>Send it again</source>
+      </trans-unit>
+      <trans-unit id="registration.other_email" datatype="html">
+        <source>Use another email</source>
+      </trans-unit>
+      <trans-unit id="registration.notice_link" datatype="html">
+        <source>We&apos;ll email you a link to choose your password. Your company starts with a free trial and demo data so you can explore the app right away.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.other_address" datatype="html">
+        <source>Loqzen has another address. Open the one in our emails and sign in there.</source>
       </trans-unit>
     </body>
   </file>

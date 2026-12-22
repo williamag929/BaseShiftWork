@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShiftWork.Api.Authorization;
 using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
 using ShiftWork.Api.Services.Accounts;
 using ShiftWork.Api.Tests.TestHelpers;
@@ -20,6 +21,7 @@ public class AccountMembershipTests : IDisposable
     public AccountMembershipTests()
     {
         _ana = _w.Account("ana@x.com").Id;
+        SecondStep(true);
         _w.Person(1, "A", "ana@x.com", account: _ana);
         _w.User("a", "A", "ana@x.com", Admin, _ana, person: 1);
         _w.Person(2, "B", "ana@x.com", account: _ana);
@@ -27,6 +29,27 @@ public class AccountMembershipTests : IDisposable
     }
 
     public void Dispose() => _w.Dispose();
+
+    [Fact]
+    public async Task TheListOfCompanies_HoldsOnlyTheirOwn()
+    {
+        _w.Db.Companies.Add(new Company { CompanyId = "Z", Name = "Somebody else", Email = "z@z.com", Address = "", PhoneNumber = "", TimeZone = "UTC" });
+        await _w.Db.SaveChangesAsync();
+        var list = typeof(Api.Controllers.CompanyController).GetMethods().Single(m => m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpGetAttribute), false)
+            .Cast<Microsoft.AspNetCore.Mvc.HttpGetAttribute>().Any(a => string.IsNullOrEmpty(a.Template)));
+        var controller = new Api.Controllers.CompanyController(new CompanyService(_w.Db, NullLogger<CompanyService>.Instance), NullLogger<Api.Controllers.CompanyController>.Instance, _w.Db)
+        { ControllerContext = new() { HttpContext = new DefaultHttpContext { User = await _w.In(null, _ana) } } };
+        var answer = await (Task<Microsoft.AspNetCore.Mvc.ActionResult<IEnumerable<Company>>>)list.Invoke(controller, null)!;
+        var companies = Assert.IsAssignableFrom<IEnumerable<Company>>(((Microsoft.AspNetCore.Mvc.OkObjectResult)answer.Result!).Value);
+        Assert.NotEmpty(companies);
+        Assert.DoesNotContain(companies, c => c.CompanyId == "Z");
+    }
+
+    private void SecondStep(bool on)
+    {
+        _w.Db.Users.Single(u => u.Id == _ana).TwoFactorEnabled = on;
+        _w.Db.SaveChanges();
+    }
 
     private async Task<bool> Can(ClaimsPrincipal user, string company, string key)
     {
@@ -108,6 +131,7 @@ public class AccountMembershipTests : IDisposable
     [Fact]
     public async Task Blocking_EndsTheSessions_WhenNoCompanyIsLeft()
     {
+        SecondStep(false); // the password is enough to sign in
         await _w.SignIn("ana@x.com");
         var users = _w.Get<ICompanyUserService>();
         await users.SetActiveAsync("a", false);
@@ -119,6 +143,7 @@ public class AccountMembershipTests : IDisposable
     [Fact]
     public async Task Me_ListsCompaniesWithRoles_AndAsksAdminsForASecondStep()
     {
+        SecondStep(false);
         var me = (MeDto)(await _w.Accounts.MeAsync(_ana)).Body!;
         Assert.Equal(new[] { ("B", "Employee", (int?)2), ("A", "Admin", 1) }, me.Companies.Select(c => (c.CompanyId, c.Roles.Single(), c.PersonId)));
         Assert.True(me.SecondStepRequired);

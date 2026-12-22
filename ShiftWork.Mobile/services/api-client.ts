@@ -2,6 +2,7 @@ import axios, { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } 
 import { router } from 'expo-router';
 import { API_BASE_URL } from './api-base';
 import { currentToken, getAccessToken, isAccountSession, renew } from './session';
+import { askSecondStep } from './second-step-gate';
 import { logger } from '@/utils/logger';
 import { useAuthStore } from '@/store/authStore';
 
@@ -76,6 +77,8 @@ class ApiClient {
               return Promise.reject({ message: 'Network error. Please check your connection and API URL.', statusCode: 0 });
             }
           }
+
+          if (error.response.status === 403 && error.response.data?.code === 'second_step_required') askSecondStep();
 
           // Server responded with error status
           logger.error('[API] Error Response:', {

@@ -1,0 +1,28 @@
+.page { box-sizing: border-box; min-height: 100vh; max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; color: var(--lz-ink); font-family: var(--lz-font-ui); }
+:host { display: block; background: var(--lz-canvas); }
+h1, h2 { font-family: var(--lz-font-display); line-height: 1.25; }
+h1 { margin: .5rem 0 1rem; font-size: 1.75rem; }
+h2 { margin: 0 0 .5rem; font-size: 1.25rem; }
+p { margin: 0 0 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+section { margin-top: 1.25rem; padding: 1.25rem; background: var(--lz-paper); border: 1px solid var(--lz-line); border-radius: var(--lz-radius-panel); }
+label { display: block; margin: 1rem 0 .375rem; font-weight: 600; }
+input:not([type=checkbox]) { box-sizing: border-box; width: 100%; min-height: 3rem; padding: 0 .75rem; font-size: 1rem; color: inherit; background: var(--lz-paper); border: 1px solid var(--lz-line-strong); border-radius: var(--lz-radius-control); }
+input:focus-visible { outline: 2px solid var(--lz-link); outline-offset: 1px; }
+.back { display: inline-flex; align-items: center; min-height: 3rem; color: var(--lz-link); font-weight: 600; }
+.hint { margin: .375rem 0 0; font-size: .875rem; color: var(--lz-ink-soft); }
+.show { display: flex; align-items: center; gap: .5rem; min-height: 3rem; margin: .25rem 0 0; font-weight: 400; }
+.show input { width: 1.25rem; height: 1.25rem; }
+.problem { margin: 1rem 0 0; color: var(--lz-danger-ink); font-weight: 600; }
+.problem:not(:empty) { margin: .75rem 0; }
+[role=status]:empty { margin: 0; }
+ul { margin: 0 0 1rem; padding: 0; list-style: none; }
+li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 0; border-top: 1px solid var(--lz-line); }
+.device small { display: block; margin-top: .125rem; font-size: .875rem; color: var(--lz-ink-soft); }
+.reason { padding: .75rem 1rem; background: var(--lz-paper-alt); border-radius: var(--lz-radius-control); font-weight: 600; }
+.qr { display: block; width: 13rem; max-width: 100%; margin: 0 auto 1rem; }
+.key { font-family: ui-monospace, monospace; font-size: 1.0625rem; letter-spacing: .05em; }
+.codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem 1rem; padding: 1rem; background: var(--lz-paper-alt); border-radius: var(--lz-radius-control); font-family: ui-monospace, monospace; font-size: 1.0625rem; }
+.codes li { display: block; padding: 0; border: 0; }
+a[lzButton] { text-decoration: none; }
+.after { display: inline-flex; margin-top: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }

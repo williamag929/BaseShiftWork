@@ -34,10 +34,6 @@
         <source>Try again</source>
         <target state="translated">Intentar de nuevo</target>
       </trans-unit>
-      <trans-unit id="common.or" datatype="html">
-        <source>Or</source>
-        <target state="translated">O</target>
-      </trans-unit>
       <trans-unit id="common.done" datatype="html">
         <source>Done</source>
         <target state="translated">Listo</target>
@@ -106,41 +102,13 @@
         <source>Email address</source>
         <target state="translated">Correo electrónico</target>
       </trans-unit>
-      <trans-unit id="auth.login.email_required" datatype="html">
-        <source>Email is required.</source>
-        <target state="translated">El correo electrónico es requerido.</target>
-      </trans-unit>
-      <trans-unit id="auth.login.email_invalid" datatype="html">
-        <source>Please enter a valid email address.</source>
-        <target state="translated">Ingresa un correo electrónico válido.</target>
-      </trans-unit>
       <trans-unit id="auth.login.password_label" datatype="html">
         <source>Password</source>
         <target state="translated">Contraseña</target>
       </trans-unit>
-      <trans-unit id="auth.login.password_required" datatype="html">
-        <source>Password is required.</source>
-        <target state="translated">La contraseña es requerida.</target>
-      </trans-unit>
-      <trans-unit id="auth.login.submit" datatype="html">
-        <source>Log in</source>
-        <target state="translated">Iniciar sesión</target>
-      </trans-unit>
       <trans-unit id="auth.login.submitting" datatype="html">
         <source>Signing in…</source>
         <target state="translated">Iniciando sesión…</target>
-      </trans-unit>
-      <trans-unit id="auth.login.google" datatype="html">
-        <source>Log in with Google</source>
-        <target state="translated">Iniciar sesión con Google</target>
-      </trans-unit>
-      <trans-unit id="auth.login.newToLoqzen" datatype="html">
-        <source>New to Loqzen?</source>
-        <target state="translated">¿Nuevo en Loqzen?</target>
-      </trans-unit>
-      <trans-unit id="auth.login.createCompany" datatype="html">
-        <source>Create a company account</source>
-        <target state="translated">Crear una cuenta de empresa</target>
       </trans-unit>
       <trans-unit id="auth.login.biometric" datatype="html">
         <source>Sign in with <x id="INTERPOLATION" equiv-text="{{ biometricType }}"/></source>
@@ -158,37 +126,9 @@
         <source>Don&apos;t have an account?</source>
         <target state="translated">¿No tienes cuenta?</target>
       </trans-unit>
-      <trans-unit id="auth.login.sign_up_link" datatype="html">
-        <source>Sign Up</source>
-        <target state="translated">Registrarse</target>
-      </trans-unit>
       <trans-unit id="auth.login.create_one" datatype="html">
         <source>Create one</source>
         <target state="translated">Crea una</target>
-      </trans-unit>
-      <trans-unit id="auth.login.welcome" datatype="html">
-        <source>Welcome Back</source>
-        <target state="translated">Bienvenido de nuevo</target>
-      </trans-unit>
-      <trans-unit id="auth.login.welcome_subtitle" datatype="html">
-        <source>Sign in to continue to your account</source>
-        <target state="translated">Inicia sesión para continuar</target>
-      </trans-unit>
-      <trans-unit id="auth.login.email_placeholder" datatype="html">
-        <source>Enter your email</source>
-        <target state="translated">Ingresa tu correo</target>
-      </trans-unit>
-      <trans-unit id="auth.login.password_placeholder" datatype="html">
-        <source>Enter your password</source>
-        <target state="translated">Ingresa tu contraseña</target>
-      </trans-unit>
-      <trans-unit id="auth.login.or_divider" datatype="html">
-        <source>OR</source>
-        <target state="translated">O</target>
-      </trans-unit>
-      <trans-unit id="auth.login.signing_in" datatype="html">
-        <source>Signing in...</source>
-        <target state="translated">Iniciando sesión...</target>
       </trans-unit>
       <trans-unit id="auth.register.title" datatype="html">
         <source>Create Account</source>
@@ -218,21 +158,9 @@
         <source>Email</source>
         <target state="translated">Correo electrónico</target>
       </trans-unit>
-      <trans-unit id="auth.register.password" datatype="html">
-        <source>Password</source>
-        <target state="translated">Contraseña</target>
-      </trans-unit>
-      <trans-unit id="auth.register.password_hint" datatype="html">
-        <source>Min 8 characters</source>
-        <target state="translated">Mín. 8 caracteres</target>
-      </trans-unit>
       <trans-unit id="auth.register.password_short" datatype="html">
         <source>Password must be at least 8 characters long.</source>
         <target state="translated">La contraseña debe tener al menos 8 caracteres.</target>
-      </trans-unit>
-      <trans-unit id="auth.register.password_short_6" datatype="html">
-        <source>Password must be at least 6 characters long.</source>
-        <target state="translated">La contraseña debe tener al menos 6 caracteres.</target>
       </trans-unit>
       <trans-unit id="auth.register.company_name" datatype="html">
         <source>Company Name</source>
@@ -257,18 +185,6 @@
       <trans-unit id="auth.register.free_plan_note" datatype="html">
         <source>You&apos;ll start on the Free plan with sample data to explore.</source>
         <target state="translated">Comenzarás en el plan gratuito con datos de muestra.</target>
-      </trans-unit>
-      <trans-unit id="auth.register.already_account" datatype="html">
-        <source>Already have an account? Sign in</source>
-        <target state="translated">¿Ya tienes cuenta? Inicia sesión</target>
-      </trans-unit>
-      <trans-unit id="auth.register.sign_up" datatype="html">
-        <source>Sign Up</source>
-        <target state="translated">Registrarse</target>
-      </trans-unit>
-      <trans-unit id="auth.register.google" datatype="html">
-        <source>Continue with Google</source>
-        <target state="translated">Continuar con Google</target>
       </trans-unit>
       <trans-unit id="auth.onboarding.title" datatype="html">
         <source>Welcome to <x id="INTERPOLATION" equiv-text="{{ appName }}"/>!</source>
@@ -410,37 +326,17 @@
         <source>Forgot Password</source>
         <target state="translated">Recuperar contraseña</target>
       </trans-unit>
-      <trans-unit id="auth.forgot_password.reset_title" datatype="html">
-        <source>Reset Password</source>
-        <target state="translated">Restablecer contraseña</target>
-      </trans-unit>
       <trans-unit id="auth.forgot_password.subtitle" datatype="html">
         <source>Enter your email to reset your password.</source>
         <target state="translated">Ingresa tu correo para restablecer tu contraseña.</target>
-      </trans-unit>
-      <trans-unit id="auth.forgot_password.instruction" datatype="html">
-        <source>Please enter your email address to request a password reset.</source>
-        <target state="translated">Ingresa tu correo electrónico para solicitar un restablecimiento de contraseña.</target>
-      </trans-unit>
-      <trans-unit id="auth.forgot_password.email_label" datatype="html">
-        <source>Email address</source>
-        <target state="translated">Correo electrónico</target>
       </trans-unit>
       <trans-unit id="auth.forgot_password.submit" datatype="html">
         <source>Send reset link</source>
         <target state="translated">Enviar enlace</target>
       </trans-unit>
-      <trans-unit id="auth.forgot_password.reset_submit" datatype="html">
-        <source>Reset Password</source>
-        <target state="translated">Restablecer contraseña</target>
-      </trans-unit>
       <trans-unit id="auth.forgot_password.back_to_login" datatype="html">
         <source>Back to Sign In</source>
         <target state="translated">Volver a iniciar sesión</target>
-      </trans-unit>
-      <trans-unit id="auth.forgot_password.go_back_to" datatype="html">
-        <source>Go back to</source>
-        <target state="translated">Volver a</target>
       </trans-unit>
       <trans-unit id="auth.forgot_password.sent" datatype="html">
         <source>Reset link sent. Check your inbox.</source>
@@ -522,22 +418,6 @@
         <source>Set Password &amp; Activate Account</source>
         <target state="translated">Establecer contraseña y activar cuenta</target>
       </trans-unit>
-      <trans-unit id="auth.verify_email.title" datatype="html">
-        <source>Thank You for Registering</source>
-        <target state="translated">Gracias por registrarte</target>
-      </trans-unit>
-      <trans-unit id="auth.verify_email.sent" datatype="html">
-        <source>We have sent a confirmation email to <x id="INTERPOLATION" equiv-text="{{ email }}"/>.</source>
-        <target state="translated">Hemos enviado un correo de confirmación a <x id="INTERPOLATION" equiv-text="{{ email }}"/>.</target>
-      </trans-unit>
-      <trans-unit id="auth.verify_email.instruction" datatype="html">
-        <source>Please check your email and click on the link to verify your email address.</source>
-        <target state="translated">Revisa tu correo y haz clic en el enlace para verificar tu dirección.</target>
-      </trans-unit>
-      <trans-unit id="auth.verify_email.resend" datatype="html">
-        <source>Resend Verification Email</source>
-        <target state="translated">Reenviar correo de verificación</target>
-      </trans-unit>
       <trans-unit id="auth.verify_email.back" datatype="html">
         <source>Go back to Sign in</source>
         <target state="translated">Volver a iniciar sesión</target>
@@ -573,10 +453,6 @@
       <trans-unit id="registration.email_required" datatype="html">
         <source>A valid email is required.</source>
         <target state="translated">Se requiere un correo electrónico válido.</target>
-      </trans-unit>
-      <trans-unit id="registration.password_min_8" datatype="html">
-        <source>Password must be at least 8 characters.</source>
-        <target state="translated">La contraseña debe tener al menos 8 caracteres.</target>
       </trans-unit>
       <trans-unit id="registration.next_company" datatype="html">
         <source>Next: Company Info</source>
@@ -617,10 +493,6 @@
       <trans-unit id="registration.summary_timezone" datatype="html">
         <source>Time Zone</source>
         <target state="translated">Zona horaria</target>
-      </trans-unit>
-      <trans-unit id="registration.notice" datatype="html">
-        <source>A verification email will be sent to your inbox. Your company starts with a free trial and demo data so you can explore the app right away.</source>
-        <target state="translated">Se enviará un correo de verificación. Tu empresa comienza con una prueba gratuita y datos de demostración para explorar la aplicación.</target>
       </trans-unit>
       <trans-unit id="registration.legal_prefix" datatype="html">
         <source>By creating an account you agree to the</source>
@@ -4918,10 +4790,6 @@ Opción C</target>
         <source>Auth Type</source>
         <target state="translated">Tipo de autenticación</target>
       </trans-unit>
-      <trans-unit id="company_users_admin.col_auth_type" datatype="html">
-        <source>Auth Type</source>
-        <target state="translated">Tipo de autenticación</target>
-      </trans-unit>
       <trans-unit id="company_users_admin.col_status" datatype="html">
         <source>Status</source>
         <target state="translated">Estado</target>
@@ -6320,45 +6188,9 @@ What would you like to do?</source>
         <source>Permanently removing demo data needs a paid plan. You can hide it instead.</source>
         <target state="translated">Eliminar permanentemente los datos de demostración requiere un plan de pago. Puedes ocultarlos en su lugar.</target>
       </trans-unit>
-      <trans-unit id="registration.error_email_in_use" datatype="html">
-        <source>This email already has an account. Sign in instead, or use a different email.</source>
-        <target state="translated">Este correo ya tiene una cuenta. Inicia sesión o usa otro correo.</target>
-      </trans-unit>
-      <trans-unit id="registration.error_invalid_email" datatype="html">
-        <source>That email address doesn&apos;t look right. Please check it and try again.</source>
-        <target state="translated">Ese correo no parece válido. Revísalo e inténtalo de nuevo.</target>
-      </trans-unit>
-      <trans-unit id="registration.error_weak_password" datatype="html">
-        <source>Please choose a stronger password.</source>
-        <target state="translated">Elige una contraseña más segura.</target>
-      </trans-unit>
-      <trans-unit id="registration.error_too_many" datatype="html">
-        <source>Too many attempts. Please wait a few minutes and try again.</source>
-        <target state="translated">Demasiados intentos. Espera unos minutos e inténtalo de nuevo.</target>
-      </trans-unit>
-      <trans-unit id="registration.error_network" datatype="html">
-        <source>We couldn&apos;t connect. Please check your internet connection and try again.</source>
-        <target state="translated">No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo.</target>
-      </trans-unit>
-      <trans-unit id="registration.error_generic" datatype="html">
-        <source>We couldn&apos;t create your account. Please try again.</source>
-        <target state="translated">No pudimos crear tu cuenta. Inténtalo de nuevo.</target>
-      </trans-unit>
       <trans-unit id="registration.verify_title" datatype="html">
         <source>Check your email</source>
         <target state="translated">Revisa tu correo</target>
-      </trans-unit>
-      <trans-unit id="registration.verify_desc" datatype="html">
-        <source>We sent a verification link to your email address. Click the link to continue. This page will advance automatically.</source>
-        <target state="translated">Enviamos un enlace de verificación a tu correo. Haz clic en el enlace para continuar. Esta página avanzará automáticamente.</target>
-      </trans-unit>
-      <trans-unit id="registration.verify_checking" datatype="html">
-        <source>Checking verification status...</source>
-        <target state="translated">Comprobando el estado de la verificación...</target>
-      </trans-unit>
-      <trans-unit id="registration.verify_skip" datatype="html">
-        <source>Skip for now</source>
-        <target state="translated">Omitir por ahora</target>
       </trans-unit>
       <trans-unit id="ui.shift_status.published" datatype="html">
         <source>Published</source>
@@ -6524,10 +6356,6 @@ What would you like to do?</source>
         <source>Collapse navigation</source>
         <target state="translated">Contraer navegación</target>
       </trans-unit>
-      <trans-unit id="nav.account.profile" datatype="html">
-        <source>My profile</source>
-        <target state="translated">Mi perfil</target>
-      </trans-unit>
       <trans-unit id="nav.account.company_settings" datatype="html">
         <source>Company settings</source>
         <target state="translated">Configuración de la empresa</target>
@@ -6684,10 +6512,6 @@ What would you like to do?</source>
         <source>It was already used or it expired. Ask your manager for a new invitation.</source>
         <target state="translated">Ya se usó o venció. Pide a tu gerente una invitación nueva.</target>
       </trans-unit>
-      <trans-unit id="auth.account_link.bad_other" datatype="html">
-        <source>It was already used or it expired. Ask for a new one in the Loqzen app.</source>
-        <target state="translated">Ya se usó o venció. Pide uno nuevo en la app de Loqzen.</target>
-      </trans-unit>
       <trans-unit id="auth.account_link.done_title" datatype="html">
         <source>All set</source>
         <target state="translated">Todo listo</target>
@@ -6695,10 +6519,6 @@ What would you like to do?</source>
       <trans-unit id="auth.account_link.done_verify" datatype="html">
         <source>Your email is confirmed.</source>
         <target state="translated">Tu correo está confirmado.</target>
-      </trans-unit>
-      <trans-unit id="auth.account_link.done_invitation" datatype="html">
-        <source>You now belong to <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/>. Sign in to the Loqzen app with <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</source>
-        <target state="translated">Ya formas parte de <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/>. Entra en la app de Loqzen con <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</target>
       </trans-unit>
       <trans-unit id="auth.account_link.done_password" datatype="html">
         <source>Your new password works from now on. We signed you out on your other devices.</source>
@@ -6827,6 +6647,306 @@ What would you like to do?</source>
       <trans-unit id="theme.not_saved" datatype="html">
         <source>Your colors were not saved. Try again.</source>
         <target state="translated">Tus colores no se guardaron. Prueba otra vez.</target>
+      </trans-unit>
+      <trans-unit id="auth.sign_out_failed" datatype="html">
+        <source>You are still signed in. Check your connection and try again.</source>
+        <target state="translated">Tu sesión sigue abierta. Revisa tu conexión y prueba otra vez.</target>
+      </trans-unit>
+      <trans-unit id="account.problem.wrong_code" datatype="html">
+        <source>That code isn&apos;t right. Use the newest one.</source>
+        <target state="translated">Ese código no es correcto. Usa el más nuevo.</target>
+      </trans-unit>
+      <trans-unit id="account.problem.ticket_expired" datatype="html">
+        <source>That took too long. Enter your password again.</source>
+        <target state="translated">Pasó mucho tiempo. Escribe tu contraseña otra vez.</target>
+      </trans-unit>
+      <trans-unit id="account.problem.email_not_verified" datatype="html">
+        <source>Confirm your email first.</source>
+        <target state="translated">Primero confirma tu correo.</target>
+      </trans-unit>
+      <trans-unit id="account.problem.unknown" datatype="html">
+        <source>Something went wrong. Try again.</source>
+        <target state="translated">Algo salió mal. Prueba otra vez.</target>
+      </trans-unit>
+      <trans-unit id="account.back" datatype="html">
+        <source>Back to Loqzen</source>
+        <target state="translated">Volver a Loqzen</target>
+      </trans-unit>
+      <trans-unit id="account.title" datatype="html">
+        <source>Account and security</source>
+        <target state="translated">Cuenta y seguridad</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.title" datatype="html">
+        <source>Second step</source>
+        <target state="translated">Segundo paso</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.is_on" datatype="html">
+        <source>On. Besides your password, Loqzen asks for a code from your phone.</source>
+        <target state="translated">Activado. Además de tu contraseña, Loqzen pide un código de tu teléfono.</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.is_off" datatype="html">
+        <source>Off. Turn it on, so your password alone doesn&apos;t open your account.</source>
+        <target state="translated">Desactivado. Actívalo, para que tu contraseña sola no abra tu cuenta.</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.change" datatype="html">
+        <source>Change it</source>
+        <target state="translated">Cambiarlo</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.turn_on" datatype="html">
+        <source>Turn on</source>
+        <target state="translated">Activar</target>
+      </trans-unit>
+      <trans-unit id="account.password.title" datatype="html">
+        <source>Change password</source>
+        <target state="translated">Cambiar contraseña</target>
+      </trans-unit>
+      <trans-unit id="account.password.current" datatype="html">
+        <source>Current password</source>
+        <target state="translated">Contraseña actual</target>
+      </trans-unit>
+      <trans-unit id="account.password.done" datatype="html">
+        <source>Password changed. We signed you out on your other devices.</source>
+        <target state="translated">Contraseña cambiada. Cerramos tu sesión en tus otros dispositivos.</target>
+      </trans-unit>
+      <trans-unit id="account.devices.title" datatype="html">
+        <source>Your devices</source>
+        <target state="translated">Tus dispositivos</target>
+      </trans-unit>
+      <trans-unit id="account.devices.text" datatype="html">
+        <source>Sign out of a device you lost or no longer use.</source>
+        <target state="translated">Cierra la sesión en un dispositivo que perdiste o ya no usas.</target>
+      </trans-unit>
+      <trans-unit id="account.devices.this_one" datatype="html">
+        <source>This browser</source>
+        <target state="translated">Este navegador</target>
+      </trans-unit>
+      <trans-unit id="account.devices.last_used" datatype="html">
+        <source>Last used <x id="INTERPOLATION" equiv-text="{{ device.lastUsedAt | date: &apos;short&apos; }}"/></source>
+        <target state="translated">Último uso: <x id="INTERPOLATION" equiv-text="{{ device.lastUsedAt | date: &apos;short&apos; }}"/></target>
+      </trans-unit>
+      <trans-unit id="account.devices.sign_out" datatype="html">
+        <source>Sign out</source>
+        <target state="translated">Cerrar sesión</target>
+      </trans-unit>
+      <trans-unit id="account.devices.sign_out_others" datatype="html">
+        <source>Sign out of all the others</source>
+        <target state="translated">Cerrar sesión en todos los demás</target>
+      </trans-unit>
+      <trans-unit id="account.devices.web" datatype="html">
+        <source>Web browser</source>
+        <target state="translated">Navegador web</target>
+      </trans-unit>
+      <trans-unit id="account.devices.phone" datatype="html">
+        <source>Phone</source>
+        <target state="translated">Teléfono</target>
+      </trans-unit>
+      <trans-unit id="account.devices.sign_out_of" datatype="html">
+        <source>Sign out of <x id="device" equiv-text="this.deviceName(device)"/></source>
+        <target state="translated">Cerrar sesión en <x id="device" equiv-text="this.deviceName(device)"/></target>
+      </trans-unit>
+      <trans-unit id="account.unverified" datatype="html">
+        <source>Your email isn&apos;t confirmed.</source>
+        <target state="translated">Tu correo no está confirmado.</target>
+      </trans-unit>
+      <trans-unit id="account.resent" datatype="html">
+        <source>Link sent to <x id="INTERPOLATION" equiv-text="{{ email }}"/>. Open it, and then come back here.</source>
+        <target state="translated">Enlace enviado a <x id="INTERPOLATION" equiv-text="{{ email }}"/>. Ábrelo y después vuelve aquí.</target>
+      </trans-unit>
+      <trans-unit id="account.resend" datatype="html">
+        <source>Send the link again</source>
+        <target state="translated">Enviar el enlace otra vez</target>
+      </trans-unit>
+      <trans-unit id="account.other_company" datatype="html">
+        <source>Choose another company</source>
+        <target state="translated">Elegir otra empresa</target>
+      </trans-unit>
+      <trans-unit id="account.codes.title" datatype="html">
+        <source>Save your recovery codes</source>
+        <target state="translated">Guarda tus códigos de recuperación</target>
+      </trans-unit>
+      <trans-unit id="account.codes.text" datatype="html">
+        <source>If you lose your phone, each code lets you in once. Keep them somewhere else.</source>
+        <target state="translated">Si pierdes el teléfono, cada código te deja entrar una vez. Guárdalos en otro lugar.</target>
+      </trans-unit>
+      <trans-unit id="account.codes.copied" datatype="html">
+        <source>Codes copied.</source>
+        <target state="translated">Códigos copiados.</target>
+      </trans-unit>
+      <trans-unit id="account.codes.download" datatype="html">
+        <source>Download</source>
+        <target state="translated">Descargar</target>
+      </trans-unit>
+      <trans-unit id="account.codes.copy" datatype="html">
+        <source>Copy</source>
+        <target state="translated">Copiar</target>
+      </trans-unit>
+      <trans-unit id="account.codes.saved" datatype="html">
+        <source>I saved my codes</source>
+        <target state="translated">Ya guardé mis códigos</target>
+      </trans-unit>
+      <trans-unit id="account.setup.title" datatype="html">
+        <source>Add Loqzen to your app</source>
+        <target state="translated">Añade Loqzen a tu app</target>
+      </trans-unit>
+      <trans-unit id="account.setup.text" datatype="html">
+        <source>Scan this with your authenticator app. Then type the code it shows.</source>
+        <target state="translated">Escanea esto con tu app de códigos. Después escribe el código que muestra.</target>
+      </trans-unit>
+      <trans-unit id="account.setup.qr" datatype="html">
+        <source>QR code. The key below is the same.</source>
+        <target state="translated">Código QR. La clave de abajo es la misma.</target>
+      </trans-unit>
+      <trans-unit id="account.setup.key" datatype="html">
+        <source>Can&apos;t scan it? Type this key in the app:</source>
+        <target state="translated">¿No puedes escanearlo? Escribe esta clave en la app:</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.code" datatype="html">
+        <source>6-digit code</source>
+        <target state="translated">Código de 6 números</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.admins" datatype="html">
+        <source>Admins need a second step. It takes a minute, and then you go on where you were.</source>
+        <target state="translated">Los administradores necesitan un segundo paso. Toma un minuto y después sigues donde estabas.</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.on_text" datatype="html">
+        <source>The second step is on. To change it, enter your password and a code. If you lost the phone, use a recovery code.</source>
+        <target state="translated">El segundo paso está activado. Para cambiarlo, escribe tu contraseña y un código. Si perdiste el teléfono, usa un código de recuperación.</target>
+      </trans-unit>
+      <trans-unit id="auth.code.label" datatype="html">
+        <source>Code</source>
+        <target state="translated">Código</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.move" datatype="html">
+        <source>Move to another phone</source>
+        <target state="translated">Pasarlo a otro teléfono</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.turn_off" datatype="html">
+        <source>Turn off</source>
+        <target state="translated">Desactivar</target>
+      </trans-unit>
+      <trans-unit id="account.confirmed" datatype="html">
+        <source>I confirmed it</source>
+        <target state="translated">Ya lo confirmé</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.intro" datatype="html">
+        <source>Besides your password, Loqzen will ask for a code from an app on your phone. You need an authenticator app, such as Google Authenticator or 1Password.</source>
+        <target state="translated">Además de tu contraseña, Loqzen pedirá un código de una app en tu teléfono. Necesitas una app de códigos, como Google Authenticator o 1Password.</target>
+      </trans-unit>
+      <trans-unit id="account.second_step.start" datatype="html">
+        <source>Continue</source>
+        <target state="translated">Continuar</target>
+      </trans-unit>
+      <trans-unit id="account.codes.leave" datatype="html">
+        <source>You won&apos;t see these codes again. Leave without saving them?</source>
+        <target state="translated">No volverás a ver estos códigos. ¿Salir sin guardarlos?</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.bad_other" datatype="html">
+        <source>It was already used or it expired. Ask for a new one where you sign in.</source>
+        <target state="translated">Ya se usó o venció. Pide uno nuevo donde inicias sesión.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.done_invitation" datatype="html">
+        <source>You now belong to <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/>. Your email for Loqzen is <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</source>
+        <target state="translated">Ya formas parte de <x id="INTERPOLATION" equiv-text="{{ invitation?.companyName }}"/>. Tu correo para Loqzen es <x id="INTERPOLATION_1" equiv-text="{{ invitation?.email }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.continue_web" datatype="html">
+        <source>Continue on the web</source>
+        <target state="translated">Seguir en la web</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.continue" datatype="html">
+        <source>Continue</source>
+        <target state="translated">Continuar</target>
+      </trans-unit>
+      <trans-unit id="auth.account_link.sign_in_web" datatype="html">
+        <source>Sign in on the web</source>
+        <target state="translated">Entrar en la web</target>
+      </trans-unit>
+      <trans-unit id="auth.code.title" datatype="html">
+        <source>Enter your code</source>
+        <target state="translated">Escribe tu código</target>
+      </trans-unit>
+      <trans-unit id="auth.code.text" datatype="html">
+        <source>Open your authenticator app and type the 6 digits for Loqzen.</source>
+        <target state="translated">Abre tu app de códigos y escribe los 6 números de Loqzen.</target>
+      </trans-unit>
+      <trans-unit id="auth.code.recovery" datatype="html">
+        <source>Lost that phone? Type one of your recovery codes.</source>
+        <target state="translated">¿Perdiste ese teléfono? Escribe uno de tus códigos de recuperación.</target>
+      </trans-unit>
+      <trans-unit id="auth.forgot.sent" datatype="html">
+        <source>If <x id="INTERPOLATION" equiv-text="{{ email }}"/> has an account, we sent a link. It works for 30 minutes.</source>
+        <target state="translated">Si <x id="INTERPOLATION" equiv-text="{{ email }}"/> tiene una cuenta, enviamos un enlace. Funciona durante 30 minutos.</target>
+      </trans-unit>
+      <trans-unit id="auth.forgot.title" datatype="html">
+        <source>Forgot your password?</source>
+        <target state="translated">¿Olvidaste tu contraseña?</target>
+      </trans-unit>
+      <trans-unit id="auth.forgot.text" datatype="html">
+        <source>We will email you a link to choose a new one.</source>
+        <target state="translated">Te enviaremos un enlace por correo para elegir una nueva.</target>
+      </trans-unit>
+      <trans-unit id="auth.forgot.submit" datatype="html">
+        <source>Send link</source>
+        <target state="translated">Enviar enlace</target>
+      </trans-unit>
+      <trans-unit id="auth.forgot.back" datatype="html">
+        <source>Back to sign in</source>
+        <target state="translated">Volver a iniciar sesión</target>
+      </trans-unit>
+      <trans-unit id="auth.login.offline_title" datatype="html">
+        <source>We can&apos;t reach Loqzen</source>
+        <target state="translated">No podemos conectar con Loqzen</target>
+      </trans-unit>
+      <trans-unit id="auth.login.offline_text" datatype="html">
+        <source>You are not signed out. Check your connection and try again.</source>
+        <target state="translated">Tu sesión no se cerró. Revisa tu conexión y prueba otra vez.</target>
+      </trans-unit>
+      <trans-unit id="auth.login.heading" datatype="html">
+        <source>Sign in to Loqzen</source>
+        <target state="translated">Entra en Loqzen</target>
+      </trans-unit>
+      <trans-unit id="auth.login.keep" datatype="html">
+        <source>Keep me signed in on this device</source>
+        <target state="translated">Mantener mi sesión abierta en este dispositivo</target>
+      </trans-unit>
+      <trans-unit id="auth.login.create_company" datatype="html">
+        <source>Create a company</source>
+        <target state="translated">Crear una empresa</target>
+      </trans-unit>
+      <trans-unit id="auth.login.changed" datatype="html">
+        <source>Did you sign in with Google, or is this your first time since the change? Choose “Forgot Password?” and we&apos;ll email you a link to create your password.</source>
+        <target state="translated">¿Entrabas con Google, o es tu primera vez desde el cambio? Elige «¿Olvidaste tu contraseña?» y te enviaremos un enlace para crear tu contraseña.</target>
+      </trans-unit>
+      <trans-unit id="auth.login.wrong" datatype="html">
+        <source>That email or password isn&apos;t right.</source>
+        <target state="translated">Ese correo o esa contraseña no es correcto.</target>
+      </trans-unit>
+      <trans-unit id="nav.account.change_company" datatype="html">
+        <source>Change company</source>
+        <target state="translated">Cambiar de empresa</target>
+      </trans-unit>
+      <trans-unit id="registration.check_text" datatype="html">
+        <source>We sent a link to <x id="INTERPOLATION" equiv-text="{{ email }}"/>. Open it to choose your password and start.</source>
+        <target state="translated">Enviamos un enlace a <x id="INTERPOLATION" equiv-text="{{ email }}"/>. Ábrelo para elegir tu contraseña y empezar.</target>
+      </trans-unit>
+      <trans-unit id="registration.resend_wait" datatype="html">
+        <source>Send it again in <x id="INTERPOLATION" equiv-text="{{ wait }}"/> s</source>
+        <target state="translated">Enviar otra vez en <x id="INTERPOLATION" equiv-text="{{ wait }}"/> s</target>
+      </trans-unit>
+      <trans-unit id="registration.resend" datatype="html">
+        <source>Send it again</source>
+        <target state="translated">Enviar otra vez</target>
+      </trans-unit>
+      <trans-unit id="registration.other_email" datatype="html">
+        <source>Use another email</source>
+        <target state="translated">Usar otro correo</target>
+      </trans-unit>
+      <trans-unit id="registration.notice_link" datatype="html">
+        <source>We&apos;ll email you a link to choose your password. Your company starts with a free trial and demo data so you can explore the app right away.</source>
+        <target state="translated">Te enviaremos un enlace por correo para elegir tu contraseña. Tu empresa empieza con una prueba gratis y datos de ejemplo para que explores la app enseguida.</target>
+      </trans-unit>
+      <trans-unit id="account.problem.other_address" datatype="html">
+        <source>Loqzen has another address. Open the one in our emails and sign in there.</source>
+        <target state="translated">Loqzen tiene otra dirección. Abre la de nuestros correos y entra ahí.</target>
       </trans-unit>
     </body>
   </file>

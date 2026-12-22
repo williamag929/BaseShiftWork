@@ -1709,6 +1709,7 @@ export default {
     "error_offline": "No connection. Check your signal and try again.",
     "error_unknown_tag": "This tag isn't linked to a site in your company.",
     "error_not_loqzen": "This isn't a Loqzen tag.",
+    "error_second_step": "Not recorded yet. Turn on your second step, and then try again.",
     "error_failed": "Could not record your punch. Try again.",
     "sign_in_first": "Sign in to finish clocking in or out.",
     "try_again": "Try again",
@@ -1782,6 +1783,8 @@ export default {
       "done": "Password changed. We signed you out on your other devices."
     },
     "second_step": {
+      "admins": "Admins need a second step. It takes a minute, and then you go on where you were.",
+      "confirmed": "I confirmed it",
       "title": "Second step",
       "intro": "Besides your password, Loqzen will ask for a code from an app on your phone. You need an authenticator app, such as Google Authenticator or 1Password.",
       "password": "Your password",

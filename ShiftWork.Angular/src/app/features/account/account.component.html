@@ -1,0 +1,69 @@
+<main class="page">
+  <a class="back" routerLink="/dashboard" i18n="@@account.back">Back to Loqzen</a>
+  <h1 i18n="@@account.title">Account and security</h1>
+
+  @if (me$ | async; as me) {
+    <p class="who"><strong>{{ me.displayName }}</strong><br>{{ me.email }}</p>
+    @if (!me.emailVerified) { <app-resend-email [email]="me.email"></app-resend-email> }
+
+    <section aria-labelledby="step">
+      <h2 id="step" i18n="@@account.second_step.title">Second step</h2>
+      <p>
+        @if (me.secondStepOn) {
+          <ng-container i18n="@@account.second_step.is_on">On. Besides your password, Loqzen asks for a code from your phone.</ng-container>
+        } @else {
+          <ng-container i18n="@@account.second_step.is_off">Off. Turn it on, so your password alone doesn't open your account.</ng-container>
+        }
+      </p>
+      <a lzButton [variant]="me.secondStepOn ? 'secondary' : 'primary'" routerLink="/account/second-step">
+        @if (me.secondStepOn) { <ng-container i18n="@@account.second_step.change">Change it</ng-container> }
+        @else { <ng-container i18n="@@account.second_step.turn_on">Turn on</ng-container> }
+      </a>
+    </section>
+  }
+
+  <section aria-labelledby="password-title">
+    <h2 id="password-title" i18n="@@account.password.title">Change password</h2>
+    <form (ngSubmit)="changePassword()">
+      <label for="current" i18n="@@account.password.current">Current password</label>
+      <input id="current" name="current" [type]="show ? 'text' : 'password'" [(ngModel)]="current" autocomplete="current-password" required aria-describedby="password-problem" />
+      <label for="new" i18n="@@auth.account_link.new_password">New password</label>
+      <input id="new" name="new" [type]="show ? 'text' : 'password'" [(ngModel)]="password" autocomplete="new-password" required aria-describedby="hint password-problem" />
+      <p id="hint" class="hint" i18n="@@auth.account_link.hint">10 characters or more. A short sentence works well.</p>
+      <label for="repeated" i18n="@@auth.account_link.confirmation">Repeat it</label>
+      <input id="repeated" name="repeated" [type]="show ? 'text' : 'password'" [(ngModel)]="repeated" autocomplete="new-password" required />
+      <label class="show"><input type="checkbox" name="show" [(ngModel)]="show" /> <span i18n="@@auth.account_link.show">Show password</span></label>
+      <p id="password-problem" class="problem" role="alert">{{ problem }}</p>
+      <p role="status">@if (saved) { <ng-container i18n="@@account.password.done">Password changed. We signed you out on your other devices.</ng-container> }</p>
+      <button lzButton variant="primary" type="submit" [disabled]="saving || !current || !password" i18n="@@auth.account_link.save">Save password</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="devices">
+    <h2 id="devices" i18n="@@account.devices.title">Your devices</h2>
+    <p i18n="@@account.devices.text">Sign out of a device you lost or no longer use.</p>
+    <p class="problem" role="alert">{{ devicesProblem }}</p>
+    @if (devices) {
+      <ul>
+        @for (device of devices; track device.sessionId) {
+          <li>
+            <span class="device">
+              <strong>{{ deviceName(device) }}</strong>
+              <small>
+                @if (device.current) { <ng-container i18n="@@account.devices.this_one">This browser</ng-container> }
+                @else { <ng-container i18n="@@account.devices.last_used">Last used {{ device.lastUsedAt | date: 'short' }}</ng-container> }
+              </small>
+            </span>
+            @if (!device.current) {
+              <button lzButton type="button" [disabled]="ending" (click)="signOut([device])" [attr.aria-label]="signOutOf(device)" i18n="@@account.devices.sign_out">Sign out</button>
+            }
+          </li>
+        }
+      </ul>
+      @if (others.length > 1) {
+        <button lzButton variant="danger" type="button" [disabled]="ending" (click)="signOut(others)" i18n="@@account.devices.sign_out_others">Sign out of all the others</button>
+      }
+    }
+  </section>
+  <app-sign-out class="after"></app-sign-out>
+</main>

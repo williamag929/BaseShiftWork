@@ -1,10 +1,11 @@
-jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
 jest.mock('@/store/authStore', () => { const forget = jest.fn().mockResolvedValue(undefined); return { useAuthStore: { getState: () => ({ forget }) } }; });
 jest.mock('../session', () => ({ currentToken: jest.fn(), getAccessToken: jest.fn(), isAccountSession: jest.fn(), renew: jest.fn() }));
 
 import { router } from 'expo-router';
 import { useAuthStore } from '@/store/authStore';
 import { apiClient } from '../api-client';
+import { secondStepClosed } from '../second-step-gate';
 import * as session from '../session';
 
 const { currentToken, getAccessToken, isAccountSession, renew } = session as jest.Mocked<typeof session>;
@@ -33,6 +34,21 @@ describe('apiClient', () => {
     isAccountSession.mockResolvedValue(true);
     renew.mockImplementation(async () => { current = 'new'; return 'renewed'; });
     answer = (_, auth) => (auth === 'Bearer new' ? { status: 200, data: 'ok' } : { status: 401 });
+  });
+
+  it('an Admin without second step is asked for it once, however many requests fail, and again later', async () => {
+    answer = () => ({ status: 403, data: { code: 'second_step_required' } });
+    const all = await Promise.allSettled([apiClient.get('/api/a'), apiClient.get('/api/b'), apiClient.post('/api/c')]);
+    expect(all.map((r: any) => r.reason.code)).toEqual(Array(3).fill('second_step_required'));
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith('/account/second-step?required=1');
+    secondStepClosed();
+    await apiClient.get('/api/a').catch(() => {});
+    expect(router.push).toHaveBeenCalledTimes(2);
+    secondStepClosed();
+    answer = () => ({ status: 403 });
+    await apiClient.get('/api/a').catch(() => {});
+    expect(router.push).toHaveBeenCalledTimes(2);
   });
 
   it('renews and repeats a refused request once', async () => {

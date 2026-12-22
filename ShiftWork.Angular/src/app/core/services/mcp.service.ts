@@ -42,7 +42,7 @@ export class McpService {
     private authService: AuthService,
   ) {}
 
-  // Build headers with the current Firebase session token so the MCP server
+  // Build headers with the current session token so the MCP server
   // can proxy requests to the ShiftWork API on behalf of the logged-in user.
   private authHeaders(): Observable<HttpHeaders> {
     return from(this.authService.getToken()).pipe(

@@ -552,6 +552,7 @@ else
 app.UseRateLimiter();
 app.UseCors("ApiCorsPolicy");
 app.UseAuthentication();
+app.UseMiddleware<SecondStepRequired>();
 app.UseAuthorization();
 
 // The Prometheus scrape endpoint is unauthenticated by design (Prometheus's scrape_configs can't do

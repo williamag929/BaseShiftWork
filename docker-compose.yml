@@ -90,8 +90,6 @@ services:
       dockerfile: Dockerfile
     image: shiftwork/web:local
     container_name: shiftwork-web
-    environment:
-      API_URL: "http://api:80"
     ports:
       - "4200:80"
     depends_on:

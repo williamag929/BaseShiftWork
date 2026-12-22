@@ -36,7 +36,7 @@ namespace ShiftWork.Api.Helpers
         {
             var entries = (trusted ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             if (entries.Length == 0) return null;
-            var options = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto, ForwardLimit = entries.Length };
+            var options = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto, ForwardLimit = null }; // It stops at the first address that isn't ours. One range may hold several of our proxies.
             options.KnownProxies.Clear();
             options.KnownIPNetworks.Clear();
             foreach (var entry in entries.Where(e => e.Contains('/'))) options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(entry));

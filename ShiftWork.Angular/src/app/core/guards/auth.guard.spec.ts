@@ -1,50 +1,30 @@
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
-import { AuthService } from 'src/app/core/services/auth.service';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import { provideMockStore } from '@ngrx/store/testing';
+import { selectActiveCompany } from 'src/app/store/company/company.selectors';
+import { SessionService } from '../services/session.service';
 import { authGuard } from './auth.guard';
 
 describe('authGuard', () => {
-  const createGuard = () => TestBed.inject(authGuard);
-
-  beforeEach(() => {
-    const authServiceStub = { isLoggedIn: true } as Partial<AuthService>;
-    const routerStub = { navigate: jasmine.createSpy('navigate') } as Partial<Router>;
-
+  async function ask(found: 'in' | 'out' | 'offline', options: { needsCompany?: boolean; company?: string; secondStep?: boolean } = {}) {
     TestBed.configureTestingModule({
       providers: [
-        authGuard,
-        { provide: AuthService, useValue: authServiceStub },
-        { provide: Router, useValue: routerStub }
-      ]
+        provideRouter([]),
+        provideMockStore({ selectors: [{ selector: selectActiveCompany, value: options.company ? ({ companyId: options.company } as any) : null }] }),
+        { provide: SessionService, useValue: { restore: async () => found, needsSecondStep: () => !!options.secondStep } },
+      ],
     });
-  });
+    const route = { data: options.needsCompany ? { company: true } : {} } as unknown as ActivatedRouteSnapshot;
+    const answer = await TestBed.inject(authGuard).canActivate(route, { url: '/dashboard/people' } as RouterStateSnapshot);
+    return answer instanceof UrlTree ? TestBed.inject(Router).serializeUrl(answer) : answer;
+  }
 
-  it('should be created', () => {
-    const guard = createGuard();
-    expect(guard).toBeTruthy();
-  });
+  for (const found of ['out', 'offline'] as const)
+    it(`${found}: never shows the page, and remembers it`, async () => expect(await ask(found, { company: 'A' })).toBe('/auth/sign-in?next=%2Fdashboard%2Fpeople'));
 
-  it('should redirect when not logged in', () => {
-    const authService = TestBed.inject(AuthService) as any;
-    const router = TestBed.inject(Router) as any;
-    authService.isLoggedIn = false;
-
-    const guard = createGuard();
-    const result = guard.canActivate({} as any, {} as any);
-
-    expect(result).toBeTrue();
-    expect(router.navigate).toHaveBeenCalledWith(['sign-in']);
-  });
-
-  it('should allow when logged in', () => {
-    const authService = TestBed.inject(AuthService) as any;
-    const router = TestBed.inject(Router) as any;
-    authService.isLoggedIn = true;
-
-    const guard = createGuard();
-    const result = guard.canActivate({} as any, {} as any);
-
-    expect(result).toBeTrue();
-    expect(router.navigate).not.toHaveBeenCalled();
-  });
+  it('signed in: stays on the page after a reload', async () => expect(await ask('in', { needsCompany: true, company: 'A' })).toBe(true));
+  it('pages about the person need no company', async () => expect(await ask('in')).toBe(true));
+  it('asks which company first', async () => expect(await ask('in', { needsCompany: true })).toBe('/company-switch?next=%2Fdashboard%2Fpeople'));
+  it('asks an Admin for the second step', async () =>
+    expect(await ask('in', { needsCompany: true, company: 'A', secondStep: true })).toBe('/account/second-step?next=%2Fdashboard%2Fpeople'));
 });

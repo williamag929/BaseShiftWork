@@ -158,3 +158,14 @@ describe('classifyNfcPunchError', () => {
     expect(classifyNfcPunchError(err)).toBe(kind);
   });
 });
+
+it('a tap that needs the second step is not recorded, and keeps its time for trying again', async () => {
+  punchMock.mockRejectedValueOnce({ statusCode: 403, code: 'second_step_required' }).mockResolvedValueOnce(result());
+  const { client, hook } = setup();
+  await act(() => hook.result.current.punch('KEY'));
+  expect(hook.result.current.state).toMatchObject({ status: 'error', kind: 'second_step' });
+  expect(client.getQueryData(['shiftEvents', 'co', 1])).toEqual([]);
+  expect(saveActiveClockInAt).not.toHaveBeenCalled();
+  await act(() => hook.result.current.punch('KEY'));
+  expect(punchMock.mock.calls[1][1]).toMatchObject({ eventLogId: 'uuid-A', eventDate: punchMock.mock.calls[0][1].eventDate });
+});

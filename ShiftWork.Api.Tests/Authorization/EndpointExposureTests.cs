@@ -89,7 +89,7 @@ public class EndpointExposureTests
     }
 
     [Theory]
-    [InlineData(typeof(CompanyController), "GetCompanies")]
+    [InlineData(typeof(CompanyController), "GetMyCompanies")]
     [InlineData(typeof(AuthController), "GetCurrentUser")]
     [InlineData(typeof(PeopleController), "CompleteInvite")]
     public void FormerlyOpenEndpoints_RequireASession(Type controller, string action)

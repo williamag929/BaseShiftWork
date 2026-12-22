@@ -71,21 +71,6 @@
         </div>
       </div>
 
-      <div class="form-group">
-        <label for="password" i18n="@@auth.register.password">Password <span style="color:var(--lz-danger-ink)">*</span></label>
-        <div class="input-wrapper">
-          <i class="fa fa-lock input-icon"></i>
-          <input id="password" type="password" class="form-control"
-            formControlName="password" placeholder="Min 8 characters" autocomplete="new-password"
-            i18n-placeholder="@@auth.register.password_hint"
-            [class.is-invalid]="userForm.get('password')?.invalid && userForm.get('password')?.touched" />
-        </div>
-        <div *ngIf="userForm.get('password')?.invalid && userForm.get('password')?.touched" class="field-error">
-          <i class="fa fa-exclamation-circle"></i>
-          <ng-container i18n="@@registration.password_min_8">Password must be at least 8 characters.</ng-container>
-        </div>
-      </div>
-
       <div class="form-actions">
         <button type="button" class="btn btn-primary" (click)="nextStep()" [disabled]="!isStep1Valid">
           <ng-container i18n="@@registration.next_company">Next: Company Info</ng-container> <i class="fa fa-arrow-right"></i>
@@ -191,7 +176,7 @@
 
       <div class="notice">
         <i class="fa fa-info-circle"></i>
-        <ng-container i18n="@@registration.notice">A verification email will be sent to your inbox. Your company starts with a free trial and demo data so you can explore the app right away.</ng-container>
+        <ng-container i18n="@@registration.notice_link">We'll email you a link to choose your password. Your company starts with a free trial and demo data so you can explore the app right away.</ng-container>
       </div>
 
       <p class="legal-consent">

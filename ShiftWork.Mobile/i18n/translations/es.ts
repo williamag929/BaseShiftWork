@@ -1709,6 +1709,7 @@ export default {
     "error_offline": "Sin conexión. Revisa tu señal e inténtalo de nuevo.",
     "error_unknown_tag": "Esta etiqueta no está vinculada a un sitio de tu empresa.",
     "error_not_loqzen": "Esta no es una etiqueta de Loqzen.",
+    "error_second_step": "Todavía no quedó registrado. Activa tu segundo paso y prueba otra vez.",
     "error_failed": "No se pudo registrar tu marca. Inténtalo de nuevo.",
     "sign_in_first": "Inicia sesión para terminar de marcar.",
     "try_again": "Intentar de nuevo",
@@ -1782,6 +1783,8 @@ export default {
       "done": "Contraseña cambiada. Cerramos tu sesión en tus otros dispositivos."
     },
     "second_step": {
+      "admins": "Los administradores necesitan un segundo paso. Toma un minuto y después sigues donde estabas.",
+      "confirmed": "Ya lo confirmé",
       "title": "Segundo paso",
       "intro": "Además de tu contraseña, Loqzen pedirá un código de una app en tu teléfono. Necesitas una app de códigos, como Google Authenticator o 1Password.",
       "password": "Tu contraseña",

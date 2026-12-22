@@ -4,10 +4,10 @@ import { Company } from 'src/app/core/models/company.model';
 import { loadCompanies, setActiveCompany } from 'src/app/store/company/company.actions';
 import { selectCompanies, selectCompanyLoading, selectCompanyError } from 'src/app/store/company/company.selectors';
 import { AppState } from 'src/app/store/app.state';
-import { ToastrService } from 'ngx-toastr';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { filter, take } from 'rxjs/operators';
+import { ownPath } from 'src/app/core/utils/own-path';
 
 @Component({
   selector: 'app-company-switch',
@@ -22,12 +22,13 @@ export class CompanySwitchComponent implements OnInit, OnDestroy {
   private autoSwitchSub?: Subscription;
 
   constructor(private store: Store<AppState>,
-     private toastr: ToastrService,
       private router: Router,
       private route: ActivatedRoute) { }
 
+  load(): void { this.store.dispatch(loadCompanies()); }
+
   ngOnInit(): void {
-    this.store.dispatch(loadCompanies());
+    this.load();
 
     // Auto-select if user belongs to exactly one company
     this.autoSwitchSub = this.companies$.pipe(
@@ -40,10 +41,8 @@ export class CompanySwitchComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Only same-app dashboard pages are accepted from ?next= (never an arbitrary URL). */
   private landingUrl(): string {
-    const next = this.route.snapshot.queryParamMap.get('next');
-    return next && /^\/dashboard\/[a-z-]+$/.test(next) ? next : '/dashboard';
+    return ownPath(this.route.snapshot.queryParamMap.get('next')) ?? '/dashboard';
   }
 
   ngOnDestroy(): void {
@@ -52,8 +51,6 @@ export class CompanySwitchComponent implements OnInit, OnDestroy {
 
   switchCompany(company: Company): void {
     this.store.dispatch(setActiveCompany({ company }));
-    this.toastr.success(`Switched to ${company.name}`);
-    console.log(`Switched to company: ${company.name}`);
     this.router.navigateByUrl(this.landingUrl());
   }
 }

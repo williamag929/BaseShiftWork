@@ -44,18 +44,6 @@
             <td mat-cell *matCellDef="let user">{{ user.displayName || '—' }}</td>
           </ng-container>
 
-          <!-- UID Type Column -->
-          <ng-container matColumnDef="uidType">
-            <th mat-header-cell *matHeaderCellDef i18n="@@company_users_admin.col_auth_type">Auth Type</th>
-            <td mat-cell *matCellDef="let user">
-              <span class="badge" [ngClass]="{
-                'badge-firebase': getUidType(user.uid) === 'Firebase',
-                'badge-api': getUidType(user.uid) === 'API',
-                'badge-invite': getUidType(user.uid) === 'Invite'
-              }">{{ getUidType(user.uid) }}</span>
-            </td>
-          </ng-container>
-
           <!-- Status Column -->
           <ng-container matColumnDef="isActive">
             <th mat-header-cell *matHeaderCellDef i18n="@@common.status">Status</th>
@@ -87,8 +75,8 @@
             </td>
           </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="['email', 'displayName', 'uidType', 'isActive', 'createdAt', 'actions']"></tr>
-          <tr mat-row *matRowDef="let row; columns: ['email', 'displayName', 'uidType', 'isActive', 'createdAt', 'actions'];"
+          <tr mat-header-row *matHeaderRowDef="['email', 'displayName', 'isActive', 'createdAt', 'actions']"></tr>
+          <tr mat-row *matRowDef="let row; columns: ['email', 'displayName', 'isActive', 'createdAt', 'actions'];"
               [ngClass]="{'inactive-row': !row.isActive}"></tr>
         </table>
       </div>

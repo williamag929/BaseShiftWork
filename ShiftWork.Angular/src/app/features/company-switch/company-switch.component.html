@@ -16,32 +16,36 @@
     <!-- Error State -->
     <div *ngIf="error$ | async" class="error-container">
       <i class="fa fa-exclamation-circle error-icon"></i>
-      <p class="error-text" i18n="@@company_switch.error">Error loading companies. Please try again.</p>
+      <p class="error-text" role="alert" i18n="@@company_switch.error">Error loading companies. Please try again.</p>
+      <button lzButton variant="primary" type="button" (click)="load()" i18n="@@common.try_again">Try again</button>
     </div>
 
     <!-- Companies List -->
     <div *ngIf="(companies$ | async) && (companies$ | async)!.length > 0 && !(loading$ | async)" class="companies-list">
-      <div
+      <button
+        type="button"
         class="company-item"
         *ngFor="let company of companies$ | async; let i = index"
         (click)="switchCompany(company)"
         [style.animation-delay.ms]="i * 50">
-        <div class="company-icon">
+        <span class="company-icon">
           <i class="fa fa-briefcase"></i>
-        </div>
-        <div class="company-info">
-          <h3 class="company-name">{{company.name}}</h3>
+        </span>
+        <span class="company-info">
+          <span class="company-name">{{company.name}}</span>
           <span class="company-arrow">
             <i class="fa fa-chevron-right"></i>
           </span>
-        </div>
-      </div>
+        </span>
+      </button>
     </div>
 
     <!-- Empty State -->
-    <div *ngIf="(companies$ | async)?.length === 0 && !(loading$ | async)" class="empty-state">
+    <div *ngIf="(companies$ | async)?.length === 0 && !(loading$ | async) && !(error$ | async)" class="empty-state">
       <i class="fa fa-building-o empty-icon"></i>
       <p class="empty-text" i18n="@@company_switch.empty">No companies available</p>
     </div>
+
+    <p class="sign-out"><app-sign-out></app-sign-out></p>
   </div>
 </div>
