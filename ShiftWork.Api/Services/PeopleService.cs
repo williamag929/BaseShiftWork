@@ -18,6 +18,8 @@ namespace ShiftWork.Api.Services
     Task<IEnumerable<Person>> GetAll(string companyId, int pageNumber, int pageSize, string searchQuery);
     Task<Person?> Get(string companyId, int personId);
     Task<Person> Add(Person person);
+    /// <summary>"email" or "phone" when somebody of this company already has it, else null.</summary>
+    Task<string?> FindDuplicateAsync(Person person);
     Task<Person> Update(Person person);
         Task<bool> Delete(string companyId, int personId);
     Task<Person?> UpdatePersonStatus(int personId, string status);
@@ -72,6 +74,28 @@ namespace ShiftWork.Api.Services
             await _context.SaveChangesAsync();
             _logger.LogInformation("Person with ID {PersonId} created.", person.PersonId);
             return person;
+        }
+
+        public async Task<string?> FindDuplicateAsync(Person person)
+        {
+            var email = (person.Email ?? string.Empty).Trim().ToLowerInvariant();
+            var phone = PhoneKey(person.PhoneNumber);
+            if (email.Length == 0 && phone.Length == 0) return null;
+
+            // Compared here: phones are stored as typed, with spaces and signs.
+            var others = await _context.Persons
+                .Where(p => p.CompanyId == person.CompanyId && !p.IsSandbox)
+                .Select(p => new { p.Email, p.PhoneNumber })
+                .ToListAsync();
+            if (email.Length > 0 && others.Any(p => (p.Email ?? string.Empty).Trim().ToLowerInvariant() == email)) return "email";
+            return phone.Length > 0 && others.Any(p => PhoneKey(p.PhoneNumber) == phone) ? "phone" : null;
+        }
+
+        /// <summary>The last ten digits, so a country code doesn't hide a repeat. Short numbers tell nobody apart.</summary>
+        private static string PhoneKey(string? phone)
+        {
+            var digits = new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
+            return digits.Length < 7 ? string.Empty : digits.Length > 10 ? digits[^10..] : digits;
         }
 
         public async Task<Person> Update(Person person)

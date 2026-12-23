@@ -205,6 +205,9 @@ namespace ShiftWork.Api.Controllers
                 {
                     person.Pin = BCrypt.Net.BCrypt.HashPassword(personDto.Pin);
                 }
+                if (await _peopleService.FindDuplicateAsync(person) is { } taken)
+                    return Conflict(new { code = $"person_{taken}_taken", message = $"A person with this {taken} already exists." });
+
                 var createdPerson = await _peopleService.Add(person);
 
                 if (createdPerson == null)

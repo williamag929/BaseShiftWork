@@ -17,7 +17,33 @@ export interface ChangePasswordDto {
   confirmPassword: string;
 }
 
+export interface PersonRow {
+  personId: number;
+  name: string;
+  email: string;
+  phoneNumber?: string | null;
+  status?: string;
+}
+export interface Role { roleId: number; name: string }
+export type InviteStatus = 'None' | 'Pending' | 'Active';
+
 class PeopleService {
+  async addPerson(companyId: string, person: { name: string; email: string; phoneNumber: string | null }): Promise<PersonRow> {
+    return apiClient.post<PersonRow>(`/api/companies/${companyId}/people`, { ...person, companyId, status: 'Active' });
+  }
+
+  async sendInvite(companyId: string, personId: number, roleIds: number[]): Promise<void> {
+    await apiClient.post(`/api/companies/${companyId}/people/${personId}/send-invite`, { roleIds });
+  }
+
+  async getInviteStatus(companyId: string, personId: number): Promise<{ status: InviteStatus }> {
+    return apiClient.get(`/api/companies/${companyId}/people/${personId}/invite-status`, { params: { noCacheBust: true } });
+  }
+
+  async getRoles(companyId: string): Promise<Role[]> {
+    return apiClient.get<Role[]>(`/api/companies/${companyId}/roles`);
+  }
+
   async getPeople(companyId: string): Promise<PersonDto[]> {
     return apiClient.get<PersonDto[]>(`/api/companies/${companyId}/people`, { params: { pageSize: 1000 } });
   }

@@ -5,6 +5,8 @@ export type Asked =
   | { kind: 'time_off_no_day' }
   | { kind: 'hours' }
   | { kind: 'schedule' }
+  | { kind: 'add_person'; name: string; email: string; phone: string }
+  | { kind: 'add_site'; name: string }
   | { kind: 'unknown' };
 
 const WEEKDAYS: Record<string, number> = {
@@ -54,12 +56,35 @@ function daysIn(said: string, today: Date): Date[] {
   return found.sort((a, b) => a.at - b.at).map((f) => f.date!);
 }
 
+const ADD = 'agrega(?:r)?|anade|anadir|add|registra(?:r)?|crea(?:r)?|create';
+const NEW = 'nuevo|nueva|new';
+const WORKER = 'persona|empleado|empleada|trabajador|trabajadora|person|employee|worker';
+const ADD_SITE = new RegExp(`\\b(?:(?:${ADD}) (?:(?:un|una|el|la|a|an|the) )?(?:(?:${NEW}) )?|(?:${NEW}) )(?:sitio|obra|job ?site|site)\\b`);
+const ADD_PERSON = new RegExp(`\\b(?:${ADD}|invita(?:r)?|invite)\\b|\\b(?:${NEW}) (?:${WORKER})\\b`);
+const EMAIL = /[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}/i;
+const PHONE = /\+?\d[\d\s().-]{5,}\d/;
+const FILLER = new RegExp(`^(?:\\s*(?:a|al|an|un|una|the|${NEW}|${WORKER}|llamad[oa]|called|named)(?![\\p{L}]))+`, 'iu');
+const tidy = (text: string) => text.replace(FILLER, '').replace(/^[\s:,-]+|[\s:,.-]+$/g, '').replace(/\s+/g, ' ');
+
+/** Who to add, from the words after the verb. It only fills the form in, where the manager reads it. */
+function person(said: string, rest: string): Asked {
+  const email = EMAIL.exec(said)?.[0] ?? '';
+  const without = rest.replace(EMAIL, ' ');
+  const phone = PHONE.exec(without)?.[0] ?? '';
+  const name = tidy(without.replace(PHONE, ' ').replace(/(?<![\p{L}])(con|with|correo|email|telefono|teléfono|phone)(?![\p{L}]).*$/iu, ''));
+  return { kind: 'add_person', name, email, phone };
+}
+
 /**
  * What a person wants, from their own words in English or Spanish. It runs on the phone, so it works without signal,
  * and it never fills in a day that wasn't said: a wrong request would reach the manager.
  */
-export function understand(text: string, now: Date = new Date()): Asked {
+export function understand(words: string, now: Date = new Date()): Asked {
+  // Composed, so a position found in the plain text is the same one in the original.
+  const text = words.normalize('NFC');
   const said = plain(text);
+  const site = ADD_SITE.exec(said);
+  if (site) return { kind: 'add_site', name: tidy(text.slice(site.index + site[0].length)) };
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const sick = /\b(enferm\w*|sick|ill|medico|doctor)\b/.test(said);
   const vacation = /\b(vacacion\w*|vacation|holiday)\b/.test(said);
@@ -74,5 +99,7 @@ export function understand(text: string, now: Date = new Date()): Asked {
   }
   if (/\b(horas|hours)\b/.test(said)) return { kind: 'hours' };
   if (/\b(horario|turnos?|schedule|shifts?|donde trabajo|cuando trabajo|where do i work|when do i work)\b/.test(said)) return { kind: 'schedule' };
+  const add = ADD_PERSON.exec(said);
+  if (add) return person(text, text.slice(add.index + add[0].length));
   return { kind: 'unknown' };
 }
