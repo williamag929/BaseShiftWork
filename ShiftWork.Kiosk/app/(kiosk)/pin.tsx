@@ -20,6 +20,7 @@ import { useDeviceStore } from '@/store/deviceStore';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
+import { logger } from '@/utils/logger';
 
 const PIN_ERRORS = {
   wrong: 'kiosk_app.pin_incorrect',
@@ -102,6 +103,12 @@ export default function PinScreen() {
           setPin('');
           resetTimeout();
         }
+      } catch (err) {
+        logger.error('[PIN] Could not go on', err);
+        setError(true);
+        setErrorMsg(t(PIN_ERRORS.failed));
+        setPin('');
+        resetTimeout();
       } finally {
         setLoading(false);
       }

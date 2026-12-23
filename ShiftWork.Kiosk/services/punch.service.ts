@@ -57,7 +57,9 @@ async function enqueueAndSchedule(input: CommitInput): Promise<{ eventLogId: str
     kioskDevice: kioskDeviceId,
     geoLocation: getLastKnownGeo() ?? undefined,
     sealPin: pin && pinPublicKey
-      ? (eventLogId) => sealPin(pinPublicKey, eventLogId, input.employee.personId, pin)
+      ? (punch) => sealPin(pinPublicKey, {
+        ...punch, personId: input.employee.personId, eventType: input.eventType, locationId: locationId || undefined,
+      }, pin)
       : undefined,
     answers: input.answers,
     photoUri: input.photoUri,

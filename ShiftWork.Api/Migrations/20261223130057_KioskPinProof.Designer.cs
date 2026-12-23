@@ -12,7 +12,7 @@ using ShiftWork.Api.Data;
 namespace ShiftWork.Api.Migrations
 {
     [DbContext(typeof(ShiftWorkContext))]
-    [Migration("20261223113538_KioskPinProof")]
+    [Migration("20261223130057_KioskPinProof")]
     partial class KioskPinProof
     {
         /// <inheritdoc />
@@ -1561,6 +1561,26 @@ namespace ShiftWork.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("KioskRefusedPunchId"));
 
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("AcceptedByCompanyUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("AcceptedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<int?>("AcceptedByPersonId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AnswersJson")
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
                     b.Property<string>("CompanyId")
                         .IsRequired()
                         .HasMaxLength(450)
@@ -1611,6 +1631,11 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<DateTime?>("ReviewedAt")
                         .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Tablet")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("loqzen_ignore_case");
 
                     b.HasKey("KioskRefusedPunchId");
 
@@ -1710,6 +1735,9 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<bool>("RequirePin")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("RequirePinSince")
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Settings")
                         .HasColumnType("text")
@@ -1955,6 +1983,9 @@ namespace ShiftWork.Api.Migrations
                     b.Property<string>("Pin")
                         .HasColumnType("text")
                         .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime?>("PinChangedAt")
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("PreferredLanguage")
                         .HasColumnType("text")

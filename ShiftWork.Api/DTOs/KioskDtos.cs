@@ -117,6 +117,9 @@ namespace ShiftWork.Api.DTOs
         /// <summary>Set by the server when the call carries the key of an activated tablet.</summary>
         [JsonIgnore]
         public bool FromActivatedTablet { get; set; }
+        /// <summary>Set by the server: which tablet wrong PINs are counted against.</summary>
+        [JsonIgnore]
+        public string? TabletId { get; set; }
     }
 
     /// <summary>
@@ -127,6 +130,10 @@ namespace ShiftWork.Api.DTOs
         public int KioskQuestionId { get; set; }
         public string AnswerText { get; set; } = string.Empty;
     }
+
+    public record AcceptRefusedPunchRequest(string Reason);
+
+    public record KioskRefusedPageDto(List<KioskRefusedPunchDto> Items, int Total);
 
     /// <summary>A refused tablet punch, as the office sees it.</summary>
     public class KioskRefusedPunchDto
@@ -140,7 +147,7 @@ namespace ShiftWork.Api.DTOs
         public string? LocalTime { get; set; }
         public string? LocationName { get; set; }
         public string? PhotoUrl { get; set; }
-        /// <summary>wrong_pin, no_pin, missing_pin, too_many_attempts, too_old or unknown_site.</summary>
+        /// <summary>wrong_pin, no_pin, missing_pin, pin_changed, unverifiable, too_old, future or unknown_site.</summary>
         public string Reason { get; set; } = string.Empty;
     }
 

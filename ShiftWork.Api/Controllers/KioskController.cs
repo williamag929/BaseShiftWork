@@ -11,6 +11,9 @@ using ShiftWork.Api.Services;
 using ShiftWork.Api.DTOs;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Linq;
 using System.Threading.Tasks;
 using BCrypt.Net;
@@ -124,8 +127,8 @@ namespace ShiftWork.Api.Controllers
         }
 
         /// <summary>
-        /// Returns the PIN/photo switches for the site a kiosk is enrolled to.
-        /// Anonymous, like the other kiosk reads; only booleans are exposed.
+        /// Returns the PIN/photo switches for the site a kiosk is enrolled to, and the company's public key,
+        /// with which the tablet seals PINs.
         /// </summary>
         [HttpGet("{companyId}/config")]
         [AllowAnonymous]
@@ -175,6 +178,7 @@ namespace ShiftWork.Api.Controllers
         /// No authentication required — the person must belong to the specified company.
         /// </summary>
         [HttpPost("{companyId}/clock")]
+        [KioskClockLimit]
         [AllowAnonymous]
         [RequireKioskKey]
         public async Task<ActionResult<KioskClockResponse>> ClockFromKiosk(string companyId, [FromBody] KioskClockRequest request)
@@ -187,11 +191,20 @@ namespace ShiftWork.Api.Controllers
                 return BadRequest(new { message = "EventType must be 'ClockIn' or 'ClockOut'." });
 
             request.FromActivatedTablet = HttpContext?.Items.ContainsKey(KioskKeyFilter.ActivatedTablet) == true;
+            // Only a tablet's own key tells tablets apart; a name in the body could be changed at every try.
+            request.TabletId = request.FromActivatedTablet
+                ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(HttpContext!.Request.Headers[KioskKeyFilter.Header].ToString())))
+                : null;
 
             try
             {
                 var result = await _kioskService.ClockFromKioskAsync(companyId, request);
                 return Ok(result);
+            }
+            catch (KioskPunchRejectedException ex) when (ex.RetryAfter is { } wait)
+            {
+                Response.Headers.RetryAfter = ((int)wait.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+                return StatusCode(ex.StatusCode, new { code = "kiosk_try_later", message = ex.Message });
             }
             catch (KioskPunchRejectedException ex)
             {

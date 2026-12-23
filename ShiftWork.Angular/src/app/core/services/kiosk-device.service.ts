@@ -55,12 +55,18 @@ export class KioskDeviceService {
     return this.http.get<{ required: boolean }>(`${this.url(companyId)}/require-key`);
   }
 
-  refusedPunches(companyId: string): Observable<RefusedPunch[]> {
-    return this.http.get<RefusedPunch[]>(`${environment.apiUrl}/companies/${companyId}/kiosk-refused-punches`);
+  refusedPunches(companyId: string, page: number): Observable<{ items: RefusedPunch[]; total: number }> {
+    return this.http.get<{ items: RefusedPunch[]; total: number }>(
+      `${environment.apiUrl}/companies/${companyId}/kiosk-refused-punches`, { params: { page } });
   }
 
   markReviewed(companyId: string, refusedPunchId: number): Observable<void> {
     return this.http.post<void>(`${environment.apiUrl}/companies/${companyId}/kiosk-refused-punches/${refusedPunchId}/reviewed`, {});
+  }
+
+  acceptRefused(companyId: string, refusedPunchId: number, reason: string): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiUrl}/companies/${companyId}/kiosk-refused-punches/${refusedPunchId}/accept`, { reason });
   }
 
   setRequireKey(companyId: string, required: boolean): Observable<void> {

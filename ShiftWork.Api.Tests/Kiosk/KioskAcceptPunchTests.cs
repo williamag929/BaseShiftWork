@@ -1,0 +1,98 @@
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using ShiftWork.Api.Models;
+using ShiftWork.Api.Services;
+using ShiftWork.Api.Tests.TestHelpers;
+using Xunit;
+
+namespace ShiftWork.Api.Tests.Kiosk;
+
+/// <summary>The office accepts a held tablet punch: it becomes a punch like a correction does.</summary>
+public class KioskAcceptPunchTests : IDisposable
+{
+    private const string Co = WorkedTimeWorld.CompanyId;
+    private readonly WorkedTimeWorld _w = new();
+    private readonly Mock<IPeopleService> _people = new();
+    private static readonly ActingPerson Boss = new(9, null);
+
+    public KioskAcceptPunchTests()
+    {
+        _w.Person(7, "Ana");
+        _w.Person(9, "Marta");
+        _w.Db.SaveChanges();
+    }
+
+    public void Dispose() => _w.Dispose();
+
+    private TimesheetDayService Days(ShiftWork.Api.Data.ShiftWorkContext db) =>
+        new(db, _w.Service(), new CompanyTimeZoneService(db), _people.Object, _w.Clock);
+
+    private KioskRefusedPunch Held(DateTime at, string type = "clockin")
+    {
+        var punch = new KioskRefusedPunch
+        {
+            CompanyId = Co, PersonId = 7, EventLogId = Guid.NewGuid(), EventType = type, EventDate = at,
+            LocationId = WorkedTimeWorld.SiteA, Reason = "pin_changed", RecordedAt = at, PhotoUrl = "p.jpg",
+        };
+        _w.Db.KioskRefusedPunches.Add(punch);
+        _w.Db.SaveChanges();
+        return punch;
+    }
+
+    [Fact]
+    public async Task Accepting_CreatesThePunch_AndSaysWhoAndWhen()
+    {
+        var held = Held(WorkedTimeWorld.Utc(1, 20, 8));
+
+        Assert.Null(await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "Accepted tablet punch", Boss));
+
+        var punch = await _w.NewContext().ShiftEvents.SingleAsync();
+        Assert.Equal((held.EventLogId, 7, "clockin", held.EventDate, "p.jpg"),
+            (punch.EventLogId, punch.PersonId, punch.EventType, punch.EventDate, punch.PhotoUrl));
+        var kept = await _w.NewContext().KioskRefusedPunches.SingleAsync();
+        Assert.Equal(("Marta", 9), (kept.AcceptedByName, kept.AcceptedByPersonId));
+        Assert.Equal(_w.Clock.GetUtcNow().UtcDateTime, kept.AcceptedAt);
+        Assert.NotNull(kept.ReviewedAt);
+        Assert.Equal("Marta", (await _w.NewContext().PunchCorrections.SingleAsync()).CorrectedByName);
+    }
+
+    [Fact]
+    public async Task ItCannotBeAcceptedTwice_NorByAnotherCompany()
+    {
+        var held = Held(WorkedTimeWorld.Utc(1, 20, 8));
+
+        Assert.Equal("not_found", await Days(_w.Db).AcceptTabletPunchAsync("88", held.KioskRefusedPunchId, "r", Boss));
+        Assert.Null(await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
+        Assert.Equal("done", await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
+
+        Assert.Equal(1, await _w.NewContext().ShiftEvents.CountAsync());
+    }
+
+    [Fact]
+    public async Task AFutureTimeOrOneInsideRecordedHours_IsNotAccepted()
+    {
+        _w.Worked(7, WorkedTimeWorld.Utc(1, 20, 8), WorkedTimeWorld.Utc(1, 20, 16));
+        _w.Db.SaveChanges();
+        var inside = Held(WorkedTimeWorld.Utc(1, 20, 10));
+        var ahead = Held(WorkedTimeWorld.Utc(3, 1, 8));
+
+        Assert.Equal("overlap", await Days(_w.Db).AcceptTabletPunchAsync(Co, inside.KioskRefusedPunchId, "r", Boss));
+        Assert.Equal("future", await Days(_w.Db).AcceptTabletPunchAsync(Co, ahead.KioskRefusedPunchId, "r", Boss));
+    }
+
+    [Fact]
+    public async Task TwoPeopleAcceptingAtOnce_CreateOnePunch()
+    {
+        if (TestDatabase.Server == null) return;
+        var held = Held(WorkedTimeWorld.Utc(1, 20, 8));
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(async () =>
+        {
+            using var db = _w.NewContext();
+            return await Days(db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss);
+        })));
+
+        Assert.Equal(1, results.Count(r => r == null));
+        Assert.Equal(1, await _w.NewContext().ShiftEvents.CountAsync());
+    }
+}

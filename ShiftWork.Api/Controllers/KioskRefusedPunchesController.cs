@@ -19,8 +19,23 @@ namespace ShiftWork.Api.Controllers
 
         [HttpGet]
         [Authorize(Policy = "schedule-shift-summaries.read")]
-        public async Task<ActionResult<IEnumerable<KioskRefusedPunchDto>>> GetAll(string companyId) =>
-            Ok(await _kiosk.GetRefusedPunchesAsync(companyId));
+        public async Task<ActionResult<KioskRefusedPageDto>> GetAll(string companyId, [FromQuery] int page = 1) =>
+            Ok(await _kiosk.GetRefusedPunchesAsync(companyId, page));
+
+        [HttpPost("{refusedPunchId:int}/accept")]
+        [Authorize(Policy = "shift-events.update")]
+        public async Task<IActionResult> Accept(string companyId, int refusedPunchId, [FromBody] AcceptRefusedPunchRequest request,
+            [FromServices] ITimesheetDayService days, [FromServices] IActingPersonService acting)
+        {
+            var problem = await days.AcceptTabletPunchAsync(companyId, refusedPunchId, request.Reason,
+                await acting.ResolveAsync(User, companyId));
+            return problem switch
+            {
+                null => NoContent(),
+                "not_found" => NotFound(),
+                _ => Conflict(new { code = problem }),
+            };
+        }
 
         [HttpPost("{refusedPunchId:int}/reviewed")]
         [Authorize(Policy = "shift-events.update")]

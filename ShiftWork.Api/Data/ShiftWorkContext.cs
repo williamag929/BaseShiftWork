@@ -39,6 +39,27 @@ namespace ShiftWork.Api.Data
         public DbSet<KioskDevice> KioskDevices { get; set; }
         public DbSet<KioskRefusedPunch> KioskRefusedPunches { get; set; }
         public DbSet<KioskPinKey> KioskPinKeys { get; set; }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            StampPinRules();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            StampPinRules();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        // Saved here, whoever changes them, because a tablet punch is judged by the rules at its tap.
+        private void StampPinRules()
+        {
+            foreach (var person in ChangeTracker.Entries<Person>().Where(e => e.State == EntityState.Modified))
+                if (person.Property(p => p.Pin).OriginalValue != person.Entity.Pin) person.Entity.PinChangedAt = DateTime.UtcNow;
+            foreach (var site in ChangeTracker.Entries<Location>().Where(e => e.State == EntityState.Modified))
+                if (!site.Property(l => l.RequirePin).OriginalValue && site.Entity.RequirePin) site.Entity.RequirePinSince = DateTime.UtcNow;
+        }
         public DbSet<ReplacementRequest> ReplacementRequests { get; set; }
         public DbSet<TimeOffRequest> TimeOffRequests { get; set; }
         public DbSet<PTOLedger> PTOLedgers { get; set; }

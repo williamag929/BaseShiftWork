@@ -88,6 +88,27 @@ describe('Outbox.drain', () => {
     expect(outbox.getSnapshot().entries).toHaveLength(0);
   });
 
+  it('a person told to wait does not hold up the others, and their own punches stay in order', async () => {
+    const { outbox, punch, deps, advance } = setup();
+    await outbox.enqueue(punch({ personId: 1 }));
+    await outbox.enqueue(punch({ personId: 1, eventType: 'ClockOut' }));
+    await outbox.enqueue(punch({ personId: 2 }));
+    advance(UNDO_HOLD_MS + 100);
+    deps.clock.mockRejectedValueOnce(Object.assign(new Error('wait'), { response: { status: 429, headers: { 'retry-after': '900' } } }));
+
+    await outbox.drain();
+    expect(deps.clock.mock.calls.map((c) => c[1].personId)).toEqual([1, 2]);
+
+    advance(899_000);
+    await outbox.drain();
+    expect(deps.clock).toHaveBeenCalledTimes(2);
+
+    advance(2_000);
+    await outbox.drain();
+    expect(deps.clock.mock.calls.slice(2).map((c) => c[1].eventType)).toEqual(['ClockIn', 'ClockOut']);
+    expect(outbox.getSnapshot().entries).toHaveLength(0);
+  });
+
   it('a transient failure keeps the punch, backs off, and stops the queue to preserve order', async () => {
     const { outbox, punch, deps, advance } = setup();
     await outbox.enqueue(punch({ personId: 1 }));
@@ -473,7 +494,7 @@ describe('refusedToShow', () => {
 describe('Outbox and the PIN', () => {
   it('stores a proof made for this punch, never the PIN', async () => {
     const { outbox, deps, punch, advance, getStored } = setup();
-    const seal = jest.fn((id: string) => `sealed-for-${id}`);
+    const seal = jest.fn(({ eventLogId }: { eventLogId: string }) => `sealed-for-${eventLogId}`);
     await outbox.enqueue(punch({ sealPin: seal }));
 
     expect(getStored()[0].pinProof).toBe('sealed-for-id-1');
@@ -495,14 +516,14 @@ describe('Outbox and the PIN', () => {
     expect(getStored()[0].pinProof).toBe('sealed');
   });
 
-  it('keeps why the server refused a punch', async () => {
+  it('keeps a refused punch to show, without its proof', async () => {
     const { outbox, deps, punch, advance, getStored } = setup();
     deps.clock.mockRejectedValueOnce(Object.assign(new Error('no'), { response: { status: 403, data: { reason: 'wrong_pin' } } }));
     await outbox.enqueue(punch({ sealPin: () => 'sealed' }));
     advance(UNDO_HOLD_MS);
     await outbox.drain();
 
-    expect(getStored()[0]).toMatchObject({ status: 'failed', refusedReason: 'wrong_pin' });
+    expect(getStored()[0]).toMatchObject({ status: 'failed' });
     expect(getStored()[0].pinProof).toBeUndefined();
   });
 });

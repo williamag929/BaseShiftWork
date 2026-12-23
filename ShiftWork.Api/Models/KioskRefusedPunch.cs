@@ -26,5 +26,15 @@ namespace ShiftWork.Api.Models
         public string Reason { get; set; } = string.Empty;
         public DateTime RecordedAt { get; set; }
         public DateTime? ReviewedAt { get; set; }
+        [MaxLength(100)]
+        public string? Tablet { get; set; }
+        /// <summary>Clock-out answers that came with the punch, for when it is accepted.</summary>
+        public string? AnswersJson { get; set; }
+        public DateTime? AcceptedAt { get; set; }
+        [MaxLength(200)]
+        public string? AcceptedByName { get; set; }
+        public int? AcceptedByPersonId { get; set; }
+        [MaxLength(450)]
+        public string? AcceptedByCompanyUserId { get; set; }
     }
 }

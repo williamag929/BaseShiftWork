@@ -25,9 +25,9 @@ export const outbox = new Outbox({
     return isLoaded && !keyProblem;
   },
   companyId: () => useDeviceStore.getState().companyId,
-  sealPin: async ({ companyId, locationId = 0, eventLogId, personId, pin }) => {
-    const config = await getJson<KioskConfig>(configCacheKey(companyId, locationId));
-    return config?.pinPublicKey && pin ? sealPin(config.pinPublicKey, eventLogId, personId, pin) : undefined;
+  sealPin: async (entry) => {
+    const config = await getJson<KioskConfig>(configCacheKey(entry.companyId, entry.locationId ?? 0));
+    return config?.pinPublicKey && entry.pin ? sealPin(config.pinPublicKey, entry, entry.pin) : undefined;
   },
 });
 

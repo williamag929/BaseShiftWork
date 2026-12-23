@@ -34,7 +34,7 @@ describe('ShiftsummariesComponent', () => {
         { provide: PeopleService, useValue: peopleServiceStub },
         { provide: PermissionService, useValue: { hasPermission: () => true } },
         { provide: TimesheetDayService, useValue: { get: () => NEVER } },
-        { provide: KioskDeviceService, useValue: { refusedPunches: () => of([]) } },
+        { provide: KioskDeviceService, useValue: { refusedPunches: () => of({ items: [], total: 0 }) } },
         { provide: ToastrService, useValue: {} },
         provideMockStore({ initialState: {}, selectors: [{ selector: selectActiveCompany, value: { companyId: 'test' } }] })
       ],

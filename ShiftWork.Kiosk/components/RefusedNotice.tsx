@@ -6,7 +6,6 @@ import { colors, spacing, radius, typography } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 
 const MAX_LINES = 3;
-const PIN_REASONS = ['wrong_pin', 'no_pin', 'missing_pin', 'too_many_attempts'];
 
 /** Stays on the home screen so a punch the server refused does not disappear without a word. */
 export function RefusedNotice({ names }: { names: Map<number, string> }) {
@@ -24,7 +23,6 @@ export function RefusedNotice({ names }: { names: Map<number, string> }) {
         <Text key={e.eventLogId} style={styles.line}>
           {names.get(e.personId) ?? ''} · {t(e.eventType === 'ClockIn' ? 'kiosk_app.refused_in' : 'kiosk_app.refused_out')} ·{' '}
           {new Date(e.eventDate).toLocaleString(locale, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-          {e.refusedReason && PIN_REASONS.includes(e.refusedReason) ? ` · ${t('kiosk_app.refused_pin')}` : ''}
         </Text>
       ))}
     </View>

@@ -9,7 +9,8 @@ jest.mock('@/store/configStore', () => ({
   useConfigStore: { getState: () => ({ config: { pinPublicKey: mockPinKey } }) },
 }));
 jest.mock('../pinProof', () => ({
-  sealPin: (key: string, id: string, personId: number) => `${key}:${id}:${personId}`,
+  sealPin: (key: string, p: { eventLogId: string; personId: number; eventType: string; eventDate: string; locationId?: number }) =>
+    `${key}:${p.eventLogId}:${p.personId}:${p.eventType}:${p.eventDate}:${p.locationId}`,
 }));
 jest.mock('@/store/deviceStore', () => ({
   useDeviceStore: {
@@ -68,7 +69,7 @@ describe('commitPunch', () => {
 
     const call = enqueue.mock.calls[0][0];
     expect(JSON.stringify(call)).not.toContain('8317');
-    expect(call.sealPin('e9')).toBe('server-key:e9:7');
+    expect(call.sealPin({ eventLogId: 'e9', eventDate: 't' })).toBe('server-key:e9:7:ClockIn:t:3');
   });
 
   it('does not record a punch whose PIN it cannot seal', async () => {

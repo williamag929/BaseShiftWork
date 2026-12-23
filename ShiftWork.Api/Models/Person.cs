@@ -27,6 +27,8 @@ namespace ShiftWork.Api.Models
         public string? StatusShiftWork { get; set; }
         public string? PhotoUrl { get; set; }
         public string? ExternalCode { get; set; }
+        /// <summary>Tablet punches made before this were typed with another PIN.</summary>
+        public DateTime? PinChangedAt { get; set; }
         public DateTime? LastUpdatedAt { get; set; } = DateTime.UtcNow; // Default to current time
         public string? LastUpdatedBy { get; set; } = "User";// Default to 'User' or any other default value you prefer
         

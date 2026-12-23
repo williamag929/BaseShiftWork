@@ -12,6 +12,18 @@ namespace ShiftWork.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<DateTime>(
+                name: "PinChangedAt",
+                table: "People",
+                type: "timestamp without time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "RequirePinSince",
+                table: "Locations",
+                type: "timestamp without time zone",
+                nullable: true);
+
             migrationBuilder.CreateTable(
                 name: "KioskPinKeys",
                 columns: table => new
@@ -48,7 +60,13 @@ namespace ShiftWork.Api.Migrations
                     GeoLocation = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true, collation: "loqzen_ignore_case"),
                     Reason = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, collation: "loqzen_ignore_case"),
                     RecordedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                    ReviewedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
+                    ReviewedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    Tablet = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true, collation: "loqzen_ignore_case"),
+                    AnswersJson = table.Column<string>(type: "text", nullable: true, collation: "loqzen_ignore_case"),
+                    AcceptedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    AcceptedByName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true, collation: "loqzen_ignore_case"),
+                    AcceptedByPersonId = table.Column<int>(type: "integer", nullable: true),
+                    AcceptedByCompanyUserId = table.Column<string>(type: "character varying(450)", maxLength: 450, nullable: true, collation: "loqzen_ignore_case")
                 },
                 constraints: table =>
                 {
@@ -81,6 +99,14 @@ namespace ShiftWork.Api.Migrations
 
             migrationBuilder.DropTable(
                 name: "KioskRefusedPunches");
+
+            migrationBuilder.DropColumn(
+                name: "PinChangedAt",
+                table: "People");
+
+            migrationBuilder.DropColumn(
+                name: "RequirePinSince",
+                table: "Locations");
         }
     }
 }

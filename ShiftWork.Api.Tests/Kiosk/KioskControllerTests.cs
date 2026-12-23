@@ -169,6 +169,20 @@ public class KioskControllerTests
     }
 
     [Fact]
+    public async Task ClockFromKiosk_SaysHowLongToWait()
+    {
+        _kioskServiceMock
+            .Setup(s => s.ClockFromKioskAsync(CompanyId, It.IsAny<KioskClockRequest>()))
+            .ThrowsAsync(new KioskPunchRejectedException(429, "Wait.", retryAfter: TimeSpan.FromMinutes(15)));
+        _sut.ControllerContext = new ControllerContext { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() };
+
+        var result = await _sut.ClockFromKiosk(CompanyId, new KioskClockRequest { PersonId = 1, EventType = "ClockIn" });
+
+        Assert.Equal(429, Assert.IsType<ObjectResult>(result.Result).StatusCode);
+        Assert.Equal("900", _sut.Response.Headers.RetryAfter.ToString());
+    }
+
+    [Fact]
     public async Task ClockFromKiosk_ReturnsBadRequest_ForABadEventDate()
     {
         _kioskServiceMock
