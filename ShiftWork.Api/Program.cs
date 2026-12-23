@@ -141,6 +141,10 @@ builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<ICompanyUserProfileService, CompanyUserProfileService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
 builder.Services.AddScoped<IScheduleShiftService, ScheduleShiftService>();
+builder.Services.AddScoped<IShiftCheckService, ShiftCheckService>();
+builder.Services.AddScoped<ISeatRuleService, SeatRuleService>();
+builder.Services.AddScoped<ICompanyBoundsService, CompanyBoundsService>();
+builder.Services.AddScoped<IShiftLockService, ShiftLockService>();
 builder.Services.AddScoped<ITaskShiftService, TaskShiftService>();
 builder.Services.AddScoped<IAwsS3Service, AwsS3Service>();
 builder.Services.AddScoped<AuditInterceptor>();
@@ -406,6 +410,8 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("schedules.create", policy => policy.Requirements.Add(new PermissionRequirement("schedules.create")));
     options.AddPolicy("schedules.update", policy => policy.Requirements.Add(new PermissionRequirement("schedules.update")));
     options.AddPolicy("schedules.delete", policy => policy.Requirements.Add(new PermissionRequirement("schedules.delete")));
+    // Checking a shift before saving it is part of creating it as much as of changing it.
+    options.AddPolicy("schedules.check", policy => policy.Requirements.Add(new PermissionRequirement("schedules.create", "schedules.update")));
 
     options.AddPolicy("schedule-shifts.read", policy => policy.Requirements.Add(new PermissionRequirement("schedule-shifts.read")));
     options.AddPolicy("schedule-shifts.create", policy => policy.Requirements.Add(new PermissionRequirement("schedule-shifts.create")));

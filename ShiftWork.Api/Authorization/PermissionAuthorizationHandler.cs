@@ -70,12 +70,13 @@ namespace ShiftWork.Api.Authorization
                 return;
             }
 
+            var keys = requirement.AlsoAllowed.Append(requirement.PermissionKey).ToArray();
             var hasPermission = await _context.UserRoles
                 .AsNoTracking()
                 .Where(ur => ur.CompanyUserId == companyUser.CompanyUserId && ur.CompanyId == companyId)
                 .SelectMany(ur => _context.RolePermissions.Where(rp => rp.RoleId == ur.RoleId))
                 .Select(rp => rp.Permission)
-                .AnyAsync(p => p.Key == requirement.PermissionKey);
+                .AnyAsync(p => keys.Contains(p.Key));
 
             if (hasPermission)
             {

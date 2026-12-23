@@ -5449,6 +5449,24 @@ What would you like to do?</source>
       <trans-unit id="punch.save_failed" datatype="html">
         <source>The time could not be recorded.</source>
       </trans-unit>
+      <trans-unit id="schedule_grid.seat_must_be_filled" datatype="html">
+        <source>This seat must be filled. Give the shift to somebody else.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_ended" datatype="html">
+        <source>This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.empty_shift" datatype="html">
+        <source>The shift starts and ends at the same time.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_worked" datatype="html">
+        <source>Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_refused" datatype="html">
+        <source><x id="count" equiv-text="refused.length"/> shift(s) were not published:</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.delete_failed" datatype="html">
+        <source>Failed to delete schedule</source>
+      </trans-unit>
       <trans-unit id="schedule_grid.sick_failed" datatype="html">
         <source>Failed to report sick. Please try again.</source>
       </trans-unit>

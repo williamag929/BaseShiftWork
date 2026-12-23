@@ -1,5 +1,6 @@
 jest.mock('../api-client', () => ({ apiClient: { get: jest.fn(), put: jest.fn() } }));
 import { apiClient } from '../api-client';
+import { planningService } from '../planning.service';
 import { scheduleService } from '../schedule.service';
 
 const get = apiClient.get as jest.Mock;
@@ -14,9 +15,9 @@ it('takes the site out of what the search answers', async () => {
 
 it('publishes with every field the schedule has, and only a draft', async () => {
   get.mockResolvedValueOnce({ scheduleId: 1, status: 'unpublished', crewId: 'k', areaId: 3 });
-  await scheduleService.publish('c', 1);
-  expect(put).toHaveBeenCalledWith('/api/companies/c/schedules/1', { scheduleId: 1, status: 'published', crewId: 'k', areaId: 3 });
+  await planningService.update('c', 1, { publish: true });
+  expect(put).toHaveBeenCalledWith('/api/companies/c/schedules/1', { scheduleId: 1, status: 'published', crewId: 'k', areaId: 3 }, { params: { acceptWarnings: false, tell: true } });
   get.mockResolvedValueOnce({ scheduleId: 2, status: 'published' });
-  await scheduleService.publish('c', 2);
+  await planningService.update('c', 2, { publish: true });
   expect(put).toHaveBeenCalledTimes(1);
 });

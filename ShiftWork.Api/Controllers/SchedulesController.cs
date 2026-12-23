@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
@@ -33,11 +34,15 @@ namespace ShiftWork.Api.Controllers
         private readonly IMapper _mapper;
         private readonly IMemoryCache _memoryCache;
         private readonly ILogger<SchedulesController> _logger;
+        private readonly ShiftNotices _notices;
+        private readonly ISeatRuleService _seats;
+        private readonly ICompanyBoundsService _bounds;
+        private readonly IShiftLockService _locks;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="SchedulesController"/> class.
         /// </summary>
-        public SchedulesController(IScheduleService scheduleService, ILocationService locationService, ICompanySettingsService settingsService, IScheduleValidationService validationService, IMapper mapper, IMemoryCache memoryCache, ILogger<SchedulesController> logger)
+        public SchedulesController(IScheduleService scheduleService, ILocationService locationService, ICompanySettingsService settingsService, IScheduleValidationService validationService, IMapper mapper, IMemoryCache memoryCache, ILogger<SchedulesController> logger, ShiftNotices notices, ISeatRuleService seats, ICompanyBoundsService bounds, IShiftLockService locks)
         {
             _scheduleService = scheduleService ?? throw new ArgumentNullException(nameof(scheduleService));
             _locationService = locationService ?? throw new ArgumentNullException(nameof(locationService));
@@ -46,7 +51,28 @@ namespace ShiftWork.Api.Controllers
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _memoryCache = memoryCache ?? throw new ArgumentNullException(nameof(memoryCache));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _notices = notices ?? throw new ArgumentNullException(nameof(notices));
+            _seats = seats ?? throw new ArgumentNullException(nameof(seats));
+            _bounds = bounds ?? throw new ArgumentNullException(nameof(bounds));
+            _locks = locks ?? throw new ArgumentNullException(nameof(locks));
         }
+
+        private BadRequestObjectResult NotInTheCompany() =>
+            BadRequest(new { code = "not_in_company", message = "That person or site is not in this company." });
+
+        private ConflictObjectResult Refused(string code) => Conflict(new { code, message = ShiftChangeRules.Message(code) });
+
+        private BadRequestObjectResult Empty() =>
+            BadRequest(new { code = ShiftChangeRules.EmptyShift, message = ShiftChangeRules.Message(ShiftChangeRules.EmptyShift) });
+
+        private Task<string?> RefusalAsync(string companyId, Schedule? stored, Schedule? incoming) =>
+            ShiftChangeRules.RefusalAsync(_seats, _locks, companyId, stored, incoming);
+
+        private static Schedule Voided(Schedule shift) => new()
+        {
+            CompanyId = shift.CompanyId, PersonId = shift.PersonId, LocationId = shift.LocationId,
+            StartDate = shift.StartDate, EndDate = shift.EndDate, Status = "void",
+        };
 
         /// <summary>
         /// Retrieves all schedules for a company.
@@ -200,7 +226,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(ScheduleDto), 201)]
         [ProducesResponseType(400)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<ScheduleDto>> PostSchedule(string companyId, [FromBody] ScheduleDto scheduleDto)
+        public async Task<ActionResult<ScheduleDto>> PostSchedule(string companyId, [FromBody] ScheduleDto scheduleDto, [FromQuery] bool acceptWarnings = false, [FromQuery] bool tell = true)
         {
             if (!ModelState.IsValid)
             {
@@ -222,10 +248,9 @@ namespace ShiftWork.Api.Controllers
                 schedule.TimeZone = location.TimeZone;
                 schedule.Type = "Shift"; // Default type, can be customized later
 
-                var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId);
-                if (validation.Errors.Any() || validation.Warnings.Any())
+                if (!await _bounds.HoldsAsync(companyId, scheduleDto.PersonId, scheduleDto.LocationId))
                 {
-                    return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
+                    return NotInTheCompany();
                 }
 
                 if (settings.AutoApproveShifts)
@@ -235,7 +260,22 @@ namespace ShiftWork.Api.Controllers
                         schedule.Status = "Published";
                     }
                 }
-                var createdSchedule = await _scheduleService.Add(schedule);
+                if (schedule.StartDate == schedule.EndDate)
+                {
+                    return Empty();
+                }
+                if (await RefusalAsync(companyId, null, schedule) is { } refusal)
+                {
+                    return Refused(refusal);
+                }
+
+                var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId);
+                if (validation.Errors.Any() || (validation.Warnings.Any() && !acceptWarnings))
+                {
+                    return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
+                }
+
+                var createdSchedule = await _scheduleService.Add(schedule, tell);
 
                 if (createdSchedule == null)
                 {
@@ -263,7 +303,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<IActionResult> PutSchedule(string companyId, int scheduleId, [FromBody] ScheduleDto scheduleDto)
+        public async Task<IActionResult> PutSchedule(string companyId, int scheduleId, [FromBody] ScheduleDto scheduleDto, [FromQuery] bool acceptWarnings = false, [FromQuery] bool tell = true)
         {
             if (scheduleId != scheduleDto.ScheduleId)
             {
@@ -281,10 +321,9 @@ namespace ShiftWork.Api.Controllers
                 var schedule = _mapper.Map<Schedule>(scheduleDto);
                 schedule.CompanyId = companyId;
 
-                var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId, scheduleId);
-                if (validation.Errors.Any() || validation.Warnings.Any())
+                if (!await _bounds.HoldsAsync(companyId, scheduleDto.PersonId, scheduleDto.LocationId))
                 {
-                    return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
+                    return NotInTheCompany();
                 }
 
                 var existingSchedule = await _scheduleService.Get(companyId, scheduleId);
@@ -300,7 +339,26 @@ namespace ShiftWork.Api.Controllers
                         schedule.Status = "Published";
                     }
                 }
-                var updatedSchedule = await _scheduleService.Update(schedule);
+                // History is said first: a shift that is locked says so, not which rule the change would break.
+                if (await RefusalAsync(companyId, existingSchedule, schedule) is { } refusal)
+                {
+                    return Refused(refusal);
+                }
+
+                // A note or a publish is not held up by what the saved row already breaks.
+                if (!ShiftChangeRules.SameWork(existingSchedule, schedule))
+                {
+                    if (schedule.StartDate == schedule.EndDate)
+                    {
+                        return Empty();
+                    }
+                    var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId, scheduleId);
+                    if (validation.Errors.Any() || (validation.Warnings.Any() && !acceptWarnings))
+                    {
+                        return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
+                    }
+                }
+                var updatedSchedule = await _scheduleService.Update(schedule, tell);
 
                 if (updatedSchedule == null)
                 {
@@ -328,11 +386,16 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(204)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<IActionResult> DeleteSchedule(string companyId, int scheduleId)
+        public async Task<IActionResult> DeleteSchedule(string companyId, int scheduleId, [FromQuery] bool tell = true)
         {
             try
             {
-                var isDeleted = await _scheduleService.Delete(companyId, scheduleId);
+                var shift = await _scheduleService.Get(companyId, scheduleId);
+                if (shift != null && await RefusalAsync(companyId, shift, null) is { } refusal)
+                {
+                    return Refused(refusal);
+                }
+                var isDeleted = await _scheduleService.Delete(companyId, scheduleId, tell);
                 if (!isDeleted)
                 {
                     return NotFound($"Schedule with ID {scheduleId} not found.");
@@ -358,12 +421,17 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(ScheduleDto), 200)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<ScheduleDto>> VoidSchedule(string companyId, int scheduleId, [FromQuery] string? voidedBy)
+        public async Task<ActionResult<ScheduleDto>> VoidSchedule(string companyId, int scheduleId, [FromQuery] bool tell = true)
         {
             try
             {
-                var userIdentifier = voidedBy ?? "system";
-                var schedule = await _scheduleService.VoidSchedule(companyId, scheduleId, userIdentifier);
+                var userIdentifier = UserClaims.EmailFor(User, companyId) ?? UserClaims.GetUserId(User) ?? "unknown";
+                var shift = await _scheduleService.Get(companyId, scheduleId);
+                if (shift != null && await RefusalAsync(companyId, shift, Voided(shift)) is { } refusal)
+                {
+                    return Refused(refusal);
+                }
+                var schedule = await _scheduleService.VoidSchedule(companyId, scheduleId, userIdentifier, tell);
                 if (schedule == null)
                 {
                     return NotFound($"Schedule with ID {scheduleId} not found.");

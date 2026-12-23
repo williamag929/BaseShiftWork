@@ -1,6 +1,8 @@
 import type { ShiftEventDto } from '@/types/api';
 
-export const startOfWeek = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay());
+/** How many days of its week are before this one, for a company whose week starts on Sunday or on Monday. */
+export const dayOfWeek = (date: Date, firstDay = 'Sunday') => (date.getDay() + (firstDay.toLowerCase() === 'monday' ? 6 : 0)) % 7;
+export const startOfWeek = (date: Date, firstDay?: string) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - dayOfWeek(date, firstDay));
 export const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 
 /** Hours between punches. An open clock-in counts only until "now", when it is given. */

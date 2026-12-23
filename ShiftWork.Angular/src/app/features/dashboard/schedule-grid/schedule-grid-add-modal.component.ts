@@ -37,6 +37,7 @@ export class ScheduleGridAddModalComponent implements OnInit {
   @Output() repeatSetPatternRequest = new EventEmitter<{ personId: number|null; baseDate: Date; locationId: number; areaId: number; start: string; end: string; personName: string }>();
   @Output() viewShiftHistoryRequest = new EventEmitter<{ personId: number; personName: string }>();
   @Input() deleteInProgress: boolean = false;
+  @Input() canReportSick: boolean = false;
 
   selectedPersonId: number | null = null;
   selectedLocationId: number = 0;

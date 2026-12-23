@@ -18,6 +18,9 @@ namespace ShiftWork.Api.Services
     {
         /// <summary>Published shifts of active people that start between two local days, both included.</summary>
         Task<IReadOnlyList<PlannedShift>> GetAsync(string companyId, DateOnly fromDay, DateOnly toDay);
+
+        /// <summary>When each person cannot come, between two wall-clock moments.</summary>
+        Task<ILookup<int, TimeOffWindow>> AwayAsync(string companyId, DateTime from, DateTime to);
     }
 
     public class PlannedShiftService : IPlannedShiftService
@@ -86,6 +89,9 @@ namespace ShiftWork.Api.Services
             }
             return from < to ? (from, to) : (null, end);
         }
+
+        public async Task<ILookup<int, TimeOffWindow>> AwayAsync(string companyId, DateTime from, DateTime to) =>
+            await LoadAwayAsync(companyId, await _companyZone.GetAsync(companyId), from, to);
 
         /// <summary>Approved time off, and the days a manager reported someone sick or off.</summary>
         private async Task<ILookup<int, TimeOffWindow>> LoadAwayAsync(string companyId, TimeZoneInfo zone, DateTime from, DateTime to)
