@@ -1,8 +1,9 @@
+import '@angular/localize/init';
 import { Component, OnInit } from '@angular/core';
 import { LastAdminError } from 'src/app/core/errors/last-admin.error';
 import { FormGroup, FormBuilder, Validators } from '@angular/forms';
 import { People } from 'src/app/core/models/people.model';
-import { PeopleService } from 'src/app/core/services/people.service';
+import { DuplicatePersonError, InvalidEmailError, PeopleService } from 'src/app/core/services/people.service';
 import { InviteService } from 'src/app/core/services/invite.service';
 import { ToastrService } from 'ngx-toastr';
 import { EMPTY, Observable, from } from 'rxjs';
@@ -165,7 +166,7 @@ export class PeopleComponent implements OnInit {
           this.toastr.success('Person updated successfully.');
           this.cancelEdit();
         },
-        (err) => { if (!this.planLimitPrompt.handle(err)) this.toastr.error(err instanceof LastAdminError ? err.message : 'Failed to update person.'); }
+        (err) => { if (!this.explain(err) && !this.planLimitPrompt.handle(err)) this.toastr.error(err instanceof LastAdminError ? err.message : 'Failed to update person.'); }
       );
     } else {
       const newPerson: People = {
@@ -173,15 +174,51 @@ export class PeopleComponent implements OnInit {
         companyId: this.activeCompany.companyId
         // roleIds removed: permissions now managed via CompanyUserProfiles
       };
-      this.peopleService.createPerson(newPerson.companyId, newPerson).subscribe({
-        next: person => {
-          this.people.push(person);
-          this.cancelEdit();
-          this.toastr.success('Person created successfully');
-        },
-        error: err => { if (!this.planLimitPrompt.handle(err)) this.toastr.error('Failed to create person.'); }
-      });
+      this.createPerson(newPerson);
     }
+  }
+
+  private createPerson(newPerson: People, allowSharedPhone = false): void {
+    this.peopleService.createPerson(newPerson.companyId, newPerson, allowSharedPhone).subscribe({
+      next: person => {
+        this.people.push(person);
+        this.cancelEdit();
+        this.toastr.success('Person created successfully');
+      },
+      error: err => {
+        if (err instanceof DuplicatePersonError && err.field === 'phone') {
+          if (confirm(this.sharedPhoneQuestion(newPerson.phoneNumber))) this.createPerson(newPerson, true);
+        } else if (!this.explain(err) && !this.planLimitPrompt.handle(err)) {
+          this.toastr.error('Failed to create person.');
+        }
+      }
+    });
+  }
+
+  /** Says why the email was refused; false when the error is something else. */
+  private explain(err: unknown): boolean {
+    let message = '';
+    if (err instanceof InvalidEmailError) {
+      message = $localize`:@@people.email_invalid:That email address is not valid.`;
+    } else if (err instanceof DuplicatePersonError && err.field === 'email') {
+      message = err.inactive
+        ? $localize`:@@people.email_inactive:An inactive person has that email. Reactivate them instead.`
+        : $localize`:@@people.email_taken:There is already a person with that email.`;
+    }
+    if (message) this.toastr.error(message);
+    return !!message;
+  }
+
+  private sharedPhoneQuestion(phone?: string): string {
+    // The same rule as the server: no extension, and no 1 in front of a United States number.
+    const key = (value?: string) => {
+      const digits = (value ?? '').replace(/\s*(?:ext\.?|extensi[oó]n|x|#)\s*\d+\s*$/i, '').replace(/\D/g, '');
+      return digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+    };
+    const owner = this.people.find(p => key(p.phoneNumber) === key(phone));
+    return owner
+      ? $localize`:@@people.phone_shared_named:${owner.name}:name: already has that phone. Add this person anyway?`
+      : $localize`:@@people.phone_shared:Another person already has that phone. Add this person anyway?`;
   }
 
   getInitials(name: string): string {

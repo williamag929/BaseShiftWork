@@ -38,6 +38,7 @@ import { Schedule } from 'src/app/core/models/schedule.model';
 import { Area } from 'src/app/core/models/area.model';
 import { AreaService } from 'src/app/core/services/area.service';
 import { Crew, CrewMemberAvailability } from 'src/app/core/models/crew.model';
+import { PermissionService } from 'src/app/core/services/permission.service';
 import { CrewService } from 'src/app/core/services/crew.service';
 import { ScheduleGridAddModalComponent } from './schedule-grid-add-modal.component';
 import { ReplacementPanelComponent } from './replacement-panel.component';
@@ -105,7 +106,7 @@ export class ScheduleGridComponent implements OnInit {
       error: (err) => {
         this.deleteInProgress = false;
         console.error('Failed to delete schedule', err);
-        alert('Failed to delete schedule');
+        alert(this.reason(err, $localize`:@@schedule_grid.delete_failed:Failed to delete schedule`));
       }
     });
   }
@@ -719,7 +720,6 @@ export class ScheduleGridComponent implements OnInit {
     if (!confirm(confirmMsg)) return;
 
     const voidPromises: Promise<any>[] = [];
-    const voidedBy = this.activeCompany?.companyId ? `user@${this.activeCompany.companyId}` : 'unknown';
 
     this.selectedShifts.forEach(shiftKey => {
       const [personIdStr, timestampStr] = shiftKey.split('-');
@@ -735,8 +735,7 @@ export class ScheduleGridComponent implements OnInit {
         voidPromises.push(
           this.scheduleService.voidSchedule(
             this.activeCompany.companyId,
-            original.scheduleId,
-            voidedBy
+            original.scheduleId
           ).toPromise()
         );
       }
@@ -753,7 +752,8 @@ export class ScheduleGridComponent implements OnInit {
       .catch(err => {
         this.loading = false;
         console.error('Error voiding shifts:', err);
-        alert('Failed to void some shifts. Please check the console.');
+        alert(this.reason(err, 'Failed to void some shifts. Please check the console.'));
+        this.loadScheduleData();
       });
   }
 
@@ -864,6 +864,27 @@ export class ScheduleGridComponent implements OnInit {
     return this.peopleList.filter(p => p.name.toLowerCase().includes(q));
   }
 
+  private readonly seatMustBeFilled = $localize`:@@schedule_grid.seat_must_be_filled:This seat must be filled. Give the shift to somebody else.`;
+  private readonly shiftWorked = $localize`:@@schedule_grid.shift_worked:Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.`;
+  private readonly shiftEnded = $localize`:@@schedule_grid.shift_ended:This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.`;
+  private readonly emptyShift = $localize`:@@schedule_grid.empty_shift:The shift starts and ends at the same time.`;
+  private readonly shiftHasParts = $localize`:@@schedule_grid.shift_has_parts:Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.`;
+
+  /** What the server said no for; its own rule messages where the screen has no words for the case. */
+  private reason(err: any, otherwise: string): string {
+    if (err?.error?.code === 'seat_must_be_filled') return this.seatMustBeFilled;
+    if (err?.error?.code === 'shift_worked') return this.shiftWorked;
+    if (err?.error?.code === 'shift_ended') return this.shiftEnded;
+    if (err?.error?.code === 'empty_shift') return this.emptyShift;
+    if (err?.error?.code === 'shift_has_parts') return this.shiftHasParts;
+    const said = [...(err?.error?.errors ?? []), ...(err?.error?.warnings ?? [])];
+    return Array.isArray(err?.error?.errors) && said.length ? said.join('\n') : otherwise;
+  }
+
+  get canReportSick(): boolean {
+    return this.permissions.hasPermission('shift-events.update');
+  }
+
   constructor(
     private store: Store<AppState>,
     private scheduleService: ScheduleService,
@@ -876,6 +897,7 @@ export class ScheduleGridComponent implements OnInit {
     private replacementRequestService: ReplacementRequestService,
     private settingsHelper: SettingsHelperService,
     private crewService: CrewService,
+    private permissions: PermissionService,
     private router: Router
   ) {
     this.activeCompany$ = this.store.select(selectActiveCompany);
@@ -1324,7 +1346,7 @@ export class ScheduleGridComponent implements OnInit {
       error: (err) => {
         this.loading = false;
         console.error('Failed to move shift', err);
-        alert('Failed to move shift. Please try again.');
+        alert(this.reason(err, 'Failed to move shift. Please try again.'));
       }
     });
   }
@@ -1566,7 +1588,7 @@ export class ScheduleGridComponent implements OnInit {
         },
         error: (err) => {
           console.error('Error updating schedule', err);
-          alert('Failed to update schedule. Please try again.');
+          alert(this.reason(err, 'Failed to update schedule. Please try again.'));
         }
       });
     } else {
@@ -1579,7 +1601,7 @@ export class ScheduleGridComponent implements OnInit {
         },
         error: (err) => {
           console.error('Error creating schedule', err);
-          alert('Failed to create schedule. Please try again.');
+          alert(this.reason(err, 'Failed to create schedule. Please try again.'));
         }
       });
     }
@@ -1799,17 +1821,19 @@ export class ScheduleGridComponent implements OnInit {
           ).toPromise();
         });
 
-        Promise.all(updatePromises)
-          .then(() => {
-            this.loading = false;
+        // Each one is answered for: one refusal does not hide what happened to the rest.
+        Promise.allSettled(updatePromises).then(results => {
+          this.loading = false;
+          const refused = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+          if (refused.length === 0) {
             alert($localize`:@@schedule_grid.publish_done:Successfully published ${unpublishedSchedules.length}:count: shift(s)!`);
-            this.loadScheduleData();
-          })
-          .catch(err => {
-            this.loading = false;
-            console.error('Error publishing schedules:', err);
-            alert($localize`:@@schedule_grid.publish_error:Failed to publish some schedules. Please try again.`);
-          });
+          } else {
+            const generic = $localize`:@@schedule_grid.publish_error:Failed to publish some schedules. Please try again.`;
+            const reasons = [...new Set(refused.map(r => this.reason(r.reason, generic)))].join('\n');
+            alert($localize`:@@schedule_grid.publish_refused:${refused.length}:count: shift(s) were not published:` + '\n' + reasons);
+          }
+          this.loadScheduleData();
+        });
       },
       error: (err) => {
         this.loading = false;

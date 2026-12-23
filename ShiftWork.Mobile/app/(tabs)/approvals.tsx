@@ -12,7 +12,7 @@ import { requestDay } from '@/utils/hours';
 export default function ApprovalsScreen() {
   const { t } = useTranslation();
   const { kind } = useLocalSearchParams<{ kind: 'time_off' | 'hours' }>();
-  const { list, busy, state, toReview, odd, working } = useDecisions();
+  const { list, busy, state, toReview, odd, working, ownWaiting } = useDecisions();
   const { isLoading: loading, isError: failed, refetch, isFetching } = state[kind === 'hours' ? 'hours' : 'time_off'];
   const mine = list.filter((d) => d.kind === kind);
   return (
@@ -21,6 +21,7 @@ export default function ApprovalsScreen() {
       {loading && <ActivityIndicator color={colors.primary} />}
       {!loading && !mine.length && !(kind === 'hours' && (odd.length || working.length)) && <Quiet>{t(failed ? 'decide.pull' : 'hand.nothing')}</Quiet>}
       {mine.map((d) => <DecisionCard key={d.id} decision={d} busy={busy} />)}
+      {kind === 'hours' && ownWaiting > 0 && <Quiet>{t(ownWaiting === 1 ? 'decide.own_one' : 'decide.own', { count: ownWaiting })}</Quiet>}
       {kind === 'hours' && <OddDays days={odd} />}
       {kind === 'hours' && working.map((w) => (
         <Quiet key={`${w.personId}|${w.day}`}>{t('correct.working_row', { name: w.personName, day: formatDay(requestDay(`${w.day.slice(0, 10)}T00:00:00Z`)) })}</Quiet>

@@ -7,7 +7,11 @@ namespace ShiftWork.Api.DTOs
     /// <param name="Start">Wall time at the site, HH:mm. Null when the clock-in was not recorded. The same for End.</param>
     /// <param name="BreakMinutes">Null until the shift has both times.</param>
     public record TimesheetShiftDto(Guid? ClockInId, Guid? ClockOutId, int? LocationId, string? Start, string? End,
-        int? BreakMinutes, bool BreakAutoDeducted, int WorkedMinutes, string? Issue, IReadOnlyList<PunchNoteDto>? Notes = null);
+        int? BreakMinutes, bool BreakAutoDeducted, int WorkedMinutes, string? Issue, IReadOnlyList<PunchNoteDto>? Notes = null, IReadOnlyList<PunchPhotoDto>? Photos = null);
+
+    /// <summary>One punch of the shift and its photo, if one was taken. The link is signed as it is sent.</summary>
+    /// <param name="Punch">"clockin" or "clockout".</param>
+    public record PunchPhotoDto(string Punch, string? PhotoUrl, string? TakenAt = null);
 
     /// <summary>What happened to a punch from a device on its way in.</summary>
     /// <param name="Punch">"clockin" or "clockout".</param>
@@ -24,7 +28,7 @@ namespace ShiftWork.Api.DTOs
     /// <param name="Version">Sent back with a correction, so nobody overwrites times they have not seen.</param>
     public record TimesheetDayDto(int PersonId, string PersonName, DateOnly Day, string Version,
         IReadOnlyList<TimesheetShiftDto> Shifts, IReadOnlyList<TimesheetCorrectionDto> Corrections,
-        IReadOnlyList<TimesheetAnswerDto> Answers);
+        IReadOnlyList<TimesheetAnswerDto> Answers, string? OwnApproval = null);
 
     /// <param name="BreakMinutes">Null = leave it to the company's rule.</param>
     public record CorrectedShiftDto(Guid? ClockInId, Guid? ClockOutId, int? LocationId, string? Start, string? End, int? BreakMinutes);

@@ -102,6 +102,28 @@ public class OwnPunchOnlyTests
         Assert.Empty(await Stored());
     }
 
+    [Theory]
+    [InlineData("sick")]
+    [InlineData("timeoff")]
+    [InlineData("TimeOff")]
+    public async Task LeaveIsNotReportedOnThisRouteByWhoMayNotCorrect(string type)
+    {
+        var result = await Post(PhoneOfAna, Punch(Ana, type));
+
+        Assert.Equal(403, Status(result));
+        Assert.Contains("no_permission", System.Text.Json.JsonSerializer.Serialize(((ObjectResult)result.Result!).Value));
+        Assert.Empty(await Stored());
+    }
+
+    [Fact]
+    public async Task WhoMayCorrectStillReportsSomebodySick()
+    {
+        var result = await Post(Manager, Punch(Ben, "sick"));
+
+        Assert.IsType<CreatedAtActionResult>(result.Result);
+        Assert.Equal("sick", Assert.Single(await Stored()).EventType);
+    }
+
     [Fact]
     public async Task AnEmployeeCannotSendAnOldTimeByCallingItManual()
     {

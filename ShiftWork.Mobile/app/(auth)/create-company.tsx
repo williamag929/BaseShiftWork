@@ -9,10 +9,15 @@ import { accountService } from '@/services/account.service';
 import { colors, radius, spacing } from '@/styles/tokens';
 import { accountError } from '@/utils/accountError';
 import { loginSchema } from '@/utils/schemas/auth';
-import { phoneZone, placeName, searchZones, timeThere } from '@/utils/zonePick';
+import { placeName, searchZones, timeThere } from '@/utils/place';
 
 // The server sends nothing again within this time, and keeps only a hash of the link it sent.
 const RESEND_SECONDS = 600;
+/** Null when the phone does not say: a company set to UTC would count every day wrong without anybody noticing. */
+const phoneZone = () => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return zone && zone !== 'Etc/Unknown' ? zone : null;
+};
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const isEmail = (text: string) => loginSchema.shape.email.safeParse(text.trim()).success;
 

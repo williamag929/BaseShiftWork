@@ -203,7 +203,7 @@ public class AccountRecoveryTests : IDisposable
     [Theory]
     [InlineData("uid-sam", Ana, "ana2@x.com")]
     [InlineData("uid-sam", Boss, "boss@x.com")]
-    [InlineData("uid-boss", Sam, "boss@x.com")]
+    [InlineData("uid-boss", Sam, "sam2@x.com")]
     public async Task OrdinaryEdits_StillWork(string asUid, int person, string email)
     {
         Assert.IsType<OkObjectResult>(await People(asUid).PutPerson("A", person, Dto(Row(person), email)));
