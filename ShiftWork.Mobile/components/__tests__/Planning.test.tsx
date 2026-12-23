@@ -113,12 +113,12 @@ describe('publishing a week', () => {
     await press(/^Publicar 2/);
 
     expect(api.put).not.toHaveBeenCalled();
-    expect(screen.getByText('A quién se avisa: Ana Ruiz')).toBeTruthy();
+    expect(screen.getByText('A quién se avisa: Ana Ruiz, Cal Diaz')).toBeTruthy();
     expect(screen.getByText(/Tiene otro turno/)).toBeTruthy();
-    expect(screen.getByText('1 queda en borrador hasta que se arregle.')).toBeTruthy();
+    expect(screen.queryByText(/queda en borrador/)).toBeNull();
 
     await press('Publicar sin avisar');
-    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(api.put).toHaveBeenCalledTimes(2);
     expect(api.put.mock.calls[0][0]).toBe('/api/companies/1/schedules/1');
     expect(api.put.mock.calls[0][1]).toMatchObject({ status: 'published', areaId: 3 });
     expect(api.put.mock.calls[0][2]).toEqual({ params: { acceptWarnings: true, tell: false } });
@@ -307,28 +307,85 @@ describe('what the review found', () => {
     expect(api.post.mock.calls.some((c) => c[0] === '/api/companies/1/schedules')).toBe(false);
   });
 
-  it('leaves a worked shift and a shift of several days alone', async () => {
-    found = [shift(1, 10, at(-3)), { ...shift(2, 11, at(1)), endDate: `${at(3)}T15:00:00Z` }];
-    mockParams = { id: '1' };
-    await show(<ShiftEditScreen />);
-    expect(screen.getByText('Este turno ya terminó: queda como está.')).toBeTruthy();
-    expect(screen.queryByText('Quitar turno')).toBeNull();
-
+  it('leaves a shift of several days alone', async () => {
+    found = [{ ...shift(2, 11, at(1)), endDate: `${at(3)}T15:00:00Z` }];
     mockParams = { id: '2' };
     await show(<ShiftEditScreen />);
+
     expect(screen.getByText('Este turno dura varios días: cámbialo en la web.')).toBeTruthy();
     expect(screen.queryByText('Quitar turno')).toBeNull();
   });
 
-  it('only shows a past week', async () => {
+  it('gives an ended shift to who worked it, or voids it, and nothing else', async () => {
+    found = [shift(1, 10, at(-3))];
+    mockParams = { id: '1' };
+    await show(<ShiftEditScreen />);
+
+    expect(screen.getByText('Este turno ya terminó. Puedes dárselo a quien lo trabajó o anularlo.')).toBeTruthy();
+    expect(screen.queryByText('Quitar turno')).toBeNull();
+    expect(screen.queryByText('Obra')).toBeNull();
+    await press('Anular turno');
+    await press('Anular sin avisar');
+    expect(api.post).toHaveBeenCalledWith('/api/companies/1/schedules/1/void', {}, { params: { tell: false } });
+    expect(api.delete).not.toHaveBeenCalled();
+  });
+
+  it('removes a draft of a past week', async () => {
     found = [shift(1, 10, at(-6), 'unpublished')];
     await show(<TeamScreen />);
     await act(async () => { fireEvent.press(screen.getByLabelText('Semana anterior')); });
     await settle();
-    await settle();
-
+    await press(/^lun/i);
+    await press('Ana Ruiz');
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { id: 1 } });
     expect(screen.queryByText(/^Publicar/)).toBeNull();
-    expect(screen.queryByText('Agregar turno')).toBeNull();
+    expect(screen.queryByText('Añadir turno')).toBeNull();
+
+    mockParams = { id: '1' };
+    await show(<ShiftEditScreen />);
+    await press('Quitar turno');
+    await press('Quitar');
+    expect(api.delete).toHaveBeenCalledWith('/api/companies/1/schedules/1', { params: { acceptWarnings: false, tell: true } });
+  });
+
+  it('offers a shift for the rest of one that is under way', async () => {
+    jest.setSystemTime(new Date(2027, 2, 8, 11, 2));
+    found = [shift(2, 11, '2027-03-08')];
+    seats = [{ locationId: 1, fixedSeats: true }];
+    conflicts = (d) => (d.personId === 11 ? [{ code: 'away', blocking: false }] : []);
+    mockParams = { id: '2' };
+    await show(<ShiftEditScreen />);
+    expect(screen.getByText(/cambia la hora final/)).toBeTruthy();
+    expect(screen.queryByText(/Este puesto se debe cubrir/)).toBeNull();
+    await press('Añadir un turno para el resto');
+
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { day: '2027-03-08', site: 1, from: '11:00', to: '15:00' } });
+    mockParams = { day: '2027-03-08', site: '1', from: '11:00', to: '15:00' };
+    await show(<ShiftEditScreen />);
+    expect(screen.getByText('Desde: 11:00')).toBeTruthy();
+    expect(screen.getByText('Hasta: 15:00')).toBeTruthy();
+    jest.setSystemTime(new Date(2027, 2, 7, 9));
+  });
+
+  it('says so when a shift starts and ends at the same time', async () => {
+    useModeStore.setState({ mode: 'hand' });
+    mockParams = { day: at(3), from: '07:00', to: '07:00' };
+    await show(<ShiftEditScreen />);
+    await press('Ana Ruiz');
+
+    expect(screen.getByText('El turno empieza y termina a la misma hora.')).toBeTruthy();
+    await press('Guardar');
+    expect(api.post.mock.calls.some((c) => c[0] === '/api/companies/1/schedules')).toBe(false);
+  });
+
+  it('says publish, and nothing about waiting, where saving publishes and nobody is told', async () => {
+    settings = { ...settings, publishesOnSave: true, tellsNew: false };
+    found = [shift(1, 10, at(-6))];
+    mockParams = { week: at(0) };
+    await show(<PlanWeekScreen />);
+
+    expect(screen.getByText('Publicar 1 turno en 145 Broome St')).toBeTruthy();
+    expect(screen.queryByText(/hasta que publiques/)).toBeNull();
   });
 
   it('shows a published shift of somebody who cannot come as needing somebody', async () => {

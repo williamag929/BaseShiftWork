@@ -140,7 +140,7 @@ namespace ShiftWork.Api.Services
         {
             _context.Schedules.Add(schedule);
             await _context.SaveChangesAsync();
-            if (tell) _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", null, ShiftSnapshot.Of(schedule));
+            Notice(schedule, null, ShiftSnapshot.Of(schedule), tell);
             _logger.LogInformation("Schedule with ID {ScheduleId} created.", schedule.ScheduleId);
             return schedule;
         }
@@ -160,7 +160,7 @@ namespace ShiftWork.Api.Services
             _context.Entry(existing).CurrentValues.SetValues(schedule);
             if (existing.PersonId != previous) await HandOverAsync(existing, previous);
             await _context.SaveChangesAsync();
-            if (tell) _notices.Track(existing.CompanyId, $"schedule:{existing.ScheduleId}", before, ShiftSnapshot.Of(existing));
+            Notice(existing, before, ShiftSnapshot.Of(existing), tell);
             _logger.LogInformation("Schedule with ID {ScheduleId} updated.", schedule.ScheduleId);
             return existing;
         }
@@ -175,7 +175,7 @@ namespace ShiftWork.Api.Services
 
             _context.Schedules.Remove(schedule);
             await _context.SaveChangesAsync();
-            if (tell) _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", ShiftSnapshot.Of(schedule), null);
+            Notice(schedule, ShiftSnapshot.Of(schedule), null, tell);
             _logger.LogInformation("Schedule with ID {ScheduleId} deleted.", scheduleId);
             return true;
         }
@@ -196,9 +196,16 @@ namespace ShiftWork.Api.Services
             schedule.UpdatedBy = voidedBy;
 
             await _context.SaveChangesAsync();
-            if (tell) _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", before, null);
+            Notice(schedule, before, null, tell);
             _logger.LogInformation("Schedule with ID {ScheduleId} voided by {VoidedBy}.", scheduleId, voidedBy);
             return schedule;
+        }
+
+        private void Notice(Schedule shift, ShiftSnapshot? before, ShiftSnapshot? after, bool tell)
+        {
+            var key = $"schedule:{shift.ScheduleId}";
+            if (tell) _notices.Track(shift.CompanyId, key, before, after);
+            else _notices.Amend(shift.CompanyId, key, after);
         }
 
         /// <summary>The parts of the shift go with it, and nobody is still asked to replace the one who had it.</summary>

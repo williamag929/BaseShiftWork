@@ -220,17 +220,22 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
 
   const refused = (status: number, error: any) => throwError(() => new HttpErrorResponse({ status, error }));
 
-  it('says why a worked shift was not changed', async () => {
+  const reasons: [string, string][] = [
+    ['shift_worked', 'Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.'],
+    ['shift_ended', 'This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.'],
+    ['empty_shift', 'The shift starts and ends at the same time.'],
+  ];
+  reasons.forEach(([code, text]) => it(`says why a shift was not saved: ${code}`, async () => {
     await setup(grid());
     component.activeCompany = { companyId: 'co' };
     component.editingSchedule = { scheduleId: 1 } as any;
     const alert = spyOn(window, 'alert');
-    spyOn((component as any).scheduleService, 'updateSchedule').and.returnValue(refused(409, { code: 'shift_worked' }));
+    spyOn((component as any).scheduleService, 'updateSchedule').and.returnValue(refused(409, { code }));
 
     component.onSaveSchedule({} as any);
 
-    expect(alert).toHaveBeenCalledWith('This shift has ended or has punches. It cannot be moved, given away or removed.');
-  });
+    expect(alert).toHaveBeenCalledWith(text);
+  }));
 
   it('says the reason the server gives for not voiding or deleting', async () => {
     await setup(grid());

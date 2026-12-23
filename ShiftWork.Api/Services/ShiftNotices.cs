@@ -60,6 +60,21 @@ namespace ShiftWork.Api.Services
             }
         }
 
+        /// <summary>
+        /// For a change that is not to be told: a notice already waiting for this shift says how it is now,
+        /// and nothing is added where none was waiting.
+        /// </summary>
+        public void Amend(string? companyId, string key, ShiftSnapshot? after)
+        {
+            if (string.IsNullOrEmpty(companyId)) return;
+            lock (_batches)
+            {
+                if (!_batches.TryGetValue(companyId, out var batch) || !batch.Changes.TryGetValue(key, out var pending)) return;
+                if (pending.Before == after) batch.Changes.Remove(key);
+                else batch.Changes[key] = pending with { After = after };
+            }
+        }
+
         /// <summary>For a change whose people have already been told directly.</summary>
         public void Drop(string companyId, string key)
         {

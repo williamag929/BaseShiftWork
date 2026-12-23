@@ -91,6 +91,11 @@ export const planningService = {
     return 'done';
   },
 
+  /** Keeps the shift as cancelled: the way out for one that is over. */
+  voidShift(companyId: string, scheduleId: number, { tell = true }: SaveOptions = {}) {
+    return apiClient.post(`${base(companyId)}/schedules/${scheduleId}/void`, {}, { params: { tell } });
+  },
+
   remove(companyId: string, scheduleId: number, options: SaveOptions = {}) {
     return apiClient.delete(`${base(companyId)}/schedules/${scheduleId}`, query(options));
   },

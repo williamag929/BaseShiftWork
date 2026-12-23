@@ -8,11 +8,17 @@ namespace ShiftWork.Api.Services
     public static class ShiftChangeRules
     {
         public const string ShiftWorked = "shift_worked";
+        public const string ShiftEnded = "shift_ended";
         public const string SeatMustBeFilled = "seat_must_be_filled";
+        public const string EmptyShift = "empty_shift";
 
-        public static string Message(string code) => code == ShiftWorked
-            ? "This shift has ended or has punches. It cannot be moved, given away or removed."
-            : "This seat must be filled. Give the shift to somebody else.";
+        public static string Message(string code) => code switch
+        {
+            ShiftWorked => "Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.",
+            ShiftEnded => "This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.",
+            EmptyShift => "The shift starts and ends at the same time.",
+            _ => "This seat must be filled. Give the shift to somebody else.",
+        };
 
         /// <summary>A part of a shift as the rules read it.</summary>
         public static Schedule AsShift(ScheduleShift part) => new()
@@ -22,13 +28,34 @@ namespace ShiftWork.Api.Services
         };
 
         /// <param name="stored">What is saved now; null for a new shift.</param>
-        /// <param name="incoming">What it would become; null when it is removed.</param>
+        /// <param name="incoming">What it would become, with status "void" when it is voided; null when it is deleted.</param>
         public static async Task<string?> RefusalAsync(ISeatRuleService seats, IShiftLockService locks, string companyId, Schedule? stored, Schedule? incoming)
         {
-            if (stored != null && (incoming == null || !KeepsWhatWasWorked(stored, incoming)) && await locks.IsClosedAsync(companyId, stored))
-                return ShiftWorked;
+            if (stored != null)
+            {
+                var record = await locks.RecordAsync(companyId, stored);
+                // Once history, what is allowed is said here; a seat in the past cannot be filled any more.
+                if (record == ShiftRecord.Punched) return KeepsWhoWhereAndStart(stored, incoming) ? null : ShiftWorked;
+                if (record == ShiftRecord.Ended) return Voids(incoming) || KeepsWhereAndWhen(stored, incoming) ? null : ShiftEnded;
+            }
             return await LeavesAnEmptySeatAsync(seats, companyId, stored, incoming) ? SeatMustBeFilled : null;
         }
+
+        /// <summary>Same person, site and times: nothing the working-time rules would read differently.</summary>
+        public static bool SameWork(Schedule a, Schedule b) =>
+            a.PersonId == b.PersonId && a.LocationId == b.LocationId && SameTimes(a, b);
+
+        private static bool SameTimes(Schedule a, Schedule b) =>
+            WorkSpan.Of(a.StartDate, a.EndDate) == WorkSpan.Of(b.StartDate, b.EndDate);
+
+        private static bool Voids(Schedule? incoming) => string.Equals(incoming?.Status, "void", StringComparison.OrdinalIgnoreCase);
+
+        private static bool KeepsWhoWhereAndStart(Schedule stored, Schedule? incoming) =>
+            incoming != null && ShiftSnapshot.IsVisible(incoming.Status) && incoming.PersonId == stored.PersonId
+            && incoming.LocationId == stored.LocationId && incoming.StartDate == stored.StartDate;
+
+        private static bool KeepsWhereAndWhen(Schedule stored, Schedule? incoming) =>
+            incoming != null && ShiftSnapshot.IsVisible(incoming.Status) && incoming.LocationId == stored.LocationId && SameTimes(stored, incoming);
 
         private static async Task<bool> LeavesAnEmptySeatAsync(ISeatRuleService seats, string companyId, Schedule? stored, Schedule? incoming)
         {
@@ -41,14 +68,5 @@ namespace ShiftWork.Api.Services
             }
             return incoming != null && ShiftSnapshot.IsVisible(incoming.Status) && await seats.MustBeRefilledAsync(companyId, incoming);
         }
-
-        private static bool SameTimes(Schedule a, Schedule b) =>
-            WorkSpan.Of(a.StartDate, a.EndDate) == WorkSpan.Of(b.StartDate, b.EndDate);
-
-        /// <summary>Whether a worked shift stays with the same person, place and time, and in sight if it was.</summary>
-        private static bool KeepsWhatWasWorked(Schedule stored, Schedule incoming) =>
-            incoming.PersonId == stored.PersonId && incoming.LocationId == stored.LocationId && SameTimes(stored, incoming)
-            && !string.Equals(incoming.Status, "void", StringComparison.OrdinalIgnoreCase)
-            && (ShiftSnapshot.IsVisible(incoming.Status) || !ShiftSnapshot.IsVisible(stored.Status));
     }
 }

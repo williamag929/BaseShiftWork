@@ -62,10 +62,19 @@ namespace ShiftWork.Api.Controllers
 
         private ConflictObjectResult Refused(string code) => Conflict(new { code, message = ShiftChangeRules.Message(code) });
 
+        private BadRequestObjectResult Empty() =>
+            BadRequest(new { code = ShiftChangeRules.EmptyShift, message = ShiftChangeRules.Message(ShiftChangeRules.EmptyShift) });
+
         private Task<string?> RefusalAsync(string companyId, Schedule? stored, Schedule? incoming) =>
             ShiftChangeRules.RefusalAsync(_seats, _locks, companyId, stored, incoming);
 
         private string SignedIn(string companyId) => UserClaims.EmailFor(User, companyId) ?? UserClaims.GetUserId(User) ?? "unknown";
+
+        private static Schedule Voided(Schedule shift) => new()
+        {
+            CompanyId = shift.CompanyId, PersonId = shift.PersonId, LocationId = shift.LocationId,
+            StartDate = shift.StartDate, EndDate = shift.EndDate, Status = "void",
+        };
 
         /// <summary>
         /// Retrieves all schedules for a company.
@@ -246,12 +255,6 @@ namespace ShiftWork.Api.Controllers
                     return NotInTheCompany();
                 }
 
-                var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId);
-                if (validation.Errors.Any() || (validation.Warnings.Any() && !acceptWarnings))
-                {
-                    return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
-                }
-
                 if (settings.AutoApproveShifts)
                 {
                     if (string.IsNullOrWhiteSpace(schedule.Status) || schedule.Status.Equals("unpublished", StringComparison.OrdinalIgnoreCase))
@@ -259,10 +262,21 @@ namespace ShiftWork.Api.Controllers
                         schedule.Status = "Published";
                     }
                 }
+                if (schedule.StartDate == schedule.EndDate)
+                {
+                    return Empty();
+                }
                 if (await RefusalAsync(companyId, null, schedule) is { } refusal)
                 {
                     return Refused(refusal);
                 }
+
+                var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId);
+                if (validation.Errors.Any() || (validation.Warnings.Any() && !acceptWarnings))
+                {
+                    return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
+                }
+
                 schedule.CreatedBy = SignedIn(companyId);
                 schedule.CreatedAt = DateTime.UtcNow;
                 schedule.UpdatedBy = null;
@@ -318,12 +332,6 @@ namespace ShiftWork.Api.Controllers
                     return NotInTheCompany();
                 }
 
-                var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId, scheduleId);
-                if (validation.Errors.Any() || (validation.Warnings.Any() && !acceptWarnings))
-                {
-                    return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
-                }
-
                 var existingSchedule = await _scheduleService.Get(companyId, scheduleId);
                 if (existingSchedule == null)
                 {
@@ -337,9 +345,24 @@ namespace ShiftWork.Api.Controllers
                         schedule.Status = "Published";
                     }
                 }
+                // History is said first: a shift that is locked says so, not which rule the change would break.
                 if (await RefusalAsync(companyId, existingSchedule, schedule) is { } refusal)
                 {
                     return Refused(refusal);
+                }
+
+                // A note or a publish is not held up by what the saved row already breaks.
+                if (!ShiftChangeRules.SameWork(existingSchedule, schedule))
+                {
+                    if (schedule.StartDate == schedule.EndDate)
+                    {
+                        return Empty();
+                    }
+                    var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId, scheduleId);
+                    if (validation.Errors.Any() || (validation.Warnings.Any() && !acceptWarnings))
+                    {
+                        return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
+                    }
                 }
                 schedule.CreatedBy = existingSchedule.CreatedBy;
                 schedule.CreatedAt = existingSchedule.CreatedAt;
@@ -413,7 +436,7 @@ namespace ShiftWork.Api.Controllers
             {
                 var userIdentifier = SignedIn(companyId);
                 var shift = await _scheduleService.Get(companyId, scheduleId);
-                if (shift != null && await RefusalAsync(companyId, shift, null) is { } refusal)
+                if (shift != null && await RefusalAsync(companyId, shift, Voided(shift)) is { } refusal)
                 {
                     return Refused(refusal);
                 }

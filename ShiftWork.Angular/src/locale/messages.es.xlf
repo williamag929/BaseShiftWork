@@ -8192,9 +8192,17 @@ Opción C</target>
         <source>This seat must be filled. Give the shift to somebody else.</source>
         <target>Este puesto se debe cubrir. Da el turno a otra persona.</target>
       </trans-unit>
+      <trans-unit id="schedule_grid.shift_ended" datatype="html">
+        <source>This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.</source>
+        <target>Este turno ya terminó: se puede anular o dar a quien lo trabajó, no mover ni borrar.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.empty_shift" datatype="html">
+        <source>The shift starts and ends at the same time.</source>
+        <target>El turno empieza y termina a la misma hora.</target>
+      </trans-unit>
       <trans-unit id="schedule_grid.shift_worked" datatype="html">
-        <source>This shift has ended or has punches. It cannot be moved, given away or removed.</source>
-        <target>Este turno ya terminó o tiene fichajes. No se puede mover, dar a otra persona ni quitar.</target>
+        <source>Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.</source>
+        <target>Ya hay fichajes en este turno. Cambia la hora final y añade otro turno para quien cubra el resto.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.publish_refused" datatype="html">
         <source><x id="count" equiv-text="refused.length"/> shift(s) were not published:</source>

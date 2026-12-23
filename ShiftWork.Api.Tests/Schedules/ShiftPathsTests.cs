@@ -103,23 +103,45 @@ public class ShiftPathsTests : IDisposable
         });
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task APartThatEndedOrHasPunchesStaysAsItIs(bool ended)
+    [Fact]
+    public async Task APartThatEndedWithoutPunchesMayOnlyBeGivenToWhoWorkedIt()
     {
-        if (ended) _w.Clock.SetUtcNow(Utc(3, 9, 12));
-        else
-        {
-            _w.Clock.SetUtcNow(Utc(3, 8, 9));
-            _w.Punch(Ana, "clockin", Utc(3, 8, 7), SiteA);
-        }
+        _w.Clock.SetUtcNow(Utc(3, 9, 12));
 
-        Assert.Equal(409, await Put(Body(b => b.PersonId = Ben)));
         Assert.Equal(409, await Put(Body(b => b.EndDate = Wall(3, 8, 17))));
         Assert.Equal(409, await Put(Body(b => b.Status = "unpublished")));
         Assert.Equal(409, await Delete());
         Assert.Equal(200, await Put(Body(b => b.Notes = "Bring gloves")));
+        Assert.Equal(200, await Put(Body(b => b.PersonId = Ben)));
+    }
+
+    [Fact]
+    public async Task APartWithPunchesKeepsPersonAndStartButItsEndMayChange()
+    {
+        _w.Clock.SetUtcNow(Utc(3, 8, 9));
+        _w.Punch(Ana, "clockin", Utc(3, 8, 7), SiteA);
+
+        Assert.Equal(409, await Put(Body(b => b.PersonId = Ben)));
+        Assert.Equal(409, await Put(Body(b => b.Status = "unpublished")));
+        Assert.Equal(409, await Delete());
+        Assert.Equal(200, await Put(Body(b => b.EndDate = Wall(3, 8, 11))));
+    }
+
+    [Fact]
+    public async Task ARuleTheSavedPartAlreadyBreaksDoesNotStopANote()
+    {
+        var settings = await new CompanySettingsService(_w.Db).GetOrCreateSettings(CompanyId);
+        settings.MaximumDailyHours = 4;
+
+        Assert.Equal(200, await Put(Body(b => b.Notes = "Bring gloves")));
+        Assert.Equal(400, await Put(Body(b => b.EndDate = Wall(3, 8, 16))));
+    }
+
+    [Fact]
+    public async Task APartThatStartsWhenItEndsIsRefused()
+    {
+        Assert.Equal(400, await Put(Body(b => b.EndDate = b.StartDate)));
+        Assert.Equal(400, await Post(Body(b => { b.ScheduleShiftId = 0; b.StartDate = b.EndDate = Wall(3, 9, 7); })));
     }
 
     [Fact]

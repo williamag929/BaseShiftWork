@@ -112,7 +112,12 @@ function Proposal({ week }: { week: string }) {
       <Button label={t(picked.length === 1 ? 'plan.publish_tell_at_one' : 'plan.publish_tell_at', { count: picked.length, sites: where })} onPress={() => create(true)} loading={busy} disabled={off} />
       <Button variant="secondary" label={t('plan.publish_quiet')} onPress={() => create(false)} disabled={busy || off} />
     </>
-  ) : <Button label={one('plan.create', picked.length)} onPress={() => create(true)} loading={busy} disabled={off} />;
+  ) : (
+    <Button
+      label={publishes ? t(picked.length === 1 ? 'plan.publish_at_one' : 'plan.publish_at', { count: picked.length, sites: where }) : one('plan.create', picked.length)}
+      onPress={() => create(true)} loading={busy} disabled={off}
+    />
+  );
 
   return (
     <Page back={BACK} foot={foot}>
@@ -127,7 +132,7 @@ function Proposal({ week }: { week: string }) {
         : !history.data || (shifts.length > 0 && !check.data) ? <ActivityIndicator color={colors.primary} />
         : !shifts.length ? <Quiet>{t('plan.proposal_empty')}</Quiet> : (
           <>
-            <Draft><Fact note>{t('plan.proposal_text')}</Fact></Draft>
+            <Draft><Fact note>{t(publishes ? 'plan.proposal_text_publishes' : 'plan.proposal_text')}</Fact></Draft>
             {shifts.map((p, i) => {
               const key = keyOf(proposed[i]);
               const found = conflicts(i);
