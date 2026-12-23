@@ -212,6 +212,13 @@ namespace ShiftWork.Api.Services
                 return ToClockResponse(same, person);
             }
 
+            if (await DevicePunches.IsInactiveAsync(_context, companyId, request.PersonId))
+            {
+                await KeepRefusedAsync(companyId, request, eventId, tapped, now, "inactive");
+                if (only != null) await only.CommitAsync();
+                throw Rejection();
+            }
+
             var shiftEvent = new ShiftEvent
             {
                 EventLogId = eventId,
