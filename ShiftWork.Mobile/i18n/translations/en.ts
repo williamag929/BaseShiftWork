@@ -2098,6 +2098,25 @@ export default {
     "hours": "{{hours}} hours this week",
     "hours_hint": "From your punches, before breaks are deducted."
   },
+  "propose": {
+    "cover": "Cover {{name}}, {{day}}",
+    "suggest": "I suggest {{name}}: {{why}}",
+    "nobody": "Nobody is free without problems that day.",
+    "choose": "Choose somebody",
+    "other": "Choose somebody else",
+    "give": "Give the shift to {{name}}",
+    "give_tell": "Give the shift to {{name}} and tell them",
+    "give_quiet": "Give without telling",
+    "put": "Put {{name}}",
+    "given": "The shift is now {{name}}’s",
+    "changed": "The shift changed. Nothing was saved: look at it again.",
+    "week": "I prepared next week: {{count}} shifts",
+    "week_one": "I prepared next week: 1 shift",
+    "week_from": "Copied from this week, same people and hours",
+    "week_trouble": "Something is in the way for: {{names}}",
+    "week_nothing": "Nothing is created or sent until you review it.",
+    "week_open": "Review the week"
+  },
   "plan": {
     "void": "Void shift",
     "void_published": "Void a published shift",

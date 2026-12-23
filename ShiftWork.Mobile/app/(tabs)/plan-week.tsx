@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Draft, Fact, H2, Page, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
 import { candidateText, Choice, Choices, Conflicts, hoursText, PersonSearch, refusalText } from '@/components/planning';
@@ -9,8 +9,9 @@ import { usePeopleNames } from '@/hooks/useContent';
 import { useOnce, usePlanningRules, useShiftHistory, useShiftsChanged, useSites, useVisit, useWorkers } from '@/hooks/usePlanning';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/i18n';
-import { planningService, type Conflict } from '@/services/planning.service';
+import { planningService, type Candidate, type Conflict } from '@/services/planning.service';
 import { useAuthStore } from '@/store/authStore';
+import { useModeStore } from '@/store/modeStore';
 import { colors } from '@/styles/tokens';
 import { formatDay, formatWeekday, localDay } from '@/utils/date.utils';
 import { requestDay, startOfWeek } from '@/utils/hours';
@@ -76,6 +77,22 @@ function Proposal({ week }: { week: string }) {
   };
   const included = (i: number) => !conflicts(i).some((c) => c.blocking) && (chosen[keyOf(proposed[i])] ?? !held(conflicts(i)));
   const picked = shifts.filter((_, i) => included(i));
+  const assisted = useModeStore((m) => m.mode) === 'assistant';
+  const troubled = assisted ? shifts.map((p, i) => ({ p, key: keyOf(proposed[i]), i })).filter((x) => !replaced[x.key] && held(conflicts(x.i))) : [];
+  const offers = useQueries({
+    queries: troubled.map(({ p }) => ({
+      queryKey: ['shift-candidates', companyId, draftOf(p)], gcTime: 0, queryFn: () => planningService.candidates(companyId, p),
+    })),
+  });
+  // The server does not know the rest of this proposal: who already has a line that day is not proposed for another.
+  const busyOn = new Set(shifts.map((p) => `${p.personId}|${p.day}`));
+  const suggested: Record<string, Candidate> = {};
+  troubled.forEach(({ p, key }, n) => {
+    const free = offers[n]?.data?.find((c) => !c.conflicts.length && !busyOn.has(`${c.personId}|${p.day}`));
+    if (!free) return;
+    suggested[key] = free;
+    busyOn.add(`${free.personId}|${p.day}`);
+  });
   const name = (id: number) => names?.[id] ?? t('team.unknown');
   const one = (key: string, count: number) => t(count === 1 ? `${key}_one` : key, { count });
   const dayText = (day: string) => `${formatWeekday(requestDay(day))} ${requestDay(day).getDate()}`;
@@ -146,6 +163,12 @@ function Proposal({ week }: { week: string }) {
                   <H2>{`${dayText(p.day)} · ${name(p.personId)}`}</H2>
                   <Quiet>{[sites?.find((x) => x.locationId === p.locationId)?.name, hoursText(p.start, p.end)].filter(Boolean).join(', ')}</Quiet>
                   <Conflicts conflicts={found} />
+                  {suggested[key] && (
+                    <>
+                      <Fact note>{t('propose.suggest', { name: suggested[key].name, why: candidateText(t, suggested[key]) })}</Fact>
+                      <Choices><Choice label={t('propose.put', { name: suggested[key].name })} on={false} onPress={() => take(suggested[key].personId)} /></Choices>
+                    </>
+                  )}
                   <Choices>
                     {!found.some((c) => c.blocking) && (
                       <Choice label={t(included(i) ? 'plan.include' : 'plan.left_out')} on={included(i)} onPress={() => setChosen((c) => ({ ...c, [key]: !included(i) }))} />

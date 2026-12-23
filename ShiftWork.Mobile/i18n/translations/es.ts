@@ -2098,6 +2098,25 @@ export default {
     "hours": "{{hours}} horas esta semana",
     "hours_hint": "Según tus marcas, antes de descontar pausas."
   },
+  "propose": {
+    "cover": "Cubrir a {{name}}, {{day}}",
+    "suggest": "Propongo a {{name}}: {{why}}",
+    "nobody": "Nadie está libre sin problemas ese día.",
+    "choose": "Elegir a alguien",
+    "other": "Elegir a otra persona",
+    "give": "Dar el turno a {{name}}",
+    "give_tell": "Dar el turno a {{name}} y avisar",
+    "give_quiet": "Dar sin avisar",
+    "put": "Poner a {{name}}",
+    "given": "El turno ahora es de {{name}}",
+    "changed": "El turno cambió. No se guardó nada: míralo otra vez.",
+    "week": "Preparé la semana que viene: {{count}} turnos",
+    "week_one": "Preparé la semana que viene: 1 turno",
+    "week_from": "Copiada de esta semana, con las mismas personas y horas",
+    "week_trouble": "Con algo en medio: {{names}}",
+    "week_nothing": "No se crea ni se envía nada hasta que la revises.",
+    "week_open": "Revisar la semana"
+  },
   "plan": {
     "void": "Anular turno",
     "void_published": "Anular un turno publicado",

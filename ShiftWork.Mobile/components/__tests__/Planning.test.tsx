@@ -35,6 +35,7 @@ import { type ReactElement } from 'react';
 import PlanWeekScreen from '@/app/(tabs)/plan-week';
 import ShiftEditScreen from '@/app/(tabs)/shift-edit';
 import TeamScreen from '@/app/(tabs)/team';
+import TodayScreen from '@/app/(tabs)/dashboard';
 import { apiClient } from '@/services/api-client';
 import { useModeStore } from '@/store/modeStore';
 import { useToastStore } from '@/hooks/useToast';
@@ -444,5 +445,86 @@ describe('what the review found', () => {
     await settle();
 
     expect(api.post.mock.calls.filter((c) => c[0] === '/api/companies/1/schedules')).toHaveLength(1);
+  });
+});
+
+describe('the assistant on Today', () => {
+  const away = (d: any) => (d.personId === 11 ? [{ code: 'away', blocking: false }] : []);
+
+  it('proposes who covers a shift, says why and who is told, and waits for the tap', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    await show(<TodayScreen />);
+
+    expect(screen.getByText(/^Cubrir a Ben Ode/)).toBeTruthy();
+    expect(screen.getByText('Ese día tiene permiso o está de baja')).toBeTruthy();
+    expect(screen.getByText('Propongo a Cal Diaz: ya trabajó aquí · 8 h esa semana')).toBeTruthy();
+    expect(screen.getByText('A quién se avisa: Ben Ode, Cal Diaz')).toBeTruthy();
+    expect(api.put).not.toHaveBeenCalled();
+
+    await press('Dar el turno a Cal Diaz y avisar');
+    expect(api.put.mock.calls[0][0]).toBe('/api/companies/1/schedules/2');
+    expect(api.put.mock.calls[0][1]).toMatchObject({ personId: 12, status: 'published' });
+    expect(api.put.mock.calls[0][2]).toEqual({ params: { acceptWarnings: false, tell: true } });
+  });
+
+  it('can give the shift without telling, or leave the choice to the person', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    await show(<TodayScreen />);
+    await press('Elegir a otra persona');
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { id: 2 } });
+
+    await press('Dar sin avisar');
+    expect(api.put.mock.calls[0][2]).toEqual({ params: { acceptWarnings: false, tell: false } });
+  });
+
+  it('changes nothing when the shift is no longer the one on the card', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    await show(<TodayScreen />);
+    saved[2] = { personId: 10 };
+
+    await press('Dar el turno a Cal Diaz y avisar');
+    expect(api.put).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.map((x) => x.message)).toContain('El turno cambió. No se guardó nada: míralo otra vez.');
+  });
+
+  it('prepares next week from this one, late in the week, and only opens it to be reviewed', async () => {
+    jest.setSystemTime(new Date(2027, 2, 11, 9));
+    found = [shift(1, 10, at(1)), shift(2, 11, at(2))];
+    conflicts = (d) => (d.start > at(7) ? away(d) : []);
+    await show(<TodayScreen />);
+
+    expect(screen.getByText(/^Preparé la semana que viene: 2 turnos/)).toBeTruthy();
+    expect(screen.getByText('Con algo en medio: Ben Ode')).toBeTruthy();
+    await press('Revisar la semana');
+    expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/(tabs)/plan-week', params: { week: at(7) } });
+    expect(api.post.mock.calls.some((c) => c[0] === '/api/companies/1/schedules')).toBe(false);
+    jest.setSystemTime(new Date(2027, 2, 7, 9));
+  });
+
+  it('proposes nothing by hand', async () => {
+    useModeStore.setState({ mode: 'hand' });
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    await show(<TodayScreen />);
+    expect(screen.queryByText(/^Cubrir a/)).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('proposes a replacement in the week, taken only when the person says so', async () => {
+    found = [shift(2, 11, at(-6))];
+    conflicts = away;
+    mockParams = { week: at(0) };
+    await show(<PlanWeekScreen />);
+
+    expect(screen.getByText('Propongo a Cal Diaz: ya trabajó aquí · 8 h esa semana')).toBeTruthy();
+    expect(screen.queryByText(/· Cal Diaz$/)).toBeNull();
+    await press('Poner a Cal Diaz');
+    expect(screen.getByText(/· Cal Diaz$/)).toBeTruthy();
+    await press('Crear 1 borrador');
+    const created = api.post.mock.calls.filter((c) => c[0] === '/api/companies/1/schedules');
+    expect(created.map((c) => c[1].personId)).toEqual([12]);
   });
 });
