@@ -1,0 +1,67 @@
+<div class="flex flex-col gap-6">
+  <lz-page-header [title]="title" [subtitle]="subtitle" />
+
+  <form class="flex flex-wrap items-end gap-3" (ngSubmit)="add()">
+    <label class="flex min-w-0 flex-1 flex-col gap-1 font-medium">
+      <span i18n="@@tablets.name_label">Tablet name</span>
+      <input class="min-h-12 rounded-control border border-line-strong bg-paper px-3 text-ink"
+             name="name" maxlength="100" [(ngModel)]="name"
+             i18n-placeholder="@@tablets.name_placeholder" placeholder="Front door">
+    </label>
+    <button lzButton variant="primary" type="submit" [disabled]="!name.trim() || busy" i18n="@@tablets.add">Add tablet</button>
+  </form>
+
+  @if (newCode) {
+    <div class="rounded-control border border-line-strong bg-info-bg p-4" role="status">
+      <p i18n="@@tablets.code_help">Type this code on the tablet “{{ newCode.name }}”. It works once.</p>
+      <p class="font-display text-[32px] font-semibold tracking-widest">{{ newCode.code }}</p>
+      <p class="text-ink-soft" i18n="@@tablets.code_expires">Valid until {{ newCode.expiresAt | date:'shortTime' }}. It is not shown again.</p>
+    </div>
+  }
+
+  @if (loading) {
+    <p i18n="@@tablets.loading">Loading tablets…</p>
+  } @else if (devices.length === 0) {
+    <p class="text-ink-soft" i18n="@@tablets.empty">No tablets yet.</p>
+  } @else {
+    <ul class="m-0 flex list-none flex-col gap-2 p-0">
+      @for (device of devices; track device.kioskDeviceId) {
+        <li class="flex flex-wrap items-center gap-3 rounded-control border border-line-strong bg-paper p-3">
+          <div class="min-w-0 flex-1">
+            <p class="font-medium">{{ device.name }}</p>
+            <p class="text-ink-soft">
+              @if (device.locationName) {
+                <span>{{ device.locationName }} · </span>
+              }
+              @if (device.lastSeenAt) {
+                <span i18n="@@tablets.last_seen">Last used {{ device.lastSeenAt | date:'short' }}</span>
+              } @else {
+                <span i18n="@@tablets.never_used">Not used yet</span>
+              }
+            </p>
+          </div>
+          <lz-status-chip [tone]="statusTone(device.status)" dot>{{ statusLabel(device.status) }}</lz-status-chip>
+          @if (device.status !== 'off') {
+            <button lzButton type="button" (click)="switchOff(device)" i18n="@@tablets.switch_off">Switch off</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <section class="flex flex-wrap items-center gap-3 rounded-control border border-line-strong p-4">
+    <div class="min-w-0 flex-1">
+      @if (required) {
+        <p class="font-medium" i18n="@@tablets.required_on">Only activated tablets can clock people in.</p>
+      } @else {
+        <p class="font-medium" i18n="@@tablets.required_off">Tablets without activation can still clock people in.</p>
+        <p class="text-ink-soft" i18n="@@tablets.required_hint">Turn the requirement on once every tablet shows as active here.</p>
+      }
+    </div>
+    @if (required) {
+      <button lzButton type="button" (click)="setRequired(false)" i18n="@@tablets.allow_all">Allow tablets without activation</button>
+    } @else {
+      <button lzButton type="button" (click)="setRequired(true)" i18n="@@tablets.require">Require activation</button>
+    }
+  </section>
+</div>

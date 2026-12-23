@@ -84,7 +84,10 @@ export class OutboxStorageError extends Error {
 
 /** 4xx (except 408/429) will never succeed on retry; everything else is transient. */
 export function isPermanentError(err: unknown): boolean {
-  const status = (err as { response?: { status?: number } })?.response?.status;
+  const response = (err as { response?: { status?: number; data?: { code?: string } } })?.response;
+  // A tablet that was switched off keeps its punches, to send them once it is activated again.
+  if (response?.data?.code === 'kiosk_key_refused') return false;
+  const status = response?.status;
   return typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429;
 }
 

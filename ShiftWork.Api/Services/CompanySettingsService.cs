@@ -42,6 +42,8 @@ public class CompanySettingsService : ICompanySettingsService
         settings.LastUpdatedAt = DateTime.UtcNow;
         settings.LastUpdatedBy = settings.LastUpdatedBy ?? "System";
         _context.CompanySettings.Update(settings);
+        // The settings page does not know this switch, so its save must not turn it off.
+        _context.Entry(settings).Property(s => s.KioskRequireDeviceKey).IsModified = false;
 
         // Keep Company.TimeZone in sync so ShiftEventService always has the current value.
         if (!string.IsNullOrWhiteSpace(settings.DefaultTimeZone))

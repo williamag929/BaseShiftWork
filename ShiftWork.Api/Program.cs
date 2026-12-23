@@ -145,6 +145,7 @@ builder.Services.AddScoped<IShiftEventService, ShiftEventService>();
 builder.Services.AddScoped<INfcPunchService, NfcPunchService>();
 builder.Services.AddScoped<IScheduleShiftSummaryService, ScheduleShiftSummaryService>();
 builder.Services.AddScoped<IKioskService, KioskService>();
+builder.Services.AddScoped<IKioskDeviceService, KioskDeviceService>();
 builder.Services.AddScoped<IPtoService, PtoService>();
 builder.Services.AddScoped<ITimeOffDecisionService, TimeOffDecisionService>();
 builder.Services.AddScoped<IReplacementService, ReplacementService>();

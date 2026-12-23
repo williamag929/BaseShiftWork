@@ -139,11 +139,15 @@ Login             Company/Location picker → saves DeviceEnrollment to SecureSt
 
 ## Screen Reference
 
-### `(setup)/index` — First-Run Login
+### `(setup)/index` — First-Run Setup
 
-Admin logs in with email/password to begin enrollment. Calls `getUserByEmail` to verify admin status.
+A manager creates a one-time code in the web (Tablets). The tablet exchanges it for its own key (`POST /api/kiosk/activate`), stored in SecureStore and sent as `X-Kiosk-Key`.
 
-### `(setup)/enroll` — Device Enrollment
+### `(setup)/activate` — Activate an installed tablet
+
+Same code, for a tablet that already has a company and site: the first time, or after it was switched off in the web.
+
+### Site selection
 
 Displays company locations. Admin selects a location to associate with this kiosk device. On confirm, enrollment is saved to SecureStore via `deviceStore.enroll()`. Device is now permanent until reset.
 
@@ -305,7 +309,7 @@ All methods are plain `async` functions (no class). The base URL is read from `E
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
-| `getUserByEmail(email)` | GET | `/api/auth/user/:email` | Verify admin during setup login |
+| `activate(code, expectedCompanyId?)` | POST | `/api/kiosk/activate` | Exchange a one-time code for the tablet key |
 | `getEmployees(companyId)` | GET | `/api/kiosk/:id/employees` | Fetch employee list for the enrolled company |
 | `getQuestions(companyId)` | GET | `/api/kiosk/:id/questions` | Fetch active pre-clock survey questions |
 | `getLocations(companyId)` | GET | `/api/companies/:id/locations` | Fetch available locations for enrollment |
@@ -381,7 +385,7 @@ logger.error(...) // console.error in __DEV__
 | `KioskClockRequest` | Full clock POST body |
 | `KioskClockResponse` | Clock response: `eventLogId`, `eventType`, `eventDate`, `personName` |
 | `DeviceEnrollment` | SecureStore-persisted device identity |
-| `KioskUserProfile` | Admin user returned by `/api/auth/user/:email` |
+| `KioskActivation` | Key and company returned by activation |
 | `KioskSession` | In-memory session snapshot |
 
 ---

@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.RateLimiting;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
@@ -52,6 +54,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpGet("{companyId}/language")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<object>> GetKioskLanguage(string companyId)
         {
             if (string.IsNullOrWhiteSpace(companyId))
@@ -63,20 +66,41 @@ namespace ShiftWork.Api.Controllers
 
         [HttpGet("{companyId}/questions")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<IEnumerable<KioskQuestionDto>>> GetKioskQuestions(int companyId)
         {
             var questions = await _kioskService.GetActiveQuestionsAsync(companyId);
             return Ok(questions);
         }
 
-        [HttpPost("answers")]
+        /// <summary>Exchanges a one-time code from the web for this tablet's own key.</summary>
+        [HttpPost("activate")]
         [AllowAnonymous]
-        public async Task<IActionResult> PostKioskAnswers([FromBody] List<KioskAnswer> answers)
+        [EnableRateLimiting(RateLimitPolicies.KioskActivate)]
+        public async Task<ActionResult<KioskActivationDto>> Activate(
+            [FromBody] KioskActivateRequest request, [FromServices] IKioskDeviceService devices)
+        {
+            var result = await devices.ActivateAsync(request.Code, request.ExpectedCompanyId);
+            return result.Status switch
+            {
+                KioskActivationStatus.Ok => Ok(result.Activation),
+                KioskActivationStatus.OtherCompany => Conflict(new { code = "activation_other_company", message = "This code belongs to another company." }),
+                _ => NotFound(new { code = "activation_code_invalid", message = "The code is wrong, already used or expired." }),
+            };
+        }
+
+        /// <summary>Answers to clock-out questions, sent by the phone app after a punch.</summary>
+        [HttpPost("answers")]
+        public async Task<IActionResult> PostKioskAnswers(
+            [FromBody] List<KioskAnswer> answers, [FromServices] IKioskDeviceService devices)
         {
             if (answers == null || !answers.Any())
             {
                 return BadRequest("Answers cannot be null or empty.");
             }
+
+            if (!await devices.AnswersBelongToCallerAsync(answers, User))
+                return NotFound(new { message = "Punch or question not found." });
 
             await _kioskService.PostAnswersAsync(answers);
 
@@ -89,6 +113,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpGet("{companyId}/employees")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<IEnumerable<KioskEmployeeDto>>> GetKioskEmployees(string companyId)
         {
             if (string.IsNullOrWhiteSpace(companyId))
@@ -104,6 +129,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpGet("{companyId}/config")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<KioskConfigDto>> GetKioskConfig(string companyId, [FromQuery] int locationId)
         {
             if (string.IsNullOrWhiteSpace(companyId))
@@ -122,6 +148,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpGet("{companyId}/locations")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<IEnumerable<KioskLocationDto>>> GetKioskLocations(string companyId)
         {
             if (string.IsNullOrWhiteSpace(companyId))
@@ -149,6 +176,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpPost("{companyId}/clock")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<KioskClockResponse>> ClockFromKiosk(string companyId, [FromBody] KioskClockRequest request)
         {
             if (!ModelState.IsValid)
@@ -184,6 +212,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpGet("{companyId}/post-clockout")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<PostClockoutDto>> GetPostClockout(
             string companyId,
             [FromQuery] int personId,
@@ -244,6 +273,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpPost("{companyId}/bulletins/{bulletinId:guid}/mark-read")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<IActionResult> MarkBulletinRead(string companyId, Guid bulletinId, [FromQuery] int personId)
         {
             try
@@ -263,6 +293,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpPost("{companyId}/safety/{safetyContentId:guid}/acknowledge")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<IActionResult> AcknowledgeSafety(
             string companyId,
             Guid safetyContentId,

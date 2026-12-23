@@ -768,6 +768,9 @@ namespace ShiftWork.Api.Migrations
                     b.Property<int>("KioskPinLength")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("KioskRequireDeviceKey")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("KioskTimeout")
                         .HasColumnType("integer");
 
@@ -1422,6 +1425,68 @@ namespace ShiftWork.Api.Migrations
                     b.HasKey("KioskAnswerId");
 
                     b.ToTable("KioskAnswers", (string)null);
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.KioskDevice", b =>
+                {
+                    b.Property<int>("KioskDeviceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("KioskDeviceId"));
+
+                    b.Property<DateTime?>("ActivatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("CodeExpiresAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("CodeHash")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("KeyHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<int?>("LastLocationId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("KioskDeviceId");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique();
+
+                    b.ToTable("KioskDevices", (string)null);
                 });
 
             modelBuilder.Entity("ShiftWork.Api.Models.KioskQuestion", b =>
@@ -3074,6 +3139,15 @@ namespace ShiftWork.Api.Migrations
                     b.Navigation("Document");
 
                     b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.KioskDevice", b =>
+                {
+                    b.HasOne("ShiftWork.Api.Models.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ShiftWork.Api.Models.Location", b =>
