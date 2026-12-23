@@ -58,6 +58,11 @@ namespace ShiftWork.Api.Services
 
         public async Task<Role> Update(Role role)
         {
+            // The role is recognised by its name, so renaming it takes it from everybody.
+            if (role.Name != RoleSeedService.AdminRoleName && await _context.Roles.AsNoTracking()
+                    .AnyAsync(r => r.RoleId == role.RoleId && r.CompanyId == role.CompanyId && r.Name == RoleSeedService.AdminRoleName))
+                await LastAdmin.KeepOneAsync(_context, role.CompanyId, _ => true);
+
             _context.Entry(role).State = EntityState.Modified;
             await _context.SaveChangesAsync();
             _logger.LogInformation("Role with ID {RoleId} updated.", role.RoleId);

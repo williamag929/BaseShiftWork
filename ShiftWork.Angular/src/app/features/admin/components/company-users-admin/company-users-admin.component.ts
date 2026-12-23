@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { LastAdminError } from 'src/app/core/errors/last-admin.error';
 import { Store } from '@ngrx/store';
 import { ToastrService } from 'ngx-toastr';
 import { CompanyUser } from 'src/app/core/models/company-user.model';
@@ -75,8 +76,8 @@ export class CompanyUsersAdminComponent implements OnInit {
         this.toastr.success(`User ${user.email} ${newStatus ? 'activated' : 'deactivated'}`);
         this.togglingId = null;
       },
-      error: () => {
-        this.toastr.error('Failed to update user status');
+      error: (err) => {
+        this.toastr.error(err instanceof LastAdminError ? err.message : 'Failed to update user status');
         this.togglingId = null;
       }
     });

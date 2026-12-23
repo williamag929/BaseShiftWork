@@ -8,7 +8,7 @@ import { useAuthStore } from '@/store/authStore';
 
 const API_TIMEOUT = 30000;
 /** Asked before there is a session. A 401 here is about what the person typed. */
-const WITHOUT_SESSION = new Set(['/api/auth/sign-in', '/api/auth/sign-in/code', '/api/auth/password/forgot', '/api/auth/email/resend']);
+const WITHOUT_SESSION = new Set(['/api/auth/sign-in', '/api/auth/sign-in/code', '/api/auth/password/forgot', '/api/auth/email/resend', '/api/auth/sign-up']);
 type Request = InternalAxiosRequestConfig & { repeated?: boolean };
 
 class ApiClient {

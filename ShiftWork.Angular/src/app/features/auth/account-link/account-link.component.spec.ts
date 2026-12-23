@@ -124,6 +124,15 @@ describe('AccountLinkComponent', () => {
     expect(await continues()).toBe('/company-switch?next=%2Fonboarding');
   });
 
+  it('verify: a link opened again after the reply was lost leads to sign in', async () => {
+    await open('verify');
+    http.expectOne(url('email/verify')).flush({ code: 'already_confirmed' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(text()).toContain('Your email is confirmed.');
+    expect(fixture.nativeElement.querySelector('a[href="/auth/sign-in"]')).not.toBeNull();
+    expect(session.start).not.toHaveBeenCalled();
+  });
+
   it('when the account can not be read after the link worked, it asks to sign in', async () => {
     await open('verify');
     session.start.and.rejectWith(new Error('offline'));

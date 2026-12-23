@@ -129,6 +129,9 @@ namespace ShiftWork.Api.Services
                 }
             }
 
+            if (roles.All(r => r.Name != RoleSeedService.AdminRoleName))
+                await LastAdmin.KeepOneAsync(_context, companyId, u => u.CompanyUserId == user.CompanyUserId);
+
             var existing = await _context.UserRoles
                 .Where(ur => ur.CompanyUserId == user.CompanyUserId && ur.CompanyId == companyId)
                 .Include(ur => ur.Role)
