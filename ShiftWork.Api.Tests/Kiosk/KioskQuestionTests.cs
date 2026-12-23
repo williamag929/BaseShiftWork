@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Moq;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
@@ -26,5 +28,23 @@ public class KioskQuestionTests
         Assert.Equal(created.QuestionId, Assert.Single(await _sut.GetActiveQuestionsAsync(NewCompany)).QuestionId);
         Assert.Empty(await _sut.GetAllQuestionsAsync("another-company"));
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _sut.DeleteQuestionAsync("another-company", created.QuestionId));
+    }
+
+    [Fact]
+    public async Task AQuestionStoredWithANumber_KeepsItsCompanyWhenTheDatabaseIsUpgraded()
+    {
+        if (TestDatabase.Server == null) return;
+        await using var db = TestDatabase.Empty();
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261223150814_BlankKioskPasswordAudit");
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO "KioskQuestions" ("CompanyId", "QuestionText", "QuestionType", "IsRequired", "IsActive", "DisplayOrder")
+            VALUES (42, 'Were you hurt today?', 'yes_no', TRUE, TRUE, 1)
+            """);
+
+        await migrator.MigrateAsync();
+
+        var question = Assert.Single(await db.KioskQuestions.AsNoTracking().Where(q => q.CompanyId == "42").ToListAsync());
+        Assert.Equal("Were you hurt today?", question.QuestionText);
     }
 }
