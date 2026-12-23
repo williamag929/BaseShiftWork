@@ -476,4 +476,225 @@ public sealed class SiteScopeTests : IDisposable
         Assert.False(db.RolePermissions.AsNoTracking().Any(r => r.RoleId == foreman.RoleId && r.Permission.Key == "locations.all"));
         Assert.True(db.RolePermissions.AsNoTracking().Any(r => r.Role.Name == "Admin" && r.Permission.Key == "locations.all"));
     }
+    private const int Cy = 15;
+    private const string TabletKey = "tablet-key-for-tests";
+
+    private void Change(Action<ShiftWorkContext> change)
+    {
+        using var scope = _api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ShiftWorkContext>();
+        change(db);
+        db.SaveChanges();
+    }
+
+    private HttpClient Tablet(string who)
+    {
+        Change(db => db.KioskDevices.Add(new KioskDevice
+        {
+            CompanyId = C, Name = "Door", ActivatedAt = Today, CreatedAt = Today,
+            KeyHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(TabletKey))),
+        }));
+        var client = As(who);
+        client.DefaultRequestHeaders.Add(KioskKeyFilter.Header, TabletKey);
+        return client;
+    }
+
+    private static object Clock(int person, int site) => new { personId = person, locationId = site, eventType = "ClockIn", eventLogId = Guid.NewGuid() };
+
+    private static string Kiosk(string rest) => $"/api/kiosk/{C}/{rest}";
+
+    [Theory]
+    [InlineData(Bo, Theirs)]
+    [InlineData(Bo, Mine)]
+    [InlineData(Ana, Theirs)]
+    public async Task OnTheTabletRoutes_WithoutATabletKey_HeClocksOnlyWhereHeMayPunch(int person, int site)
+    {
+        var before = Db(db => db.ShiftEvents.Count() + db.KioskRefusedPunches.Count());
+
+        var response = await Send(As("fore"), "POST", Kiosk("clock"), Clock(person, site));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(before, Db(db => db.ShiftEvents.Count() + db.KioskRefusedPunches.Count()));
+    }
+
+    [Theory]
+    [InlineData(Fore, Theirs)]
+    [InlineData(Ana, Mine)]
+    public async Task OnTheTabletRoutes_HisOwnClockAndHisSiteAnswerAsBefore(int person, int site)
+    {
+        var response = await Send(As("fore"), "POST", Kiosk("clock"), Clock(person, site));
+
+        Assert.NotEqual(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.DoesNotContain("site_limited", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task OnTheTabletRoutes_WithoutATabletKey_ListsHoldWhatIsHis()
+    {
+        Assert.Equal(new[] { Fore, Ana }, await Numbers("fore", Kiosk("employees"), "personId"));
+        Assert.Equal(new[] { Mine, Away }, await Numbers("fore", Kiosk("locations"), "locationId"));
+        Assert.Equal(4, (await Numbers("boss", Kiosk("employees"), "personId")).Length);
+    }
+
+    [Theory]
+    [InlineData("GET", "post-clockout?personId=12")]
+    [InlineData("POST", "bulletins/00000000-0000-0000-0000-000000000032/mark-read?personId=12")]
+    [InlineData("POST", "safety/00000000-0000-0000-0000-000000000042/acknowledge?personId=12")]
+    public async Task OnTheTabletRoutes_WithoutATabletKey_NothingAboutSomebodyElsewhere(string method, string path)
+    {
+        Change(db => db.SafetyContents.Add(new SafetyContent { SafetyContentId = new Guid("00000000-0000-0000-0000-000000000042"), CompanyId = C, Title = "Ladders", Description = "d", CreatedByPersonId = Boss, Status = "Published" }));
+
+        var response = await Send(As("fore"), method, Kiosk(path));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(0, Db(db => db.BulletinReads.Count() + db.SafetyAcknowledgments.Count()));
+    }
+
+    [Fact]
+    public async Task WithATabletKey_TheTabletRoutesAnswerAsBefore()
+    {
+        var tablet = Tablet("fore");
+
+        var employees = JsonDocument.Parse(await (await Send(tablet, "GET", Kiosk("employees"))).Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal(4, employees.GetArrayLength());
+        Assert.NotEqual(HttpStatusCode.NotFound, (await Send(tablet, "POST", Kiosk("clock"), Clock(Bo, Theirs))).StatusCode);
+    }
+
+    [Fact]
+    public async Task HeAnswersClockOutQuestionsOnlyForPunchesHeMayTouch()
+    {
+        static object[] For(Guid punch) => new object[] { new { shiftEventId = punch, kioskQuestionId = 999, answerText = "yes" } };
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(As("fore"), "POST", "/api/kiosk/answers", For(BoPunch))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(As("fore"), "POST", "/api/kiosk/answers", For(AnaPunch))).StatusCode);
+        Assert.Equal(AnaPunch, Assert.Single(Db(db => db.KioskAnswers.ToList())).ShiftEventId);
+    }
+
+    private bool Holds(string role) => Db(db => db.RolePermissions.Any(r => r.Role.Name == role && r.Permission.Key == "locations.all"));
+
+    private int RoleId(string name) => Db(db => db.Roles.Single(r => r.CompanyId == C && r.Name == name).RoleId);
+
+    private string[] AllKeysButSites() => Db(db => db.Permissions.Where(p => p.Key != "locations.all").Select(p => p.Key).ToArray());
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task APageThatDoesNotKnowAboutSites_DoesNotTakeThemFromARole(bool knows, bool stillHolds)
+    {
+        var (id, keys) = (RoleId("Office"), AllKeysButSites());
+
+        await Read("boss", $"roles/{id}/permissions", "PUT", new { roleId = id, permissionKeys = keys, knowsAllSites = knows });
+        Assert.Equal(stillHolds, Holds("Office"));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task SavingARoleFollowsTheSameRule(bool knows, bool stillHolds)
+    {
+        var (id, keys) = (RoleId("Office"), AllKeysButSites());
+
+        await Read("boss", $"roles/{id}", "PUT", new { roleId = id, name = "Office", description = "d", companyId = C, permissions = keys, knowsAllSites = knows });
+        Assert.Equal(stillHolds, Holds("Office"));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task ARoleIsCreatedWithItsPermissionsInOneRequest(bool knows, bool holds)
+    {
+        var made = await Read("boss", "roles", "POST", new { name = "Lead", description = "d", companyId = C, permissions = new[] { "schedules.read" }, knowsAllSites = knows });
+
+        var keys = Db(db => db.RolePermissions.Where(r => r.RoleId == made.GetProperty("roleId").GetInt32()).Select(r => r.Permission.Key).ToList());
+        Assert.Contains("schedules.read", keys);
+        Assert.Equal(holds, keys.Contains("locations.all"));
+    }
+
+    [Fact]
+    public async Task TakingAccessAway_ActsOnTheNextRequest()
+    {
+        await Read("fore", "schedules/100");
+        await Read("boss", "schedules/200");
+
+        await Read("boss", "site-access/fore-uid", "PUT", new { siteIds = Array.Empty<int>() });
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(As("fore"), "GET", "schedules/100")).StatusCode);
+
+        Change(db => db.RolePermissions.Remove(db.RolePermissions.Single(r => r.Role.Name == "Office" && r.Permission.Key == "locations.all")));
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(As("boss"), "GET", "schedules/200")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("schedules")]
+    [InlineData("schedules/search")]
+    [InlineData("locations")]
+    public async Task WithNoSitesAndNothingOfHisOwn_ListsAreEmptyNotMissing(string path)
+    {
+        Change(db =>
+        {
+            db.UserLocationScopes.RemoveRange(db.UserLocationScopes);
+            db.ScheduleShifts.RemoveRange(db.ScheduleShifts.Where(s => s.PersonId == Fore));
+            db.Schedules.RemoveRange(db.Schedules.Where(s => s.ScheduleId == OwnShift));
+        });
+
+        Assert.Empty(Items(await Read("fore", path)));
+    }
+
+    [Fact]
+    public async Task SitesAreSuggestedForAnEmployeeLinkedByProfile()
+    {
+        Change(db =>
+        {
+            var person = db.Persons.Single(p => p.PersonId == Fore);
+            person.Email = "another-address@example.test";
+            db.CompanyUserProfiles.Add(new CompanyUserProfile { CompanyUserId = "cu-fore", CompanyId = C, PersonId = Fore, RoleId = db.Roles.Single(r => r.Name == "Foreman").RoleId });
+        });
+
+        var fore = Items(await Read("boss", "site-access")).Single(r => r.GetProperty("uid").GetString() == "fore-uid");
+
+        Assert.Contains(fore.GetProperty("suggestedSiteIds").EnumerateArray(), id => id.GetInt32() == Away);
+    }
+
+    /// <summary>Cy punched at Mine yesterday and works at Theirs next: seen, but not one of his now.</summary>
+    private void Passing() => Change(db =>
+    {
+        db.Persons.Add(new Person { PersonId = Cy, CompanyId = C, Name = "cy", Email = "cy@example.test", Status = "Active" });
+        db.ShiftEvents.Add(new ShiftEvent { EventLogId = Guid.NewGuid(), CompanyId = C, PersonId = Cy, LocationId = Mine, EventType = "clockin", EventDate = Today.AddDays(-1).AddHours(7) });
+        var start = Today.AddDays(2).AddHours(7);
+        db.Schedules.Add(new Schedule { ScheduleId = 500, CompanyId = C, Name = "Shift", PersonId = Cy.ToString(), LocationId = Theirs, StartDate = start, EndDate = start.AddHours(8), Status = "published" });
+        db.Credentials.Add(new Credential { CredentialId = Guid.NewGuid(), CompanyId = C, PersonId = Cy, Name = "OSHA", ExpiryDate = Today.AddDays(10), DocumentUrl = "cy.pdf" });
+        db.TimeOffRequests.Add(new TimeOffRequest { TimeOffRequestId = 5, CompanyId = C, PersonId = Cy, Type = "PTO", Status = "Pending", Reason = "medical", StartDate = Today.AddDays(30), EndDate = Today.AddDays(30) });
+    });
+
+    [Fact]
+    public async Task OfSomebodyWhoOnlyPassedThrough_HeSeesNoFilesBalanceOrReasons()
+    {
+        Passing();
+
+        var file = Items(await Read("fore", "credentials")).Single(c => c.GetProperty("personId").GetInt32() == Cy);
+        Assert.False(file.GetProperty("hasDocument").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(As("fore"), "GET", $"pto/balance/{Cy}")).StatusCode);
+        var off = await Read("fore", "timeoff-requests/5");
+        Assert.True(!off.TryGetProperty("reason", out var reason) || reason.ValueKind == JsonValueKind.Null);
+        await Read("fore", $"pto/balance/{Ana}");
+    }
+
+    [Fact]
+    public async Task ADayAtTwoSitesSaysItNeedsBoth_AndHisOwnIsNotHisToApprove()
+    {
+        Change(db =>
+        {
+            foreach (var (person, site) in new[] { (Ana, Theirs), (Fore, Theirs) })
+                db.ShiftEvents.Add(new ShiftEvent { EventLogId = Guid.NewGuid(), CompanyId = C, PersonId = person, LocationId = site, EventType = "clockin", EventDate = Today.AddDays(-1).AddHours(12) });
+            db.RolePermissions.Remove(db.RolePermissions.Single(r => r.Role.Name == "Office" && r.Permission.Key == "shift-summary-approvals.update"));
+        });
+
+        var rows = Items(await Read("fore", $"scheduleshiftsummaries?{Range}")).ToList();
+
+        var ana = rows.Where(r => r.GetProperty("personId").GetInt32() == Ana && r.GetProperty("day").GetString()!.StartsWith(Yesterday)).ToList();
+        Assert.NotEmpty(ana);
+        Assert.All(ana, r => Assert.True(r.GetProperty("needsBothSites").GetBoolean()));
+        var own = rows.Where(r => r.GetProperty("personId").GetInt32() == Fore && r.GetProperty("day").GetString()!.StartsWith(Yesterday)).ToList();
+        Assert.NotEmpty(own);
+        Assert.All(own, r => Assert.Equal("another", r.GetProperty("ownApproval").GetString()));
+    }
 }
