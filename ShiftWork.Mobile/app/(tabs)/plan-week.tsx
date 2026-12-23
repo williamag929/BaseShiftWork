@@ -126,11 +126,12 @@ function Proposal({ week }: { week: string }) {
     });
   }
   const anyMisfit = Object.keys(misfits).length > 0;
+  const toDrop = JSON.stringify(misfits);
   useEffect(() => {
-    if (!anyMisfit) return;
-    setUnfit((u) => Object.entries(misfits).reduce(
-      (all, [id, m]) => ({ ...all, [m.key]: { ...all[m.key], [Number(id)]: m.found } }), u));
-  });
+    const drop = Object.entries(JSON.parse(toDrop) as typeof misfits);
+    if (!drop.length) return;
+    setUnfit((u) => drop.reduce((all, [id, m]) => ({ ...all, [m.key]: { ...all[m.key], [Number(id)]: m.found } }), u));
+  }, [toDrop]);
   /** Shown only once the whole proposal was checked with it. */
   const shown = (key: string) => (trialCheck.data && !anyMisfit ? suggested[key] : undefined);
   const noneFree = (key: string) => {
