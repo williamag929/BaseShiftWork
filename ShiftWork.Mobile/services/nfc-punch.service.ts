@@ -13,8 +13,13 @@ export const nfcPunchService = {
     });
   },
 
-  /** Creates the site's first tag key, or replaces it (the old tag stops working). */
+  /** The site's tag key, made only if it has none. */
   createTagLink(companyId: string, locationId: number): Promise<LocationDto> {
+    return apiClient.post<LocationDto>(`/api/companies/${companyId}/locations/${locationId}/nfc-tag`);
+  },
+
+  /** A new key: the tag already in place stops working. */
+  replaceTagLink(companyId: string, locationId: number): Promise<LocationDto> {
     return apiClient.post<LocationDto>(`/api/companies/${companyId}/locations/${locationId}/nfc-tag/regenerate`);
   },
 };

@@ -1133,6 +1133,30 @@
       <trans-unit id="people.page_subtitle" datatype="html">
         <source>Everyone who can be scheduled or clock in at your job sites.</source>
       </trans-unit>
+      <trans-unit id="people.email_invalid" datatype="html">
+        <source>That email address is not valid.</source>
+      </trans-unit>
+      <trans-unit id="people.email_inactive" datatype="html">
+        <source>An inactive person has that email. Reactivate them instead.</source>
+      </trans-unit>
+      <trans-unit id="locations.name_taken" datatype="html">
+        <source>There is already an active site with that name.</source>
+      </trans-unit>
+      <trans-unit id="locations.radius_invalid" datatype="html">
+        <source>The radius must be between 30 and 5000 meters.</source>
+      </trans-unit>
+      <trans-unit id="locations.timezone_invalid" datatype="html">
+        <source>That time zone is not known.</source>
+      </trans-unit>
+      <trans-unit id="people.email_taken" datatype="html">
+        <source>There is already a person with that email.</source>
+      </trans-unit>
+      <trans-unit id="people.phone_shared_named" datatype="html">
+        <source><x id="name" equiv-text="owner.name"/> already has that phone. Add this person anyway?</source>
+      </trans-unit>
+      <trans-unit id="people.phone_shared" datatype="html">
+        <source>Another person already has that phone. Add this person anyway?</source>
+      </trans-unit>
       <trans-unit id="people.add_person" datatype="html">
         <source>Add person</source>
       </trans-unit>

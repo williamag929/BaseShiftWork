@@ -95,6 +95,7 @@ class ApiClient {
               : error.response.data?.message || 'An error occurred',
             statusCode: error.response.status,
             code: error.response.data?.code,
+            data: error.response.data,
             errors: error.response.data?.errors,
           });
         } else if (error.request) {
