@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using AutoMapper;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -177,7 +179,11 @@ public class ShiftPlanningTests : IDisposable
             new ScheduleValidationService(db, settings),
             new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper(),
             new MemoryCache(new MemoryCacheOptions()), NullLogger<SchedulesController>.Instance,
-            notices, new SeatRuleService(db, planned));
+            notices, new SeatRuleService(db, planned), new CompanyBoundsService(db));
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("email", "boss@x.com") }, "test")) },
+        };
         return (controller, notices);
     }
 
@@ -242,6 +248,34 @@ public class ShiftPlanningTests : IDisposable
         var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
 
         Assert.Null(mapper.Map<Schedule>(new ScheduleDto { PersonId = Ana, AreaId = 0 }).AreaId);
+    }
+
+    [Fact]
+    public async Task AShiftTakesOnlyTheCompanysPeopleAndSites()
+    {
+        _w.Site(77, "Elsewhere", "99");
+        var shift = Saved();
+        var another = Body(shift, 900);
+        var elsewhere = Body(shift);
+        elsewhere.LocationId = 77;
+
+        Assert.Equal(400, Code(await Api().Controller.PutSchedule(CompanyId, shift.ScheduleId, another)));
+        Assert.Equal(400, Code(await Api().Controller.PutSchedule(CompanyId, shift.ScheduleId, elsewhere)));
+        another.ScheduleId = 0;
+        another.StartDate = Wall(3, 20, 7);
+        another.EndDate = Wall(3, 20, 15);
+        Assert.Equal(400, Code((IActionResult)(await Api().Controller.PostSchedule(CompanyId, another)).Result!));
+        Assert.Equal(Ana.ToString(), _w.NewContext().Schedules.AsNoTracking().Single().PersonId);
+    }
+
+    [Fact]
+    public async Task WhoVoidsAShiftIsTheSignedInPerson()
+    {
+        var shift = Saved();
+
+        await Api().Controller.VoidSchedule(CompanyId, shift.ScheduleId, "somebody.else@x.com");
+
+        Assert.Equal("boss@x.com", _w.NewContext().Schedules.AsNoTracking().Single().VoidedBy);
     }
 
     [Fact]
