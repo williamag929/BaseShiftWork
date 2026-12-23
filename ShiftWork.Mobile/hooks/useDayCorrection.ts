@@ -15,6 +15,7 @@ import { addDays, requestDay } from '@/utils/hours';
 /** The server saves these only after the person has said the hours are right. */
 const DOUBTS = ['long', 'overnight'];
 const REASONS = ['changed', 'times', 'future', 'overlap', 'break', 'location', 'reason', 'nothing', 'not_linked'];
+const APPROVE_REFUSED = 'own_hours';
 
 /** One person's day as the web reads and saves it, with what the schedule would put where something is missing. */
 export function useDayCorrection(personId: number, day: string, changedAfterApproval = false) {
@@ -25,7 +26,7 @@ export function useDayCorrection(personId: number, day: string, changedAfterAppr
   const { companyId } = useAuthStore();
   const { can } = useAccess();
   const allowed = can('shift-events.update') && can('schedule-shift-summaries.read');
-  const canApprove = can('shift-summary-approvals.update');
+  const approves = can('shift-summary-approvals.update');
   const url = `/api/companies/${companyId}/timesheet-days/${personId}/${day}`;
 
   const key = ['timesheet-day', companyId, personId, day];
@@ -97,8 +98,8 @@ export function useDayCorrection(personId: number, day: string, changedAfterAppr
       if (approve) {
         try {
           await apiClient.put(`/api/companies/${companyId}/shiftsummaryapprovals`, { personId, day: `${day}T00:00:00Z`, status: 'approved' });
-        } catch {
-          setProblem(t('correct.error_approve'));
+        } catch (e: any) {
+          setProblem(t(e?.code === APPROVE_REFUSED ? 'correct.error_own_hours' : 'correct.error_approve'));
           return;
         }
       }
@@ -111,7 +112,10 @@ export function useDayCorrection(personId: number, day: string, changedAfterAppr
   };
 
   return {
-    allowed, canApprove, busy, save,
+    allowed, busy, save,
+    canApprove: approves && read.data?.day.ownApproval !== 'another',
+    // Why one's own day can't be approved here, or what the record will say when it is.
+    own: approves ? read.data?.day.ownApproval ?? null : null,
     problem: problem?.url === url ? problem.text : null,
     doubt: doubt?.url === url ? doubt : null,
     dropDoubt: () => setDoubt(null),
