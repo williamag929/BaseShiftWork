@@ -7,7 +7,13 @@ namespace ShiftWork.Api.DTOs
     /// <param name="Start">Wall time at the site, HH:mm. Null when the clock-in was not recorded. The same for End.</param>
     /// <param name="BreakMinutes">Null until the shift has both times.</param>
     public record TimesheetShiftDto(Guid? ClockInId, Guid? ClockOutId, int? LocationId, string? Start, string? End,
-        int? BreakMinutes, bool BreakAutoDeducted, int WorkedMinutes, string? Issue);
+        int? BreakMinutes, bool BreakAutoDeducted, int WorkedMinutes, string? Issue, IReadOnlyList<PunchNoteDto>? Notes = null);
+
+    /// <summary>What happened to a punch from a device on its way in.</summary>
+    /// <param name="Punch">"clockin" or "clockout".</param>
+    /// <param name="ClockCorrectedMinutes">How far its time was moved because the phone's clock was wrong.</param>
+    /// <param name="ArrivedLateHours">Whole hours between the tap and its arrival, when one or more.</param>
+    public record PunchNoteDto(string Punch, int? ClockCorrectedMinutes, int? ArrivedLateHours);
 
     public record TimesheetCorrectionDto(DateTime At, string By, string Reason, string Before, string After);
 

@@ -6,6 +6,7 @@ import PhotoCapture from '@/components/PhotoCapture';
 import { Chip, H1, Quiet } from '@/components/kit';
 import { NfcClockPanel } from '@/components/screens/clock/NfcClockPanel';
 import { SafetyQuestionnaire } from '@/components/screens/clock/SafetyQuestionnaire';
+import { WaitingPunches } from '@/components/screens/today/WaitingPunches';
 import { Text } from '@/components/ui/Text';
 import { useClockAction } from '@/hooks/useClockAction';
 import { useCompanyTimeZone } from '@/hooks/queries';
@@ -82,6 +83,7 @@ export function ClockPanel() {
         )}
       </View>
       {(!!c.error || c.shiftFailed) && <Text style={s.error} accessibilityRole="alert">{t('today.offline')}</Text>}
+      <WaitingPunches />
       {!!shift && !c.isClockedIn && !c.siteRequiresNfc && c.safetyQuestions.length > 0 && (
         <SafetyQuestionnaire questions={c.safetyQuestions} answers={c.answers} onAnswersChange={c.setAnswers} />
       )}

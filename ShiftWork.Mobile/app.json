@@ -115,7 +115,8 @@
           "includeNdefEntitlement": false
         }
       ],
-      "./plugins/withNfcTagIntent"
+      "./plugins/withNfcTagIntent",
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true

@@ -3894,6 +3894,14 @@
         <source>After:</source>
         <target state="translated">Después:</target>
       </trans-unit>
+      <trans-unit id="day_correction.time_corrected" datatype="html">
+        <source>time corrected by <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</source>
+        <target state="translated">hora corregida en <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</target>
+      </trans-unit>
+      <trans-unit id="day_correction.arrived_late" datatype="html">
+        <source>arrived <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h later</source>
+        <target state="translated">llegó <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h más tarde</target>
+      </trans-unit>
       <trans-unit id="day_correction.error_load" datatype="html">
         <source>The day couldn't be loaded. Close this and try again.</source>
         <target state="translated">No se pudo cargar el día. Cierra esto e inténtalo de nuevo.</target>
@@ -7300,6 +7308,42 @@ What would you like to do?</source>
         <source>Someone already handled this punch.</source>
         <target>Alguien ya atendió este fichaje.</target>
       </trans-unit>
+      <trans-unit id="refused_punches.accepted_phone_reason" datatype="html">
+        <source>Accepted phone punch</source>
+        <target>Marca del teléfono aceptada</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.unknown_tag" datatype="html">
+        <source>The tag is not linked to a site</source>
+        <target>La etiqueta no está vinculada a un sitio</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.nfc_required" datatype="html">
+        <source>The site asks for its NFC tag</source>
+        <target>El sitio pide su etiqueta NFC</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.no_permission" datatype="html">
+        <source>No permission to clock in or out</source>
+        <target>Sin permiso para marcar</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.already_in" datatype="html">
+        <source>Was already clocked in</source>
+        <target>Ya tenía la entrada marcada</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.not_in" datatype="html">
+        <source>Was not clocked in</source>
+        <target>No tenía una entrada marcada</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.from_phone" datatype="html">
+        <source>Phone</source>
+        <target>Teléfono</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.from_tablet" datatype="html">
+        <source>Tablet</source>
+        <target>Tableta</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.arrived_late" datatype="html">
+        <source>arrived <x id="INTERPOLATION" equiv-text="{{ punch.arrivedLateHours }}"/> h later</source>
+        <target>llegó <x id="INTERPOLATION" equiv-text="{{ punch.arrivedLateHours }}"/> h después</target>
+      </trans-unit>
       <trans-unit id="refused_punches.pin_changed" datatype="html">
         <source>Their PIN was changed after this punch</source>
         <target>Su PIN se cambió después de este fichaje</target>
@@ -7313,8 +7357,8 @@ What would you like to do?</source>
         <target>Su hora está en el futuro</target>
       </trans-unit>
       <trans-unit id="refused_punches.title" datatype="html">
-        <source>Tablet punches that were not accepted</source>
-        <target>Fichajes de tableta no aceptados</target>
+        <source>Punches that were not accepted</source>
+        <target>Fichajes que no se aceptaron</target>
       </trans-unit>
       <trans-unit id="refused_punches.help" datatype="html">
         <source>They are not counted until you accept them. If the person did work, accept the punch or add the time to their day.</source>

@@ -187,6 +187,19 @@ namespace ShiftWork.Api.Services
 
             await CheckPinAsync(companyId, request, person, eventId, tapped, now);
 
+            await using var only = await DevicePunches.LockAsync(_context, companyId, request.PersonId);
+            var same = (request.EventLogId.HasValue
+                    ? await _context.ShiftEvents.AsNoTracking().FirstOrDefaultAsync(e =>
+                        e.EventLogId == eventId && e.CompanyId == companyId && e.PersonId == request.PersonId)
+                    : null)
+                ?? await DevicePunches.FindSameAsync(_context, companyId, request.PersonId, PunchTypes.Normalize(request.EventType), eventDate);
+            if (same != null)
+            {
+                if (same.EventLogId != eventId) await AddMissingAsync(same.EventLogId, request);
+                if (only != null) await only.CommitAsync();
+                return ToClockResponse(same, person);
+            }
+
             var shiftEvent = new ShiftEvent
             {
                 EventLogId = eventId,
@@ -219,6 +232,7 @@ namespace ShiftWork.Api.Services
             catch (DbUpdateException) when (request.EventLogId.HasValue)
             {
                 // A concurrent retry inserted the same event id first: return that one.
+                if (only != null) await only.RollbackAsync();
                 _context.ChangeTracker.Clear();
                 var winner = await _context.ShiftEvents.AsNoTracking().FirstOrDefaultAsync(e =>
                     e.EventLogId == eventId && e.CompanyId == companyId && e.PersonId == request.PersonId);
@@ -231,8 +245,22 @@ namespace ShiftWork.Api.Services
             // updated for kiosk clock-ins (see ShiftEventService.CreateShiftEventAsync for the
             // mobile/API-direct equivalent of this same logic).
             await _shiftEventService.ApplyStatusAndGeofenceAsync(shiftEvent, request.LocationId);
+            if (only != null) await only.CommitAsync();
 
             return ToClockResponse(shiftEvent, person);
+        }
+
+        // The phone recorded this punch first: what only the tablet asked for must not be lost.
+        private async Task AddMissingAsync(Guid eventLogId, KioskClockRequest request)
+        {
+            var stored = await _context.ShiftEvents.FirstAsync(e => e.EventLogId == eventLogId);
+            if (string.IsNullOrEmpty(stored.PhotoUrl) && !string.IsNullOrEmpty(request.PhotoUrl)) stored.PhotoUrl = request.PhotoUrl;
+            if (request.Answers is { Count: > 0 } && !await _context.KioskAnswers.AnyAsync(a => a.ShiftEventId == eventLogId))
+                _context.KioskAnswers.AddRange(request.Answers.Select(a => new KioskAnswer
+                {
+                    ShiftEventId = eventLogId, KioskQuestionId = a.KioskQuestionId, AnswerText = a.AnswerText,
+                }));
+            await _context.SaveChangesAsync();
         }
 
         private static KioskClockResponse ToClockResponse(ShiftEvent e, Person person) => new()
@@ -357,6 +385,7 @@ namespace ShiftWork.Api.Services
 
         private async Task KeepRefusedAsync(string companyId, KioskClockRequest request, Guid eventId, DateTime tapped, DateTime now, string reason)
         {
+            if (!await DevicePunches.RoomToHoldAsync(_context, companyId, request.PersonId)) throw Wait(TimeSpan.FromHours(1));
             var row = new KioskRefusedPunch
             {
                 CompanyId = companyId,
@@ -420,6 +449,8 @@ namespace ShiftWork.Api.Services
                     LocationName = site?.Name,
                     PhotoUrl = r.PhotoUrl,
                     Reason = r.Reason,
+                    Source = r.Tablet == DevicePunches.PhoneSource ? "phone" : "tablet",
+                    ArrivedLateHours = (int)Math.Max(0, (r.RecordedAt - r.EventDate).TotalHours),
                 };
             }).ToList(), await open.CountAsync());
         }

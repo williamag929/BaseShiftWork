@@ -3,16 +3,23 @@ import type { ShiftEventDto, ScheduleShiftDto } from '@/types/api';
 
 let db: SQLite.SQLiteDatabase | null = null;
 
+let opening: Promise<SQLite.SQLiteDatabase> | null = null;
+
+const open = async (): Promise<SQLite.SQLiteDatabase> => {
+  const database = await SQLite.openDatabaseAsync('shiftwork.db');
+  await createTables(database);
+  return database;
+};
+
 const getDb = async (): Promise<SQLite.SQLiteDatabase> => {
   if (!db) {
-    db = await SQLite.openDatabaseAsync('shiftwork.db');
+    opening ??= open().catch((error) => { opening = null; throw error; });
+    db = await opening;
   }
   return db;
 };
 
-export const initDb = async (): Promise<void> => {
-  const database = await getDb();
-  
+const createTables = async (database: SQLite.SQLiteDatabase): Promise<void> => {
   await database.execAsync(`
     CREATE TABLE IF NOT EXISTS shift_events (
       eventLogId TEXT PRIMARY KEY NOT NULL,
@@ -137,7 +144,6 @@ export const getEventsInRange = async (
 };
 
 export const dbService = {
-  initDb,
   upsertShiftEvents,
   upsertScheduleShifts,
   getRecentEvents,

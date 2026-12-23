@@ -109,3 +109,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const useTranslation = () => useContext(LocaleContext);
+
+/** For what speaks with no screen open, such as a notification. */
+export async function translate(key: string, vars?: Record<string, string | number>): Promise<string> {
+  const stored = await AsyncStorage.getItem(LOCALE_STORAGE_KEY).catch(() => null);
+  const dict = translationMap[normalizeLocale(stored) ?? detectDeviceLocale()] ?? en;
+  return interpolate(getNestedValue(dict, key) ?? getNestedValue(en as Record<string, unknown>, key) ?? key, vars);
+}

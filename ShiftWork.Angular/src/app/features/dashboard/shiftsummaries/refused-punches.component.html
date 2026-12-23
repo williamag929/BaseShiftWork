@@ -1,6 +1,6 @@
 @if (punches.length) {
   <section class="mb-6 flex flex-col gap-3 rounded-control border border-line-strong bg-paper p-4">
-    <h2 class="m-0 font-medium" i18n="@@refused_punches.title">Tablet punches that were not accepted</h2>
+    <h2 class="m-0 font-medium" i18n="@@refused_punches.title">Punches that were not accepted</h2>
     <p class="m-0 text-ink-soft" i18n="@@refused_punches.help">They are not counted until you accept them. If the person did work, accept the punch or add the time to their day.</p>
     <ul class="m-0 flex list-none flex-col gap-2 p-0">
       @for (punch of punches; track punch.kioskRefusedPunchId) {
@@ -13,6 +13,14 @@
                 <span> · {{ punch.locationName }}</span>
               }
               <span> · {{ reasonLabel(punch.reason) }}</span>
+              @if (punch.source === 'phone') {
+                <span> · <ng-container i18n="@@refused_punches.from_phone">Phone</ng-container></span>
+              } @else if (punch.source === 'tablet') {
+                <span> · <ng-container i18n="@@refused_punches.from_tablet">Tablet</ng-container></span>
+              }
+              @if (punch.arrivedLateHours) {
+                <span> · <ng-container i18n="@@refused_punches.arrived_late">arrived {{ punch.arrivedLateHours }} h later</ng-container></span>
+              }
             </p>
           </div>
           @if (canReview) {

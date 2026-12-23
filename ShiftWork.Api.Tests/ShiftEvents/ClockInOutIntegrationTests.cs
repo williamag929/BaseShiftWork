@@ -145,7 +145,7 @@ public class ClockInOutIntegrationTests : IDisposable
     [Fact]
     public async Task Mobile_ClockInThenClockOut_StoresBothEvents_AndTogglesStatus()
     {
-        var shiftStart = DateTime.UtcNow.Date.AddHours(9); // fixed time of day: never crosses midnight
+        var shiftStart = DateTime.UtcNow.Date.AddDays(-1).AddHours(9); // a fixed time of day, already past: the app can't punch ahead
         AddTodayShift(AnaId, CoA, OpenSiteA, shiftStart);
         await _context.SaveChangesAsync();
         var api = MobileController(callerPersonId: AnaId);

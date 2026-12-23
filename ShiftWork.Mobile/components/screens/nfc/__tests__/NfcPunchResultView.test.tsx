@@ -48,7 +48,7 @@ it('does not offer Try again for an unknown tag', () => {
   const { getByText, queryByText } = render(
     <NfcPunchResultView state={{ status: 'error', kind: 'unknown_tag' }} onRetry={jest.fn()} onDone={jest.fn()} />,
   );
-  getByText('nfc.error_unknown_tag');
+  getByText('punch.tag_unknown');
   expect(queryByText('nfc.try_again')).toBeNull();
 });
 
