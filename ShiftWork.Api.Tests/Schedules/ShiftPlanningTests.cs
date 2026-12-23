@@ -182,7 +182,7 @@ public class ShiftPlanningTests : IDisposable
             notices, new SeatRuleService(db, planned), new CompanyBoundsService(db));
         controller.ControllerContext = new ControllerContext
         {
-            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("email", "boss@x.com") }, "test")) },
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("email", "boss@x.com"), new Claim("email_verified", "true") }, "test")) },
         };
         return (controller, notices);
     }
