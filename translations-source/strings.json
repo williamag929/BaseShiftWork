@@ -1,4 +1,5 @@
 {
+  "kiosk_app.nfc_hint": {"en": "With the Loqzen app: hold your phone to this site's NFC tag", "es": "Con la app Loqzen: acerca tu teléfono a la etiqueta NFC de este sitio"},
   "kiosk_app.pin_delete": {"en": "Delete last digit", "es": "Borrar el último dígito"},
   "kiosk_app.priority_urgent": {"en": "URGENT", "es": "URGENTE"},
   "kiosk_app.priority_high": {"en": "HIGH", "es": "ALTA"},

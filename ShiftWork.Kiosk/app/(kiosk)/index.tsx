@@ -91,6 +91,7 @@ export default function EmployeeListScreen() {
   const startPunch = useSessionStore((s) => s.startPunch);
   const refreshConfig = useConfigStore((s) => s.refresh);
   const goNext = usePunchNavigator();
+  const hasNfcTag = useConfigStore((s) => s.config.hasNfcTag);
   const columns = gridColumns(useWindowDimensions().width);
   const { entries, recentSent } = useOutboxStatus();
   const [search, setSearch] = useState('');
@@ -187,6 +188,13 @@ export default function EmployeeListScreen() {
         <Text style={styles.tap}>{t('kiosk_app.tap_hint')}</Text>
       </View>
 
+      {hasNfcTag && (
+        <View style={styles.tagRow}>
+          <Ionicons name="phone-portrait-outline" size={24} color={colors.primary} />
+          <Text style={styles.tagHint}>{t('kiosk_app.nfc_hint')}</Text>
+        </View>
+      )}
+
       {filtered.length === 0 ? (
         <View style={styles.center}>
           <Text style={styles.emptyText}>{t('kiosk_app.no_employees')}</Text>
@@ -231,6 +239,15 @@ const styles = StyleSheet.create({
   searchIcon: { marginRight: spacing.sm },
   searchInput: { flex: 1, minHeight: 56, paddingVertical: spacing.sm, color: colors.text, ...typography.body },
   tap: { ...typography.callout, color: colors.textSecondary, flexShrink: 1, maxWidth: '40%' },
+  tagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.sm,
+  },
+  tagHint: { ...typography.callout, color: colors.text, flexShrink: 1, textAlign: 'center' },
   list: { padding: spacing.md },
   cell: { flex: 1 },
   card: { flex: 1, minHeight: 208, margin: spacing.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.surfaceBorder, borderRadius: radius.xl, alignItems: 'center', padding: spacing.md, gap: spacing.sm, ...shadow.card },

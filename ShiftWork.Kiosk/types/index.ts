@@ -39,6 +39,8 @@ export interface KioskConfig {
   questionsOnClockOutOnly: boolean;
   /** The company's key to seal PINs with (RSA, base64). Missing from older servers. */
   pinPublicKey?: string;
+  /** Missing from an older server or an older saved copy. */
+  hasNfcTag?: boolean;
 }
 
 export type ClockEventType = 'ClockIn' | 'ClockOut';
