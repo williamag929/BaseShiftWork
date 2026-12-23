@@ -20,8 +20,11 @@ namespace ShiftWork.Api.Controllers
         private readonly ILogger<ShiftEventsController> _logger;
         private readonly IMapper _mapper;
 
-        public ShiftEventsController(IShiftEventService shiftEventService, ILogger<ShiftEventsController> logger, IMapper mapper)
+        private readonly IPunchCallerService _callers;
+
+        public ShiftEventsController(IShiftEventService shiftEventService, ILogger<ShiftEventsController> logger, IMapper mapper, IPunchCallerService callers)
         {
+            _callers = callers;
             _shiftEventService = shiftEventService;
             _logger = logger;
             _mapper = mapper;

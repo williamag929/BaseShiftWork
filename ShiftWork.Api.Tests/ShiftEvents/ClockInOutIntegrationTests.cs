@@ -98,7 +98,7 @@ public class ClockInOutIntegrationTests : IDisposable
     private ShiftEventsController MobileController(int? callerPersonId = null)
     {
         var claims = callerPersonId.HasValue ? new[] { new Claim("personId", callerPersonId.Value.ToString()) } : Array.Empty<Claim>();
-        return new ShiftEventsController(_shiftEvents, NullLogger<ShiftEventsController>.Instance, _mapper)
+        return new ShiftEventsController(_shiftEvents, NullLogger<ShiftEventsController>.Instance, _mapper, new PunchCallerService(_context))
         {
             ControllerContext = new ControllerContext
             {
