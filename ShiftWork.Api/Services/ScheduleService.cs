@@ -21,6 +21,7 @@ namespace ShiftWork.Api.Services
         Task<Schedule> Add(Schedule schedule, bool tell = true);
         Task<Schedule> Update(Schedule schedule, bool tell = true);
         Task<bool> Delete(string companyId, int scheduleId, bool tell = true);
+        Task<List<ScheduleShift>> PartsOf(string companyId, int scheduleId);
         Task<Schedule> VoidSchedule(string companyId, int scheduleId, string voidedBy, bool tell = true);
     }
 
@@ -164,6 +165,9 @@ namespace ShiftWork.Api.Services
             _logger.LogInformation("Schedule with ID {ScheduleId} updated.", schedule.ScheduleId);
             return existing;
         }
+
+        public Task<List<ScheduleShift>> PartsOf(string companyId, int scheduleId) =>
+            _context.ScheduleShifts.AsNoTracking().Where(s => s.CompanyId == companyId && s.ScheduleId == scheduleId).ToListAsync();
 
         public async Task<bool> Delete(string companyId, int scheduleId, bool tell = true)
         {

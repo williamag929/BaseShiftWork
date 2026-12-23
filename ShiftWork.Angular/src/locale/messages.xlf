@@ -5458,6 +5458,9 @@ What would you like to do?</source>
       <trans-unit id="schedule_grid.empty_shift" datatype="html">
         <source>The shift starts and ends at the same time.</source>
       </trans-unit>
+      <trans-unit id="schedule_grid.shift_has_parts" datatype="html">
+        <source>Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.</source>
+      </trans-unit>
       <trans-unit id="schedule_grid.shift_worked" datatype="html">
         <source>Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.</source>
       </trans-unit>

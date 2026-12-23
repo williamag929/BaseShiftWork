@@ -67,7 +67,7 @@ export function candidateText(t: (key: string, vars?: any) => string, c: Candida
 
 /** Why the server did not take a shift, in the words of the app. */
 export function refusalText(t: (key: string) => string, error: any): string {
-  const known: Record<string, string> = { seat_must_be_filled: 'plan.seat_must', shift_worked: 'plan.shift_worked', shift_ended: 'plan.shift_ended', empty_shift: 'plan.same_times', not_in_company: 'plan.not_in_company' };
+  const known: Record<string, string> = { seat_must_be_filled: 'plan.seat_must', shift_worked: 'plan.shift_worked', shift_ended: 'plan.shift_ended', empty_shift: 'plan.same_times', shift_has_parts: 'plan.shift_has_parts', not_in_company: 'plan.not_in_company' };
   return known[error?.code] ? t(known[error.code]) : apiError(t, error, 'plan.not_saved');
 }
 

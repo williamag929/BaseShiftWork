@@ -224,6 +224,7 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
     ['shift_worked', 'Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.'],
     ['shift_ended', 'This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.'],
     ['empty_shift', 'The shift starts and ends at the same time.'],
+    ['shift_has_parts', 'Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.'],
   ];
   reasons.forEach(([code, text]) => it(`says why a shift was not saved: ${code}`, async () => {
     await setup(grid());
