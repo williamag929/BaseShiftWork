@@ -82,4 +82,22 @@ describe('RefusedPunchesComponent', () => {
   it('offers no button to who may not correct hours', () => {
     expect(create(page([punch]), false).el.querySelector('[data-test="reviewed"]')).toBeNull();
   });
+
+  it('says whether it came from a phone, how late it arrived and why', () => {
+    const { el } = create(page([
+      { ...punch, source: 'phone', arrivedLateHours: 5, reason: 'nfc_required' },
+      { ...punch, kioskRefusedPunchId: 5, source: 'tablet', arrivedLateHours: 0, reason: 'already_in' },
+    ]));
+
+    for (const text of ['Phone', 'arrived 5 h later', 'The site asks for its NFC tag', 'Tablet', 'Was already clocked in']) expect(el.textContent).toContain(text);
+    expect(el.textContent).not.toContain('arrived 0');
+  });
+
+  it('records where an accepted punch came from', () => {
+    const { el } = create(page([{ ...punch, source: 'phone' }]));
+
+    (el.querySelector('[data-test="accept"]') as HTMLButtonElement).click();
+
+    expect(api.acceptRefused).toHaveBeenCalledWith('co-1', 4, 'Accepted phone punch');
+  });
 });

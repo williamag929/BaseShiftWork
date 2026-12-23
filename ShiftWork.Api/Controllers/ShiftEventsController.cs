@@ -66,6 +66,8 @@ namespace ShiftWork.Api.Controllers
                         }
                         catch (ArgumentException ex)
                         {
+                            await _shiftEventService.HoldRefusedPhonePunchAsync(shiftEventDto,
+                                PunchTime.Utc(shiftEventDto.EventDate) > DateTime.UtcNow ? "future" : "too_old");
                             return BadRequest(new { code = "EVENT_DATE_INVALID", message = ex.Message });
                         }
                     }

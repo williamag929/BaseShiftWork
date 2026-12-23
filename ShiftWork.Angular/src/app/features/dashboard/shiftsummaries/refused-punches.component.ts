@@ -7,7 +7,7 @@ import { LzButtonDirective } from 'src/app/shared/ui';
 
 const PAGE = 20;
 
-/** Tablet punches the server did not accept: they are not in the hours until somebody adds them. */
+/** Phone and tablet punches the server did not accept: they are not in the hours until somebody adds them. */
 @Component({
   selector: 'app-refused-punches',
   standalone: true,
@@ -52,7 +52,9 @@ export class RefusedPunchesComponent implements OnChanges {
   }
 
   accept(punch: RefusedPunch): void {
-    const reason = $localize`:@@refused_punches.accepted_reason:Accepted tablet punch`;
+    const reason = punch.source === 'phone'
+      ? $localize`:@@refused_punches.accepted_phone_reason:Accepted phone punch`
+      : $localize`:@@refused_punches.accepted_reason:Accepted tablet punch`;
     this.api.acceptRefused(this.companyId, punch.kioskRefusedPunchId, reason).subscribe({
       next: () => this.remove(punch),
       error: (error: { error?: { code?: string } }) => this.toastr.error(this.acceptProblem(error.error?.code)),
@@ -106,6 +108,11 @@ export class RefusedPunchesComponent implements OnChanges {
       case 'future': return $localize`:@@refused_punches.future:Its time is in the future`;
       case 'too_old': return $localize`:@@refused_punches.too_old:Arrived more than 7 days late`;
       case 'unknown_site': return $localize`:@@refused_punches.unknown_site:The site no longer exists`;
+      case 'unknown_tag': return $localize`:@@refused_punches.unknown_tag:The tag is not linked to a site`;
+      case 'nfc_required': return $localize`:@@refused_punches.nfc_required:The site asks for its NFC tag`;
+      case 'no_permission': return $localize`:@@refused_punches.no_permission:No permission to clock in or out`;
+      case 'already_in': return $localize`:@@refused_punches.already_in:Was already clocked in`;
+      case 'not_in': return $localize`:@@refused_punches.not_in:Was not clocked in`;
       default: return reason;
     }
   }

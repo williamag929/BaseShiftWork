@@ -2,8 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using System;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace ShiftWork.Api.Services
@@ -33,11 +35,13 @@ namespace ShiftWork.Api.Services
     {
         private readonly ShiftWorkContext _context;
         private readonly IShiftEventService _shiftEventService;
+        private readonly string _bucket;
 
         public PhonePunchService(ShiftWorkContext context, IShiftEventService shiftEventService, IConfiguration configuration)
         {
             _context = context;
             _shiftEventService = shiftEventService;
+            _bucket = PhotoFile.Bucket(configuration);
         }
 
         public async Task<PhonePunchResponse> PunchAsync(string companyId, int personId, PhonePunchRequest request, bool allowed = true)
@@ -52,46 +56,67 @@ namespace ShiftWork.Api.Services
 
             await using var only = await DevicePunches.LockAsync(_context, companyId, personId);
 
+            var now = DateTime.UtcNow;
+            var correction = PunchTime.Correction(request.SentAt, now);
+            var offset = (int)correction.TotalSeconds;
+
             var existing = await _context.ShiftEvents.AsNoTracking()
                 .FirstOrDefaultAsync(e => e.EventLogId == request.EventLogId);
             if (existing != null)
             {
                 if (existing.CompanyId != companyId || existing.PersonId != personId)
                     throw new PhonePunchRejectedException(409, "EVENT_ID_CONFLICT", "This event id was already used for a different punch.");
-                return ToResponse(existing, repeated: false);
+                return ToResponse(existing, repeated: false, offset);
             }
             if (await _context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == companyId && r.EventLogId == request.EventLogId))
                 throw Refused();
 
-            if (request.LocationId is { } site &&
-                !await _context.Locations.AnyAsync(l => l.LocationId == site && l.CompanyId == companyId))
-                throw new PhonePunchRejectedException(404, "SITE_NOT_FOUND", "This site is not in your company.");
+            var tapped = request.EventDate is { } at ? PunchTime.Utc(at) + correction : now;
+            var photo = PhotoLinks.IsOurs(request.PhotoUrl, _bucket) ? request.PhotoUrl : null;
+            var siteId = request.LocationId;
 
-            var now = DateTime.UtcNow;
-            DateTime eventDate;
-            try
+            // Every refusal leaves the punch where the office sees it.
+            async Task Hold(string reason)
             {
-                eventDate = PunchTime.Resolve(request.EventDate, now);
-            }
-            catch (ArgumentException)
-            {
-                var tapped = DateTime.SpecifyKind(request.EventDate!.Value, DateTimeKind.Utc);
                 await DevicePunches.HoldForOfficeAsync(_context, new KioskRefusedPunch
                 {
                     CompanyId = companyId, PersonId = personId, EventLogId = request.EventLogId, EventType = type,
-                    EventDate = tapped, LocationId = request.LocationId, KioskDevice = DevicePunches.Cut(request.Device, 200),
-                    PhotoUrl = DevicePunches.Cut(request.PhotoUrl, 2048), GeoLocation = DevicePunches.Cut(request.GeoLocation, 200),
-                    Tablet = string.Empty, Reason = tapped > now ? "future" : "too_old", RecordedAt = now,
+                    EventDate = tapped, LocationId = siteId, KioskDevice = DevicePunches.Cut(request.Device, 200),
+                    PhotoUrl = DevicePunches.Cut(photo, 2048), GeoLocation = DevicePunches.Cut(request.GeoLocation, 200),
+                    AnswersJson = request.Answers is { Count: > 0 } ? JsonSerializer.Serialize(request.Answers) : null,
+                    Tablet = DevicePunches.PhoneSource, Reason = reason, RecordedAt = now,
                 });
                 if (only != null) await only.CommitAsync();
+            }
+
+            DateTime eventDate;
+            try
+            {
+                eventDate = PunchTime.Resolve(tapped, now);
+            }
+            catch (ArgumentException)
+            {
+                await Hold(tapped > now ? "future" : "too_old");
+                throw Refused();
+            }
+
+            if (siteId is { } site && !await _context.Locations.AnyAsync(l => l.LocationId == site && l.CompanyId == companyId))
+            {
+                siteId = null;
+                await Hold("unknown_site");
+                throw new PhonePunchRejectedException(404, "SITE_NOT_FOUND", "This site is not in your company. The office has the punch.");
+            }
+            if (!allowed)
+            {
+                await Hold("no_permission");
                 throw Refused();
             }
 
             var dto = new ShiftEventDto
             {
                 EventLogId = request.EventLogId, EventDate = eventDate, EventType = type, CompanyId = companyId,
-                PersonId = personId, LocationId = request.LocationId, GeoLocation = request.GeoLocation,
-                PhotoUrl = request.PhotoUrl, KioskDevice = request.Device,
+                PersonId = personId, LocationId = siteId, GeoLocation = request.GeoLocation,
+                PhotoUrl = photo, KioskDevice = request.Device, EventObject = DevicePunches.ClockNote(correction),
             };
             try
             {
@@ -99,23 +124,44 @@ namespace ShiftWork.Api.Services
             }
             catch (NfcRequiredException ex)
             {
+                await Hold("nfc_required");
                 throw new PhonePunchRejectedException(403, NfcRequiredException.Code, ex.Message);
             }
 
             var same = await DevicePunches.FindSameAsync(_context, companyId, personId, type, eventDate);
-            if (same != null) return ToResponse(same, repeated: true);
+            if (same != null) return ToResponse(same, repeated: true, offset);
 
-            var created = await _shiftEventService.RecordKeptPunchAsync(dto);
+            ShiftEvent created;
+            if (eventDate < now - PunchTime.KeptAfter)
+            {
+                created = await _shiftEventService.RecordKeptPunchAsync(dto);
+            }
+            else
+            {
+                try
+                {
+                    created = await _shiftEventService.CreateShiftEventAsync(dto);
+                }
+                catch (InvalidOperationException)
+                {
+                    var clockIn = type == PunchTypes.ClockIn;
+                    await Hold(clockIn ? "already_in" : "not_in");
+                    throw clockIn
+                        ? new PhonePunchRejectedException(409, "ALREADY_ON_SHIFT", "You are already clocked in. The office has this punch.")
+                        : new PhonePunchRejectedException(409, "NOT_ON_SHIFT", "You are not clocked in. The office has this punch.");
+                }
+            }
             if (only != null) await only.CommitAsync();
-            return ToResponse(created, repeated: false);
+            return ToResponse(created, repeated: false, offset);
         }
 
         // One answer for both reasons, as on the tablet: the reason is in the office.
         private static PhonePunchRejectedException Refused() =>
             new(403, "punch_refused", "This punch was not accepted. The office has it.");
 
-        private static PhonePunchResponse ToResponse(ShiftEvent e, bool repeated) => new()
+        private static PhonePunchResponse ToResponse(ShiftEvent e, bool repeated, int clockOffsetSeconds) => new()
         {
+            ClockOffsetSeconds = clockOffsetSeconds,
             EventLogId = e.EventLogId,
             EventType = PunchTypes.Normalize(e.EventType) ?? string.Empty,
             EventDate = e.EventDate,

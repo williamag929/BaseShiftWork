@@ -51,4 +51,22 @@ namespace ShiftWork.Api.Helpers
             await next();
         }
     }
+
+    /// <summary>The same limit for punches from a person's own phone, which keeps one told to wait.</summary>
+    public sealed class PhonePunchLimitAttribute : ActionFilterAttribute
+    {
+        public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+        {
+            var limiter = context.HttpContext.RequestServices.GetRequiredService<KioskClockLimiter>();
+            var companyId = context.RouteData.Values["companyId"]?.ToString() ?? string.Empty;
+            if (int.TryParse(context.HttpContext.User.FindFirst("personId")?.Value, out var personId)
+                && !limiter.TryAcquire($"phone|{companyId}", personId))
+            {
+                context.HttpContext.Response.Headers.RetryAfter = "60";
+                context.Result = new ObjectResult(new { code = "punch_try_later", message = "Too many punches at once. It will be sent again." }) { StatusCode = 429 };
+                return;
+            }
+            await next();
+        }
+    }
 }

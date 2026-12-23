@@ -31,6 +31,20 @@ namespace ShiftWork.Api.Services
 
         public Task<ShiftEvent> RecordKeptPunchAsync(ShiftEventDto shiftEventDto) => CreateAsync(shiftEventDto, checkTransition: false);
 
+        public async Task HoldRefusedPhonePunchAsync(ShiftEventDto dto, string reason)
+        {
+            if (!await _context.Persons.AnyAsync(p => p.PersonId == dto.PersonId && p.CompanyId == dto.CompanyId)) return;
+            await DevicePunches.HoldForOfficeAsync(_context, new KioskRefusedPunch
+            {
+                CompanyId = dto.CompanyId!, PersonId = dto.PersonId,
+                EventLogId = dto.EventLogId == Guid.Empty ? Guid.NewGuid() : dto.EventLogId,
+                EventType = PunchTypes.Normalize(dto.EventType)!, EventDate = PunchTime.Utc(dto.EventDate),
+                LocationId = dto.LocationId, KioskDevice = DevicePunches.Cut(dto.KioskDevice, 200),
+                PhotoUrl = DevicePunches.Cut(dto.PhotoUrl, 2048), GeoLocation = DevicePunches.Cut(dto.GeoLocation, 200),
+                Tablet = DevicePunches.PhoneSource, Reason = reason, RecordedAt = DateTime.UtcNow,
+            });
+        }
+
         private async Task<ShiftEvent> CreateAsync(ShiftEventDto shiftEventDto, bool checkTransition)
         {
             var shiftEvent = _mapper.Map<ShiftEvent>(shiftEventDto);

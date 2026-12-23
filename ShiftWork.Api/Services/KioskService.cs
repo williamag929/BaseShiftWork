@@ -193,7 +193,12 @@ namespace ShiftWork.Api.Services
                         e.EventLogId == eventId && e.CompanyId == companyId && e.PersonId == request.PersonId)
                     : null)
                 ?? await DevicePunches.FindSameAsync(_context, companyId, request.PersonId, PunchTypes.Normalize(request.EventType), eventDate);
-            if (same != null) return ToClockResponse(same, person);
+            if (same != null)
+            {
+                if (same.EventLogId != eventId) await AddMissingAsync(same.EventLogId, request);
+                if (only != null) await only.CommitAsync();
+                return ToClockResponse(same, person);
+            }
 
             var shiftEvent = new ShiftEvent
             {
@@ -243,6 +248,19 @@ namespace ShiftWork.Api.Services
             if (only != null) await only.CommitAsync();
 
             return ToClockResponse(shiftEvent, person);
+        }
+
+        // The phone recorded this punch first: what only the tablet asked for must not be lost.
+        private async Task AddMissingAsync(Guid eventLogId, KioskClockRequest request)
+        {
+            var stored = await _context.ShiftEvents.FirstAsync(e => e.EventLogId == eventLogId);
+            if (string.IsNullOrEmpty(stored.PhotoUrl) && !string.IsNullOrEmpty(request.PhotoUrl)) stored.PhotoUrl = request.PhotoUrl;
+            if (request.Answers is { Count: > 0 } && !await _context.KioskAnswers.AnyAsync(a => a.ShiftEventId == eventLogId))
+                _context.KioskAnswers.AddRange(request.Answers.Select(a => new KioskAnswer
+                {
+                    ShiftEventId = eventLogId, KioskQuestionId = a.KioskQuestionId, AnswerText = a.AnswerText,
+                }));
+            await _context.SaveChangesAsync();
         }
 
         private static KioskClockResponse ToClockResponse(ShiftEvent e, Person person) => new()
@@ -430,6 +448,8 @@ namespace ShiftWork.Api.Services
                     LocationName = site?.Name,
                     PhotoUrl = r.PhotoUrl,
                     Reason = r.Reason,
+                    Source = r.Tablet == DevicePunches.PhoneSource ? "phone" : "tablet",
+                    ArrivedLateHours = (int)Math.Max(0, (r.RecordedAt - r.EventDate).TotalHours),
                 };
             }).ToList(), await open.CountAsync());
         }

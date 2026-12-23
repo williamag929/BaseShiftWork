@@ -147,7 +147,8 @@ namespace ShiftWork.Api.DTOs
         public string? LocalTime { get; set; }
         public string? LocationName { get; set; }
         public string? PhotoUrl { get; set; }
-        /// <summary>wrong_pin, no_pin, missing_pin, pin_changed, unverifiable, too_old, future or unknown_site.</summary>
+        /// <summary>wrong_pin, no_pin, missing_pin, pin_changed, unverifiable, too_old, future, unknown_site, unknown_tag,
+        /// nfc_required, no_permission, already_in or not_in.</summary>
         public string Reason { get; set; } = string.Empty;
         /// <summary>"phone" or "tablet".</summary>
         public string Source { get; set; } = string.Empty;

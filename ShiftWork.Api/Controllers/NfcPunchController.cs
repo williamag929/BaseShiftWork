@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Services;
 using System;
 using System.Security.Claims;
@@ -27,7 +28,8 @@ namespace ShiftWork.Api.Controllers
 
         /// <summary>Clocks the signed-in employee in or out at the site whose NFC tag they tapped.</summary>
         [HttpPost]
-        [Authorize(Policy = "shift-events.create")]
+        [Authorize]
+        [PhonePunchLimit]
         [ProducesResponseType(typeof(NfcPunchResponse), 200)]
         [ProducesResponseType(400)]
         [ProducesResponseType(403)]
@@ -47,11 +49,12 @@ namespace ShiftWork.Api.Controllers
                 return StatusCode(403, new { code = "other_person", message = "This tap belongs to another person." });
             }
 
+            var allowed = (await _authorization.AuthorizeAsync(User, "shift-events.create")).Succeeded;
             try
             {
-                var result = await _nfcPunchService.PunchAsync(companyId, personId, request);
+                var result = await _nfcPunchService.PunchAsync(companyId, personId, request, allowed);
                 _logger.LogInformation(
-                    "NFC punch {EventLogId} PersonId={PersonId} LocationId={LocationId} Type={EventType} Geofence={GeofenceStatus} Repeated={Repeated}",
+                    "Phone NFC punch {EventLogId} PersonId={PersonId} LocationId={LocationId} Type={EventType} Geofence={GeofenceStatus} Repeated={Repeated}",
                     result.EventLogId, personId, result.LocationId, result.EventType, result.GeofenceStatus, result.Repeated);
                 return Ok(result);
             }
