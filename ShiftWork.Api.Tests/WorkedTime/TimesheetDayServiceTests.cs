@@ -56,7 +56,7 @@ public class TimesheetDayServiceTests : IDisposable
     [Fact]
     public async Task ANightTheScheduleHad_NeedsNoConfirmation_ButMoreThanSixteenHoursStillDoes()
     {
-        _w.ScheduleShift(5, Utc(1, 5, 22), Utc(1, 6, 6), SiteA);
+        _w.ScheduleShift(5, Wall(1, 5, 22), Wall(1, 6, 6), SiteA);
         _w.Punch(5, "clockin", Utc(1, 5, 22), SiteA);
         var day = await Read();
 
@@ -67,7 +67,7 @@ public class TimesheetDayServiceTests : IDisposable
     [Fact]
     public async Task AnUnpublishedNight_DoesNotCountAsPlanned()
     {
-        _w.ScheduleShift(5, Utc(1, 5, 22), Utc(1, 6, 6), SiteA, status: "unpublished");
+        _w.ScheduleShift(5, Wall(1, 5, 22), Wall(1, 6, 6), SiteA, status: "unpublished");
         _w.Punch(5, "clockin", Utc(1, 5, 22), SiteA);
         var day = await Read();
 
