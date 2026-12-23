@@ -120,7 +120,6 @@ namespace ShiftWork.Api.Controllers
             }
         }
 
-        /// <summary>Creates a new tag key for the site. The previous tag link stops working immediately.</summary>
         /// <summary>The site's tag link, created only if it has none.</summary>
         [HttpPost("{locationId}/nfc-tag")]
         [Authorize(Policy = "locations.update")]
@@ -136,6 +135,7 @@ namespace ShiftWork.Api.Controllers
             return Ok(_mapper.Map<LocationDto>(location));
         }
 
+        /// <summary>Creates a new tag key for the site. The previous tag link stops working immediately.</summary>
         [HttpPost("{locationId}/nfc-tag/regenerate")]
         [Authorize(Policy = "locations.update")]
         [ProducesResponseType(typeof(LocationDto), 200)]

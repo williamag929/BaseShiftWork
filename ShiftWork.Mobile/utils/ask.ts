@@ -6,7 +6,7 @@ export type Asked =
   | { kind: 'hours' }
   | { kind: 'schedule' }
   | { kind: 'add_person'; name: string; email: string; phone: string }
-  | { kind: 'add_site'; name: string }
+  | { kind: 'add_site'; name: string; address?: string }
   | { kind: 'unknown' };
 
 const WEEKDAYS: Record<string, number> = {
@@ -63,7 +63,9 @@ const SITE = 'sitio|obra|job ?site|site';
 const ADD_VERB = `(?:${ADD}|invita(?:r)?|invite)\\b`;
 // After "add" or "registrar" these are the person's own things, not somebody to add.
 const NOT_SOMEBODY = '(?!\\s*(?:(?:a|al|el|la|un|una|an|the|my|mi|mis|new|nuevo|nueva) )*(?:(?:vacacion\\w*|vacation|holidays?|sick|enferm\\w*|pto|permiso|time off|day off|dia libre|libre|off|hoy|today|manana|tomorrow|pasado|horas?|hours?|turnos?|shifts?|horario|schedule|salida|entrada|llegada|jornada|reporte|report|clock|punch|fichaje|marca)\\b|\\d+ ?(?:horas?|hours?|dias?|days?)\\b))';
-const SITE_PHRASE = `(?:${ADD}) (?:(?:un|una|el|la|a|an|the) )?(?:(?:${NEW}) )?(?:${SITE})\\b`;
+// "a new site manager" is somebody, not a site.
+const SITE_ROLE = 'manager|supervisor|lead|foreman|worker|engineer|admin\\w*';
+const SITE_PHRASE = `(?:${ADD}) (?:(?:un|una|el|la|a|an|the) )?(?:(?:${NEW}) )?(?:${SITE})\\b(?!\\s+(?:${SITE_ROLE}))`;
 const START = '^\\s*(?:(?:por favor|please),? )?';
 
 const STARTS_SITE = new RegExp(`${START}(?:${SITE_PHRASE}|(?:${NEW}) (?:${SITE})\\b)`);
@@ -71,18 +73,32 @@ const STARTS_PERSON = new RegExp(`${START}(?:${ADD_VERB}${NOT_SOMEBODY}|(?:${NEW
 const ADD_SITE = new RegExp(`\\b${SITE_PHRASE}`);
 const ADD_PERSON = new RegExp(`\\b${ADD_VERB}${NOT_SOMEBODY}`);
 const EMAIL = /[^\s@,;<>()[\]]+@[^\s@,;<>()[\]]+\.[a-z]{2,}/gi;
-const PHONE = /\+?\d[\d\s().-]{5,}\d/g;
+const PHONE = /(?:\+\d{1,3}[\s.-]?\(|\+?\(|\+?)\d[\d\s().-]{5,}\d/g;
 const EXTENSION = /(?<!\p{L})(?:ext\.?|extensi[oó]n)\s*\d+/giu;
-const FILLER = new RegExp(`^(?:\\s*(?:a|al|an|un|una|the|${NEW}|${WORKER}|llamad[oa]|called|named)(?![\\p{L}]))+`, 'iu');
+const FILLER = new RegExp(`^(?:\\s*(?:a|al|an|un|una|the|${NEW}|(?:site|obra) (?:${SITE_ROLE})|${WORKER}|llamad[oa]|called|named)(?![\\p{L}]))+`, 'iu');
 const tidy = (text: string) => text.replace(FILLER, '').replace(/^[\s:,-]+|[\s:,.-]+$/g, '').replace(/\s+/g, ' ');
 
 // A wrong name is worse than an empty field: a list of people or the rest of a sentence is not a name.
-const NOT_A_NAME = /(?<![\p{L}])(y|and|to|al|a la|sitio|site|obra|ext|que|who|para|for|por|en|on|at|in|como|as|hoy|today|mañana|tomorrow|desde|from)(?![\p{L}])|[,&/]/iu;
+const NOT_A_NAME = /(?<![\p{L}])(y|and|to|al|a la|sitio|site|obra|ext|que|who|para|for|por|en|on|at|in|como|as|hoy|today|mañana|tomorrow|desde|from|vacacion\w*|vacation|solicitud|request|permiso|pto|me|off|enferm\w*|sick)(?![\p{L}])|[,&/]/iu;
 const nameIn = (text: string) => {
   const name = tidy(text);
   const words = name.split(' ');
   return NOT_A_NAME.test(name) || words.length > 5 || !words.every((w) => /^\p{L}[\p{L}'’.-]*$/u.test(w)) ? '' : name;
 };
+
+const PLACE_WORD = /^(?:calle|carrera|cra|cll|cl|kr|avenida|av|diagonal|transversal|street|road|avenue)\b/i;
+
+/** The words after "a site": what it is called, and where it is when that was said too. */
+function site(rest: string): Asked {
+  const said = rest.replace(/^[\s:,-]+|[\s:,.-]+$/g, '');
+  const at = /(^|\s)(?:en|at|in)\s+/i.exec(said);
+  const after = at ? said.slice(at.index + at[0].length) : '';
+  // "Parque en la Loma" is a name: in the middle, only what looks like a street is an address.
+  if (at && (!tidy(said.slice(0, at.index)) || /\d/.test(after) || PLACE_WORD.test(after))) {
+    return { kind: 'add_site', name: tidy(said.slice(0, at.index)), address: after };
+  }
+  return { kind: 'add_site', name: tidy(rest) };
+}
 
 /** Who to add, from the words after the verb. It only fills the form in, where the manager reads it. */
 function person(said: string, rest: string): Asked {
@@ -103,13 +119,17 @@ export function understand(words: string, now: Date = new Date()): Asked {
   // Composed, so a position found in the plain text is the same one in the original.
   const text = words.normalize('NFC');
   const said = plain(text);
-  const newSite = (m: RegExpExecArray): Asked => ({ kind: 'add_site', name: tidy(text.slice(m.index + m[0].length)) });
+  const newSite = (m: RegExpExecArray) => site(text.slice(m.index + m[0].length));
   const newPerson = (m: RegExpExecArray) => person(text, text.slice(m.index + m[0].length));
   // A sentence that begins with the order is one. Elsewhere, time off, hours and shifts are looked for first.
   const firstSite = STARTS_SITE.exec(said);
   if (firstSite) return newSite(firstSite);
   const firstPerson = STARTS_PERSON.exec(said);
-  if (firstPerson) return newPerson(firstPerson);
+  if (firstPerson) {
+    // "Crea una solicitud de vacaciones" starts the same way, but names nobody: it is read further down.
+    const got = newPerson(firstPerson);
+    if (got.kind === 'add_person' && (got.name || got.email || got.phone)) return got;
+  }
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const sick = /\b(enferm\w*|sick|ill|medico|doctor)\b/.test(said);
   const vacation = /\b(vacacion\w*|vacation|holiday)\b/.test(said);
@@ -124,8 +144,8 @@ export function understand(words: string, now: Date = new Date()): Asked {
   }
   if (/\b(horas|hours)\b/.test(said)) return { kind: 'hours' };
   if (/\b(horario|turnos?|schedule|shifts?|donde trabajo|cuando trabajo|where do i work|when do i work)\b/.test(said)) return { kind: 'schedule' };
-  const site = ADD_SITE.exec(said);
-  if (site) return newSite(site);
+  const anySite = ADD_SITE.exec(said);
+  if (anySite) return newSite(anySite);
   const add = ADD_PERSON.exec(said);
   if (add) return newPerson(add);
   return { kind: 'unknown' };

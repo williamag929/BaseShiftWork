@@ -20,11 +20,11 @@ import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/styles/tokens';
 import { apiError } from '@/utils/apiError';
 import { siteNameTaken } from '@/utils/peopleSites';
-import { placeName, searchZones, timeThere } from '@/utils/place';
+import { placeName, sameZone, searchZones, timeThere } from '@/utils/place';
 
 const DISTANCES = { building: 50, block: 100, yard: 250 } as const;
 type Distance = keyof typeof DISTANCES | 'other';
-type Errors = { name?: string; address?: string; position?: string; radius?: string; form?: string };
+type Errors = { name?: string; address?: string; position?: string; radius?: string; time?: string; form?: string };
 
 export default function NewSiteScreen() {
   const { t, locale } = useTranslation();
@@ -34,10 +34,10 @@ export default function NewSiteScreen() {
   const companyId = useAuthStore((s) => s.companyId)!;
   const { data: sites, refetch } = useSites();
   const { can } = useAccess();
-  const params = useLocalSearchParams<{ name?: string }>();
+  const params = useLocalSearchParams<{ name?: string; address?: string }>();
   const place = useSitePlace();
   const [name, setName] = useState(params.name ?? '');
-  const [line, setLine] = useState('');
+  const [line, setLine] = useState(params.address ?? '');
   const [distance, setDistance] = useState<Distance>('block');
   const [other, setOther] = useState('');
   const [city, setCity] = useState('');
@@ -48,11 +48,13 @@ export default function NewSiteScreen() {
   const sending = useRef(false);
   // The answer to the last try never came: the site may already be there.
   const unsure = useRef(false);
-  const saved = useLeaveGuard(!!(line.trim() || place.shown || (name.trim() && name !== params.name)));
+  const saved = useLeaveGuard(!!(line !== (params.address ?? '') || place.shown || (name.trim() && name !== params.name)));
 
   const meters = distance === 'other' ? Number(other) : DISTANCES[distance];
   const distanceName = (key: Distance) => (key === 'other' ? t('sites.other') : t(`sites.${key}`, { meters: DISTANCES[key] }));
   const toggle = (key: Change) => setOpen((o) => ({ ...o, [key]: !o[key] }));
+  // An inactive site's name is free again, as the server has it.
+  const inUse = (list: typeof sites) => (list ?? []).filter((s) => s.status !== 'Inactive');
   const written = [place.address.address, place.address.city, place.address.state].filter(Boolean).join(', ');
 
   const openSite = (id: number, message: string) => {
@@ -68,7 +70,7 @@ export default function NewSiteScreen() {
   const madeIt = async () => {
     const { data, isError } = await refetch();
     if (isError) return false;
-    const found = (data ?? []).find((s) => siteNameTaken([s], name));
+    const found = inUse(data).find((s) => siteNameTaken([s], name));
     if (found) openSite(found.locationId, t('sites.added', { name: name.trim() }));
     return !!found;
   };
@@ -79,7 +81,7 @@ export default function NewSiteScreen() {
     if (unsure.current && (await madeIt())) return;
     sending.current = false;
     const found: Errors = {
-      name: !name.trim() ? t('sites.name_needed') : siteNameTaken(sites ?? [], name) ? t('sites.name_taken') : undefined,
+      name: !name.trim() ? t('sites.name_needed') : siteNameTaken(inUse(sites), name) ? t('sites.name_taken') : undefined,
       address: place.address.address.trim() ? undefined : t('sites.address_needed'),
       position: place.point ? undefined : t('sites.position_needed'),
       radius: Number.isInteger(meters) && meters >= 30 && meters <= 5000 ? undefined : t('sites.radius_needed'),
@@ -90,7 +92,11 @@ export default function NewSiteScreen() {
     if (Object.values(found).some(Boolean)) return;
     // A typed point is shown as a place first, and saved on the next press.
     if (place.needsCheck()) {
+      sending.current = true;
+      setBusy(true);
       await place.check(meters);
+      sending.current = false;
+      setBusy(false);
       return;
     }
     sending.current = true;
@@ -108,6 +114,9 @@ export default function NewSiteScreen() {
       if (e?.code === 'location_name_taken') {
         if (unsure.current && (await madeIt())) return;
         setErrors({ name: t('sites.name_taken') });
+      } else if (e?.code === 'location_timezone_invalid') {
+        setErrors({ time: t('sites.zone_invalid') });
+        setOpen((o) => ({ ...o, time: true }));
       } else if (e?.code === 'location_radius_invalid') {
         setErrors({ radius: t('sites.radius_needed') });
         setOpen((o) => ({ ...o, distance: true }));
@@ -124,7 +133,7 @@ export default function NewSiteScreen() {
   );
   const problem = !!place.problem && <Text style={s.error} accessibilityRole="alert">{place.problem}</Text>;
   // By the button too, where the eyes are when it does nothing.
-  const marked = [errors.name && t('sites.name'), errors.address && t('sites.address'), errors.position && t('sites.position_name'), errors.radius && t('sites.distance_label')]
+  const marked = [errors.name && t('sites.name'), errors.address && t('sites.address'), errors.position && t('sites.position_name'), errors.radius && t('sites.distance_label'), errors.time && t('sites.time_label')]
     .filter(Boolean).join(', ');
   const above = !!marked && <Text style={s.error} accessibilityRole="alert">{t('staff.check_above', { what: marked })}</Text>;
 
@@ -153,10 +162,14 @@ export default function NewSiteScreen() {
             ]}
           />
           {place.accuracy !== null && <Quiet>{t('sites.accuracy', { meters: place.accuracy })}</Quiet>}
+          {!!place.zoneDoubt && (
+            <Panel><Fact bad>{t('sites.check_time', { place: placeName(place.zoneDoubt, locale) })}</Fact></Panel>
+          )}
           {!!place.typedPlace && (
             <Panel>
               <Fact bad={!place.typedPlace.text}>{place.typedPlace.text ? t('sites.point_at', { place: place.typedPlace.text }) : t('sites.point_unknown')}</Fact>
               {place.typedPlace.mismatch && <Fact bad>{t('sites.point_elsewhere')}</Fact>}
+              {place.typedPlace.noNumber && <Fact bad>{t('sites.no_number')}</Fact>}
             </Panel>
           )}
           {open.address && (
@@ -180,11 +193,12 @@ export default function NewSiteScreen() {
           )}
           {open.time && (
             <>
+              {!!errors.time && <Text style={s.error} accessibilityRole="alert">{errors.time}</Text>}
               <Input label={t('sites.find_city')} value={city} onChangeText={setCity} autoCorrect={false} />
               {searchZones(city, locale).length ? (
                 <Rows>
                   {searchZones(city, locale).map((zone) => (
-                    <Row key={zone} title={placeName(zone, locale)} value={timeThere(zone, locale)} done={zone === place.zone}
+                    <Row key={zone} title={placeName(zone, locale)} value={timeThere(zone, locale)} done={sameZone(zone, place.zone)}
                       onPress={() => { place.setZone(zone); setCity(''); toggle('time'); }} />
                   ))}
                 </Rows>

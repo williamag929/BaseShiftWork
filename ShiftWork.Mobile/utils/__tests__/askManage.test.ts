@@ -47,3 +47,30 @@ it.each([
   ['agrega a Juan al sitio', { name: '' }],
   ['add somebody who works weekends at night', { name: '' }],
 ])('"%s" fills only what is sure', (text, want) => expect(understand(text, now)).toMatchObject({ kind: 'add_person', ...want }));
+
+it.each([
+  'Crea una solicitud de vacaciones para el lunes',
+  'Agrega una solicitud de permiso para mañana',
+  'Registra que estoy enfermo mañana',
+  'Add me off on Friday',
+  'Create a request for vacation on Monday',
+])('"%s" is time off', (text) => expect(understand(text, now).kind).toBe('time_off'));
+
+it.each(['Agrega vacaciones', 'add me off'])('"%s" takes no name from the time off', (text) => {
+  const got = understand(text, now);
+  if (got.kind === 'add_person') expect(got.name).toBe('');
+});
+
+it.each([
+  ['Add a new site manager Laura Ruiz laura@x.com', { name: 'Laura Ruiz', email: 'laura@x.com' }],
+  ['Agrega a Juan Pérez (305) 555-0101', { name: 'Juan Pérez', phone: '(305) 555-0101' }],
+  ['Add John Smith +1 (305) 555-0101', { name: 'John Smith', phone: '+1 (305) 555-0101' }],
+  ['Agrega una persona', { name: '', email: '', phone: '' }],
+])('"%s" is a person', (text, want) => expect(understand(text, now)).toMatchObject({ kind: 'add_person', ...want }));
+
+it.each([
+  ['agrega una obra en Calle 5 #20-30', { name: '', address: 'Calle 5 #20-30' }],
+  ['add a site at 12 Main St', { name: '', address: '12 Main St' }],
+  ['Nuevo sitio Torre Norte en Calle 5 #20-30', { name: 'Torre Norte', address: 'Calle 5 #20-30' }],
+  ['Nuevo sitio Parque en la Loma', { name: 'Parque en la Loma' }],
+])('"%s" is a site with its name apart from its address', (text, want) => expect(understand(text, now)).toEqual({ kind: 'add_site', ...want }));

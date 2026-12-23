@@ -51,7 +51,7 @@ export default function AskScreen() {
         ? <Prepared text={t('ask.person')} facts={[answer.name, answer.email, answer.phone]} missing={[!answer.name && t('staff.name'), !answer.email && t('staff.email')]} button={t('ask.check_add')} onPress={() => router.push({ pathname: '/people/new', params: { name: answer.name, email: answer.email, phone: answer.phone } } as any)} />
         : <Panel><Text style={s.answer}>{t('ask.person_not_allowed')}</Text></Panel>)}
       {answer?.kind === 'add_site' && (can('locations.create')
-        ? <Prepared text={t('ask.site')} facts={[answer.name]} missing={[!answer.name && t('sites.name')]} button={t('ask.check_add')} onPress={() => router.push({ pathname: '/sites/new', params: { name: answer.name } } as any)} />
+        ? <Prepared text={t('ask.site')} facts={[answer.name, answer.address ?? '']} missing={[!answer.name && t('sites.name')]} button={t('ask.check_add')} onPress={() => router.push({ pathname: '/sites/new', params: { name: answer.name, ...(answer.address ? { address: answer.address } : {}) } } as any)} />
         : <Panel><Text style={s.answer}>{t('ask.site_not_allowed')}</Text></Panel>)}
       {answer?.kind === 'unknown' && <Panel><Text style={s.answer}>{t('ask.unknown')}</Text><Quiet>{t('ask.can')}</Quiet></Panel>}
       <Input label={t(asked ? 'ask.again' : 'ask.yours')} placeholder={t('ask.example')} value={text} onChangeText={setText} onSubmitEditing={() => ask(text)} returnKeyType="send" />

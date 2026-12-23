@@ -136,7 +136,7 @@ export default function NewPersonScreen() {
     <ManagePage back="/people">
       <Title title={t('staff.new')} />
       <Input label={t('staff.name')} value={name} onChangeText={setName} error={errors.name} autoCapitalize="words" />
-      <Input label={t('staff.email')} value={email} onChangeText={setEmail} error={errors.email} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+      <Input label={t('staff.email')} value={email} onChangeText={(value) => { setEmail(value); unsure.current = false; }} error={errors.email} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
       <Input label={t('staff.phone')} value={phone} onChangeText={(value) => { setPhone(value); setShared(null); }} keyboardType="phone-pad" />
       {mayInvite && (
         <View style={s.switch}>

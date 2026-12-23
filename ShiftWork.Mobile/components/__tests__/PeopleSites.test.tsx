@@ -1,6 +1,6 @@
 let mockParams: any = {};
 const mockRouter = { navigate: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
-const mockNavigation = { addListener: jest.fn((_event: string, _listener: (e: any) => void) => () => {}), dispatch: jest.fn() };
+const mockNavigation = { dispatch: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams, useNavigation: () => mockNavigation, Redirect: () => null }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), notificationAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
@@ -26,6 +26,10 @@ jest.mock('@/i18n', () => {
 jest.mock('@/store/authStore', () => ({ useAuthStore: (pick?: any) => { const s = { companyId: '1', personId: 5 }; return pick ? pick(s) : s; } }));
 jest.mock('@/services/api-client', () => ({ apiClient: { get: jest.fn(), post: jest.fn() } }));
 jest.mock('@/hooks/useNfcAvailability', () => ({ useNfcAvailability: jest.fn(() => 'ready') }));
+let mockPhoneZone = 'America/New_York';
+jest.mock('@/utils/place', () => ({ ...jest.requireActual('@/utils/place'), phoneTimeZone: () => mockPhoneZone }));
+const mockPreventRemove = jest.fn();
+jest.mock('@react-navigation/native', () => ({ usePreventRemove: (...args: unknown[]) => mockPreventRemove(...args) }));
 jest.mock('@/services/nfc.service', () => ({ nfcService: { writeTagUrl: jest.fn(), cancel: jest.fn(), cancelled: jest.fn(() => false) } }));
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -63,6 +67,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   (useNfcAvailability as jest.Mock).mockReturnValue('ready');
   mockParams = {};
+  mockPhoneZone = 'America/New_York';
   useToastStore.setState({ toasts: [] });
   answers = {
     claims: { permissions: ALL },
@@ -383,15 +388,27 @@ it('offers no invitation for an inactive person, and says when the state cannot 
   expect(screen.queryByText('Enviar invitación')).toBeNull();
 });
 
-it('asks before leaving with something typed', async () => {
+it('asks before leaving with something typed, also when swiping back', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await show(<NewPersonScreen />);
+  expect(mockPreventRemove.mock.calls.at(-1)![0]).toBe(false);
   type('Nombre', 'María');
-  const leave = mockNavigation.addListener.mock.calls.at(-1)![1];
-  const event = { preventDefault: jest.fn(), data: { action: {} } };
-  leave(event);
-  expect(event.preventDefault).toHaveBeenCalled();
+  const [prevent, leave] = mockPreventRemove.mock.calls.at(-1)!;
+  expect(prevent).toBe(true);
+  act(() => leave({ data: { action: { type: 'GO_BACK' } } }));
   expect(alert).toHaveBeenCalledWith('¿Salir sin guardar?', expect.any(String), expect.any(Array));
+  expect(mockNavigation.dispatch).not.toHaveBeenCalled();
+  alert.mockRestore();
+});
+
+it('leaves without asking once saved', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await fill();
+  await press('Agregar y enviar invitación');
+  const leave = mockPreventRemove.mock.calls.at(-1)![1];
+  act(() => leave({ data: { action: { type: 'REPLACE' } } }));
+  expect(alert).not.toHaveBeenCalled();
+  expect(mockNavigation.dispatch).toHaveBeenCalledWith({ type: 'REPLACE' });
   alert.mockRestore();
 });
 
@@ -476,4 +493,121 @@ it('says nothing when the person closes the tag write', async () => {
   await show(<SiteScreen />);
   await press('Escribir la etiqueta');
   expect(toasts()).toBe('');
+});
+
+const villaDelRosario = () => {
+  located();
+  (Location.getCurrentPositionAsync as jest.Mock).mockResolvedValue({ coords: { latitude: 7.8336, longitude: -72.4742 } });
+};
+
+it('keeps the phone\'s zone when the point found has another clock, and asks to check it', async () => {
+  mockPhoneZone = 'America/Bogota';
+  villaDelRosario();
+  await site();
+  screen.getByText(/^Hora de Bogotá, ahora /);
+  screen.getByText(/Revisa la hora/);
+  await press('Agregar sitio');
+  posted({ timeZone: 'America/Bogota' });
+});
+
+it('stops asking to check the zone once one is chosen', async () => {
+  mockPhoneZone = 'America/Bogota';
+  villaDelRosario();
+  await site();
+  await change('Cambiar hora');
+  type('Buscar una ciudad', 'caracas');
+  await press('Caracas');
+  expect(screen.queryByText(/Revisa la hora/)).toBeNull();
+  await press('Agregar sitio');
+  posted({ timeZone: 'America/Caracas' });
+});
+
+const lookedUp = async (found: Record<string, string>) => {
+  (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'granted' });
+  (Location.geocodeAsync as jest.Mock).mockResolvedValue([{ latitude: 4.711, longitude: -74.0721 }]);
+  (Location.reverseGeocodeAsync as jest.Mock).mockResolvedValue([found]);
+  await show(<NewSiteScreen />);
+  type('Nombre del sitio', 'Puente Sur');
+  type('Dirección del sitio', 'Cra 7 # 10-20, Bogotá');
+  await press('Buscar');
+};
+
+it('shows the place found for a typed address', async () => {
+  await lookedUp({ streetNumber: '10-20', street: 'Carrera 7', city: 'Bogotá' });
+  screen.getByText('Ese punto está en: 10-20 Carrera 7, Bogotá');
+  expect(screen.queryByText(/número de la calle/)).toBeNull();
+});
+
+it('warns when the search did not find the street number', async () => {
+  await lookedUp({ street: 'Carrera 7', city: 'Bogotá' });
+  screen.getByText(/número de la calle/);
+});
+
+it.each([
+  ['no permission', 'denied', 'error', 'Sin permiso de ubicación no puedo buscar la dirección.'],
+  ['no signal', 'granted', 'error', 'No pude buscar. Revisa la señal y vuelve a intentar.'],
+  ['nothing', 'granted', 'empty', 'No encontré esa dirección.'],
+])('says why the address search failed: %s', async (_why, status, result, text) => {
+  (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ status });
+  const geocode = Location.geocodeAsync as jest.Mock;
+  if (result === 'error') geocode.mockRejectedValue(new Error('x'));
+  else geocode.mockResolvedValue([]);
+  await show(<NewSiteScreen />);
+  type('Dirección del sitio', 'Calle 2');
+  await press('Buscar');
+  screen.getByText(text);
+});
+
+it('opens the time section when the server does not know the zone', async () => {
+  located();
+  api.post.mockRejectedValue({ statusCode: 400, code: 'location_timezone_invalid' });
+  await site();
+  await press('Agregar sitio');
+  screen.getByText('El servidor no conoce esa zona horaria. Elige una ciudad.');
+  screen.getByLabelText('Buscar una ciudad');
+});
+
+it('does not save while a typed point is still being checked', async () => {
+  located();
+  await site();
+  await change('Cambiar dirección');
+  let answer: (v: unknown[]) => void = () => {};
+  (Location.reverseGeocodeAsync as jest.Mock).mockReturnValue(new Promise((r) => { answer = r; }));
+  type('Posición (latitud, longitud)', '25.7, -80.2');
+  fireEvent(screen.getByLabelText('Posición (latitud, longitud)'), 'blur');
+  await press('Agregar sitio');
+  // Busy: the button can't be pressed again.
+  expect(screen.queryByText('Agregar sitio')).toBeNull();
+  expect(api.post).not.toHaveBeenCalled();
+  await act(async () => { answer([]); });
+  await settle();
+  await press('Agregar sitio');
+  expect(api.post).toHaveBeenCalledTimes(1);
+});
+
+it('allows the name of an inactive site', async () => {
+  answers['/locations'] = [{ locationId: 1, name: 'Torre Norte', status: 'Inactive' }];
+  located();
+  await show(<NewSiteScreen />);
+  type('Nombre del sitio', 'Torre Norte');
+  await press('Usar donde estoy');
+  await press('Agregar sitio');
+  posted({ name: 'Torre Norte' });
+});
+
+it('takes the address the assistant heard', async () => {
+  mockParams = { address: 'Calle 5 #20-30' };
+  await show(<NewSiteScreen />);
+  expect(screen.getByLabelText('Dirección del sitio').props.value).toBe('Calle 5 #20-30');
+});
+
+it('forgets the lost try when the email changes', async () => {
+  api.post.mockRejectedValueOnce({ statusCode: 0 });
+  await fill();
+  await press('Agregar y enviar invitación');
+  answers['/people'] = [{ personId: 12, name: 'Otra', email: 'otra@obra.com', status: 'Active' }];
+  type('Correo', 'otra@obra.com');
+  await press('Agregar y enviar invitación');
+  expect(mockRouter.replace).not.toHaveBeenCalledWith('/people/12');
+  expect(api.post).toHaveBeenCalledWith('/api/companies/1/people', expect.objectContaining({ email: 'otra@obra.com' }));
 });

@@ -243,7 +243,11 @@ export class LocationsComponent implements OnInit {
     }
 
     this.nfcBusy = true;
-    this.locationService.regenerateNfcTag(this.activeCompany.companyId, current.locationId).subscribe({
+    // With no tag on screen, only create a missing one: this page may be older than a tag already written.
+    const request = current.nfcTagKey
+      ? this.locationService.regenerateNfcTag(this.activeCompany.companyId, current.locationId)
+      : this.locationService.ensureNfcTag(this.activeCompany.companyId, current.locationId);
+    request.subscribe({
       next: (updated) => {
         const merged = { ...current, nfcTagKey: updated.nfcTagKey, nfcLastTappedAt: updated.nfcLastTappedAt };
         // The user may have switched site or cancelled while this was in flight; don't overwrite that form.

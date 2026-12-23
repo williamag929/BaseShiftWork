@@ -67,7 +67,16 @@ export class LocationService {
       );
   }
 
-  /** New tag key for the site; the old tag link stops working immediately. Also creates the first key. */
+  /** The site's tag link, created only if it has none. */
+  ensureNfcTag(companyId: string, id: number): Observable<Location> {
+    return this.http.post<Location>(`${this.apiUrl}/companies/${companyId}/locations/${id}/nfc-tag`, {}, this.getHttpOptions())
+      .pipe(
+        map(readZone),
+        catchError(this.handleError)
+      );
+  }
+
+  /** New tag key for the site; the old tag link stops working immediately. */
   regenerateNfcTag(companyId: string, id: number): Observable<Location> {
     return this.http.post<Location>(`${this.apiUrl}/companies/${companyId}/locations/${id}/nfc-tag/regenerate`, {}, this.getHttpOptions())
       .pipe(
