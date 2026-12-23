@@ -16,7 +16,9 @@ import { LzButtonDirective } from 'src/app/shared/ui/button/lz-button.directive'
   selector: 'app-day-correction',
   standalone: true,
   imports: [CommonModule, FormsModule, LzButtonDirective],
-  templateUrl: './day-correction.component.html'
+  templateUrl: './day-correction.component.html',
+  // The build drops Tailwind's backdrop: colour when it has transparency.
+  styles: 'dialog::backdrop { background: color-mix(in srgb, var(--lz-ink) 50%, transparent); }'
 })
 export class DayCorrectionComponent implements OnInit, AfterViewInit {
   @Input({ required: true }) companyId = '';
