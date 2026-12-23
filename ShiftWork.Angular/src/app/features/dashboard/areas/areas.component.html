@@ -59,7 +59,7 @@
                   {{ getCostCodeLabel(area.costCodeId) }}
                 </p>
                 <span class="status-badge" [class.active]="area.status === 'Active'">
-                  {{ area.status }}
+                  {{ area.status | statusLabel }}
                 </span>
               </div>
               <button class="edit-btn" (click)="editArea(area); $event.stopPropagation()">

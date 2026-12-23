@@ -52,7 +52,7 @@
                   {{ location.address }}
                 </p>
                 <span class="status-badge" [class.active]="location.status === 'Active'">
-                  {{ location.status }}
+                  {{ location.status | statusLabel }}
                 </span>
               </div>
               <button class="edit-btn" (click)="editLocation(location); $event.stopPropagation()">

@@ -48,10 +48,10 @@
               <ng-container i18n="@@time_off_approvals.status_label">Status</ng-container>
             </label>
             <select class="filter-select" [(ngModel)]="status" (change)="loadRequests()">
-              <option value="Pending">Pending</option>
-              <option value="Approved">Approved</option>
-              <option value="Denied">Denied</option>
-              <option value="All">All</option>
+              <option value="Pending" i18n="@@status.pending">Pending</option>
+              <option value="Approved" i18n="@@status.approved">Approved</option>
+              <option value="Denied" i18n="@@status.denied">Denied</option>
+              <option value="All" i18n="@@status.all">All</option>
             </select>
           </div>
 
@@ -155,7 +155,7 @@
                [class.fa-clock-o]="r.status==='Pending'"
                [class.fa-check-circle]="r.status==='Approved'"
                [class.fa-times-circle]="r.status==='Denied'"></i>
-            {{ r.status }}
+            {{ r.status | statusLabel }}
           </div>
         </div>
 
@@ -168,7 +168,7 @@
                 <i class="fa fa-tag"></i>
                 <ng-container i18n="@@time_off_approvals.type_label">Type</ng-container>
               </span>
-              <span class="info-value type-badge">{{ r.type }}</span>
+              <span class="info-value type-badge">{{ r.type | statusLabel }}</span>
             </div>
 
             <div class="info-row">

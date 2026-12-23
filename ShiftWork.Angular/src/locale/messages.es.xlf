@@ -123,8 +123,8 @@
         <target state="translated">¿Olvidaste tu contraseña?</target>
       </trans-unit>
       <trans-unit id="auth.login.no_account" datatype="html">
-        <source>Don&apos;t have an account?</source>
-        <target state="translated">¿No tienes cuenta?</target>
+        <source>Already have an account?</source>
+        <target state="translated">¿Ya tienes una cuenta?</target>
       </trans-unit>
       <trans-unit id="auth.login.create_one" datatype="html">
         <source>Create one</source>
@@ -151,24 +151,24 @@
         <target state="translated">Revisar y crear</target>
       </trans-unit>
       <trans-unit id="auth.register.full_name" datatype="html">
-        <source>Full Name</source>
-        <target state="translated">Nombre completo</target>
+        <source>Full Name <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-danger-ink)&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target state="translated">Nombre completo <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-danger-ink)&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
       </trans-unit>
       <trans-unit id="auth.register.email" datatype="html">
-        <source>Email</source>
-        <target state="translated">Correo electrónico</target>
+        <source>Email Address <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-danger-ink)&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target state="translated">Correo electrónico <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-danger-ink)&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
       </trans-unit>
       <trans-unit id="auth.register.password_short" datatype="html">
         <source>Password must be at least 8 characters long.</source>
         <target state="translated">La contraseña debe tener al menos 8 caracteres.</target>
       </trans-unit>
       <trans-unit id="auth.register.company_name" datatype="html">
-        <source>Company Name</source>
-        <target state="translated">Nombre de la empresa</target>
+        <source>Company Name <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-danger-ink)&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target state="translated">Nombre de la empresa <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-danger-ink)&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
       </trans-unit>
       <trans-unit id="auth.register.company_email" datatype="html">
-        <source>Company Email</source>
-        <target state="translated">Correo de la empresa</target>
+        <source>Company Email <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-danger-ink)&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target state="translated">Correo de la empresa <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-danger-ink)&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
       </trans-unit>
       <trans-unit id="auth.register.company_phone" datatype="html">
         <source>Company Phone (optional)</source>
@@ -307,8 +307,8 @@
         <target state="translated">Plan gratuito</target>
       </trans-unit>
       <trans-unit id="auth.onboarding.free_plan_heading" datatype="html">
-        <source>You&apos;re on the Free plan</source>
-        <target state="translated">Estás en el plan gratuito</target>
+        <source>You&apos;re on the <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Free plan<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></source>
+        <target state="translated">Estás en el <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>plan gratuito<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></target>
       </trans-unit>
       <trans-unit id="auth.onboarding.upgrade_description" datatype="html">
         <source>Upgrade to Pro to unlock advanced scheduling, analytics, multi-location support, and more.</source>
@@ -363,8 +363,8 @@
         <target state="translated">¡Todo listo!</target>
       </trans-unit>
       <trans-unit id="auth.accept_invite.success_subtitle" datatype="html">
-        <source>Your account is ready. Log in with <x id="INTERPOLATION" equiv-text="{{ email }}"/>.</source>
-        <target state="translated">Tu cuenta está lista. Inicia sesión con <x id="INTERPOLATION" equiv-text="{{ email }}"/>.</target>
+        <source> Your account is ready. Log in with <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/><x id="INTERPOLATION" equiv-text="{{ employeeEmail }}"/><x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>. </source>
+        <target state="translated">Tu cuenta está lista. Inicia sesión con <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/><x id="INTERPOLATION" equiv-text="{{ employeeEmail }}"/><x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>.</target>
       </trans-unit>
       <trans-unit id="auth.accept_invite.or_download" datatype="html">
         <source>Or download the mobile app</source>
@@ -379,8 +379,8 @@
         <target state="translated">Aceptar invitación</target>
       </trans-unit>
       <trans-unit id="auth.accept_invite.subtitle" datatype="html">
-        <source>Set a password to access the mobile app</source>
-        <target state="translated">Establece una contraseña para acceder a la aplicación móvil</target>
+        <source>Set a password to access the Loqzen mobile app</source>
+        <target state="translated">Establece una contraseña para acceder a la aplicación móvil de Loqzen</target>
       </trans-unit>
       <trans-unit id="auth.accept_invite.create_password" datatype="html">
         <source>Create Your Password</source>
@@ -471,12 +471,12 @@
         <target state="translated">Se requiere un correo de empresa válido.</target>
       </trans-unit>
       <trans-unit id="registration.phone_label" datatype="html">
-        <source>Phone Number (optional)</source>
-        <target state="translated">Número de teléfono (opcional)</target>
+        <source>Phone Number <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-ink-soft);font-weight:400&quot;&gt;"/>(optional)<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target state="translated">Número de teléfono <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-ink-soft);font-weight:400&quot;&gt;"/>(opcional)<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
       </trans-unit>
       <trans-unit id="registration.time_zone" datatype="html">
-        <source>Time Zone</source>
-        <target state="translated">Zona horaria</target>
+        <source>Time Zone <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-danger-ink)&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target state="translated">Zona horaria <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:var(--lz-danger-ink)&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
       </trans-unit>
       <trans-unit id="registration.next_confirm" datatype="html">
         <source>Next: Confirm</source>
@@ -523,8 +523,8 @@
         <target state="translated">Creando cuenta…</target>
       </trans-unit>
       <trans-unit id="registration.sign_in_link" datatype="html">
-        <source>Already have an account? Sign in</source>
-        <target state="translated">¿Ya tienes cuenta? Inicia sesión</target>
+        <source>Already have an account? <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/auth/sign-in&quot;&gt;"/>Sign in<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/></source>
+        <target state="translated">¿Ya tienes cuenta? <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/auth/sign-in&quot;&gt;"/>Inicia sesión<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/></target>
       </trans-unit>
       <trans-unit id="bulletins.page_subtitle" datatype="html">
         <source>Company-wide announcements and updates</source>
@@ -719,8 +719,8 @@
         <target state="translated">Todas las ubicaciones</target>
       </trans-unit>
       <trans-unit id="documents.loading" datatype="html">
-        <source>Loading document…</source>
-        <target state="translated">Cargando documento…</target>
+        <source>Loading documents...</source>
+        <target state="translated">Cargando documentos…</target>
       </trans-unit>
       <trans-unit id="documents.empty_no_docs" datatype="html">
         <source>No documents found</source>
@@ -803,8 +803,8 @@
         <target state="translated">Todo el contenido</target>
       </trans-unit>
       <trans-unit id="safety.tab_pending" datatype="html">
-        <source>Pending</source>
-        <target state="translated">Pendiente</target>
+        <source>Pending Ack</source>
+        <target state="translated">Sin confirmar</target>
       </trans-unit>
       <trans-unit id="safety.loading" datatype="html">
         <source>Loading safety content...</source>
@@ -1379,8 +1379,8 @@
         <target state="translated">Descargar</target>
       </trans-unit>
       <trans-unit id="documents.open" datatype="html">
-        <source>Open</source>
-        <target state="translated">Abrir</target>
+        <source>Open document</source>
+        <target state="translated">Abrir documento</target>
       </trans-unit>
       <trans-unit id="safety.title" datatype="html">
         <source>Safety</source>
@@ -2311,12 +2311,12 @@
         <target state="translated">Disponible</target>
       </trans-unit>
       <trans-unit id="schedule_grid.avail_conflict" datatype="html">
-        <source>Already scheduled</source>
-        <target state="translated">Ya programado</target>
+        <source>Conflict</source>
+        <target state="translated">Conflicto</target>
       </trans-unit>
       <trans-unit id="schedule_grid.avail_timeoff" datatype="html">
-        <source>Has time off</source>
-        <target state="translated">Tiene permiso</target>
+        <source>Time off</source>
+        <target state="translated">Permiso</target>
       </trans-unit>
       <trans-unit id="add_modal.edit_schedule" datatype="html">
         <source>Edit Schedule</source>
@@ -2671,16 +2671,16 @@
         <target state="translated">Advertencia</target>
       </trans-unit>
       <trans-unit id="conflict_modal.hint_bulk" datatype="html">
-        <source>Skipped shifts were not created. Fix the conflicts in the grid and retry.</source>
-        <target state="translated">Los turnos omitidos no fueron creados. Corrige los conflictos en la cuadrícula y vuelve a intentarlo.</target>
+        <source><x id="START_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;i class=&quot;bi bi-info-circle&quot;&gt;"/><x id="CLOSE_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;/i&gt;"/> Skipped shifts were not created. Fix the conflicts in the grid and retry. </source>
+        <target state="translated"><x id="START_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;i class=&quot;bi bi-info-circle&quot;&gt;"/><x id="CLOSE_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;/i&gt;"/> Los turnos omitidos no fueron creados. Corrige los conflictos en la cuadrícula y vuelve a intentarlo.</target>
       </trans-unit>
       <trans-unit id="conflict_modal.hint_errors" datatype="html">
-        <source>Adjust the shift times or resolve conflicts before saving.</source>
-        <target state="translated">Ajusta los horarios o resuelve los conflictos antes de guardar.</target>
+        <source><x id="START_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;i class=&quot;bi bi-info-circle&quot;&gt;"/><x id="CLOSE_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;/i&gt;"/> Adjust the shift times or resolve conflicts before saving. </source>
+        <target state="translated"><x id="START_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;i class=&quot;bi bi-info-circle&quot;&gt;"/><x id="CLOSE_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;/i&gt;"/> Ajusta los horarios o resuelve los conflictos antes de guardar.</target>
       </trans-unit>
       <trans-unit id="conflict_modal.hint_warnings" datatype="html">
-        <source>This shift exceeds policy thresholds. Saving it will create a warning record.</source>
-        <target state="translated">Este turno supera los umbrales de política. Al guardarlo se creará un registro de advertencia.</target>
+        <source><x id="START_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;i class=&quot;bi bi-exclamation-circle&quot;&gt;"/><x id="CLOSE_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;/i&gt;"/> This shift exceeds policy thresholds. Saving it will create a warning record. </source>
+        <target state="translated"><x id="START_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;i class=&quot;bi bi-exclamation-circle&quot;&gt;"/><x id="CLOSE_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;/i&gt;"/> Este turno supera los umbrales de política. Al guardarlo se creará un registro de advertencia.</target>
       </trans-unit>
       <trans-unit id="conflict_modal.got_it" datatype="html">
         <source>Got it</source>
@@ -7251,6 +7251,622 @@ What would you like to do?</source>
       <trans-unit id="tablets.status.off" datatype="html">
         <source>Switched off</source>
         <target state="translated">Apagada</target>
+      </trans-unit>
+      <trans-unit id="billing.title" datatype="html">
+        <source>Plan &amp; Billing</source>
+        <target state="translated">Plan y facturación</target>
+      </trans-unit>
+      <trans-unit id="billing.trial_tag" datatype="html">
+        <source> trial</source>
+        <target state="translated"> de prueba</target>
+      </trans-unit>
+      <trans-unit id="billing.trial_days_left" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ s.trialDaysRemaining }}"/> days left in your free trial</source>
+        <target state="translated">Quedan <x id="INTERPOLATION" equiv-text="{{ s.trialDaysRemaining }}"/> días de tu prueba gratuita</target>
+      </trans-unit>
+      <trans-unit id="billing.renews_on" datatype="html">
+        <source>Renews on <x id="INTERPOLATION" equiv-text="{{ s.currentPeriodEnd | date:&apos;mediumDate&apos; }}"/></source>
+        <target state="translated">Se renueva el <x id="INTERPOLATION" equiv-text="{{ s.currentPeriodEnd | date:&apos;mediumDate&apos; }}"/></target>
+      </trans-unit>
+      <trans-unit id="billing.past_due" datatype="html">
+        <source>Payment failed. Update your card to keep your plan.</source>
+        <target state="translated">El pago falló. Actualiza tu tarjeta para conservar tu plan.</target>
+      </trans-unit>
+      <trans-unit id="billing.activating" datatype="html">
+        <source>Activating your plan…</source>
+        <target state="translated">Activando tu plan…</target>
+      </trans-unit>
+      <trans-unit id="billing.employees_label" datatype="html">
+        <source>Active employees</source>
+        <target state="translated">Empleados activos</target>
+      </trans-unit>
+      <trans-unit id="billing.manage" datatype="html">
+        <source>Manage billing</source>
+        <target state="translated">Administrar facturación</target>
+      </trans-unit>
+      <trans-unit id="billing.up_to" datatype="html">
+        <source>Up to</source>
+        <target state="translated">Hasta</target>
+      </trans-unit>
+      <trans-unit id="billing.employees" datatype="html">
+        <source>employees</source>
+        <target state="translated">empleados</target>
+      </trans-unit>
+      <trans-unit id="billing.tier_starter_blurb" datatype="html">
+        <source>Small crews getting organized</source>
+        <target state="translated">Equipos pequeños que se están organizando</target>
+      </trans-unit>
+      <trans-unit id="billing.tier_pro_blurb" datatype="html">
+        <source>Analytics, multi-location and exports</source>
+        <target state="translated">Analítica, varias ubicaciones y exportaciones</target>
+      </trans-unit>
+      <trans-unit id="billing.tier_business_blurb" datatype="html">
+        <source>Unlimited employees</source>
+        <target state="translated">Empleados ilimitados</target>
+      </trans-unit>
+      <trans-unit id="billing.choose_plan" datatype="html">
+        <source>Choose plan</source>
+        <target state="translated">Elegir plan</target>
+      </trans-unit>
+      <trans-unit id="billing.checkout_canceled" datatype="html">
+        <source>Checkout canceled. No charge was made.</source>
+        <target state="translated">Pago cancelado. No se hizo ningún cargo.</target>
+      </trans-unit>
+      <trans-unit id="billing.payment_received" datatype="html">
+        <source>Payment received. Activating your plan…</source>
+        <target state="translated">Pago recibido. Activando tu plan…</target>
+      </trans-unit>
+      <trans-unit id="billing.unavailable" datatype="html">
+        <source>Billing is unavailable right now. Please try again.</source>
+        <target state="translated">La facturación no está disponible ahora. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="billing.banner_trial" datatype="html">
+        <source>Your free trial ends soon. Choose a plan to keep Pro features.</source>
+        <target state="translated">Tu prueba gratuita termina pronto. Elige un plan para conservar las funciones Pro.</target>
+      </trans-unit>
+      <trans-unit id="billing.banner_limit" datatype="html">
+        <source>You&apos;ve reached your plan&apos;s employee limit.</source>
+        <target state="translated">Llegaste al límite de empleados de tu plan.</target>
+      </trans-unit>
+      <trans-unit id="billing.banner_cta" datatype="html">
+        <source>See plans</source>
+        <target state="translated">Ver planes</target>
+      </trans-unit>
+      <trans-unit id="credentials.title" datatype="html">
+        <source>Credentials</source>
+        <target state="translated">Credenciales</target>
+      </trans-unit>
+      <trans-unit id="credentials.page_subtitle" datatype="html">
+        <source>Licenses, certifications, and training records</source>
+        <target state="translated">Licencias, certificaciones y registros de capacitación</target>
+      </trans-unit>
+      <trans-unit id="credentials.add_btn" datatype="html">
+        <source>Add Credential</source>
+        <target state="translated">Agregar credencial</target>
+      </trans-unit>
+      <trans-unit id="credentials.edit_title" datatype="html">
+        <source>Edit Credential</source>
+        <target state="translated">Editar credencial</target>
+      </trans-unit>
+      <trans-unit id="common.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Cerrar</target>
+      </trans-unit>
+      <trans-unit id="credentials.form_person" datatype="html">
+        <source>Employee</source>
+        <target state="translated">Empleado</target>
+      </trans-unit>
+      <trans-unit id="credentials.form_person_ph" datatype="html">
+        <source>Select an employee</source>
+        <target state="translated">Selecciona un empleado</target>
+      </trans-unit>
+      <trans-unit id="credentials.form_name" datatype="html">
+        <source>Credential Name</source>
+        <target state="translated">Nombre de la credencial</target>
+      </trans-unit>
+      <trans-unit id="credentials.form_name_ph" datatype="html">
+        <source>e.g. OSHA 30, Forklift License</source>
+        <target state="translated">Ej.: OSHA 30, licencia de montacargas</target>
+      </trans-unit>
+      <trans-unit id="credentials.form_type" datatype="html">
+        <source>Type</source>
+        <target state="translated">Tipo</target>
+      </trans-unit>
+      <trans-unit id="credentials.form_type_ph" datatype="html">
+        <source>License, Certification, Training</source>
+        <target state="translated">Licencia, certificación, capacitación</target>
+      </trans-unit>
+      <trans-unit id="credentials.form_authority" datatype="html">
+        <source>Issuing Authority</source>
+        <target state="translated">Entidad emisora</target>
+      </trans-unit>
+      <trans-unit id="credentials.form_number" datatype="html">
+        <source>Credential Number</source>
+        <target state="translated">Número de credencial</target>
+      </trans-unit>
+      <trans-unit id="credentials.form_issue_date" datatype="html">
+        <source>Issue Date</source>
+        <target state="translated">Fecha de emisión</target>
+      </trans-unit>
+      <trans-unit id="credentials.form_expiry_date" datatype="html">
+        <source>Expiry Date <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;required&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target state="translated">Fecha de vencimiento <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;required&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="credentials.choose_file" datatype="html">
+        <source>Attach Document (optional)</source>
+        <target state="translated">Adjuntar documento (opcional)</target>
+      </trans-unit>
+      <trans-unit id="credentials.no_file" datatype="html">
+        <source>No file selected</source>
+        <target state="translated">Ningún archivo seleccionado</target>
+      </trans-unit>
+      <trans-unit id="credentials.saving" datatype="html">
+        <source>Saving...</source>
+        <target state="translated">Guardando…</target>
+      </trans-unit>
+      <trans-unit id="credentials.update_btn" datatype="html">
+        <source>Update</source>
+        <target state="translated">Actualizar</target>
+      </trans-unit>
+      <trans-unit id="credentials.submit_add" datatype="html">
+        <source>Add</source>
+        <target state="translated">Agregar</target>
+      </trans-unit>
+      <trans-unit id="credentials.filter_all_people" datatype="html">
+        <source>All Employees</source>
+        <target state="translated">Todos los empleados</target>
+      </trans-unit>
+      <trans-unit id="credentials.filter_all_status" datatype="html">
+        <source>All Statuses</source>
+        <target state="translated">Todos los estados</target>
+      </trans-unit>
+      <trans-unit id="credentials.filter_expired" datatype="html">
+        <source>Expired</source>
+        <target state="translated">Vencidas</target>
+      </trans-unit>
+      <trans-unit id="credentials.filter_expiring" datatype="html">
+        <source>Expiring Soon</source>
+        <target state="translated">Por vencer</target>
+      </trans-unit>
+      <trans-unit id="credentials.filter_valid" datatype="html">
+        <source>Valid</source>
+        <target state="translated">Vigentes</target>
+      </trans-unit>
+      <trans-unit id="credentials.retry" datatype="html">
+        <source>Retry</source>
+        <target state="translated">Reintentar</target>
+      </trans-unit>
+      <trans-unit id="credentials.loading" datatype="html">
+        <source>Loading credentials...</source>
+        <target state="translated">Cargando credenciales…</target>
+      </trans-unit>
+      <trans-unit id="credentials.col_employee" datatype="html">
+        <source>Employee</source>
+        <target state="translated">Empleado</target>
+      </trans-unit>
+      <trans-unit id="credentials.col_name" datatype="html">
+        <source>Credential</source>
+        <target state="translated">Credencial</target>
+      </trans-unit>
+      <trans-unit id="credentials.col_type" datatype="html">
+        <source>Type</source>
+        <target state="translated">Tipo</target>
+      </trans-unit>
+      <trans-unit id="credentials.col_expiry" datatype="html">
+        <source>Expiry Date</source>
+        <target state="translated">Fecha de vencimiento</target>
+      </trans-unit>
+      <trans-unit id="credentials.col_status" datatype="html">
+        <source>Status</source>
+        <target state="translated">Estado</target>
+      </trans-unit>
+      <trans-unit id="credentials.view_document" datatype="html">
+        <source>View document</source>
+        <target state="translated">Ver documento</target>
+      </trans-unit>
+      <trans-unit id="credentials.archive" datatype="html">
+        <source>Archive</source>
+        <target state="translated">Archivar</target>
+      </trans-unit>
+      <trans-unit id="credentials.empty_title" datatype="html">
+        <source>No credentials found</source>
+        <target state="translated">No hay credenciales</target>
+      </trans-unit>
+      <trans-unit id="credentials.empty_subtitle" datatype="html">
+        <source>Add the first credential to start tracking compliance.</source>
+        <target state="translated">Agrega la primera credencial para empezar a controlar su cumplimiento.</target>
+      </trans-unit>
+      <trans-unit id="credentials.error_load" datatype="html">
+        <source>Failed to load credentials. Check your connection and try again.</source>
+        <target state="translated">No se pudieron cargar las credenciales. Revisa tu conexión e inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="credentials.person_number" datatype="html">
+        <source>Person #<x id="personId" equiv-text="personId"/></source>
+        <target state="translated">Persona n.º <x id="personId" equiv-text="personId"/></target>
+      </trans-unit>
+      <trans-unit id="credentials.required_fields" datatype="html">
+        <source>Please fill in all required fields.</source>
+        <target state="translated">Completa todos los campos obligatorios.</target>
+      </trans-unit>
+      <trans-unit id="credentials.updated" datatype="html">
+        <source>Credential updated</source>
+        <target state="translated">Credencial actualizada</target>
+      </trans-unit>
+      <trans-unit id="credentials.error_update" datatype="html">
+        <source>Failed to update credential</source>
+        <target state="translated">No se pudo actualizar la credencial</target>
+      </trans-unit>
+      <trans-unit id="credentials.added" datatype="html">
+        <source>Credential added</source>
+        <target state="translated">Credencial agregada</target>
+      </trans-unit>
+      <trans-unit id="credentials.error_confirm" datatype="html">
+        <source>Upload confirmation failed</source>
+        <target state="translated">No se pudo confirmar la carga del archivo</target>
+      </trans-unit>
+      <trans-unit id="credentials.error_upload" datatype="html">
+        <source>The file couldn&apos;t be uploaded</source>
+        <target state="translated">No se pudo subir el archivo</target>
+      </trans-unit>
+      <trans-unit id="credentials.error_initiate" datatype="html">
+        <source>Failed to initiate upload</source>
+        <target state="translated">No se pudo iniciar la carga del archivo</target>
+      </trans-unit>
+      <trans-unit id="credentials.error_add" datatype="html">
+        <source>Failed to add credential</source>
+        <target state="translated">No se pudo agregar la credencial</target>
+      </trans-unit>
+      <trans-unit id="credentials.archived" datatype="html">
+        <source>Credential archived</source>
+        <target state="translated">Credencial archivada</target>
+      </trans-unit>
+      <trans-unit id="credentials.error_archive" datatype="html">
+        <source>Failed to archive</source>
+        <target state="translated">No se pudo archivar</target>
+      </trans-unit>
+      <trans-unit id="credentials.error_open" datatype="html">
+        <source>Could not open document</source>
+        <target state="translated">No se pudo abrir el documento</target>
+      </trans-unit>
+      <trans-unit id="nav.web_help_tour_start" datatype="html">
+        <source>Start help tour</source>
+        <target state="translated">Iniciar el recorrido de ayuda</target>
+      </trans-unit>
+      <trans-unit id="status.completed" datatype="html">
+        <source>Completed</source>
+        <target state="translated">Completado</target>
+      </trans-unit>
+      <trans-unit id="status.missed" datatype="html">
+        <source>Missed</source>
+        <target state="translated">No asistió</target>
+      </trans-unit>
+      <trans-unit id="shift_history.in_progress" datatype="html">
+        <source>In progress</source>
+        <target state="translated">En curso</target>
+      </trans-unit>
+      <trans-unit id="type.vacation" datatype="html">
+        <source>Vacation</source>
+        <target state="translated">Vacaciones</target>
+      </trans-unit>
+      <trans-unit id="type.sick" datatype="html">
+        <source>Sick leave</source>
+        <target state="translated">Licencia por enfermedad</target>
+      </trans-unit>
+      <trans-unit id="type.pto" datatype="html">
+        <source>PTO</source>
+        <target state="translated">PTO</target>
+      </trans-unit>
+      <trans-unit id="type.personal" datatype="html">
+        <source>Personal day</source>
+        <target state="translated">Día personal</target>
+      </trans-unit>
+      <trans-unit id="type.unpaid" datatype="html">
+        <source>Unpaid leave</source>
+        <target state="translated">Permiso sin sueldo</target>
+      </trans-unit>
+      <trans-unit id="status.approved" datatype="html">
+        <source>Approved</source>
+        <target state="translated">Aprobado</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.status_avoid" datatype="html">
+        <source>Avoid</source>
+        <target state="translated">Excluir</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.status_not_shifted" datatype="html">
+        <source>Not Shifted</source>
+        <target state="translated">Sin turno</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.status_shifted" datatype="html">
+        <source>Shifted</source>
+        <target state="translated">Trabajado</target>
+      </trans-unit>
+      <trans-unit id="status.pending" datatype="html">
+        <source>Pending</source>
+        <target state="translated">Pendiente</target>
+      </trans-unit>
+      <trans-unit id="status.denied" datatype="html">
+        <source>Denied</source>
+        <target state="translated">Rechazado</target>
+      </trans-unit>
+      <trans-unit id="status.all" datatype="html">
+        <source>All</source>
+        <target state="translated">Todos</target>
+      </trans-unit>
+      <trans-unit id="registration.summary_name" datatype="html">
+        <source>Full Name</source>
+        <target state="translated">Nombre completo</target>
+      </trans-unit>
+      <trans-unit id="registration.summary_email" datatype="html">
+        <source>Email</source>
+        <target state="translated">Correo electrónico</target>
+      </trans-unit>
+      <trans-unit id="registration.summary_company_email" datatype="html">
+        <source>Company Email</source>
+        <target state="translated">Correo de la empresa</target>
+      </trans-unit>
+      <trans-unit id="status.cancelled" datatype="html">
+        <source>Cancelled</source>
+        <target state="translated">Cancelado</target>
+      </trans-unit>
+      <trans-unit id="status.draft" datatype="html">
+        <source>Draft</source>
+        <target state="translated">Borrador</target>
+      </trans-unit>
+      <trans-unit id="status.published" datatype="html">
+        <source>Published</source>
+        <target state="translated">Publicado</target>
+      </trans-unit>
+      <trans-unit id="status.unpublished" datatype="html">
+        <source>Unpublished</source>
+        <target state="translated">Sin publicar</target>
+      </trans-unit>
+      <trans-unit id="status.archived" datatype="html">
+        <source>Archived</source>
+        <target state="translated">Archivado</target>
+      </trans-unit>
+      <trans-unit id="status.submitted" datatype="html">
+        <source>Submitted</source>
+        <target state="translated">Enviado</target>
+      </trans-unit>
+      <trans-unit id="status.void" datatype="html">
+        <source>Void</source>
+        <target state="translated">Anulado</target>
+      </trans-unit>
+      <trans-unit id="status.open" datatype="html">
+        <source>Open</source>
+        <target state="translated">Abierto</target>
+      </trans-unit>
+      <trans-unit id="status.accepted" datatype="html">
+        <source>Accepted</source>
+        <target state="translated">Aceptado</target>
+      </trans-unit>
+      <trans-unit id="status.sandbox" datatype="html">
+        <source>Sandbox</source>
+        <target state="translated">Prueba</target>
+      </trans-unit>
+      <trans-unit id="status.success" datatype="html">
+        <source>Success</source>
+        <target state="translated">Correcto</target>
+      </trans-unit>
+      <trans-unit id="status.pushed" datatype="html">
+        <source>Sent</source>
+        <target state="translated">Enviado</target>
+      </trans-unit>
+      <trans-unit id="status.failed" datatype="html">
+        <source>Failed</source>
+        <target state="translated">Falló</target>
+      </trans-unit>
+      <trans-unit id="status.skipped" datatype="html">
+        <source>Skipped</source>
+        <target state="translated">Omitido</target>
+      </trans-unit>
+      <trans-unit id="status.expired" datatype="html">
+        <source>Expired</source>
+        <target state="translated">Vencida</target>
+      </trans-unit>
+      <trans-unit id="status.expiring_soon" datatype="html">
+        <source>Expiring soon</source>
+        <target state="translated">Por vencer</target>
+      </trans-unit>
+      <trans-unit id="status.valid" datatype="html">
+        <source>Valid</source>
+        <target state="translated">Vigente</target>
+      </trans-unit>
+      <trans-unit id="type.general" datatype="html">
+        <source>General</source>
+        <target state="translated">General</target>
+      </trans-unit>
+      <trans-unit id="type.safety" datatype="html">
+        <source>Safety</source>
+        <target state="translated">Seguridad</target>
+      </trans-unit>
+      <trans-unit id="type.hr" datatype="html">
+        <source>HR</source>
+        <target state="translated">Recursos humanos</target>
+      </trans-unit>
+      <trans-unit id="type.operations" datatype="html">
+        <source>Operations</source>
+        <target state="translated">Operaciones</target>
+      </trans-unit>
+      <trans-unit id="type.alert" datatype="html">
+        <source>Alert</source>
+        <target state="translated">Alerta</target>
+      </trans-unit>
+      <trans-unit id="type.policy" datatype="html">
+        <source>Policy</source>
+        <target state="translated">Política</target>
+      </trans-unit>
+      <trans-unit id="priority.low" datatype="html">
+        <source>Low</source>
+        <target state="translated">Baja</target>
+      </trans-unit>
+      <trans-unit id="priority.normal" datatype="html">
+        <source>Normal</source>
+        <target state="translated">Normal</target>
+      </trans-unit>
+      <trans-unit id="priority.high" datatype="html">
+        <source>High</source>
+        <target state="translated">Alta</target>
+      </trans-unit>
+      <trans-unit id="priority.urgent" datatype="html">
+        <source>Urgent</source>
+        <target state="translated">Urgente</target>
+      </trans-unit>
+      <trans-unit id="priority.critical" datatype="html">
+        <source>Critical</source>
+        <target state="translated">Crítica</target>
+      </trans-unit>
+      <trans-unit id="type.toolbox_talk" datatype="html">
+        <source>Toolbox talk</source>
+        <target state="translated">Charla de seguridad</target>
+      </trans-unit>
+      <trans-unit id="type.safety_data_sheet" datatype="html">
+        <source>Safety data sheet</source>
+        <target state="translated">Ficha de datos de seguridad</target>
+      </trans-unit>
+      <trans-unit id="type.orientation" datatype="html">
+        <source>Orientation</source>
+        <target state="translated">Inducción</target>
+      </trans-unit>
+      <trans-unit id="type.instructional_video" datatype="html">
+        <source>Instructional video</source>
+        <target state="translated">Video instructivo</target>
+      </trans-unit>
+      <trans-unit id="type.training" datatype="html">
+        <source>Training</source>
+        <target state="translated">Capacitación</target>
+      </trans-unit>
+      <trans-unit id="type.manual" datatype="html">
+        <source>Manual</source>
+        <target state="translated">Manual</target>
+      </trans-unit>
+      <trans-unit id="type.procedure" datatype="html">
+        <source>Procedure</source>
+        <target state="translated">Procedimiento</target>
+      </trans-unit>
+      <trans-unit id="type.product_info" datatype="html">
+        <source>Product information</source>
+        <target state="translated">Información de producto</target>
+      </trans-unit>
+      <trans-unit id="type.floor_plan" datatype="html">
+        <source>Floor plan</source>
+        <target state="translated">Plano</target>
+      </trans-unit>
+      <trans-unit id="type.other" datatype="html">
+        <source>Other</source>
+        <target state="translated">Otro</target>
+      </trans-unit>
+      <trans-unit id="access.public" datatype="html">
+        <source>Everyone</source>
+        <target state="translated">Todos</target>
+      </trans-unit>
+      <trans-unit id="access.location_only" datatype="html">
+        <source>This location only</source>
+        <target state="translated">Solo esta ubicación</target>
+      </trans-unit>
+      <trans-unit id="access.restricted" datatype="html">
+        <source>Restricted</source>
+        <target state="translated">Restringido</target>
+      </trans-unit>
+      <trans-unit id="tour.close" datatype="html">
+        <source>Close tour</source>
+        <target state="translated">Cerrar el recorrido</target>
+      </trans-unit>
+      <trans-unit id="tour.skip" datatype="html">
+        <source>Skip</source>
+        <target state="translated">Omitir</target>
+      </trans-unit>
+      <trans-unit id="tour.finish" datatype="html">
+        <source>Finish 🎉</source>
+        <target state="translated">Terminar 🎉</target>
+      </trans-unit>
+      <trans-unit id="tour.next" datatype="html">
+        <source>Next →</source>
+        <target state="translated">Siguiente →</target>
+      </trans-unit>
+      <trans-unit id="tour.step_of" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ stepIndex + 1 }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ totalSteps }}"/></source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ stepIndex + 1 }}"/> de <x id="INTERPOLATION_1" equiv-text="{{ totalSteps }}"/></target>
+      </trans-unit>
+      <trans-unit id="tour.welcome_title" datatype="html">
+        <source>👋 Welcome to Loqzen!</source>
+        <target state="translated">👋 ¡Te damos la bienvenida a Loqzen!</target>
+      </trans-unit>
+      <trans-unit id="tour.welcome_text" datatype="html">
+        <source>This quick tour walks you through the key features. You can skip it now and replay it anytime with the Help button.</source>
+        <target state="translated">Este recorrido corto muestra las funciones principales. Puedes omitirlo y repetirlo cuando quieras con el botón de Ayuda.</target>
+      </trans-unit>
+      <trans-unit id="tour.schedule_title" datatype="html">
+        <source>📅 Schedule Grid</source>
+        <target state="translated">📅 Horario</target>
+      </trans-unit>
+      <trans-unit id="tour.schedule_text" datatype="html">
+        <source>Your command centre. View all shifts in a weekly/monthly grid, create new shifts, and assign employees in seconds.</source>
+        <target state="translated">Tu centro de mando. Mira todos los turnos por semana o por mes, crea turnos nuevos y asigna empleados en segundos.</target>
+      </trans-unit>
+      <trans-unit id="tour.people_title" datatype="html">
+        <source>👥 People</source>
+        <target state="translated">👥 Personas</target>
+      </trans-unit>
+      <trans-unit id="tour.people_text" datatype="html">
+        <source>Manage your workforce. Add employees, assign roles, set kiosk PINs, and send invite emails directly from here.</source>
+        <target state="translated">Administra tu equipo. Agrega empleados, asigna roles, configura los PIN del kiosco y envía invitaciones por correo desde aquí.</target>
+      </trans-unit>
+      <trans-unit id="tour.locations_title" datatype="html">
+        <source>📍 Locations &amp; Areas</source>
+        <target state="translated">📍 Ubicaciones y áreas</target>
+      </trans-unit>
+      <trans-unit id="tour.locations_text" datatype="html">
+        <source>Set up the physical sites where your team works. Schedules and kiosks are each linked to a specific location.</source>
+        <target state="translated">Configura los sitios donde trabaja tu equipo. Los horarios y los kioscos se vinculan a una ubicación.</target>
+      </trans-unit>
+      <trans-unit id="tour.kiosk_title" datatype="html">
+        <source>📱 Kiosk</source>
+        <target state="translated">📱 Kiosco</target>
+      </trans-unit>
+      <trans-unit id="tour.kiosk_text" datatype="html">
+        <source>Turn any tablet into a clock-in station. Employees clock in/out, answer questions, and can capture a photo.</source>
+        <target state="translated">Convierte cualquier tableta en un punto de fichaje. Los empleados marcan entrada y salida, responden preguntas y pueden tomar una foto.</target>
+      </trans-unit>
+      <trans-unit id="tour.done_title" datatype="html">
+        <source>✅ You&apos;re all set!</source>
+        <target state="translated">✅ ¡Todo listo!</target>
+      </trans-unit>
+      <trans-unit id="tour.done_text" datatype="html">
+        <source>Click this button at any time to replay the tour. Explore the app at your own pace — good luck!</source>
+        <target state="translated">Pulsa este botón cuando quieras para repetir el recorrido. Explora la aplicación a tu ritmo. ¡Suerte!</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.result_count" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="result(s)&lt;/ng-c"/> result(s)</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="result(s)&lt;/ng-c"/> resultado(s)</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.apply_title" datatype="html">
+        <source>Apply status to selected</source>
+        <target state="translated">Aplicar el estado a los seleccionados</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_confirm" datatype="html">
+        <source>Publish <x id="count" equiv-text="unpublishedCount"/> unpublished shift(s)?</source>
+        <target state="translated">¿Publicar <x id="count" equiv-text="unpublishedCount"/> turno(s) sin publicar?</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_none" datatype="html">
+        <source>No unpublished schedules found for this period.</source>
+        <target state="translated">No hay turnos sin publicar en este período.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_done" datatype="html">
+        <source>Successfully published <x id="count" equiv-text="unpublishedSchedules.length"/> shift(s)!</source>
+        <target state="translated">Turnos publicados: <x id="count" equiv-text="unpublishedSchedules.length"/>.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_error" datatype="html">
+        <source>Failed to publish some schedules. Please try again.</source>
+        <target state="translated">No se pudieron publicar algunos turnos. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_load_error" datatype="html">
+        <source>Failed to load schedules. Please try again.</source>
+        <target state="translated">No se pudieron cargar los turnos. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_selected_count" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="selecte"/> selected</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="selecte"/> seleccionados</target>
       </trans-unit>
     </body>
   </file>

@@ -601,7 +601,7 @@
           <div class="flex items-center gap-2">
             <button lzButton variant="quiet" type="button" (click)="selectAllBulkPeople()" i18n="@@schedule_grid.bulk_select_all">Select all</button>
             <button lzButton variant="quiet" type="button" (click)="clearBulkPeopleSelection()" i18n="@@schedule_grid.bulk_clear">Clear</button>
-            <span class="text-[13px] text-ink-soft tabular-nums">{{ bulkSelectedPeopleIds.size }} selected</span>
+            <span class="text-[13px] text-ink-soft tabular-nums" i18n="@@schedule_grid.bulk_selected_count">{{ bulkSelectedPeopleIds.size }} selected</span>
           </div>
           <input
             type="text"

@@ -18,10 +18,12 @@ interface ShiftHistoryEntry {
   status: 'completed' | 'missed' | 'partial' | 'sick' | 'timeoff';
 }
 
+import { StatusLabelPipe } from 'src/app/shared/pipes/status-label.pipe';
+
 @Component({
   selector: 'app-shift-history-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DayCorrectionComponent],
+  imports: [CommonModule, FormsModule, DayCorrectionComponent, StatusLabelPipe],
   templateUrl: './shift-history-modal.component.html',
   styleUrl: './shift-history-modal.component.css'
 })
@@ -222,12 +224,12 @@ export class ShiftHistoryModalComponent implements OnInit {
 
   getStatusLabel(status: string): string {
     switch (status) {
-      case 'completed': return 'Completed';
-      case 'missed': return 'Missed';
-      case 'partial': return 'In Progress';
-      case 'sick': return 'Sick';
-      case 'timeoff': return 'Time Off';
-      default: return 'Unknown';
+      case 'completed': return $localize`:@@status.completed:Completed`;
+      case 'missed': return $localize`:@@status.missed:Missed`;
+      case 'partial': return $localize`:@@shift_history.in_progress:In progress`;
+      case 'sick': return $localize`:@@shift_history.sick:Sick`;
+      case 'timeoff': return $localize`:@@schedule_grid.avail_timeoff:Time off`;
+      default: return $localize`:@@active_sites.unknown:Unknown`;
     }
   }
 
