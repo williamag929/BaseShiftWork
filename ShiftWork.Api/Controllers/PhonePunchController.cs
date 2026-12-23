@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Services;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -13,11 +14,18 @@ namespace ShiftWork.Api.Controllers
     {
         private readonly IPhonePunchService _punches;
 
-        public PhonePunchController(IPhonePunchService punches) => _punches = punches;
+        private readonly IAuthorizationService _authorization;
+
+        public PhonePunchController(IPhonePunchService punches, IAuthorizationService authorization)
+        {
+            _punches = punches;
+            _authorization = authorization;
+        }
 
         /// <summary>Records a punch the phone app kept, with the time of the tap. Safe to send again.</summary>
         [HttpPost]
-        [Authorize(Policy = "shift-events.create")]
+        [Authorize]
+        [PhonePunchLimit]
         [ProducesResponseType(typeof(PhonePunchResponse), 200)]
         [ProducesResponseType(403)]
         [ProducesResponseType(404)]
@@ -32,9 +40,11 @@ namespace ShiftWork.Api.Controllers
                 return StatusCode(403, new { code = "other_person", message = "This punch belongs to another person." });
             }
 
+            // Without the permission the punch is not counted, but it is not thrown away either.
+            var allowed = (await _authorization.AuthorizeAsync(User, "shift-events.create")).Succeeded;
             try
             {
-                return Ok(await _punches.PunchAsync(companyId, personId, request));
+                return Ok(await _punches.PunchAsync(companyId, personId, request, allowed));
             }
             catch (PhonePunchRejectedException ex)
             {

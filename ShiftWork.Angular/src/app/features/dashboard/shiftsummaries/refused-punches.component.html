@@ -13,6 +13,14 @@
                 <span> · {{ punch.locationName }}</span>
               }
               <span> · {{ reasonLabel(punch.reason) }}</span>
+              @if (punch.source === 'phone') {
+                <span> · <ng-container i18n="@@refused_punches.from_phone">Phone</ng-container></span>
+              } @else if (punch.source === 'tablet') {
+                <span> · <ng-container i18n="@@refused_punches.from_tablet">Tablet</ng-container></span>
+              }
+              @if (punch.arrivedLateHours) {
+                <span> · <ng-container i18n="@@refused_punches.arrived_late">arrived {{ punch.arrivedLateHours }} h later</ng-container></span>
+              }
             </p>
           </div>
           @if (canReview) {

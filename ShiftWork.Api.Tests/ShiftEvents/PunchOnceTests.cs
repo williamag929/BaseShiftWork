@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using AutoMapper;
 using Moq;
@@ -90,6 +91,46 @@ public class PunchOnceTests
         }
     }
 
+    private async Task FromPhone(DateTime at, Guid? id = null)
+    {
+        await using var db = Context(slow: true);
+        await new PhonePunchService(db, ShiftEvents(db), new ConfigurationBuilder().Build()).PunchAsync(Company, Ana, new PhonePunchRequest
+        {
+            PersonId = Ana, EventType = "clockin", LocationId = Site, EventDate = at, EventLogId = id ?? Guid.NewGuid(),
+        });
+    }
+
+    [PostgresFact]
+    public async Task IdenticalClockInsOnThePhoneRoute_CountOnce()
+    {
+        var at = DateTime.UtcNow.AddMinutes(-3);
+
+        await Together(AtOnce, _ => FromPhone(at));
+
+        Assert.Single(await Stored());
+    }
+
+    [PostgresFact]
+    public async Task TheSamePunchSentAgainAndAgainAtOnce_CountsOnce()
+    {
+        var at = DateTime.UtcNow.AddMinutes(-3);
+        var id = Guid.NewGuid();
+
+        await Together(AtOnce, _ => FromPhone(at, id));
+
+        Assert.Single(await Stored());
+    }
+
+    [PostgresFact]
+    public async Task TheSameClockInFromThePhoneRouteAndATablet_CountsOnce()
+    {
+        var at = DateTime.UtcNow.AddMinutes(-3);
+
+        await Together(AtOnce, i => i % 2 == 0 ? FromPhone(at) : FromKiosk("ClockIn", at));
+
+        Assert.Single(await Stored());
+    }
+
     private async Task<NfcPunchResponse> FromTag(DateTime at)
     {
         await using var db = Context(slow: true);
@@ -107,10 +148,9 @@ public class PunchOnceTests
     private static Task Together(int count, Func<int, Task> send) =>
         Task.WhenAll(Enumerable.Range(0, count).Select(i => Task.Run(() => send(i))));
 
-    [Fact]
+    [PostgresFact]
     public async Task IdenticalClockInsFromATablet_CountOnce()
     {
-        if (TestDatabase.Server == null) return;
         var at = DateTime.UtcNow.AddMinutes(-1);
 
         await Together(AtOnce, _ => FromKiosk("ClockIn", at));
@@ -118,10 +158,9 @@ public class PunchOnceTests
         Assert.Single(await Stored());
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task IdenticalClockInsFromTheApp_CountOnce()
     {
-        if (TestDatabase.Server == null) return;
         var at = DateTime.UtcNow.AddMinutes(-1);
 
         await Together(AtOnce, _ => FromApp(at));
@@ -129,10 +168,9 @@ public class PunchOnceTests
         Assert.Single(await Stored());
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task TheSameClockInFromTheAppAndATablet_CountsOnce()
     {
-        if (TestDatabase.Server == null) return;
         var at = DateTime.UtcNow.AddMinutes(-1);
 
         await Together(AtOnce, i => i % 2 == 0 ? FromApp(at) : FromKiosk("ClockIn", at));
@@ -140,10 +178,9 @@ public class PunchOnceTests
         Assert.Single(await Stored());
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task IdenticalTagTaps_CountOnce()
     {
-        if (TestDatabase.Server == null) return;
         var at = DateTime.UtcNow.AddMinutes(-1);
 
         await Together(AtOnce, _ => FromTag(at));

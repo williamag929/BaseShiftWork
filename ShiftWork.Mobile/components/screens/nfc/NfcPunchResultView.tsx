@@ -11,6 +11,9 @@ const ERROR_TEXT: Record<NfcPunchErrorKind, string> = {
   unknown_tag: 'nfc.error_unknown_tag',
   signed_out: 'nfc.sign_in_first',
   second_step: 'nfc.error_second_step',
+  review: 'punch.refused_text',
+  already_in: 'punch.already_in',
+  not_in: 'punch.not_in',
   rejected: 'nfc.error_failed',
   failed: 'nfc.error_failed',
 };
@@ -66,6 +69,7 @@ export function NfcPunchResultView({ state, onRetry, onDone }: Props) {
     <View style={styles.center}>
       <Ionicons name="alert-circle-outline" size={96} color={colors.danger} />
       <Text style={styles.title}>{t(ERROR_TEXT[state.kind])}</Text>
+      {state.kind === 'unknown_tag' && <Text style={styles.note}>{t('punch.refused_text')}</Text>}
       {(state.kind === 'failed' || state.kind === 'rejected') && !!state.message && <Text style={styles.note}>{state.message}</Text>}
       {canRetry && <Button label={t('nfc.try_again')} onPress={onRetry} size="lg" fullWidth style={styles.button} />}
       <Button label={t('nfc.done')} onPress={onDone} variant="ghost" fullWidth style={styles.button} />

@@ -164,7 +164,8 @@ namespace ShiftWork.Api.Services
             _context.PunchCorrections.Add(new PunchCorrection
             {
                 PunchCorrectionId = Guid.NewGuid(), CompanyId = companyId, PersonId = held.PersonId, Day = day,
-                Reason = string.IsNullOrWhiteSpace(reason) ? "Accepted tablet punch" : reason.Trim(),
+                Reason = !string.IsNullOrWhiteSpace(reason) ? reason.Trim()
+                    : held.Tablet == DevicePunches.PhoneSource ? "Accepted phone punch" : "Accepted tablet punch",
                 Before = string.Empty, After = type == PunchTypes.ClockIn ? $"{site}{Wall(at, zone)}–?" : $"{site}?–{Wall(at, zone)}",
                 CorrectedAt = Now, CorrectedByName = by,
                 CorrectedByPersonId = actor.PersonId, CorrectedByCompanyUserId = actor.CompanyUserId,

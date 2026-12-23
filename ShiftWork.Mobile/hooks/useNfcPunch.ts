@@ -6,9 +6,10 @@ import { getActiveClockInAt, getQuickLocation } from '@/utils';
 import { rememberPunch } from '@/hooks/punchCache';
 import { shiftEventsKey } from '@/hooks/queries';
 import { outbox, punchNow, sentEvent } from '@/services/punch-outbox';
+import { FINAL_CODES } from '@/services/punch-outbox.service';
 import type { NfcPunchResult, ShiftEventDto } from '@/types/api';
 
-export type NfcPunchErrorKind = 'offline' | 'unknown_tag' | 'signed_out' | 'second_step' | 'rejected' | 'failed';
+export type NfcPunchErrorKind = 'offline' | 'unknown_tag' | 'signed_out' | 'second_step' | 'review' | 'already_in' | 'not_in' | 'rejected' | 'failed';
 
 export type NfcPunchState =
   | { status: 'idle' }
@@ -22,6 +23,10 @@ export function classifyNfcPunchError(error: unknown): NfcPunchErrorKind {
   const { statusCode, code } = (error ?? {}) as { statusCode?: number; code?: string };
   if (code === 'second_step_required') return 'second_step';
   if (statusCode === 0) return 'offline';
+  if (code === 'ALREADY_ON_SHIFT') return 'already_in';
+  if (code === 'NOT_ON_SHIFT') return 'not_in';
+  if (code === 'TAG_NOT_FOUND') return 'unknown_tag';
+  if (code && FINAL_CODES.includes(code)) return 'review';
   if (statusCode === 404) return 'unknown_tag';
   if (statusCode === 401) return 'signed_out';
   if (statusCode === 400 || statusCode === 403) return 'rejected';

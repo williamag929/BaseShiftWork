@@ -3,6 +3,7 @@ import * as Network from 'expo-network';
 import * as TaskManager from 'expo-task-manager';
 import { AppState, Platform } from 'react-native';
 import { outbox } from './punch-outbox';
+import { unlockForBackground } from './session';
 import { logger } from '@/utils/logger';
 
 const TASK = 'send-kept-punches';
@@ -23,6 +24,7 @@ if (Platform.OS !== 'web') {
  * and from time to time while it is closed (the system decides when). Returns a stop function.
  */
 export function startPunchSender(): () => void {
+  void unlockForBackground();
   void send();
   const every = setInterval(send, EVERY_MS);
   const front = AppState.addEventListener('change', (state) => { if (state === 'active') void send(); });

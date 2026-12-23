@@ -98,7 +98,10 @@ public class ClockInOutIntegrationTests : IDisposable
     private ShiftEventsController MobileController(int? callerPersonId = null)
     {
         var claims = callerPersonId.HasValue ? new[] { new Claim("personId", callerPersonId.Value.ToString()) } : Array.Empty<Claim>();
-        return new ShiftEventsController(_shiftEvents, NullLogger<ShiftEventsController>.Instance, _mapper, new PunchCallerService(_context))
+        var admin = new Mock<IPunchCallerService>();
+        admin.Setup(c => c.ResolveAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<string>())).ReturnsAsync(new PunchCaller(null, MayCorrect: true));
+        return new ShiftEventsController(_shiftEvents, NullLogger<ShiftEventsController>.Instance, _mapper,
+            callerPersonId.HasValue ? new PunchCallerService(_context) : admin.Object)
         {
             ControllerContext = new ControllerContext
             {

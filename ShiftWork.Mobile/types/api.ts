@@ -209,6 +209,7 @@ export interface NfcPunchRequest {
   eventLogId: string;
   /** Tap time, ISO UTC. */
   eventDate: string;
+  sentAt?: string;
   geoLocation?: string;
   device?: string;
 }

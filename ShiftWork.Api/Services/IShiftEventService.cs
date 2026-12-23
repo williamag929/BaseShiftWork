@@ -11,6 +11,8 @@ namespace ShiftWork.Api.Services
         Task<ShiftEvent> CreateShiftEventAsync(ShiftEventDto shiftEventDto);
         /// <summary>A device punch that was kept and arrives later: recorded whatever the person's status is by now.</summary>
         Task<ShiftEvent> RecordKeptPunchAsync(ShiftEventDto shiftEventDto);
+        /// <summary>Lists a refused punch from a person's own phone for the office.</summary>
+        Task HoldRefusedPhonePunchAsync(ShiftEventDto shiftEventDto, string reason);
 
         /// <summary>
         /// Throws <see cref="NfcRequiredException"/> when a clock-in/out would land on a site with

@@ -172,3 +172,92 @@ it('answers go after their punch, without sending the punch again', async () => 
   expect(w.deps.sendAnswers).toHaveBeenLastCalledWith('id-1', [{ kioskQuestionId: 3, answerText: 'yes' }]);
   expect(w.disk.entries).toEqual([]);
 });
+
+it('in, out and in again within a minute without signal are three punches', async () => {
+  const w = world();
+  send(w).mockRejectedValue(offline);
+  await w.outbox.add(punch());
+  await w.outbox.add(punch({ eventType: 'clockout', eventDate: '2026-12-23T13:00:20.000Z' }));
+  await w.outbox.add(punch({ eventDate: '2026-12-23T13:00:40.000Z' }));
+  expect(w.disk.entries).toHaveLength(3);
+});
+
+const noNetwork = () => jest.fn(async () => { throw new Error('Failed to upload photo: Network request failed'); });
+
+it('a photo that never uploads does not hold the punch and the ones behind it for ever', async () => {
+  const w = world({ uploadPhoto: noNetwork() });
+  await w.outbox.add(punch({ photoUri: 'punch-x.jpg' }));
+  await w.outbox.add(punch({ eventType: 'clockout', eventDate: '2026-12-23T21:00:00.000Z' }));
+  for (let i = 0; i < 500; i++) { await w.outbox.drain(); w.pass(120_000); }
+  expect(send(w).mock.calls.map((c) => c[0].eventLogId)).toEqual(['id-1', 'id-2']);
+  expect(w.disk.entries).toEqual([]);
+});
+
+it('without signal for a day, the photo still goes with its punch', async () => {
+  const w = world({ uploadPhoto: noNetwork() });
+  send(w).mockRejectedValue(offline);
+  await w.outbox.add(punch({ photoUri: 'punch-x.jpg' }));
+  for (let i = 0; i < 200; i++) { await w.outbox.drain(); w.pass(600_000); }
+  (w.deps.uploadPhoto as jest.Mock).mockResolvedValue('https://files/photo');
+  send(w).mockResolvedValue({ eventLogId: 'id-1', eventType: 'clockin', eventDate: '2026-12-23T13:00:00Z' });
+  w.pass(120_000);
+  await w.outbox.drain();
+  expect(send(w).mock.calls.at(-1)![0]).toMatchObject({ photoUrl: 'https://files/photo' });
+});
+
+it('a photo file that is gone does not delay the punch at all', async () => {
+  const w = world({ findPhoto: jest.fn(async () => null) });
+  await w.outbox.add(punch({ photoUri: 'punch-gone.jpg' }));
+  await w.outbox.drain();
+  expect(w.deps.uploadPhoto).not.toHaveBeenCalled();
+  expect(send(w)).toHaveBeenCalledTimes(1);
+});
+
+it('uploads from where the photo is now, not from where it was', async () => {
+  const w = world({ findPhoto: jest.fn(async (name: string) => `file:///new-container/${name}`) });
+  await w.outbox.add(punch({ photoUri: 'punch-x.jpg' }));
+  await w.outbox.drain();
+  expect(w.deps.uploadPhoto).toHaveBeenCalledWith('file:///new-container/punch-x.jpg');
+});
+
+it.each([503, 401, 408, 429])('a %s from the photo store does not cost the photo', async (status) => {
+  const w = world({ uploadPhoto: jest.fn(async () => { throw new Error(`Failed to upload photo: Upload failed: ${status} - busy`); }) });
+  await w.outbox.add(punch({ photoUri: 'punch-x.jpg' }));
+  for (let i = 0; i < 6; i++) { await w.outbox.drain(); w.pass(120_000); }
+  expect(w.deps.discardPhoto).not.toHaveBeenCalled();
+  expect(send(w)).not.toHaveBeenCalled();
+});
+
+it.each([400, 403, 404, 409])('a %s without a known reason (a proxy, a permission) means wait', async (statusCode) => {
+  const w = world();
+  send(w).mockRejectedValue({ statusCode });
+  await w.outbox.add(punch());
+  await w.outbox.drain();
+  expect(w.disk.entries).toMatchObject([{ status: 'pending' }]);
+});
+
+it.each(['NFC_REQUIRED', 'TAG_NOT_FOUND', 'SITE_NOT_FOUND', 'EVENT_DATE_INVALID', 'ALREADY_ON_SHIFT', 'NOT_ON_SHIFT'])('%s is final: the office has it', async (code) => {
+  const w = world();
+  send(w).mockRejectedValue({ statusCode: 409, code });
+  await w.outbox.add(punch());
+  await w.outbox.drain();
+  expect(w.disk.entries).toMatchObject([{ status: 'failed', errorCode: code }]);
+});
+
+it('a punch the server keeps failing on lets the later ones go, and stays', async () => {
+  const w = world();
+  send(w).mockImplementation(async (e: PunchEntry) => {
+    if (e.eventLogId === 'id-1') throw { statusCode: 500 };
+    return { eventLogId: e.eventLogId, eventType: e.eventType, eventDate: e.eventDate };
+  });
+  await w.outbox.add(punch());
+  await w.outbox.add(punch({ eventType: 'clockout', eventDate: '2026-12-23T21:00:00.000Z' }));
+  for (let i = 0; i < 12; i++) { await w.outbox.drain(); w.pass(120_000); }
+  expect(w.disk.entries).toMatchObject([{ eventLogId: 'id-1', status: 'pending' }]);
+});
+
+it('does not look at who is signed in when nothing waits', async () => {
+  const w = world();
+  await w.outbox.drain();
+  expect(w.deps.who).not.toHaveBeenCalled();
+});

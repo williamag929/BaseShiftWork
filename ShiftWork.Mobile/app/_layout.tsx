@@ -11,7 +11,8 @@ import { AppLock } from '@/components/AppLock';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ToastContainer } from '@/components/ui';
 import { logger } from '@/utils/logger';
-import { LocaleProvider } from '@/i18n';
+import { LocaleProvider, translate } from '@/i18n';
+import { useToastStore } from '@/hooks/useToast';
 import { isTagLaunchUrl } from '@/utils/nfcTag';
 import { startPunchSender } from '@/services/punch-sender';
 import { onPunchSent, sentEvent } from '@/services/punch-outbox';
@@ -48,6 +49,10 @@ export default function RootLayout() {
     const unlisten = onPunchSent(async (entry, result) => {
       if (!result.repeated) await rememberPunch(queryClient, entry.companyId, entry.personId, sentEvent(entry, result));
       queryClient.invalidateQueries({ queryKey: ['dashboard', entry.companyId, entry.personId] });
+      if (result.clockOffsetSeconds) {
+        const minutes = Math.round(Math.abs(result.clockOffsetSeconds) / 60);
+        useToastStore.getState().show(await translate('punch.clock_wrong', { minutes }), 'warning', 8_000);
+      }
     });
     const stop = startPunchSender();
     return () => { stop(); unlisten(); };

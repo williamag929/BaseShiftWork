@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace ShiftWork.Api.DTOs
 {
@@ -17,6 +18,10 @@ namespace ShiftWork.Api.DTOs
         public string? GeoLocation { get; set; }
         public string? PhotoUrl { get; set; }
         public string? Device { get; set; }
+        /// <summary>The phone's clock when it sent this, to find out how far off that clock is.</summary>
+        public DateTime? SentAt { get; set; }
+        /// <summary>Kept with a punch that is not accepted, for when the office accepts it.</summary>
+        public List<KioskAnswerRequest>? Answers { get; set; }
     }
 
     public class PhonePunchResponse
@@ -28,5 +33,7 @@ namespace ShiftWork.Api.DTOs
         public string GeofenceStatus { get; set; } = "Unknown";
         /// <summary>True when an identical punch was already there and nothing new was recorded.</summary>
         public bool Repeated { get; set; }
+        /// <summary>Not zero when the phone's clock was wrong and the time was moved by this much.</summary>
+        public int ClockOffsetSeconds { get; set; }
     }
 }

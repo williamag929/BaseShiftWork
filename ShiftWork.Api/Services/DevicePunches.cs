@@ -14,6 +14,13 @@ namespace ShiftWork.Api.Services
         /// <summary>Two clock punches of one kind closer than this are one tap.</summary>
         public static readonly TimeSpan SameTap = TimeSpan.FromSeconds(60);
 
+        /// <summary>In place of a tablet's id on a punch from a phone that is held for the office.</summary>
+        public const string PhoneSource = "phone";
+
+        /// <summary>Said in EventObject when the time was moved because the phone's clock was wrong.</summary>
+        public static string? ClockNote(TimeSpan correction) =>
+            correction == TimeSpan.Zero ? null : $"{{\"clockCorrectedSeconds\":{(long)correction.TotalSeconds}}}";
+
         /// <summary>
         /// One person's punches are recorded one at a time, or requests sent at once would each find nothing and all
         /// be stored. Null when the caller already holds it or the database has no locks; otherwise commit it.
