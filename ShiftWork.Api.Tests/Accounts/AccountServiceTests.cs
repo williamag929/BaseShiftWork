@@ -45,7 +45,10 @@ public class AccountServiceTests : IDisposable
         Assert.Equal("password_required", Code(await _w.Accounts.VerifyEmailAsync(token, null)));
         Assert.Equal("too_common", Code(await _w.Accounts.VerifyEmailAsync(token, "password123")));
         Assert.Equal(204, (await _w.Accounts.VerifyEmailAsync(token, Password)).Status);
-        Assert.Equal(404, (await _w.Accounts.VerifyEmailAsync(token, Password)).Status);
+        // The reply to the first time can be lost: whoever holds the link is told to sign in.
+        Assert.Equal("already_confirmed", Code(await _w.Accounts.VerifyEmailAsync(token, Password)));
+        Assert.Equal("already_confirmed", Code(await _w.Accounts.VerifyEmailAsync(token, null)));
+        Assert.Equal(404, (await _w.Accounts.VerifyEmailAsync("not-the-token", null)).Status);
 
         await _w.SignIn("olga@x.com");
         var me = (MeDto)(await _w.Accounts.MeAsync(Row("olga@x.com").Id)).Body!;
@@ -74,6 +77,10 @@ public class AccountServiceTests : IDisposable
         Assert.True(me.SecondStepRequired);
         Assert.True(_w.Db.CompanySettings.AsNoTracking().Single(c => c.CompanyId == company).KioskRequireDeviceKey);
     }
+
+    [Fact]
+    public async Task SignUp_ATimeZoneNobodyKnows_IsRefused() =>
+        Assert.Equal("invalid_time_zone", Code(await _w.Accounts.SignUpAsync(SignUp("olga@x.com") with { TimeZone = "Mars/Olympus" })));
 
     [Theory]
     [InlineData("not-an-email", "hello@acme.test", 400)]
