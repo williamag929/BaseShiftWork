@@ -24,7 +24,7 @@ Set the following environment variables in your deployment:
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `WEBHOOK_URL` | Yes | None | The webhook endpoint URL (e.g., Zapier webhook, n8n webhook, or custom endpoint) |
-| `WEBHOOK_SECRET_KEY` | No | `default-secret-key` | Secret key used for HMAC SHA256 signature generation |
+| `WEBHOOK_SECRET_KEY` | Yes | None | Secret key for the HMAC SHA256 signature, at least 32 characters. Without it nothing is sent |
 
 ### Example Configuration (Windows PowerShell)
 
@@ -116,7 +116,7 @@ All webhooks follow a standardized JSON structure:
 
 Each webhook request includes an `X-ShiftWork-Signature` header containing an HMAC SHA256 signature for verification.
 
-**⚠️ Important:** If `WEBHOOK_SECRET_KEY` is not configured, the system will use a default key and log a **CRITICAL** warning. This is a security risk and should only be used in development. Always configure `WEBHOOK_SECRET_KEY` in production environments.
+**⚠️ Important:** Without a `WEBHOOK_SECRET_KEY` of at least 32 characters no webhook is sent, and an error is logged.
 
 **Signature Generation:**
 1. The payload JSON is serialized (camelCase formatting)
