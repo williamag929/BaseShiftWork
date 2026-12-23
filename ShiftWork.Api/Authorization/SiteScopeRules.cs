@@ -321,11 +321,13 @@ namespace ShiftWork.Api.Authorization
                 else c.Answer(new OkObjectResult(await c.Service<IKioskService>().GetKioskEmployeesOfAsync(c.CompanyId, c.Scope.People)));
             },
             ["Kiosk.GetKioskLocations"] = c => c.FromTablet ? c.Run() : c.Keep<KioskLocationDto>(l => c.Scope.Reads(l.LocationId)),
-            ["Kiosk.ClockFromKiosk"] = c =>
+            ["Kiosk.ClockFromKiosk"] = async c =>
             {
                 var punch = c.Required<KioskClockRequest>("request");
-                return c.RunIf(c.FromTablet || c.Scope.IsOwn(punch.PersonId)
-                    || (c.Scope.SeesPerson(punch.PersonId) && (punch.LocationId == null || c.Scope.Sees(punch.LocationId))));
+                // As with creating a punch, somebody who may only punch for themselves is refused by the punch rules.
+                await c.RunIf(c.FromTablet || c.Scope.IsOwn(punch.PersonId)
+                    || (c.Scope.SeesPerson(punch.PersonId) && (punch.LocationId == null || c.Scope.Sees(punch.LocationId)))
+                    || !(await c.Service<IPunchCallerService>().ResolveAsync(c.User, c.CompanyId)).MayCorrect);
             },
             ["Kiosk.GetPostClockout"] = async c =>
             {
