@@ -25,7 +25,8 @@ public class KioskAcceptPunchTests : IDisposable
     public void Dispose() => _w.Dispose();
 
     private TimesheetDayService Days(ShiftWork.Api.Data.ShiftWorkContext db) =>
-        new(db, _w.Service(), new CompanyTimeZoneService(db), _people.Object, _w.Clock);
+        new(db, new WorkedTimeService(db, new CompanySettingsService(db), new CompanyTimeZoneService(db), _w.Clock),
+            new CompanyTimeZoneService(db), _people.Object, _w.Clock);
 
     private KioskRefusedPunch Held(DateTime at, string type = "clockin")
     {
