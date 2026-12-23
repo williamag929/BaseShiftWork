@@ -122,3 +122,27 @@ it('does not hold the clock-out back for questions that are slow to come', async
   await act(async () => { await new Promise((r) => setTimeout(r, 3200)); });
   expect(mockPunch).toHaveBeenCalledTimes(1);
 }, 10_000);
+
+it('from a cold start asks the fresh questions, not the ones kept from before', async () => {
+  mockDisk.set('@clockout_questions:co', JSON.stringify([{ ...QUESTIONS[0], questionText: '¿Pregunta de ayer?' }]));
+  let answer!: (q: unknown) => void;
+  mockQuestions.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  await show();
+  await act(async () => { fireEvent.press(screen.getByLabelText('Marcar salida')); });
+  // The first tap already shows that something is happening.
+  expect(screen.getByLabelText('Marcar salida').props.accessibilityState).toMatchObject({ busy: true });
+  await act(async () => { answer(QUESTIONS); });
+  await settle();
+  expect(screen.getByText(/¿Te lastimaste\?/)).toBeTruthy();
+  expect(screen.queryByText(/de ayer/)).toBeNull();
+});
+
+it('uses the kept ones when the fresh ones are too slow', async () => {
+  mockDisk.set('@clockout_questions:co', JSON.stringify([QUESTIONS[0]]));
+  mockQuestions.mockReturnValue(new Promise(() => {}));
+  await show();
+  await act(async () => { fireEvent.press(screen.getByLabelText('Marcar salida')); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 3200)); });
+  expect(screen.getByText(/¿Te lastimaste\?/)).toBeTruthy();
+  expect(mockPunch).not.toHaveBeenCalled();
+}, 10_000);

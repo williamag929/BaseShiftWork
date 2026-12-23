@@ -89,6 +89,8 @@ export class PunchOutbox {
   private ready: Promise<void> | null = null;
   private running: Promise<void> = Promise.resolve();
   private writing: Promise<void> = Promise.resolve();
+  /** The id the server knows a sent punch by: not the phone's when it matched an earlier one. */
+  private sentIds = new Map<string, string>();
   private outcomes = new Map<string, PunchOutcome>();
 
   constructor(private readonly deps: OutboxDeps) {}
@@ -143,10 +145,10 @@ export class PunchOutbox {
   async answer(punch: PunchEntry, answers: PunchAnswer[], sentAs?: string): Promise<void> {
     await this.init();
     const kept = this.entries.find((e) => e.eventLogId === punch.eventLogId);
-    if (kept?.status === 'failed') return;
+    // A punch already held for the office goes again, so the answers reach it there.
     const entry: PunchEntry = kept
-      ? { ...kept, answers, nextAttemptAt: kept.sentAs ? 0 : kept.nextAttemptAt }
-      : { ...punch, photoUri: undefined, answers, sentAs: sentAs ?? punch.eventLogId, status: 'pending', attempts: 0, nextAttemptAt: 0 };
+      ? { ...kept, answers, status: 'pending', nextAttemptAt: kept.sentAs || kept.status === 'failed' ? 0 : kept.nextAttemptAt }
+      : { ...punch, photoUri: undefined, answers, sentAs: sentAs ?? this.sentIds.get(punch.eventLogId) ?? punch.eventLogId, status: 'pending', attempts: 0, nextAttemptAt: 0 };
     this.publish(kept ? this.entries.map((e) => (e === kept ? entry : e)) : [...this.entries, entry]);
     await this.persist();
     await this.drain();
@@ -221,16 +223,17 @@ export class PunchOutbox {
       this.outcomes.set(current.eventLogId, { status: 'refused', error });
       // Before the screens look again, so nothing still counts it.
       await this.deps.onRefused(current).catch(() => undefined);
-      await this.patch(current, { status: 'failed', errorCode: (error as { code?: string }).code });
+      await this.patch(current, { status: 'failed', errorCode: current.errorCode ?? (error as { code?: string }).code });
       return true;
     }
 
-    // Answers may have been given while it was on its way.
-    current = this.entries.find((e) => e.eventLogId === current.eventLogId) ?? current;
+    this.sentIds.set(current.eventLogId, result.eventLogId);
     this.outcomes.set(current.eventLogId, { status: 'sent', result });
     // Before it leaves the queue, so the screen never shows the state from before the punch.
     await this.deps.onSent(current, result).catch(() => undefined);
     if (current.photoUri) await this.deps.discardPhoto(current.photoUri).catch(() => undefined);
+    // Answers may have been given while it was on its way, or while the screens were told.
+    current = this.entries.find((e) => e.eventLogId === current.eventLogId) ?? current;
     if (current.answers?.length) await this.sendAnswers(await this.patch(current, { sentAs: result.eventLogId }));
     else await this.remove(current.eventLogId);
     return true;
@@ -238,14 +241,22 @@ export class PunchOutbox {
 
   private async sendAnswers(entry: PunchEntry): Promise<void> {
     if (this.deps.now() < entry.nextAttemptAt) return;
+    const answers = entry.answers!;
+    // The punch is already in; answers the server turns down are not asked again.
+    const refused = (error: unknown) => turnedDown((error as { statusCode?: number }).statusCode ?? 0);
     try {
-      await this.deps.sendAnswers(entry.sentAs!, entry.answers!);
-    } catch (error) {
-      // The punch is already in; answers the server turns down are not asked again.
-      if (!turnedDown((error as { statusCode?: number }).statusCode ?? 0)) {
-        await this.later(entry, error);
-        return;
+      try {
+        await this.deps.sendAnswers(entry.sentAs!, answers);
+      } catch (error) {
+        if (!refused(error)) throw error;
+        // One question deleted meanwhile must not cost the others: each goes by itself.
+        for (const answer of answers.length > 1 ? answers : []) {
+          await this.deps.sendAnswers(entry.sentAs!, [answer]).catch((e) => { if (!refused(e)) throw e; });
+        }
       }
+    } catch (error) {
+      await this.later(entry, error);
+      return;
     }
     await this.remove(entry.eventLogId);
   }
@@ -267,7 +278,8 @@ export class PunchOutbox {
   }
 
   private async patch(entry: PunchEntry, changes: Partial<PunchEntry>): Promise<PunchEntry> {
-    const next = { ...entry, ...changes };
+    // Onto what is kept now: answers may have been added while this one was on its way.
+    const next = { ...(this.entries.find((e) => e.eventLogId === entry.eventLogId) ?? entry), ...changes };
     this.publish(this.entries.map((e) => (e.eventLogId === entry.eventLogId ? next : e)));
     await this.persist();
     return next;

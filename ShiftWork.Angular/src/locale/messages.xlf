@@ -5425,6 +5425,12 @@ What would you like to do?</source>
       <trans-unit id="refused_punches.break_end" datatype="html">
         <source>Break ends</source>
       </trans-unit>
+      <trans-unit id="refused_punches.break_late" datatype="html">
+        <source>Break sent after it was taken</source>
+      </trans-unit>
+      <trans-unit id="kiosk.no_permission" datatype="html">
+        <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

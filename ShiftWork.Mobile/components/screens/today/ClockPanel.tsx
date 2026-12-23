@@ -88,7 +88,7 @@ export function ClockPanel() {
       {!!c.safetyQuestions && (
         <>
           <SafetyQuestionnaire questions={c.safetyQuestions} answers={c.answers} onAnswersChange={c.setAnswers} />
-          {!!c.missingQuestion && <Text style={s.missing} accessibilityRole="alert">{t('clock.answer_missing', { question: c.missingQuestion })}</Text>}
+          {!!c.missingQuestion && <Text style={s.missing} accessibilityRole="alert" accessibilityLiveRegion="polite">{t('clock.answer_missing', { question: c.missingQuestion })}</Text>}
           <Button label={t('clock.clock_out')} onPress={c.handleClock} loading={c.loading} />
           <Button variant="ghost" label={t('clock.cancel')} onPress={c.cancelClock} disabled={c.loading} />
         </>

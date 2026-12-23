@@ -193,6 +193,28 @@ public class PunchRulesTests
     }
 
     [Theory]
+    [InlineData(-10, "break_late")]
+    [InlineData(10, "future")]
+    public async Task ABreakNotMadeNow_IsHeld_WhenSentByWhoCannotCorrect(int minutes, string reason)
+    {
+        var result = await Post(Phone(Ana), Punch(Ana, "startBreak", DateTime.UtcNow.AddMinutes(minutes)));
+
+        Assert.IsType<BadRequestObjectResult>(result.Result);
+        Assert.Empty(await Stored());
+        Assert.Equal(reason, Assert.Single(await Held()).Reason);
+    }
+
+    [Fact]
+    public async Task ABreakMadeNow_OrEnteredByWhoMayCorrect_IsRecorded()
+    {
+        var now = await Post(Phone(Ana), Punch(Ana, "startBreak", DateTime.UtcNow.AddSeconds(-40)));
+        var entered = await Post(Manager, Punch(Ana, "endBreak", DateTime.UtcNow.AddMinutes(-30)));
+
+        Assert.IsType<CreatedAtActionResult>(now.Result);
+        Assert.IsType<CreatedAtActionResult>(entered.Result);
+    }
+
+    [Theory]
     [InlineData("""{"note":{"manualClockIn":true}}""")]
     [InlineData("""["manualClockIn"]""")]
     public async Task OnlyAMarkTheHoursRead_MakesATypedEntry(string eventObject)

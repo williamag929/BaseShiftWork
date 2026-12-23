@@ -8,6 +8,7 @@ import { usePendingTagStore } from '@/store/pendingTagStore';
 import { isValidTagKey } from '@/utils/nfcTag';
 import { hasSession } from '@/services/session';
 import { getCompanyId, getUserData } from '@/utils/storage.utils';
+import type { PunchEntry } from '@/services/punch-outbox.service';
 
 type Session = { companyId: string; personId: number };
 
@@ -65,15 +66,20 @@ export default function NfcTapScreen() {
   const out = state.status === 'success' ? !state.result.repeated && state.result.eventType === 'clockout'
     : state.status === 'waiting' && state.entry?.eventType === 'clockout';
   const entry = state.status === 'success' || state.status === 'waiting' ? state.entry : undefined;
+  const sentAs = state.status === 'success' ? state.result.eventLogId : undefined;
+  const clockedIn = state.status === 'success' && !state.result.repeated && state.result.eventType === 'clockin';
+  // The questions stay, with what was typed, when the same tag is read again.
+  const [asking, setAsking] = useState<{ entry: PunchEntry; sentAs?: string } | null>(null);
+  useEffect(() => {
+    if (out && entry) setAsking((now) => (now?.entry.eventLogId === entry.eventLogId ? now : { entry, sentAs }));
+    else if (clockedIn) setAsking(null);
+  }, [out, entry, sentAs, clockedIn]);
 
   return (
     <>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-      {out && entry && session ? (
-        <TagClockOutQuestions
-          key={entry.eventLogId} companyId={session.companyId} entry={entry}
-          sentAs={state.status === 'success' ? state.result.eventLogId : undefined}
-        >
+      {asking && session ? (
+        <TagClockOutQuestions key={asking.entry.eventLogId} companyId={session.companyId} entry={asking.entry} sentAs={asking.sentAs}>
           {view}
         </TagClockOutQuestions>
       ) : view}

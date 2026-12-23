@@ -425,6 +425,8 @@ export default {
   "clock": {
     "safety_title": "Revisión de seguridad",
     "safety_hint": "Responde para marcar la salida",
+    "tag_hint": "Unas preguntas antes de irte",
+    "required": "Obligatoria",
     "answer_missing": "Falta responder: {{question}}",
     "out_noted": "Tu salida ya está anotada.",
     "send_answers": "Enviar respuestas",

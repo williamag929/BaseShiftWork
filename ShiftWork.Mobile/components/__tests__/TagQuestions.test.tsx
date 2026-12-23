@@ -56,3 +56,24 @@ it('can be left without answering when nothing is required', async () => {
   expect(screen.getByText('RESULTADO')).toBeTruthy();
   expect(mockAnswer).not.toHaveBeenCalled();
 });
+
+it('does not tell the person to answer before clocking out, when it is already noted', async () => {
+  await show();
+  expect(screen.queryByText('Responde para marcar la salida')).toBeNull();
+  expect(screen.getByText('Unas preguntas antes de irte')).toBeTruthy();
+});
+
+it('says each choice with its question, and what is required, to a screen reader', async () => {
+  await show();
+  expect(screen.getByLabelText('¿Te lastimaste? Sí')).toBeTruthy();
+  expect(screen.getByLabelText('¿Te lastimaste? Obligatoria')).toBeTruthy();
+});
+
+it('shows that it is getting the questions, not the result, while they are on their way', async () => {
+  const ready = mockReady.ready;
+  mockReady.ready = () => new Promise(() => {});
+  render(<TagClockOutQuestions companyId="co" entry={ENTRY}><Text>RESULTADO</Text></TagClockOutQuestions>);
+  expect(screen.getByLabelText('Cargando…')).toBeTruthy();
+  expect(screen.queryByText('RESULTADO')).toBeNull();
+  mockReady.ready = ready;
+});

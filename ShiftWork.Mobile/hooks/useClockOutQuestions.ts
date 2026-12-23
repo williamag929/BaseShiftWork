@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { kioskService } from '@/services/kiosk.service';
+import { answerable } from '@/utils/clockOutQuestions';
 import type { KioskQuestionDto } from '@/types/api';
 
 /** Nobody stays on the clock because a question is slow to come. */
@@ -20,7 +21,7 @@ async function seenLast(companyId: string): Promise<KioskQuestionDto[] | null> {
 /** The questions for the way out: the server's, or without it the ones this phone saw last. */
 async function load(companyId: string): Promise<KioskQuestionDto[]> {
   try {
-    const questions = (await kioskService.getKioskQuestions(companyId)).filter((q) => q.isActive);
+    const questions = (await kioskService.getKioskQuestions(companyId)).filter((q) => q.isActive && answerable(q));
     AsyncStorage.setItem(keyOf(companyId), JSON.stringify(questions)).catch(() => {});
     return questions;
   } catch (error) {
@@ -35,16 +36,17 @@ export function useClockOutQuestions(companyId?: string | null) {
   const queryKey = ['clockOutQuestions', companyId];
   useQuery({ queryKey, queryFn: () => load(companyId!), enabled: !!companyId, staleTime: 10 * 60_000, networkMode: 'always' });
 
-  /** What to ask right now. Nothing to ask when they can't be had in time. */
+  /** What to ask right now: the server's if they come in time, or else what this phone saw last. */
   const ready = useCallback(async (): Promise<KioskQuestionDto[]> => {
     if (!companyId) return [];
-    const have = client.getQueryData<KioskQuestionDto[]>(['clockOutQuestions', companyId]) ?? await seenLast(companyId);
+    const have = client.getQueryData<KioskQuestionDto[]>(['clockOutQuestions', companyId]);
     if (have) return have;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<KioskQuestionDto[]>((resolve) => { timer = setTimeout(() => resolve([]), WAIT_MS); });
-    const asked = await Promise.race([load(companyId).catch(() => [] as KioskQuestionDto[]), late]);
+    const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), WAIT_MS); });
+    const fresh = client.fetchQuery({ queryKey: ['clockOutQuestions', companyId], queryFn: () => load(companyId), networkMode: 'always', retry: false });
+    const asked = await Promise.race([fresh.catch(() => null), late]);
     clearTimeout(timer);
-    return asked;
+    return asked ?? await seenLast(companyId) ?? [];
   }, [companyId, client]);
 
   return { ready };

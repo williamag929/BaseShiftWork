@@ -6,9 +6,13 @@ export type QuestionAnswers = Record<number, string>;
 /** What the server keeps of an answer. */
 export const MAX_ANSWER = 500;
 
-/** The first required question still to answer. A choice question stored without choices can't be answered. */
+/** A kind of question this app can't show, or a choice stored without choices, is not asked. */
+export const answerable = (q: KioskQuestionDto) =>
+  q.questionType === 'yes_no' || q.questionType === 'text' || (q.questionType === 'multiple_choice' && !!q.options?.length);
+
+/** The first required question still to answer. */
 export const missingAnswer = (questions: KioskQuestionDto[], answers: QuestionAnswers) =>
-  questions.find((q) => q.isRequired && (q.questionType !== 'multiple_choice' || !!q.options?.length) && !answers[q.questionId]?.trim());
+  questions.find((q) => q.isRequired && answerable(q) && !answers[q.questionId]?.trim());
 
 export const toAnswers = (questions: KioskQuestionDto[], answers: QuestionAnswers): PunchAnswer[] =>
   questions.flatMap((q) => {

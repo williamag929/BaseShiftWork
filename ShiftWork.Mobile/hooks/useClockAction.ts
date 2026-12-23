@@ -63,6 +63,7 @@ export const useClockAction = (): ClockActionData => {
   const [asking, setAsking] = useState<KioskQuestionDto[] | null>(null);
   const [missingQuestion, setMissingQuestion] = useState<string | null>(null);
   const finding = useRef(false);
+  const [lookingUp, setLookingUp] = useState(false);
 
   // ── Shift events via React Query (replaces loadEvents useEffect chain) ──
   const {
@@ -176,8 +177,10 @@ export const useClockAction = (): ClockActionData => {
     if (isClockedIn && !asking) {
       if (finding.current) return;
       finding.current = true;
+      setLookingUp(true);
       const found = await questions.ready();
       finding.current = false;
+      setLookingUp(false);
       if (found.length) { setAsking(found); return; }
     }
     const open = asking ? missingAnswer(asking, answers) : undefined;
@@ -202,7 +205,7 @@ export const useClockAction = (): ClockActionData => {
 
   return {
     events,
-    loading: clockMutation.isPending,
+    loading: clockMutation.isPending || lookingUp,
     initializing,
     error: isError ? ((eventsError as Error)?.message ?? t('errors.load_failed')) : fromPhone ? t('today.offline') : null,
     photoUri,

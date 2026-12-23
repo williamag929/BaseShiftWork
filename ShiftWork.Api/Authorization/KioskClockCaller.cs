@@ -1,27 +1,26 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Services;
 
 namespace ShiftWork.Api.Authorization
 {
     /// <summary>
-    /// Without a tablet's key, a signed-in person is held to the same rule as everywhere: their own times, unless
-    /// they may correct. Tablets that have no key yet send no session and are not affected.
+    /// Without a tablet's key, only somebody who may correct times uses the tablet's route with a session: everyone
+    /// else has the routes of their own app, with their stricter checks. Tablets that have no key yet send no session
+    /// and are not affected.
     /// </summary>
     public sealed class KioskClockCallerAttribute : ActionFilterAttribute
     {
         public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
             var http = context.HttpContext;
-            var request = context.ActionArguments.Values.OfType<KioskClockRequest>().FirstOrDefault();
-            if (request != null && http.Items[KioskKeyFilter.ActivatedTablet] == null && http.User.Identity?.IsAuthenticated == true)
+            if (http.Items[KioskKeyFilter.ActivatedTablet] == null && http.User.Identity?.IsAuthenticated == true)
             {
                 var companyId = context.RouteData.Values["companyId"]?.ToString() ?? string.Empty;
                 var caller = await http.RequestServices.GetRequiredService<IPunchCallerService>().ResolveAsync(http.User, companyId);
-                if (!caller.MayCorrect && caller.PersonId != request.PersonId)
+                if (!caller.MayCorrect)
                 {
-                    context.Result = new ObjectResult(new { code = "other_person", message = "You can only record your own times." }) { StatusCode = 403 };
+                    context.Result = new ObjectResult(new { code = "no_permission", message = "Use your own app, or a tablet activated with its code." }) { StatusCode = 403 };
                     return;
                 }
             }
