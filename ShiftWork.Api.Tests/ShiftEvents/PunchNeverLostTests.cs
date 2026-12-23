@@ -7,6 +7,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.Controllers;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
@@ -303,5 +304,75 @@ public class PunchNeverLostTests
 
         Assert.Equal("phone", listed.Source);
         Assert.Equal(5, listed.ArrivedLateHours);
+    }
+
+    private async Task Deactivate(Guid? account = null)
+    {
+        await using var db = Context();
+        var ana = await db.Persons.SingleAsync();
+        ana.Status = "Inactive";
+        ana.AccountId = account;
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task AnInactivePerson_IsHeldForTheOffice()
+    {
+        await Deactivate();
+
+        await Refused(Request(at: DateTime.UtcNow.AddHours(-2)), "punch_refused", "inactive");
+        Assert.Empty(await Stored());
+    }
+
+    [Fact]
+    public async Task AnInactivePersonsTap_IsHeldForTheOffice()
+    {
+        await Deactivate();
+
+        var refused = await Assert.ThrowsAsync<NfcPunchRejectedException>(() => Tap(DateTime.UtcNow.AddHours(-2)));
+
+        Assert.Equal("punch_refused", refused.Code);
+        Assert.Equal("inactive", Assert.Single(await Held()).Reason);
+        Assert.Empty(await Stored());
+    }
+
+    // Their session is let in but gets no claims for the company, so the person is found by the account.
+    private static ControllerContext Session(Guid account) => new()
+    {
+        HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("iss", AccountAccessToken.Issuer), new Claim("sub", account.ToString()) }, "test")),
+        },
+    };
+
+    [Fact]
+    public async Task AnInactiveAccountsKeptPunch_IsHeldForTheOffice()
+    {
+        var account = Guid.NewGuid();
+        await Deactivate(account);
+        await using var db = Context();
+        var api = new PhonePunchController(new PhonePunchService(db, ShiftEvents(db), new ConfigurationBuilder().Build()),
+            TestAuthorization.Allowing(false), new PunchCallerService(db))
+        { ControllerContext = Session(account) };
+
+        var result = await api.Punch(Company, Request(at: DateTime.UtcNow.AddHours(-2)));
+
+        Assert.Contains("punch_refused", System.Text.Json.JsonSerializer.Serialize(Assert.IsType<ObjectResult>(result.Result).Value));
+        Assert.Equal("inactive", Assert.Single(await Held()).Reason);
+    }
+
+    [Fact]
+    public async Task AnInactiveAccountsKeptTap_IsHeldForTheOffice()
+    {
+        var account = Guid.NewGuid();
+        await Deactivate(account);
+        await using var db = Context();
+        var api = new NfcPunchController(new NfcPunchService(db, ShiftEvents(db), People(db), new MemoryCache(new MemoryCacheOptions())),
+            NullLogger<NfcPunchController>.Instance, TestAuthorization.Allowing(false), new PunchCallerService(db))
+        { ControllerContext = Session(account) };
+
+        await api.Punch(Company, new NfcPunchRequest { TagKey = Tag, EventLogId = Guid.NewGuid(), EventDate = DateTime.UtcNow.AddHours(-2) });
+
+        Assert.Equal("inactive", Assert.Single(await Held()).Reason);
     }
 }

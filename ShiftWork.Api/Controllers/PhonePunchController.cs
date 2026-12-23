@@ -13,11 +13,13 @@ namespace ShiftWork.Api.Controllers
     public class PhonePunchController : ControllerBase
     {
         private readonly IPhonePunchService _punches;
+        private readonly IPunchCallerService _callers;
 
         private readonly IAuthorizationService _authorization;
 
-        public PhonePunchController(IPhonePunchService punches, IAuthorizationService authorization)
+        public PhonePunchController(IPhonePunchService punches, IAuthorizationService authorization, IPunchCallerService callers)
         {
+            _callers = callers;
             _punches = punches;
             _authorization = authorization;
         }

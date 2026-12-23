@@ -16,11 +16,14 @@ namespace ShiftWork.Api.Controllers
     {
         private readonly INfcPunchService _nfcPunchService;
         private readonly ILogger<NfcPunchController> _logger;
+        private readonly IPunchCallerService _callers;
 
         private readonly IAuthorizationService _authorization;
 
-        public NfcPunchController(INfcPunchService nfcPunchService, ILogger<NfcPunchController> logger, IAuthorizationService authorization)
+        public NfcPunchController(INfcPunchService nfcPunchService, ILogger<NfcPunchController> logger, IAuthorizationService authorization,
+            IPunchCallerService callers)
         {
+            _callers = callers;
             _authorization = authorization;
             _nfcPunchService = nfcPunchService;
             _logger = logger;

@@ -178,7 +178,7 @@ public class PhonePunchTests
     {
         var punches = new Mock<IPhonePunchService>(MockBehavior.Strict);
 
-        var result = await Signed(new PhonePunchController(punches.Object, TestAuthorization.Allowing()), signedIn).Punch(Company, Request());
+        var result = await Signed(new PhonePunchController(punches.Object, TestAuthorization.Allowing(), new Mock<IPunchCallerService>().Object), signedIn).Punch(Company, Request());
 
         Assert.Equal(403, Assert.IsType<ObjectResult>(result.Result).StatusCode);
     }
