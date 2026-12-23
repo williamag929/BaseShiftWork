@@ -103,6 +103,11 @@ export class ShiftsummariesComponent implements OnInit {
 
 
   getShifts(): void {
+    this.ownLeftOut = 0;
+    this.load();
+  }
+
+  private load(): void {
     if (this.filterForm.valid && this.activeCompany) {
       const { startDate, endDate, locationId, personId } = this.filterForm.value;
       this.shifts$ = this.summaryShiftService.getSummaryShifts(
@@ -271,6 +276,7 @@ export class ShiftsummariesComponent implements OnInit {
   onStatusChange(shift: SummaryShift, status: 'not_shifted'|'shifted'|'approved'|'avoid') {
     if (!this.activeCompany) return;
     this.actionError = null;
+    this.ownLeftOut = 0;
     const payload = {
       personId: shift.personId,
       day: shift.day.substring(0, 10),
@@ -283,7 +289,7 @@ export class ShiftsummariesComponent implements OnInit {
       .pipe(finalize(() => {
         if (--this.saving > 0 || !this.hoursChanged) return;
         this.hoursChanged = false;
-        this.getShifts();
+        this.load();
       }))
       .subscribe({
         next: _ => {
@@ -339,11 +345,14 @@ export class ShiftsummariesComponent implements OnInit {
     const status = this.bulkStatus;
     const map = new Map(this.shiftsList.map(s => [this.selectionKey(s), s] as const));
     const keys = Array.from(this.selectedKeys);
-    this.ownLeftOut = status !== 'approved' ? 0 : keys.filter(k => map.get(k)?.ownApproval === 'another').length;
+    const leftOut = status !== 'approved' ? 0 : new Set(this.shiftsList
+      .filter(s => s.ownApproval === 'another' && (s.status !== 'approved' || s.changedAfterApproval))
+      .map(s => this.selectionKey(s)).filter(k => this.selectedKeys.has(k))).size;
     keys.forEach(k => {
       const s = map.get(k);
       if (s && (status !== 'approved' || (this.canApprove(s) && !this.hasAutoClockOut(s)))) this.onStatusChange(s, status);
     });
+    this.ownLeftOut = leftOut;
   }
 
   statusLabel(status?: string): string {

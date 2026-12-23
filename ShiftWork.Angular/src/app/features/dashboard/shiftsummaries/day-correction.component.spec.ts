@@ -77,6 +77,25 @@ describe('DayCorrectionComponent', () => {
     expect(page().textContent).toContain('No photo');
   });
 
+  it('shows no photo row when neither punch has a photo', async () => {
+    days.get.and.callFake(() => of(photos(null)));
+    await open();
+    expect(page().querySelector('[data-photo]')).toBeNull();
+    expect(page().textContent).not.toContain('No photo');
+  });
+
+  it('loads a photo only when it is near the screen', async () => {
+    days.get.and.callFake(() => of(photos('https://photos/in.jpg')));
+    await open();
+    expect(thumbnail()!.getAttribute('loading')).toBe('lazy');
+  });
+
+  it('says when the photo was taken if the time was corrected', async () => {
+    days.get.and.callFake(() => of(day({ shifts: [{ ...day().shifts[0], photos: [{ punch: 'clockin', photoUrl: 'https://photos/in.jpg', takenAt: '07:12' }] }] })));
+    await open();
+    expect(page().querySelector('[data-photo]')!.textContent).toContain('Photo taken at 07:12');
+  });
+
   it('opens a photo larger from a button and closes it without closing the day', async () => {
     days.get.and.callFake(() => of(photos('https://photos/in.jpg')));
     await open();

@@ -58,7 +58,7 @@
               <button lzButton variant="quiet" type="button" (click)="remove($index)" i18n="@@day_correction.remove">Remove</button>
             </div>
           </div>
-          @if (s.photos?.length) {
+          @if (hasPhoto(s)) {
             <div class="mt-3 flex flex-wrap gap-4">
               @for (p of s.photos; track p.punch) {
                 <div class="flex flex-col gap-1 text-[13px] text-ink-soft" data-photo>
@@ -69,9 +69,10 @@
                     <span class="flex min-h-16 w-24 items-center justify-center rounded-control border border-line-strong p-1 text-center text-danger-ink" i18n="@@day_correction.photo_failed">The photo couldn't be loaded</span>
                   } @else {
                     <button type="button" class="h-16 w-16 cursor-pointer overflow-hidden rounded-control border border-line-strong p-0" (click)="enlarge(p.photoUrl, p.punch)">
-                      <img class="h-full w-full object-cover" [src]="p.photoUrl" [alt]="photoAlt(p.punch)" (error)="brokenPhotos.add(p.photoUrl)">
+                      <img loading="lazy" class="h-full w-full object-cover" [src]="p.photoUrl" [alt]="photoAlt(p.punch)" (error)="brokenPhotos.add(p.photoUrl)">
                     </button>
                   }
+                  @if (p.photoUrl && p.takenAt) { <span i18n="@@day_correction.photo_taken">Photo taken at {{ p.takenAt }}</span> }
                 </div>
               }
             </div>

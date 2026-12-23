@@ -2900,6 +2900,9 @@
       <trans-unit id="day_correction.photo_out" datatype="html">
         <source>Photo at clock-out, <x id="name" equiv-text="name"/></source>
       </trans-unit>
+      <trans-unit id="day_correction.photo_taken" datatype="html">
+        <source>Photo taken at <x id="INTERPOLATION" equiv-text="{{ p.takenAt }}"/></source>
+      </trans-unit>
       <trans-unit id="day_correction.no_photo" datatype="html">
         <source>No photo</source>
       </trans-unit>

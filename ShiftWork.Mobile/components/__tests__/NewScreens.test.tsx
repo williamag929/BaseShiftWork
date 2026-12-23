@@ -309,4 +309,14 @@ describe('hours of the person deciding', () => {
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(api.put.mock.calls[0][1].personId).toBe(5);
   });
+
+  it('stay in the list to correct when something is wrong, without an approve button', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: [...approver, 'shift-events.update'] };
+    answers.scheduleshiftsummaries = [{ ...own('another'), issue: 'auto-clock-out' }];
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText(/^Ana,/)).toBeTruthy();
+    expect(screen.queryByText('Aprobar')).toBeNull();
+    expect(screen.queryByText('1 día tuyo lo tiene que aprobar otra persona.')).toBeNull();
+  });
 });

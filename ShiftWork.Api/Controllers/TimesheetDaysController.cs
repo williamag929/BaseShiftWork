@@ -1,9 +1,11 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Services;
 
 namespace ShiftWork.Api.Controllers
@@ -17,11 +19,15 @@ namespace ShiftWork.Api.Controllers
         private readonly IActingPersonService _actingPerson;
 
         private readonly IOwnHoursService _ownHours;
+        private readonly IAuthorizationService _authorization;
+        private readonly string _photoBucket;
 
         public TimesheetDaysController(ITimesheetDayService days, IActingPersonService actingPerson, IOwnHoursService ownHours,
             IAuthorizationService authorization, IConfiguration configuration)
         {
             _ownHours = ownHours;
+            _authorization = authorization;
+            _photoBucket = PhotoFile.Bucket(configuration);
             _days = days;
             _actingPerson = actingPerson;
         }
@@ -50,7 +56,23 @@ namespace ShiftWork.Api.Controllers
             };
         }
 
-        private async Task<TimesheetDayDto> ForViewerAsync(string companyId, TimesheetDayDto day, ActingPerson actor) =>
-            day with { OwnApproval = (await _ownHours.ForAsync(companyId, actor)).Approval(day.PersonId) };
+        private async Task<TimesheetDayDto> ForViewerAsync(string companyId, TimesheetDayDto day, ActingPerson actor)
+        {
+            var seesPhotos = await MayAsync("shift-events.update") || await MayAsync(OwnHoursService.ApprovePermission);
+            return day with
+            {
+                OwnApproval = (await _ownHours.ForAsync(companyId, actor)).Approval(day.PersonId),
+                Shifts = day.Shifts.Select(s => s with
+                {
+                    // A tablet sends the address of its photo: only our own storage is ever loaded.
+                    Photos = seesPhotos
+                        ? s.Photos?.Select(p => PhotoLinks.IsOurs(p.PhotoUrl, _photoBucket) ? p : p with { PhotoUrl = null }).ToList()
+                        : null,
+                }).ToList(),
+            };
+        }
+
+        private async Task<bool> MayAsync(string policy) =>
+            (await _authorization.AuthorizeAsync(User, HttpContext, policy)).Succeeded;
     }
 }

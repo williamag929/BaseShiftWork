@@ -97,6 +97,10 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
   readonly brokenPhotos = new Set<string>();
   @ViewChild('photoDialog') photoDialog!: ElementRef<HTMLDialogElement>;
 
+  hasPhoto(s: { photos?: { photoUrl: string | null }[] | null }): boolean {
+    return !!s.photos?.some(p => !!p.photoUrl);
+  }
+
   photoAlt(punch: 'clockin' | 'clockout'): string {
     const name = this.data?.personName ?? '';
     return punch === 'clockin'

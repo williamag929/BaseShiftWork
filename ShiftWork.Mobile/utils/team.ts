@@ -38,15 +38,13 @@ export function hoursToApprove(rows: DayHours[], me: number | null): { ready: Da
     const [first] = group;
     const totalHours = group.reduce((sum, r) => sum + r.totalHours, 0);
     // The server says whether one's own day is for somebody else; unless it says "self", it is.
-    if (first.ownApproval === 'another' || (first.personId === me && first.ownApproval !== 'self')) {
-      if (totalHours > 0 && group.every((r) => r.status === 'shifted' && !r.issue && !r.changedAfterApproval)) mine.push({ ...first, totalHours });
-      continue;
-    }
+    const another = first.ownApproval === 'another' || (first.personId === me && first.ownApproval !== 'self');
     // Still at work is not something wrong: it can't be approved yet, and there is nothing to correct.
-    if (group.some((r) => r.issue === 'open')) { working.push({ ...first, totalHours }); continue; }
+    if (group.some((r) => r.issue === 'open')) { if (!another) working.push({ ...first, totalHours }); continue; }
     const unusual = group.find((r) => r.issue || r.changedAfterApproval);
+    // One's own hours can still be corrected, so a day that is wrong stays with the others.
     if (unusual) odd.push({ ...unusual, totalHours });
-    else if (totalHours > 0 && group.every((r) => r.status === 'shifted')) ready.push({ ...first, totalHours });
+    else if (totalHours > 0 && group.every((r) => r.status === 'shifted')) (another ? mine : ready).push({ ...first, totalHours });
   }
   return { ready, odd, toReview: odd.length, working, mine };
 }

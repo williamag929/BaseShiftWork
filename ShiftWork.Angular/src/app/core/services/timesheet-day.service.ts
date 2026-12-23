@@ -20,7 +20,7 @@ export interface TimesheetShift {
   photos?: PunchPhoto[] | null;
 }
 
-export interface PunchPhoto { punch: 'clockin' | 'clockout'; photoUrl: string | null; }
+export interface PunchPhoto { punch: 'clockin' | 'clockout'; photoUrl: string | null; takenAt?: string | null; }
 
 /** What happened to a punch on its way in: the phone's clock was wrong, or it arrived long after. */
 export interface PunchNote { punch: 'clockin' | 'clockout'; clockCorrectedMinutes: number | null; arrivedLateHours: number | null; }

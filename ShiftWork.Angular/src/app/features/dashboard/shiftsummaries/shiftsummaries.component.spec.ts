@@ -206,6 +206,27 @@ describe('ShiftsummariesComponent', () => {
     expect(text()).toContain('Yours: someone else approves it');
   });
 
+  it('counts only your own days that still needed approval, until the next action', () => {
+    show([row({ ownApproval: 'another', status: 'approved' }), row({ ownApproval: 'another', day: '2027-01-06T00:00:00Z' }), row({ personId: 6 })]);
+    component.toggleSelectAll(true);
+    component.applyBulk();
+    expect(component.ownLeftOut).toBe(1);
+
+    component.onStatusChange(component.shiftsList[2], 'shifted');
+    expect(component.ownLeftOut).toBe(0);
+
+    component.applyBulk();
+    component.getShifts();
+    expect(component.ownLeftOut).toBe(0);
+  });
+
+  it('keeps the count when the bulk approval itself reloads the hours', () => {
+    show([row({ ownApproval: 'another' }), row({ personId: 6, status: 'avoid' })]);
+    component.toggleSelectAll(true);
+    component.applyBulk();
+    expect(component.ownLeftOut).toBe(1);
+  });
+
   it('says when your own day is approved by you, before and after', () => {
     show([row({ ownApproval: 'self' })]);
     expect(component.canApprove(component.shiftsList[0])).toBeTrue();
