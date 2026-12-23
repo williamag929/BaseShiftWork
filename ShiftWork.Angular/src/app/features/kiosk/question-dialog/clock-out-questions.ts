@@ -29,7 +29,7 @@ export function saveClockOutAnswers(kiosk: KioskService, toastr: ToastrService, 
 
   kiosk.postKioskAnswers(rows).subscribe({
     error: (e: HttpErrorResponse) => toastr.error(e.status === 404
-      ? $localize`:@@kiosk_questions.not_allowed:The answers weren't saved. Only the employee, or a role that can add or edit punches, can save them.`
+      ? $localize`:@@kiosk_questions.not_allowed:The answers weren't saved. Only the employee, or a role that can correct punches, can save them.`
       : $localize`:@@kiosk_questions.not_saved:The answers weren't saved. Please tell your supervisor.`)
   });
 }

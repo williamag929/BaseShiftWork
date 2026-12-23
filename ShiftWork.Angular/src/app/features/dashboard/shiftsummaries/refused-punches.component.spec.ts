@@ -40,6 +40,20 @@ describe('RefusedPunchesComponent', () => {
     for (const text of ['Ana', 'Clock in', '8:05', 'Yard', 'Wrong PIN']) expect(el.textContent).toContain(text);
   });
 
+  it('says when the person is not active', () => {
+    const { el } = create(page([{ ...punch, reason: 'inactive' }]));
+
+    expect(el.textContent).toContain('The person is not active');
+  });
+
+  it('names a break as a break', () => {
+    const { el } = create(page([{ ...punch, eventType: 'break_start' }, { ...punch, kioskRefusedPunchId: 5, eventType: 'break_end' }]));
+
+    expect(el.textContent).toContain('Break starts');
+    expect(el.textContent).toContain('Break ends');
+    expect(el.textContent).not.toContain('Clock out');
+  });
+
   it('takes a punch off the list once the office has looked at it', () => {
     const { fixture, el } = create();
 

@@ -245,9 +245,10 @@ public class KioskDeviceServiceTests
     }
 
     [Theory]
-    [InlineData("shift-events.create", true)]
+    [InlineData("shift-events.update", true)]
+    [InlineData("shift-events.create", false)]
     [InlineData("shift-events.read", false)]
-    public async Task Answers_ForSomebodyElse_NeedARoleThatMayPunchThere(string permission, bool allowed)
+    public async Task Answers_ForSomebodyElse_NeedARoleThatMayCorrectPunches(string permission, bool allowed)
     {
         var theirs = Guid.NewGuid();
         _context.ShiftEvents.Add(new ShiftEvent { EventLogId = theirs, CompanyId = "1", PersonId = 8, EventType = "clockout", EventDate = _now });

@@ -93,9 +93,12 @@ export class RefusedPunchesComponent implements OnChanges {
   }
 
   typeLabel(type: string): string {
-    return type.toLowerCase() === 'clockin'
-      ? $localize`:@@refused_punches.in:Clock in`
-      : $localize`:@@refused_punches.out:Clock out`;
+    switch (type.toLowerCase()) {
+      case 'clockin': return $localize`:@@refused_punches.in:Clock in`;
+      case 'break_start': return $localize`:@@refused_punches.break_start:Break starts`;
+      case 'break_end': return $localize`:@@refused_punches.break_end:Break ends`;
+      default: return $localize`:@@refused_punches.out:Clock out`;
+    }
   }
 
   reasonLabel(reason: string): string {
@@ -106,11 +109,13 @@ export class RefusedPunchesComponent implements OnChanges {
       case 'pin_changed': return $localize`:@@refused_punches.pin_changed:Their PIN was changed after this punch`;
       case 'unverifiable': return $localize`:@@refused_punches.unverifiable:The PIN could not be checked`;
       case 'future': return $localize`:@@refused_punches.future:Its time is in the future`;
+      case 'break_late': return $localize`:@@refused_punches.break_late:Break sent after it was taken`;
       case 'too_old': return $localize`:@@refused_punches.too_old:Arrived more than 7 days late`;
       case 'unknown_site': return $localize`:@@refused_punches.unknown_site:The site no longer exists`;
       case 'unknown_tag': return $localize`:@@refused_punches.unknown_tag:The tag is not linked to a site`;
       case 'nfc_required': return $localize`:@@refused_punches.nfc_required:The site asks for its NFC tag`;
       case 'no_permission': return $localize`:@@refused_punches.no_permission:No permission to clock in or out`;
+      case 'inactive': return $localize`:@@refused_punches.inactive:The person is not active`;
       case 'already_in': return $localize`:@@refused_punches.already_in:Was already clocked in`;
       case 'not_in': return $localize`:@@refused_punches.not_in:Was not clocked in`;
       default: return reason;

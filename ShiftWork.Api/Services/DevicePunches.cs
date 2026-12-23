@@ -59,6 +59,9 @@ namespace ShiftWork.Api.Services
         }
 
         /// <summary>Keeps a punch that is not counted, for the office to look at.</summary>
+        public static Task<bool> IsInactiveAsync(ShiftWorkContext context, string companyId, int personId) =>
+            context.Persons.AnyAsync(p => p.PersonId == personId && p.CompanyId == companyId && p.Status == "Inactive");
+
         public static async Task<bool> HoldForOfficeAsync(ShiftWorkContext context, KioskRefusedPunch punch)
         {
             if (await context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == punch.CompanyId && r.EventLogId == punch.EventLogId)) return true;

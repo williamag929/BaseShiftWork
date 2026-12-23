@@ -97,6 +97,21 @@ public class KioskAcceptPunchTests : IDisposable
         Assert.Equal(1, await _w.NewContext().ShiftEvents.CountAsync());
     }
 
+    [Theory]
+    [InlineData("break_start")]
+    [InlineData("break_end")]
+    public async Task AHeldBreak_IsAcceptedInsideItsShift_AsABreak(string type)
+    {
+        _w.Worked(7, WorkedTimeWorld.Utc(1, 20, 8), WorkedTimeWorld.Utc(1, 20, 16));
+        _w.Db.SaveChanges();
+        var held = Held(WorkedTimeWorld.Utc(1, 20, 12), type);
+
+        Assert.Null(await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
+
+        var punch = await _w.NewContext().ShiftEvents.SingleAsync(e => e.EventLogId == held.EventLogId);
+        Assert.Equal((type, (string?)null), (punch.EventType, punch.EventObject));
+    }
+
     [Fact]
     public async Task AcceptingAPunch_KeepsOnlyTheCompanysAnswers_WithTheQuestionAsAsked()
     {

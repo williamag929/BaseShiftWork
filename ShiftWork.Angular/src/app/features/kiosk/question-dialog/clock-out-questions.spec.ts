@@ -44,7 +44,7 @@ describe('clock-out questions', () => {
     expect(kiosk.postKioskAnswers).not.toHaveBeenCalled();
   });
 
-  for (const [status, words] of [[404, 'add or edit punches'], [0, 'tell your supervisor']] as const) {
+  for (const [status, words] of [[404, 'correct punches'], [0, 'tell your supervisor']] as const) {
     it(`says that the answers were not saved (${status})`, () => {
       kiosk.postKioskAnswers.and.returnValue(throwError(() => new HttpErrorResponse({ status })));
       saveClockOutAnswers(kiosk, toastr, 'p1', { 1: 'No' });

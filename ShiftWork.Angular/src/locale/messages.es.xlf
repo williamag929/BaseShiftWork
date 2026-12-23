@@ -7404,6 +7404,10 @@ What would you like to do?</source>
         <source>Arrived more than 7 days late</source>
         <target>Llegó más de 7 días tarde</target>
       </trans-unit>
+      <trans-unit id="refused_punches.inactive" datatype="html">
+        <source>The person is not active</source>
+        <target>La persona no está activa</target>
+      </trans-unit>
       <trans-unit id="refused_punches.unknown_site" datatype="html">
         <source>The site no longer exists</source>
         <target>El sitio ya no existe</target>
@@ -8089,8 +8093,8 @@ What would you like to do?</source>
         <target state="translated">No se pudieron cargar las preguntas. Se marca la salida sin ellas.</target>
       </trans-unit>
       <trans-unit id="kiosk_questions.not_allowed" datatype="html">
-        <source>The answers weren't saved. Only the employee, or a role that can add or edit punches, can save them.</source>
-        <target state="translated">Las respuestas no se guardaron. Solo el empleado, o un rol que pueda agregar o editar marcaciones, puede guardarlas.</target>
+        <source>The answers weren't saved. Only the employee, or a role that can correct punches, can save them.</source>
+        <target state="translated">Las respuestas no se guardaron. Solo el empleado, o un rol que pueda corregir marcaciones, puede guardarlas.</target>
       </trans-unit>
       <trans-unit id="kiosk_questions.not_saved" datatype="html">
         <source>The answers weren't saved. Please tell your supervisor.</source>
@@ -8127,6 +8131,54 @@ Opción C</target>
       <trans-unit id="procore.secrets_key_missing" datatype="html">
         <source>The server can't keep the secret yet. Its administrator has to set SECRETS_KEY.</source>
         <target state="translated">El servidor todavía no puede guardar el secreto. Su administrador tiene que definir SECRETS_KEY.</target>
+      </trans-unit>
+      <trans-unit id="punch.other_person" datatype="html">
+        <source>You can only record your own times.</source>
+        <target>Solo puede registrar sus propias horas.</target>
+      </trans-unit>
+      <trans-unit id="punch.refused" datatype="html">
+        <source>It was not accepted. The office has it.</source>
+        <target>No se aceptó. La oficina lo tiene.</target>
+      </trans-unit>
+      <trans-unit id="punch.nfc_required" datatype="html">
+        <source>This site requires tapping its NFC tag to clock in or out.</source>
+        <target>Este sitio exige tocar su etiqueta NFC para marcar entrada o salida.</target>
+      </trans-unit>
+      <trans-unit id="punch.time_invalid" datatype="html">
+        <source>Its time is not accepted. The office has it.</source>
+        <target>No se acepta su hora. La oficina lo tiene.</target>
+      </trans-unit>
+      <trans-unit id="punch.try_later" datatype="html">
+        <source>Too many at once. Wait a minute and try again.</source>
+        <target>Demasiados a la vez. Espere un minuto e inténtelo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="punch.conflict" datatype="html">
+        <source>That is already recorded, or does not match the current status.</source>
+        <target>Ya está registrado, o no corresponde al estado actual.</target>
+      </trans-unit>
+      <trans-unit id="punch.save_failed" datatype="html">
+        <source>The time could not be recorded.</source>
+        <target>No se pudo registrar la hora.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.sick_failed" datatype="html">
+        <source>Failed to report sick. Please try again.</source>
+        <target>No se pudo registrar la baja por enfermedad. Inténtelo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_start" datatype="html">
+        <source>Break starts</source>
+        <target>Inicio de descanso</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_end" datatype="html">
+        <source>Break ends</source>
+        <target>Fin de descanso</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_late" datatype="html">
+        <source>Break sent after it was taken</source>
+        <target>Descanso enviado después de tomarlo</target>
+      </trans-unit>
+      <trans-unit id="kiosk.no_permission" datatype="html">
+        <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</source>
+        <target>Esta cuenta no puede registrar las horas de otras personas. Pida a un administrador el permiso "Shift Events - Update", o marque desde su propia aplicación.</target>
       </trans-unit>
     </body>
   </file>

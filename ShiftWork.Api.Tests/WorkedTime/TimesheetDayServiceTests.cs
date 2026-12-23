@@ -111,6 +111,16 @@ public class TimesheetDayServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task AMarkThatIsNotSet_DoesNotHideHowThePunchArrived()
+    {
+        var clockIn = _w.Punch(5, "clockin", Utc(1, 5, 7), SiteA, "{\"manualClockIn\":false,\"clockCorrectedSeconds\":-10800}");
+        (clockIn.KioskDevice, clockIn.CreatedAt) = ("Pixel 8", Utc(1, 5, 7, 1));
+        _w.Punch(5, "clockout", Utc(1, 5, 15), SiteA);
+
+        Assert.Equal(-180, Assert.Single(Assert.Single((await Read()).Shifts).Notes!).ClockCorrectedMinutes);
+    }
+
+    [Fact]
     public async Task AnAutomaticClockOut_BecomesTheRealTime_AndSaysWhoAndWhy()
     {
         _w.Punch(5, "clockin", Utc(1, 5, 7).AddSeconds(20), SiteA);

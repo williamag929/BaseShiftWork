@@ -181,6 +181,7 @@ namespace ShiftWork.Api.Controllers
         [KioskClockLimit]
         [AllowAnonymous]
         [RequireKioskKey]
+        [KioskClockCaller]
         public async Task<ActionResult<KioskClockResponse>> ClockFromKiosk(string companyId, [FromBody] KioskClockRequest request)
         {
             if (!ModelState.IsValid)

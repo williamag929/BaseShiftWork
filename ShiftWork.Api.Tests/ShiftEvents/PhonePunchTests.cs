@@ -262,7 +262,7 @@ public class PhonePunchTests
     {
         var punches = new Mock<IPhonePunchService>(MockBehavior.Strict);
 
-        var result = await Signed(new PhonePunchController(punches.Object, TestAuthorization.Allowing()), signedIn).Punch(Company, Request());
+        var result = await Signed(new PhonePunchController(punches.Object, TestAuthorization.Allowing(), new Mock<IPunchCallerService>().Object), signedIn).Punch(Company, Request());
 
         Assert.Equal(403, Assert.IsType<ObjectResult>(result.Result).StatusCode);
     }
@@ -273,7 +273,8 @@ public class PhonePunchTests
         var events = new ShiftEventService(db, _mapper,
             new PeopleService(db, NullLogger<PeopleService>.Instance, new Mock<IPlanEnforcementService>().Object),
             new Mock<ICompanySettingsService>().Object);
-        var api = Signed(new ShiftEventsController(events, NullLogger<ShiftEventsController>.Instance, _mapper), Ana);
+        var api = Signed(new ShiftEventsController(events, NullLogger<ShiftEventsController>.Instance, _mapper, new PunchCallerService(db)), Ana);
+        ((ClaimsIdentity)api.User.Identity!).AddClaim(new Claim(ClaimTypes.NameIdentifier, Ana.ToString()));
         return await api.CreateShiftEvent(Company, new ShiftEventDto
         {
             EventLogId = Guid.NewGuid(), PersonId = Ana, EventType = "clockin", EventDate = at, EventObject = eventObject, LocationId = Open,
@@ -294,8 +295,23 @@ public class PhonePunchTests
     [Fact]
     public async Task AnEntryTypedByAManagerForThemselves_CanStillBeOld()
     {
+        await GiveAnaTheRightToCorrect();
+
         var result = await OldApp(DateTime.UtcNow.AddDays(-20), """{"manualClockIn":true}""");
 
         Assert.IsType<CreatedAtActionResult>(result.Result);
+    }
+
+    private async Task GiveAnaTheRightToCorrect()
+    {
+        await using var db = Context();
+        db.CompanyUsers.Add(new CompanyUser { CompanyUserId = "cu-ana", Uid = "1", Email = "a@example.test", DisplayName = "Ana", CompanyId = Company, IsActive = true });
+        var permission = new Permission { Key = "shift-events.update", Name = "Correct times" };
+        var role = new Role { CompanyId = Company, Name = "Foreman", Description = "", Status = "Active" };
+        db.AddRange(permission, role);
+        await db.SaveChangesAsync();
+        db.RolePermissions.Add(new RolePermission { RoleId = role.RoleId, PermissionId = permission.PermissionId });
+        db.UserRoles.Add(new UserRole { CompanyUserId = "cu-ana", CompanyId = Company, RoleId = role.RoleId });
+        await db.SaveChangesAsync();
     }
 }

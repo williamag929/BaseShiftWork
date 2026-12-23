@@ -35,9 +35,12 @@ namespace ShiftWork.Api.Services
         {
             if (!await _context.Persons.AnyAsync(p => p.PersonId == dto.PersonId && p.CompanyId == dto.CompanyId)) return true;
             var type = PunchTypes.Normalize(dto.EventType)!;
-            var at = PunchTime.Utc(dto.EventDate);
+            var at = dto.EventDate == default ? DateTime.UtcNow : PunchTime.Utc(dto.EventDate);
 
             await using var only = await DevicePunches.LockAsync(_context, dto.CompanyId!, dto.PersonId);
+            // Already counted, for instance before the person was made inactive.
+            if (dto.EventLogId != Guid.Empty && await _context.ShiftEvents.AnyAsync(e =>
+                    e.EventLogId == dto.EventLogId && e.CompanyId == dto.CompanyId && e.PersonId == dto.PersonId)) return true;
             // Older apps send no id, or a new one each try: the same tap is known by its time.
             var from = at - DevicePunches.SameTap;
             var to = at + DevicePunches.SameTap;
@@ -55,6 +58,8 @@ namespace ShiftWork.Api.Services
             if (only != null) await only.CommitAsync();
             return held;
         }
+
+        public Task<bool> IsInactiveAsync(string companyId, int personId) => DevicePunches.IsInactiveAsync(_context, companyId, personId);
 
         private async Task<ShiftEvent> CreateAsync(ShiftEventDto shiftEventDto, bool checkTransition)
         {
@@ -89,45 +94,13 @@ namespace ShiftWork.Api.Services
                 var currentStatus = await _peopleService.GetPersonStatusShiftWork(shiftEvent.PersonId);
                 var isOnShift = !string.IsNullOrEmpty(currentStatus) && currentStatus.StartsWith("OnShift", StringComparison.OrdinalIgnoreCase);
                 var isOffShift = string.IsNullOrEmpty(currentStatus) || currentStatus.StartsWith("OffShift", StringComparison.OrdinalIgnoreCase);
-                var allowManualClockOut = false;
-                if (!string.IsNullOrWhiteSpace(shiftEvent.EventObject))
-                {
-                    try
-                    {
-                        using var doc = JsonDocument.Parse(shiftEvent.EventObject);
-                        if (doc.RootElement.TryGetProperty("manualClockOut", out var manualFlag) && manualFlag.ValueKind == JsonValueKind.True)
-                        {
-                            allowManualClockOut = true;
-                        }
-                    }
-                    catch
-                    {
-                        // ignore malformed JSON
-                    }
-                }
+                var marks = PunchMarks.Read(shiftEvent.EventObject);
 
                 if (string.Equals(shiftEvent.EventType, "clockin", StringComparison.OrdinalIgnoreCase))
                 {
                     if (isOnShift)
                     {
-                        var allowManualClockIn = false;
-                        if (!string.IsNullOrWhiteSpace(shiftEvent.EventObject))
-                        {
-                            try
-                            {
-                                using var doc = JsonDocument.Parse(shiftEvent.EventObject);
-                                if (doc.RootElement.TryGetProperty("manualClockIn", out var manualFlag) && manualFlag.ValueKind == JsonValueKind.True)
-                                {
-                                    allowManualClockIn = true;
-                                }
-                            }
-                            catch
-                            {
-                                // ignore malformed JSON
-                            }
-                        }
-
-                        if (!allowManualClockIn)
+                        if (!marks.ManualClockIn)
                         {
                             throw new InvalidOperationException("Person is already OnShift. Duplicate clock-in prevented.");
                         }
@@ -135,7 +108,7 @@ namespace ShiftWork.Api.Services
                 }
                 else if (string.Equals(shiftEvent.EventType, "clockout", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (isOffShift && !allowManualClockOut)
+                    if (isOffShift && !marks.ManualClockOut)
                     {
                         // StatusShiftWork may be stale (e.g. auto-clockout race). Check actual events as fallback.
                         var lastClockIn = await _context.ShiftEvents
@@ -163,7 +136,7 @@ namespace ShiftWork.Api.Services
 
             // Update person status + geofence check based on shift event
             // unless a manager is filling in an old punch: a later one already says where the person is now.
-            var isOldManualPunch = shiftEvent.EventObject?.Contains("\"manualClock", StringComparison.Ordinal) == true
+            var isOldManualPunch = PunchMarks.Read(shiftEvent.EventObject).Manual
                 && await _context.ShiftEvents.AnyAsync(e => e.PersonId == shiftEvent.PersonId && e.CompanyId == shiftEvent.CompanyId
                     && e.EventDate > shiftEvent.EventDate && (e.EventType == PunchTypes.ClockIn || e.EventType == PunchTypes.ClockOut));
             if (!isOldManualPunch) await ApplyStatusAndGeofenceAsync(shiftEvent, shiftEventDto.LocationId);
@@ -303,6 +276,12 @@ namespace ShiftWork.Api.Services
             if (existing == null)
             {
                 return null;
+            }
+
+            if (shiftEventDto.PersonId != existing.PersonId &&
+                !await _context.Persons.AnyAsync(p => p.PersonId == shiftEventDto.PersonId && p.CompanyId == companyId))
+            {
+                throw new PersonNotInCompanyException(shiftEventDto.PersonId, companyId);
             }
 
             // Map allowed fields from DTO onto existing entity. The key and tenant never change:

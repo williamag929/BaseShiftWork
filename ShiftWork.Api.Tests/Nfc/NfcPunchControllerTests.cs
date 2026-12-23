@@ -15,7 +15,7 @@ public class NfcPunchControllerTests
 {
     private readonly Mock<INfcPunchService> _service = new();
 
-    private NfcPunchController Sut(params Claim[] claims) => new(_service.Object, NullLogger<NfcPunchController>.Instance, TestAuthorization.Allowing())
+    private NfcPunchController Sut(params Claim[] claims) => new(_service.Object, NullLogger<NfcPunchController>.Instance, TestAuthorization.Allowing(), new Mock<IPunchCallerService>().Object)
     {
         ControllerContext = new ControllerContext
         {

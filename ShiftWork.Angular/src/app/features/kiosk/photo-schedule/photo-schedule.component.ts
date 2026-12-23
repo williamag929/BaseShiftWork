@@ -24,6 +24,7 @@ import { AwsS3Service } from 'src/app/core/services/aws-s3.service';
 import { WakeLockService } from '../core/services/wake-lock.service';
 import { Company } from 'src/app/core/models/company.model';
 import { Location } from 'src/app/core/models/location.model';
+import { punchProblem } from '../../../shared/punch-problem';
 
 export enum ScheduleAction {
   START_SHIFT = 'clockin',
@@ -361,7 +362,7 @@ export class PhotoScheduleComponent implements OnInit, OnDestroy {
                 },
                 error: (err: any) => {
                   console.error('Error creating shift event', err);
-                  const msg = err?.message || 'Error creating shift event';
+                  const msg = punchProblem(err, $localize`:@@punch.save_failed:The time could not be recorded.`);
                   this.toastr.error(msg);
                 }
               });

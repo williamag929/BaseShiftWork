@@ -90,6 +90,12 @@ namespace ShiftWork.Api.Services
                 timeProblem = ex.Message;
             }
 
+            // Before anything else that could be wrong with it: the office reads why it was not counted.
+            if (await DevicePunches.IsInactiveAsync(_context, companyId, personId))
+            {
+                await Hold("inactive");
+                throw Refused();
+            }
             if (location == null)
             {
                 await Hold("unknown_tag");
