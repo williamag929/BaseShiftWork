@@ -5496,6 +5496,72 @@ Option C</source>
       <trans-unit id="day_correction.deleted_question" datatype="html">
         <source>Deleted question</source>
       </trans-unit>
+      <trans-unit id="nav.item.site_access" datatype="html">
+        <source>Sites per person</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.title" datatype="html">
+        <source>Sites per person</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.subtitle" datatype="html">
+        <source>Who works with which sites</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.saved" datatype="html">
+        <source>Sites saved.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.notSaved" datatype="html">
+        <source>The sites could not be saved. Try again.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.explain" datatype="html">
+        <source>People whose role does not have "Every site" only see and change what is at the sites given to them here: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always see.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.loadFailed" datatype="html">
+        <source>The list could not be loaded.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.nobody" datatype="html">
+        <source>Nobody is limited to some sites. To limit somebody, turn off "Every site" on their role.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.toRoles" datatype="html">
+        <source>Open roles</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.assistant" datatype="html">
+        <source>Assistant</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.manual" datatype="html">
+        <source>By hand</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.has" datatype="html">
+        <source>Sites:</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.none" datatype="html">
+        <source>No sites yet: they see nobody else.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.suggest" datatype="html">
+        <source>They have shifts or punches at:</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.accept" datatype="html">
+        <source>Give these sites</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.noSuggestion" datatype="html">
+        <source>Nothing to propose. Choose by hand if something is missing.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.whole" datatype="html">
+        <source>See every site:</source>
+      </trans-unit>
+      <trans-unit id="roles.all_sites" datatype="html">
+        <source>Every site</source>
+      </trans-unit>
+      <trans-unit id="roles.all_sites_on" datatype="html">
+        <source>People with this role work with all the sites of the company.</source>
+      </trans-unit>
+      <trans-unit id="roles.all_sites_off" datatype="html">
+        <source>People with this role will only see and change the sites given to each of them: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always keep. Until they have a site they see nobody else.</source>
+      </trans-unit>
+      <trans-unit id="roles.all_sites_next" datatype="html">
+        <source>Save the role, then choose their sites.</source>
+      </trans-unit>
+      <trans-unit id="roles.assign_sites" datatype="html">
+        <source>Choose sites</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

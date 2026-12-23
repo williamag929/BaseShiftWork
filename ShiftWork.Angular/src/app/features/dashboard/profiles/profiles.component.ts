@@ -11,6 +11,9 @@ import { PeopleService } from 'src/app/core/services/people.service';
 import { People } from 'src/app/core/models/people.model';
 import { CompanyUserProfileService } from 'src/app/core/services/company-user-profile.service';
 import { AssignRoleToPersonRequest } from 'src/app/core/models/company-user-profile.model';
+import { Router } from '@angular/router';
+import { switchMap, map } from 'rxjs/operators';
+import { ALL_SITES } from 'src/app/core/services/site-access.service';
 
 @Component({
   selector: 'app-profiles',
@@ -58,6 +61,8 @@ export class ProfilesComponent implements OnInit {
     'Credentials':          ['credentials.read', 'credentials.create', 'credentials.update', 'credentials.delete', 'credentials.track'],
     'Safety':               ['safety.read', 'safety.create', 'safety.delete', 'safety.acknowledge', 'safety.track'],
   };
+  /** Shown on its own, with what turning it off does, not among the actions. */
+  readonly allSites = ALL_SITES;
   // Helper for iterating over object keys in the template
   objectKeys = Object.keys;
 
@@ -67,7 +72,8 @@ export class ProfilesComponent implements OnInit {
     private profileService: CompanyUserProfileService,
     private fb: FormBuilder,
     private toastr: ToastrService,
-    private store: Store<AppState>
+    private store: Store<AppState>,
+    private router: Router
   ) {
     this.activeCompany$ = this.store.select(selectActiveCompany);
   }
@@ -205,6 +211,8 @@ export class ProfilesComponent implements OnInit {
           permissionsGroup.addControl(permKey, new FormControl(false));
         }
       }
+      // A new role works with every site until somebody says otherwise.
+      permissionsGroup.addControl(ALL_SITES, new FormControl(true));
 
       this.roleForm = this.fb.group({
         name: ['', Validators.required],
@@ -243,7 +251,12 @@ export class ProfilesComponent implements OnInit {
       name: '',
       description: '',
       status: 'Active',
+      permissions: { [ALL_SITES]: true },
     });
+  }
+
+  get limitsSites(): boolean {
+    return !(this.roleForm.get('permissions') as FormGroup).controls[ALL_SITES].value;
   }
 
   saveRole(): void {
@@ -254,6 +267,13 @@ export class ProfilesComponent implements OnInit {
     const formValue = this.roleForm.value;
     const selectedPermissions = Object.keys(formValue.permissions)
       .filter(p => formValue.permissions[p]);
+
+    // Turning the limit on is only half of it: the sites are asked for next.
+    const newlyLimited = !selectedPermissions.includes(ALL_SITES)
+      && (!this.selectedRole || !!this.selectedRole.permissions?.includes(ALL_SITES));
+    const askForSites = () => {
+      if (newlyLimited) this.router.navigate(['/dashboard/site-access']);
+    };
 
     if (this.selectedRole) {
       const updatedRole: Role = {
@@ -269,6 +289,7 @@ export class ProfilesComponent implements OnInit {
           }
           this.toastr.success('Role updated successfully.');
           this.cancelEdit();
+          askForSites();
         },
         () => this.toastr.error('Failed to update role.')
       );
@@ -282,10 +303,19 @@ export class ProfilesComponent implements OnInit {
         roleId: 0,
       };
       console.log('newRole',newRole);
-      this.roleService.createRole(this.activeCompany.companyId, newRole).subscribe((role: Role) => {
-        this.roles.push(role);
-        this.cancelEdit();
-        this.toastr.success('Role created successfully');
+      // Creating a role keeps no permissions on the server: they are saved right after.
+      this.roleService.createRole(this.activeCompany.companyId, newRole).pipe(
+        switchMap(role => this.roleService.updateRole(this.activeCompany.companyId, role.roleId, { ...role, permissions: selectedPermissions }).pipe(
+          map(saved => ({ ...saved, permissions: selectedPermissions }))
+        ))
+      ).subscribe({
+        next: (role: Role) => {
+          this.roles.push(role);
+          this.cancelEdit();
+          this.toastr.success('Role created successfully');
+          askForSites();
+        },
+        error: () => this.toastr.error('Failed to create role.'),
       });
     }
   }

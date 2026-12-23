@@ -1933,6 +1933,12 @@ export default {
     "by_hand": "By hand",
     "back": "Back"
   },
+  "sites": {
+    "none_title": "You have no sites yet",
+    "none_text": "Your access is limited to your sites, so you only see what is yours. Your shifts and hours are all here.",
+    "ask": "Ask {{names}} to assign yours.",
+    "ask_office": "Ask the office to assign yours."
+  },
   "today": {
     "starts": "You start at {{time}}",
     "started": "Your shift began at {{time}}",

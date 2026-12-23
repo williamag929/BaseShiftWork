@@ -283,3 +283,29 @@ describe('team', () => {
     expect(screen.getByText('No se pudieron publicar')).toBeTruthy();
   });
 });
+
+describe('access limited to some sites', () => {
+  const noSites = { limited: true, siteIds: [], askNames: ['Marta', 'Luis'] };
+
+  it('tells somebody who runs a crew, and has no site, why nobody shows and who can fix it', async () => {
+    answers.claims = { permissions: MANAGER };
+    answers['users/me/sites'] = noSites;
+    await show(<TodayScreen />);
+    expect(screen.getByText('Aún no tienes sitios asignados')).toBeTruthy();
+    expect(screen.getByText(/Pide que te asignen los tuyos a Marta, Luis\./)).toBeTruthy();
+    expect(screen.getByText('RELOJ')).toBeTruthy();
+  });
+
+  it('says nothing to an employee, who only has their own to see', async () => {
+    answers['users/me/sites'] = noSites;
+    await show(<TodayScreen />);
+    expect(screen.queryByText('Aún no tienes sitios asignados')).toBeNull();
+  });
+
+  it('says nothing once there is a site', async () => {
+    answers.claims = { permissions: MANAGER };
+    answers['users/me/sites'] = { ...noSites, siteIds: [9] };
+    await show(<TodayScreen />);
+    expect(screen.queryByText('Aún no tienes sitios asignados')).toBeNull();
+  });
+});

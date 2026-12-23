@@ -8236,6 +8236,94 @@ Opción C</target>
         <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</source>
         <target>Esta cuenta no puede registrar las horas de otras personas. Pida a un administrador el permiso "Shift Events - Update", o marque desde su propia aplicación.</target>
       </trans-unit>
+      <trans-unit id="nav.item.site_access" datatype="html">
+        <source>Sites per person</source>
+        <target state="translated">Sitios por persona</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.title" datatype="html">
+        <source>Sites per person</source>
+        <target state="translated">Sitios por persona</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.subtitle" datatype="html">
+        <source>Who works with which sites</source>
+        <target state="translated">Quién trabaja con qué sitios</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.saved" datatype="html">
+        <source>Sites saved.</source>
+        <target state="translated">Sitios guardados.</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.notSaved" datatype="html">
+        <source>The sites could not be saved. Try again.</source>
+        <target state="translated">No se pudieron guardar los sitios. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.explain" datatype="html">
+        <source>People whose role does not have "Every site" only see and change what is at the sites given to them here: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always see.</source>
+        <target state="translated">Las personas cuyo rol no tiene "Todos los sitios" solo ven y cambian lo de los sitios que se les asignan aquí: turnos, personas, horas, ausencias y reportes. Sus propios turnos, horas y marcaciones los ven siempre.</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.loadFailed" datatype="html">
+        <source>The list could not be loaded.</source>
+        <target state="translated">No se pudo cargar la lista.</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.nobody" datatype="html">
+        <source>Nobody is limited to some sites. To limit somebody, turn off "Every site" on their role.</source>
+        <target state="translated">Nadie está limitado a algunos sitios. Para limitar a alguien, desmarca "Todos los sitios" en su rol.</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.toRoles" datatype="html">
+        <source>Open roles</source>
+        <target state="translated">Abrir roles</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.assistant" datatype="html">
+        <source>Assistant</source>
+        <target state="translated">Asistente</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.manual" datatype="html">
+        <source>By hand</source>
+        <target state="translated">A mano</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.has" datatype="html">
+        <source>Sites:</source>
+        <target state="translated">Sitios:</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.none" datatype="html">
+        <source>No sites yet: they see nobody else.</source>
+        <target state="translated">Aún sin sitios: no ve a nadie más.</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.suggest" datatype="html">
+        <source>They have shifts or punches at:</source>
+        <target state="translated">Tiene turnos o marcaciones en:</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.accept" datatype="html">
+        <source>Give these sites</source>
+        <target state="translated">Asignar estos sitios</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.noSuggestion" datatype="html">
+        <source>Nothing to propose. Choose by hand if something is missing.</source>
+        <target state="translated">No hay nada que proponer. Si falta algo, elígelo a mano.</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.whole" datatype="html">
+        <source>See every site:</source>
+        <target state="translated">Ven todos los sitios:</target>
+      </trans-unit>
+      <trans-unit id="roles.all_sites" datatype="html">
+        <source>Every site</source>
+        <target state="translated">Todos los sitios</target>
+      </trans-unit>
+      <trans-unit id="roles.all_sites_on" datatype="html">
+        <source>People with this role work with all the sites of the company.</source>
+        <target state="translated">Las personas con este rol trabajan con todos los sitios de la empresa.</target>
+      </trans-unit>
+      <trans-unit id="roles.all_sites_off" datatype="html">
+        <source>People with this role will only see and change the sites given to each of them: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always keep. Until they have a site they see nobody else.</source>
+        <target state="translated">Las personas con este rol solo verán y cambiarán los sitios asignados a cada una: turnos, personas, horas, ausencias y reportes. Sus propios turnos, horas y marcaciones los conservan siempre. Mientras no tengan un sitio no ven a nadie más.</target>
+      </trans-unit>
+      <trans-unit id="roles.all_sites_next" datatype="html">
+        <source>Save the role, then choose their sites.</source>
+        <target state="translated">Guarda el rol y después elige sus sitios.</target>
+      </trans-unit>
+      <trans-unit id="roles.assign_sites" datatype="html">
+        <source>Choose sites</source>
+        <target state="translated">Elegir sitios</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

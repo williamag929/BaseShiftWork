@@ -39,6 +39,7 @@ export const NAV_SECTIONS: NavSection[] = [
     i18nId: 'nav.section.workforce',
     items: [
       { id: 'people', label: $localize`:@@nav.item.people:People`, i18nId: 'nav.item.people', icon: 'people', route: '/dashboard/people', tourId: 'tour-nav-people' },
+      { id: 'siteAccess', label: $localize`:@@nav.item.site_access:Sites per person`, i18nId: 'nav.item.site_access', icon: 'pin_drop', route: '/dashboard/site-access', permission: 'company-users.roles.update' },
       { id: 'crews', label: $localize`:@@nav.item.crews:Crews`, i18nId: 'nav.item.crews', icon: 'group_work', route: '/dashboard/crews' },
       { id: 'credentials', label: $localize`:@@nav.item.credentials:Credentials`, i18nId: 'nav.item.credentials', icon: 'badge', route: '/dashboard/credentials', permission: 'credentials.read' },
     ],

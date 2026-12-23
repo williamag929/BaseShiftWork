@@ -3,6 +3,7 @@ import { ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { H2, Page, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
+import { SitesNotice } from '@/components/screens/SitesNotice';
 import { AskBox } from '@/components/screens/today/AskBox';
 import { ClockPanel } from '@/components/screens/today/ClockPanel';
 import { OddDays } from '@/components/screens/today/OddDays';
@@ -35,6 +36,7 @@ export default function TodayScreen() {
   };
   return (
     <Page refreshing={refreshing} onRefresh={refresh}>
+      <SitesNotice />
       {mode === 'hand' ? <ByHand /> : manages ? <ManagerToday /> : <EmployeeToday />}
     </Page>
   );
