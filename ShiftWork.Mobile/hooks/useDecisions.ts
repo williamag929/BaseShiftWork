@@ -1,9 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAccess } from '@/hooks/useAccess';
+import { usePeopleNames } from '@/hooks/useContent';
+import { useSites } from '@/hooks/usePlanning';
+import { useProposals } from '@/hooks/useProposals';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/i18n';
 import { apiClient } from '@/services/api-client';
+import { planningService } from '@/services/planning.service';
 import { scheduleService } from '@/services/schedule.service';
 import { timeOffRequestService } from '@/services/time-off-request.service';
 import { useAuthStore } from '@/store/authStore';
@@ -13,15 +17,21 @@ import { formatDay, localDay } from '@/utils/date.utils';
 import { addDays, requestDay } from '@/utils/hours';
 import { labelOf } from '@/utils/labels';
 import { hoursToApprove } from '@/utils/team';
+import { candidateText, conflictText, hoursText, refusalText } from '@/components/planning';
+import { useRouter } from 'expo-router';
 
 export interface Decision {
   id: string;
-  kind: 'time_off' | 'hours';
+  kind: 'time_off' | 'hours' | 'cover' | 'week';
   title: string;
   facts: { text: string; bad?: boolean }[];
   yes: string;
   approve: () => Promise<void>;
   decline?: () => Promise<void>;
+  /** Further ways out, each one the person's own tap. */
+  others?: { label: string; onPress: () => unknown }[];
+  /** Still being prepared: no button yet, so none changes under the finger. */
+  pending?: boolean;
 }
 
 /** An error whose message is already written for the person. */
@@ -31,7 +41,7 @@ const DAYS_BACK = 7;
 const num = (hours: number) => String(Math.round(hours * 100) / 100);
 
 /** What is waiting for this person's decision, already read and summed up. */
-export function useDecisions() {
+export function useDecisions(later?: string[]) {
   const { t } = useTranslation();
   const toast = useToast();
   const client = useQueryClient();
@@ -39,6 +49,10 @@ export function useDecisions() {
   const { can } = useAccess();
   const [busy, setBusy] = useState(false);
   const acting = useRef(false);
+  const router = useRouter();
+  const proposals = useProposals(later);
+  const { data: names } = usePeopleNames();
+  const { data: sites } = useSites();
   const seesTimeOff = can('timeoff-requests.approve') && can('timeoff-requests.read');
   const approvesHours = can('shift-summary-approvals.update');
   const correctsHours = can('shift-events.update') && can('schedule-shift-summaries.read');
@@ -81,7 +95,8 @@ export function useDecisions() {
       } catch (e: any) {
         toast.error(e instanceof Told ? e.message : apiError(t, e, 'decide.failed'));
       } finally {
-        await Promise.all([client.invalidateQueries({ queryKey: ['decisions-time-off'] }), client.invalidateQueries({ queryKey: ['decisions-hours'] })]);
+        // An approved day off can leave a shift without anybody, so the proposals are read again too.
+        await Promise.all(['decisions-time-off', 'decisions-hours', 'plan-history'].map((key) => client.invalidateQueries({ queryKey: [key] })));
         acting.current = false;
         setBusy(false);
       }
@@ -98,7 +113,11 @@ export function useDecisions() {
           ...(r.shifts === null ? [] : [r.shifts ? { text: t(r.shifts === 1 ? 'decide.has_shift' : 'decide.has_shifts', { count: r.shifts }), bad: true } : { text: t('decide.no_shifts') }]),
         ],
         yes: t('decide.approve'),
-        approve: act(async () => { await timeOffRequestService.decide(companyId, r.timeOffRequestId, true); return t('decide.approved', { name }); }),
+        approve: act(async () => {
+          await timeOffRequestService.decide(companyId, r.timeOffRequestId, true);
+          client.removeQueries({ queryKey: ['cover-check'] });
+          return t('decide.approved', { name });
+        }),
         decline: act(async () => { await timeOffRequestService.decide(companyId, r.timeOffRequestId, false); return t('decide.declined', { name }); }),
       };
     });
@@ -126,8 +145,69 @@ export function useDecisions() {
         return t('decide.hours_approved', { count: rows.length });
       }),
     }));
-    return [...requests, ...days];
-  }, [timeOff.data, hours.data, approvesHours, companyId, t, client]); // eslint-disable-line react-hooks/exhaustive-deps
+    const name = (id: number) => names?.[id] ?? t('team.unknown');
+    const covers = proposals.covers.map(({ shift, conflicts, candidate, tellsNew, tellsChanges, pending, unread }): Decision => {
+      const day = formatDay(requestDay(`${shift.day}T00:00:00Z`));
+      const site = sites?.find((x) => x.locationId === shift.locationId)?.name;
+      const open = () => router.push({ pathname: '/(tabs)/shift-edit', params: { id: shift.scheduleId } } as any);
+      const card = {
+        id: `cover-${shift.scheduleId}`, kind: 'cover' as const,
+        title: t('propose.cover', { name: name(shift.personId), day }),
+        facts: [
+          { text: [site, hoursText(shift.start, shift.end)].filter(Boolean).join(', ') },
+          ...conflicts.map((c) => ({ text: conflictText(t, c), bad: true })),
+        ],
+      };
+      if (pending) return { ...card, pending: true, yes: t('propose.choose'), approve: async () => { open(); } };
+      if (!candidate) return { ...card, facts: [...card.facts, { text: t(unread ? 'propose.unread' : 'propose.nobody') }], yes: t('propose.choose'), approve: async () => { open(); } };
+      const told = [...(tellsChanges ? [name(shift.personId)] : []), ...(tellsNew ? [candidate.name] : [])];
+      const give = (tell: boolean) => act(async () => {
+        try {
+          // What made the person free may have changed since the card was prepared.
+          const found = (await planningService.check(companyId, [{ ...shift, personId: candidate.personId }])).shifts[0]?.conflicts ?? [];
+          if (found.length) {
+            client.removeQueries({ queryKey: ['cover-check'] });
+            client.removeQueries({ queryKey: ['cover-candidates'] });
+            throw new Told(t('propose.cannot', { name: candidate.name, why: found.map((c) => conflictText(t, c)).join(' · ') }));
+          }
+          // Without accepting warnings: the person proposed had none, so one that appeared since is a reason to stop.
+          const outcome = await planningService.update(companyId, shift.scheduleId!, { personId: candidate.personId, reviewed: shift }, { acceptWarnings: false, tell });
+          if (outcome !== 'done') throw new Told(t('propose.changed'));
+        } catch (error) {
+          throw error instanceof Told ? error : new Told(refusalText(t, error));
+        }
+        return t('propose.given', { name: candidate.name });
+      });
+      return {
+        ...card,
+        facts: [
+          ...card.facts,
+          { text: t('propose.suggest', { name: candidate.name, why: candidateText(t, candidate) }) },
+          { text: told.length ? t('plan.who_told', { names: told.join(', ') }) : t('plan.no_notices') },
+        ],
+        yes: t(told.length ? 'propose.give_tell' : 'propose.give', { name: candidate.name }),
+        approve: give(true),
+        others: [
+          ...(told.length ? [{ label: t('propose.give_quiet'), onPress: give(false) }] : []),
+          { label: t('propose.other'), onPress: open },
+        ],
+      };
+    });
+    const week = proposals.nextWeek;
+    const next: Decision[] = !week ? [] : [{
+      id: `week-${week.week}`, kind: 'week',
+      title: t(week.count === 1 ? 'propose.week_one' : 'propose.week', { count: week.count }),
+      facts: [
+        { text: t('propose.week_from') },
+        ...(week.troubled.length ? [{ text: t('propose.week_trouble', { names: week.troubled.map(name).join(', ') }), bad: true }] : []),
+        { text: t('propose.week_nothing') },
+      ],
+      yes: t('propose.week_open'),
+      approve: async () => { router.navigate({ pathname: '/(tabs)/plan-week', params: { week: week.week } } as any); },
+      others: [{ label: t('propose.week_closed'), onPress: () => proposals.closeWeek(week.week) }],
+    }];
+    return [...requests, ...days, ...covers, ...next];
+  }, [timeOff.data, hours.data, proposals.covers, proposals.nextWeek, names, sites, approvesHours, companyId, t, client]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     list, busy,
@@ -137,7 +217,7 @@ export function useDecisions() {
     working: hours.data?.working ?? [],
     ownWaiting: approvesHours ? hours.data?.mine.length ?? 0 : 0,
     correctsHours,
-    loading: (seesTimeOff && timeOff.isLoading) || (seesHours && hours.isLoading),
-    failed: timeOff.isError || hours.isError,
+    loading: (seesTimeOff && timeOff.isLoading) || (seesHours && hours.isLoading) || proposals.loading,
+    failed: timeOff.isError || hours.isError || proposals.failed,
   };
 }

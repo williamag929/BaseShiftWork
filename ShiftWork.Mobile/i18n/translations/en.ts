@@ -2051,6 +2051,7 @@ export default {
     "discard_leave": "Leave without saving"
   },
   "decide": {
+    "part_not_read": "I couldn't read everything. Pull down to try again.",
     "own_one": "1 day of yours has to be approved by someone else.",
     "own": "{{count}} days of yours have to be approved by someone else.",
     "own_self": "Includes your own hours. Nobody else can approve them, and the record will say so.",
@@ -2119,6 +2120,28 @@ export default {
     "site_not_allowed": "You don't have permission to add sites.",
     "example_person": "Invite ana@company.com",
     "example_site": "New site North Tower"
+  },
+  "propose": {
+    "cover": "Cover {{name}}, {{day}}",
+    "suggest": "I suggest {{name}}: {{why}}",
+    "nobody": "Nobody is free without problems that day.",
+    "choose": "Choose somebody",
+    "other": "Choose somebody else",
+    "give": "Give the shift to {{name}}",
+    "give_tell": "Give the shift to {{name}} and tell them",
+    "give_quiet": "Give without telling",
+    "put": "Put {{name}}",
+    "given": "The shift is now {{name}}’s",
+    "changed": "The shift changed. Nothing was saved: look at it again.",
+    "week": "I can prepare next week: {{count}} shifts",
+    "week_one": "I can prepare next week: 1 shift",
+    "week_from": "Copied from this week, same people and hours",
+    "week_trouble": "Something is in the way for: {{names}}",
+    "week_nothing": "Nothing is created or sent until you review it.",
+    "week_open": "Review the week",
+    "week_closed": "We don't work that week",
+    "cannot": "{{name}} can't any more: {{why}}. Nothing was saved.",
+    "unread": "I couldn't look for somebody to propose."
   },
   "plan": {
     "shift_has_parts": "Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.",

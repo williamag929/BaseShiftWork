@@ -112,6 +112,7 @@ export interface LocationDto {
   requireNfc?: boolean;
   /** Set when the site has a tag link (https://t.loqzen.com/t/<nfcTagKey>). */
   nfcTagKey?: string | null;
+  timeZone?: string;
 }
 
 export interface AreaDto {

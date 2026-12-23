@@ -31,6 +31,8 @@ export default function TodayScreen() {
   useKeepFresh();
   const refresh = async () => {
     setRefreshing(true);
+    // Asked for by hand: who is free is checked again too.
+    client.removeQueries({ queryKey: ['cover-check'] });
     await client.invalidateQueries().catch(() => {});
     setRefreshing(false);
   };
@@ -98,8 +100,8 @@ function MyDay() {
 function ManagerToday() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { list, busy, loading, failed, toReview, odd, ownWaiting } = useDecisions();
   const [later, setLater] = useState<string[]>([]);
+  const { list, busy, loading, failed, toReview, odd, ownWaiting } = useDecisions(later);
   const open = list.filter((d) => !later.includes(d.id));
   const [first] = open;
   // A day to correct waits for this person too.
@@ -108,11 +110,12 @@ function ManagerToday() {
     <>
       <Title
         title={loading ? t('common.loading') : waiting ? t(waiting === 1 ? 'decide.one' : 'decide.many', { count: waiting }) : t(failed ? 'decide.not_read' : 'decide.none')}
-        text={waiting || loading ? formatDay(new Date()) : failed ? t('decide.pull') : t('decide.none_text')}
+        text={waiting || loading ? formatDay(new Date()) : failed ? t('decide.part_not_read') : t('decide.none_text')}
       />
       {loading && <ActivityIndicator color={colors.primary} />}
       {!!first && <DecisionCard decision={first} busy={busy} onLater={() => setLater((ids) => [...ids, first.id])} />}
       {later.length > 0 && !first && <Button variant="secondary" label={t('decide.show_later')} onPress={() => setLater([])} />}
+      {failed && waiting > 0 && <Quiet>{t('decide.part_not_read')}</Quiet>}
       {ownWaiting > 0 && <Quiet>{t(ownWaiting === 1 ? 'decide.own_one' : 'decide.own', { count: ownWaiting })}</Quiet>}
       <OddDays days={odd} />
       {!odd.length && toReview > 0 && <Quiet>{t(toReview === 1 ? 'decide.review_one' : 'decide.review', { count: toReview })}</Quiet>}
