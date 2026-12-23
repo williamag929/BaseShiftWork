@@ -11,7 +11,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0F2237"
+      "backgroundColor": "#0C231F"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -31,7 +31,7 @@
       "package": "com.loqzen.kiosk",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#1A6B47"
+        "backgroundColor": "#12463F"
       },
       "permissions": [
         "android.permission.CAMERA",

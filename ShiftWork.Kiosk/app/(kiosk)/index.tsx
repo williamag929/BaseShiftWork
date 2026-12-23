@@ -7,6 +7,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
@@ -21,6 +22,7 @@ import { useSessionStore } from '@/store/sessionStore';
 import { useConfigStore } from '@/store/configStore';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
 import { RefusedNotice } from '@/components/RefusedNotice';
+import { gridColumns, CONTROL_BORDER, PLACEHOLDER } from '@/services/look';
 import { nextEventType, shouldShowLoadError } from '@/services/punchFlow';
 import { applyPendingStatus, RECENT_MARGIN_MS } from '@/services/outbox.service';
 import { useOutboxStatus } from '@/services/outbox';
@@ -28,8 +30,7 @@ import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 import type { KioskEmployee } from '@/types';
 
-const AVATAR_SIZE = 72;
-const CARD_WIDTH = 180;
+const AVATAR_SIZE = 88;
 
 function EmployeeCard({
   employee,
@@ -43,7 +44,7 @@ function EmployeeCard({
   const { t } = useTranslation();
 
   return (
-    <View>
+    <View style={styles.cell}>
       <Pressable
         style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
         onPress={onPress}
@@ -70,7 +71,7 @@ function EmployeeCard({
             </View>
           )}
         </View>
-        <Text style={styles.name} numberOfLines={2}>
+        <Text style={styles.name} numberOfLines={3}>
           {employee.name}
         </Text>
         {employee.statusShiftWork === 'OnShift' && (
@@ -90,6 +91,7 @@ export default function EmployeeListScreen() {
   const startPunch = useSessionStore((s) => s.startPunch);
   const refreshConfig = useConfigStore((s) => s.refresh);
   const goNext = usePunchNavigator();
+  const columns = gridColumns(useWindowDimensions().width);
   const { entries, recentSent } = useOutboxStatus();
   const [search, setSearch] = useState('');
   const busyRef = useRef(false);
@@ -160,7 +162,7 @@ export default function EmployeeListScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>{t('kiosk_app.load_employees_error')}</Text>
-        <Pressable style={styles.retryBtn} onPress={() => refetch()}>
+        <Pressable style={styles.retryBtn} onPress={() => refetch()} accessibilityRole="button">
           <Text style={styles.retryText}>{t('kiosk_app.retry')}</Text>
         </Pressable>
       </View>
@@ -172,11 +174,11 @@ export default function EmployeeListScreen() {
       <RefusedNotice names={new Map(employees.map((e) => [e.personId, e.name]))} />
       <View style={styles.searchRow}>
         <View style={styles.searchInputWrapper}>
-          <Ionicons name="search" size={16} color={colors.textMuted} style={styles.searchIcon} />
+          <Ionicons name="search" size={22} color={colors.textMuted} style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
             placeholder={t('kiosk_app.search_placeholder')}
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={PLACEHOLDER}
             value={search}
             onChangeText={setSearch}
             clearButtonMode="while-editing"
@@ -193,7 +195,8 @@ export default function EmployeeListScreen() {
         <FlashList
           data={filtered}
           keyExtractor={(item) => String(item.personId)}
-          numColumns={Math.floor(360 / CARD_WIDTH) || 4}
+          key={columns}
+          numColumns={columns}
           renderItem={({ item, index }) => (
             <EmployeeCard
               employee={item}
@@ -224,37 +227,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     gap: spacing.lg,
   },
-  searchInputWrapper: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 0.5,
-    borderColor: colors.glassBorder,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.md,
-  },
+  searchInputWrapper: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: CONTROL_BORDER, borderRadius: radius.full, paddingHorizontal: spacing.md },
   searchIcon: { marginRight: spacing.sm },
-  searchInput: {
-    flex: 1,
-    paddingVertical: spacing.sm,
-    color: colors.text,
-    ...typography.body,
-  },
-  tap: { ...typography.caption, color: colors.textMuted, flexShrink: 1 },
+  searchInput: { flex: 1, minHeight: 56, paddingVertical: spacing.sm, color: colors.text, ...typography.body },
+  tap: { ...typography.callout, color: colors.textSecondary, flexShrink: 1, maxWidth: '40%' },
   list: { padding: spacing.md },
-  card: {
-    width: CARD_WIDTH,
-    margin: spacing.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 0.5,
-    borderColor: colors.glassBorder,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-    padding: spacing.md,
-    gap: spacing.sm,
-    ...shadow.card,
-  },
+  cell: { flex: 1 },
+  card: { flex: 1, minHeight: 208, margin: spacing.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.surfaceBorder, borderRadius: radius.xl, alignItems: 'center', padding: spacing.md, gap: spacing.sm, ...shadow.card },
   cardPressed: { backgroundColor: colors.surfaceElevated },
   avatarRing: {
     padding: 3,
@@ -275,8 +254,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarInitial: { fontSize: 26, fontWeight: '600' as const, color: colors.textOnPrimary },
-  name: { ...typography.label, color: colors.text, textAlign: 'center' },
+  avatarInitial: { fontSize: 34, fontWeight: '700' as const, color: colors.textOnPrimary },
+  name: { ...typography.body, fontWeight: '600' as const, color: colors.text, textAlign: 'center' },
   onShiftBadge: {
     backgroundColor: colors.clockIn + '22',
     borderRadius: radius.full,
@@ -285,15 +264,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.clockIn + '55',
   },
-  onShiftText: { fontSize: 10, fontWeight: '600' as const, color: colors.clockIn, letterSpacing: 0.5 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.md },
-  errorText: { ...typography.body, color: colors.danger },
-  emptyText: { ...typography.body, color: colors.textMuted },
-  retryBtn: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-  },
-  retryText: { ...typography.label, color: colors.textOnPrimary },
+  onShiftText: { ...typography.caption, fontWeight: '700' as const, color: colors.clockIn },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.background },
+  errorText: { ...typography.body, color: colors.danger, textAlign: 'center' },
+  emptyText: { ...typography.body, color: colors.textSecondary },
+  retryBtn: { minHeight: 56, justifyContent: 'center', backgroundColor: colors.primary, paddingHorizontal: spacing.xxl, borderRadius: radius.md },
+  retryText: { ...typography.title, color: colors.textOnPrimary },
 });

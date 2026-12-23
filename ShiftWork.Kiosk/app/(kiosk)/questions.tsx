@@ -11,6 +11,7 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
 
 import * as Haptics from 'expo-haptics';
 import { kioskService } from '@/services/kiosk.service';
@@ -20,6 +21,7 @@ import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
 import { missingAnswer } from '@/services/punchFlow';
+import { CONTROL_BORDER, PLACEHOLDER } from '@/services/look';
 import type { KioskAnswer } from '@/types';
 
 export default function QuestionsScreen() {
@@ -109,7 +111,12 @@ export default function QuestionsScreen() {
                       pressed && { opacity: 0.8 },
                     ]}
                     onPress={() => handleAnswer(q.questionId, opt)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: answers[q.questionId] === opt }}
                   >
+                    {answers[q.questionId] === opt && (
+                      <Ionicons name="checkmark" size={24} color={colors.textOnPrimary} />
+                    )}
                     <Text
                       style={[
                         styles.yesNoText,
@@ -134,7 +141,12 @@ export default function QuestionsScreen() {
                       pressed && { opacity: 0.8 },
                     ]}
                     onPress={() => handleAnswer(q.questionId, opt)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: answers[q.questionId] === opt }}
                   >
+                    {answers[q.questionId] === opt && (
+                      <Ionicons name="checkmark" size={24} color={colors.textOnPrimary} />
+                    )}
                     <Text
                       style={[
                         styles.choiceText,
@@ -152,7 +164,7 @@ export default function QuestionsScreen() {
               <TextInput
                 style={styles.textInput}
                 placeholder={t('kiosk_app.answer_placeholder')}
-                placeholderTextColor={colors.textMuted}
+                placeholderTextColor={PLACEHOLDER}
                 value={answers[q.questionId] ?? ''}
                 onChangeText={(v) => handleAnswer(q.questionId, v)}
                 multiline
@@ -163,21 +175,22 @@ export default function QuestionsScreen() {
           </View>
         ))}
 
-        {error !== '' && <Text style={styles.errorMsg}>{error}</Text>}
+        {error !== '' && <Text style={styles.errorMsg} accessibilityLiveRegion="polite">{error}</Text>}
 
         <Pressable
           style={({ pressed }) => [styles.submitBtn, pressed && { opacity: 0.85 }]}
           onPress={handleSubmit}
           disabled={submitting}
+          accessibilityRole="button"
         >
           {submitting ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={colors.textOnPrimary} />
           ) : (
             <Text style={styles.submitText}>{clockType === 'ClockIn' ? t('kiosk_app.submit_clock_in') : t('kiosk_app.submit_clock_out')}</Text>
           )}
         </Pressable>
 
-        <Pressable style={styles.cancelLink} onPress={() => {
+        <Pressable style={styles.cancelLink} accessibilityRole="button" onPress={() => {
           resetSession();
           router.dismissTo('/(kiosk)');
         }}>
@@ -190,8 +203,8 @@ export default function QuestionsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  scroll: { padding: spacing.xxl, gap: spacing.xl, maxWidth: 720, alignSelf: 'center', width: '100%' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
+  scroll: { padding: spacing.lg, gap: spacing.lg, maxWidth: 800, alignSelf: 'center', width: '100%' },
   heading: { ...typography.h2, color: colors.text, marginBottom: spacing.sm },
   questionCard: {
     backgroundColor: colors.surface,
@@ -203,51 +216,31 @@ const styles = StyleSheet.create({
     ...shadow.card,
   },
   questionText: { ...typography.title, color: colors.text },
-  required: { color: colors.danger },
+  required: { color: colors.warning },
   yesNoRow: { flexDirection: 'row', gap: spacing.md },
-  yesNoBtn: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    borderRadius: radius.xl,
-    borderWidth: 1.5,
-    borderColor: colors.glassBorder,
-    alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
-  },
-  yesNoBtnSelected: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
-  yesNoText: { ...typography.title, color: colors.textSecondary },
-  yesNoTextSelected: { color: colors.primary, fontWeight: '700' as const },
+  yesNoBtn: { flex: 1, flexDirection: 'row', gap: spacing.sm, minHeight: 64, justifyContent: 'center', borderRadius: radius.xl, borderWidth: 1.5, borderColor: CONTROL_BORDER, alignItems: 'center', backgroundColor: colors.surfaceElevated },
+  yesNoBtnSelected: { borderColor: colors.primary, backgroundColor: colors.primary },
+  yesNoText: { ...typography.title, color: colors.text },
+  yesNoTextSelected: { color: colors.textOnPrimary, fontWeight: '700' as const },
   choicesCol: { gap: spacing.sm },
-  choiceRow: {
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
-    backgroundColor: colors.surfaceElevated,
-  },
-  choiceRowSelected: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
-  choiceText: { ...typography.body, color: colors.textSecondary },
-  choiceTextSelected: { color: colors.primary, fontWeight: '600' as const },
+  choiceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 56, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: CONTROL_BORDER, backgroundColor: colors.surfaceElevated },
+  choiceRowSelected: { borderColor: colors.primary, backgroundColor: colors.primary },
+  choiceText: { ...typography.body, color: colors.text, flexShrink: 1 },
+  choiceTextSelected: { color: colors.textOnPrimary, fontWeight: '700' as const },
   textInput: {
     backgroundColor: colors.surfaceElevated,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: CONTROL_BORDER,
     padding: spacing.md,
     color: colors.text,
     ...typography.body,
     textAlignVertical: 'top',
     minHeight: 90,
   },
-  errorMsg: { ...typography.caption, color: colors.danger, textAlign: 'center' },
-  submitBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.full,
-    paddingVertical: spacing.md + 4,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  submitText: { ...typography.title, color: '#fff', letterSpacing: -0.2 },
-  cancelLink: { alignSelf: 'center', marginTop: spacing.sm },
-  cancelText: { ...typography.label, color: colors.textMuted },
+  errorMsg: { ...typography.body, color: colors.danger, textAlign: 'center' },
+  submitBtn: { minHeight: 64, justifyContent: 'center', backgroundColor: colors.primary, borderRadius: radius.full, paddingHorizontal: spacing.lg, alignItems: 'center', marginTop: spacing.md },
+  submitText: { ...typography.title, color: colors.textOnPrimary, textAlign: 'center' },
+  cancelLink: { alignSelf: 'center', minHeight: 56, minWidth: 200, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { ...typography.title, color: colors.textSecondary },
 });
