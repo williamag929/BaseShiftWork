@@ -319,7 +319,7 @@ describe('access limited to some sites', () => {
     answers['users/me/sites'] = noSites;
     await show(<TodayScreen />);
     expect(screen.getByText('Aún no tienes sitios asignados')).toBeTruthy();
-    expect(screen.getByText(/Pide que te asignen los tuyos a Marta, Luis\./)).toBeTruthy();
+    expect(screen.getByText(/Pídele a Marta, Luis que te asigne tus sitios\./)).toBeTruthy();
     expect(screen.getByText('RELOJ')).toBeTruthy();
   });
 

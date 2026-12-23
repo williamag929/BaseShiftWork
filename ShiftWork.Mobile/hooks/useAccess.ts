@@ -7,13 +7,19 @@ import { useAuthStore } from '@/store/authStore';
 // Closed to a role limited to some sites, whatever else it holds.
 const NEEDS_EVERY_SITE = ['people.create', 'people.update', 'locations.create'];
 
+export interface MySites { limited: boolean; siteIds: number[]; askNames: string[] }
+
+export const mySitesQuery = (companyId: string, personId: number | null) => ({
+  queryKey: ['my-sites', companyId, personId],
+  queryFn: () => apiClient.get<MySites>(`/api/companies/${companyId}/users/me/sites`),
+});
+
+/** Whether a shift at this site is theirs to plan. A limited role reads its own shifts elsewhere, and no more. */
+export const plansAt = (mine: MySites | null | undefined) => (p: { locationId: number }) => !mine?.limited || mine.siteIds.includes(p.locationId);
+
 export function useMySites(enabled: boolean) {
   const { companyId, personId } = useAuthStore();
-  return useQuery({
-    queryKey: ['my-sites', companyId, personId],
-    enabled: !!companyId && enabled,
-    queryFn: () => apiClient.get<{ limited: boolean; siteIds: number[]; askNames: string[] }>(`/api/companies/${companyId}/users/me/sites`),
-  }).data;
+  return useQuery({ ...mySitesQuery(companyId, personId), enabled: !!companyId && enabled }).data;
 }
 
 /**

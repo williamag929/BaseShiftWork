@@ -1938,7 +1938,7 @@ export default {
   "siteAccess": {
     "none_title": "Aún no tienes sitios asignados",
     "none_text": "Tu acceso está limitado a tus sitios, así que solo ves lo tuyo. Tus turnos y horas están todos aquí.",
-    "ask": "Pide que te asignen los tuyos a {{names}}.",
+    "ask": "Pídele a {{names}} que te asigne tus sitios.",
     "ask_office": "Pide a la oficina que te asigne los tuyos."
   },
   "today": {
