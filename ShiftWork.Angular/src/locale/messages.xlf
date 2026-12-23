@@ -920,107 +920,8 @@
       <trans-unit id="clock.please_login" datatype="html">
         <source>Please log in to continue</source>
       </trans-unit>
-      <trans-unit id="overview.eyebrow" datatype="html">
-        <source>Operations Command</source>
-      </trans-unit>
       <trans-unit id="overview.title" datatype="html">
         <source>Overview</source>
-      </trans-unit>
-      <trans-unit id="overview.subtitle" datatype="html">
-        <source>Attendance and lineup for every job site</source>
-      </trans-unit>
-      <trans-unit id="overview.live_sync" datatype="html">
-        <source>Live Sync</source>
-      </trans-unit>
-      <trans-unit id="overview.refreshing" datatype="html">
-        <source>Refreshing data...</source>
-      </trans-unit>
-      <trans-unit id="overview.shift_pulse" datatype="html">
-        <source>Shift Pulse</source>
-      </trans-unit>
-      <trans-unit id="overview.clock_activity" datatype="html">
-        <source>Clock-in Activity</source>
-      </trans-unit>
-      <trans-unit id="overview.open_summaries" datatype="html">
-        <source>Open Shift Summaries</source>
-      </trans-unit>
-      <trans-unit id="overview.peak_label" datatype="html">
-        <source>Peak:</source>
-      </trans-unit>
-      <trans-unit id="overview.trend_label" datatype="html">
-        <source>Trend:</source>
-      </trans-unit>
-      <trans-unit id="overview.checkins_hour" datatype="html">
-        <source>check-ins/hour</source>
-      </trans-unit>
-      <trans-unit id="overview.late_dropped" datatype="html">
-        <source>Late arrivals dropped 9% compared to last week</source>
-      </trans-unit>
-      <trans-unit id="overview.action_queue" datatype="html">
-        <source>Action Queue</source>
-      </trans-unit>
-      <trans-unit id="overview.alerts_title" datatype="html">
-        <source>Operational Alerts</source>
-      </trans-unit>
-      <trans-unit id="overview.notifications_open" datatype="html">
-        <source>open</source>
-      </trans-unit>
-      <trans-unit id="overview.review_team" datatype="html">
-        <source>Review Team Impact</source>
-      </trans-unit>
-      <trans-unit id="overview.by_location" datatype="html">
-        <source>By Location</source>
-      </trans-unit>
-      <trans-unit id="overview.gps_compliance" datatype="html">
-        <source>GPS and Attendance Compliance</source>
-      </trans-unit>
-      <trans-unit id="overview.manage_locations" datatype="html">
-        <source>Manage Locations</source>
-      </trans-unit>
-      <trans-unit id="overview.on_shift" datatype="html">
-        <source>on shift</source>
-      </trans-unit>
-      <trans-unit id="overview.late_label" datatype="html">
-        <source>late</source>
-      </trans-unit>
-      <trans-unit id="overview.breaches" datatype="html">
-        <source>breaches</source>
-      </trans-unit>
-      <trans-unit id="overview.gps_ring" datatype="html">
-        <source>GPS</source>
-      </trans-unit>
-      <trans-unit id="overview.next_moves" datatype="html">
-        <source>Next Moves</source>
-      </trans-unit>
-      <trans-unit id="overview.recommended_actions" datatype="html">
-        <source>Recommended Actions</source>
-      </trans-unit>
-      <trans-unit id="overview.action_balance" datatype="html">
-        <source>Balance schedules for overtime hotspots</source>
-      </trans-unit>
-      <trans-unit id="overview.action_balance_desc" datatype="html">
-        <source>Auto-reassign 5 shifts with one-click optimization.</source>
-      </trans-unit>
-      <trans-unit id="overview.action_pto" datatype="html">
-        <source>Resolve pending PTO approvals</source>
-      </trans-unit>
-      <trans-unit id="overview.action_pto_desc" datatype="html">
-        <source>3 requests are impacting coverage for tomorrow morning.</source>
-      </trans-unit>
-      <trans-unit id="overview.action_coach" datatype="html">
-        <source>Coach frequent late arrivals</source>
-      </trans-unit>
-      <trans-unit id="overview.action_coach_desc" datatype="html">
-        <source>4 employees exceeded lateness threshold this week.</source>
-      </trans-unit>
-      <trans-unit id="overview.roadmap" datatype="html">
-        <source>Roadmap</source>
-      </trans-unit>
-      <trans-unit id="overview.next_features" datatype="html">
-        <source>Recommended Features For Next Version</source>
-      </trans-unit>
-      <trans-unit id="overview.expected_impact" datatype="html">
-        <source>Expected impact:</source>
       </trans-unit>
       <trans-unit id="dashboard.greeting_morning" datatype="html">
         <source>Good morning</source>
@@ -1439,12 +1340,6 @@
       <trans-unit id="settings.tab_time_regional" datatype="html">
         <source>Time &amp; Regional</source>
       </trans-unit>
-      <trans-unit id="settings.tab_pay_overtime" datatype="html">
-        <source>Pay &amp; Overtime</source>
-      </trans-unit>
-      <trans-unit id="settings.tab_pto_leave" datatype="html">
-        <source>PTO &amp; Leave</source>
-      </trans-unit>
       <trans-unit id="settings.tab_scheduling" datatype="html">
         <source>Scheduling</source>
       </trans-unit>
@@ -1453,9 +1348,6 @@
       </trans-unit>
       <trans-unit id="settings.tab_notifications" datatype="html">
         <source>Notifications</source>
-      </trans-unit>
-      <trans-unit id="settings.tab_system" datatype="html">
-        <source>System</source>
       </trans-unit>
       <trans-unit id="settings.tab_kiosk" datatype="html">
         <source>Kiosk</source>
@@ -1478,15 +1370,6 @@
       <trans-unit id="settings.lang_es" datatype="html">
         <source>Spanish</source>
       </trans-unit>
-      <trans-unit id="settings.lang_fr" datatype="html">
-        <source>French</source>
-      </trans-unit>
-      <trans-unit id="settings.lang_de" datatype="html">
-        <source>German</source>
-      </trans-unit>
-      <trans-unit id="settings.lang_pt" datatype="html">
-        <source>Portuguese</source>
-      </trans-unit>
       <trans-unit id="settings.first_day" datatype="html">
         <source>First Day of Week</source>
       </trans-unit>
@@ -1496,92 +1379,14 @@
       <trans-unit id="settings.monday" datatype="html">
         <source>Monday</source>
       </trans-unit>
-      <trans-unit id="settings.date_format" datatype="html">
-        <source>Date Format</source>
-      </trans-unit>
-      <trans-unit id="settings.time_format" datatype="html">
-        <source>Time Format</source>
-      </trans-unit>
-      <trans-unit id="settings.time_12h" datatype="html">
-        <source>12-hour</source>
-      </trans-unit>
-      <trans-unit id="settings.time_24h" datatype="html">
-        <source>24-hour</source>
-      </trans-unit>
-      <trans-unit id="settings.currency" datatype="html">
-        <source>Currency Symbol</source>
-      </trans-unit>
-      <trans-unit id="settings.pay_overtime_heading" datatype="html">
-        <source>Pay &amp; Overtime Settings</source>
-      </trans-unit>
-      <trans-unit id="settings.min_hourly_rate" datatype="html">
-        <source>Minimum Hourly Rate ($)</source>
-      </trans-unit>
-      <trans-unit id="settings.regular_ot_pct" datatype="html">
-        <source>Regular Overtime Percentage (%)</source>
-      </trans-unit>
-      <trans-unit id="settings.ot_pct_hint" datatype="html">
-        <source>e.g., 150 = 1.5x pay</source>
-      </trans-unit>
-      <trans-unit id="settings.night_ot_pct" datatype="html">
-        <source>Night Shift Overtime Percentage (%)</source>
-      </trans-unit>
-      <trans-unit id="settings.holiday_ot_pct" datatype="html">
-        <source>Holiday Overtime Percentage (%)</source>
-      </trans-unit>
-      <trans-unit id="settings.weekend_ot_pct" datatype="html">
-        <source>Weekend Overtime Percentage (%)</source>
-      </trans-unit>
-      <trans-unit id="settings.night_start" datatype="html">
-        <source>Night Shift Start Time</source>
-      </trans-unit>
-      <trans-unit id="settings.night_end" datatype="html">
-        <source>Night Shift End Time</source>
-      </trans-unit>
       <trans-unit id="settings.daily_ot_threshold" datatype="html">
         <source>Daily Overtime Threshold (hours)</source>
       </trans-unit>
       <trans-unit id="settings.weekly_ot_threshold" datatype="html">
         <source>Weekly Overtime Threshold (hours)</source>
       </trans-unit>
-      <trans-unit id="settings.pto_leave_heading" datatype="html">
-        <source>PTO &amp; Leave Settings</source>
-      </trans-unit>
-      <trans-unit id="settings.pto_accrual" datatype="html">
-        <source>Default PTO Accrual Rate (hours/month)</source>
-      </trans-unit>
-      <trans-unit id="settings.pto_max_balance" datatype="html">
-        <source>Maximum PTO Balance (hours)</source>
-      </trans-unit>
-      <trans-unit id="settings.pto_rollover" datatype="html">
-        <source>Allow PTO Rollover</source>
-      </trans-unit>
-      <trans-unit id="settings.pto_rollover_max" datatype="html">
-        <source>Maximum PTO Rollover (hours)</source>
-      </trans-unit>
-      <trans-unit id="settings.sick_accrual" datatype="html">
-        <source>Sick Leave Accrual Rate (hours/month)</source>
-      </trans-unit>
-      <trans-unit id="settings.sick_max_balance" datatype="html">
-        <source>Sick Leave Maximum Balance (hours)</source>
-      </trans-unit>
-      <trans-unit id="settings.require_mgr_pto" datatype="html">
-        <source>Require Manager Approval for PTO</source>
-      </trans-unit>
-      <trans-unit id="settings.min_notice_pto" datatype="html">
-        <source>Minimum Notice Days for PTO Request</source>
-      </trans-unit>
       <trans-unit id="settings.scheduling_heading" datatype="html">
         <source>Scheduling Settings</source>
-      </trans-unit>
-      <trans-unit id="settings.auto_approve_shifts" datatype="html">
-        <source>Auto-Approve Shifts</source>
-      </trans-unit>
-      <trans-unit id="settings.allow_swaps" datatype="html">
-        <source>Allow Employee Shift Swaps</source>
-      </trans-unit>
-      <trans-unit id="settings.require_mgr_swaps" datatype="html">
-        <source>Require Manager Approval for Swaps</source>
       </trans-unit>
       <trans-unit id="settings.max_consecutive_days" datatype="html">
         <source>Maximum Consecutive Work Days</source>
@@ -1607,21 +1412,6 @@
       <trans-unit id="settings.auto_clock_out" datatype="html">
         <source>Auto Clock-Out After (hours)</source>
       </trans-unit>
-      <trans-unit id="settings.require_geo" datatype="html">
-        <source>Require Geo-Location for Clock-In</source>
-      </trans-unit>
-      <trans-unit id="settings.geo_fence_radius" datatype="html">
-        <source>Geo-Fence Radius (meters)</source>
-      </trans-unit>
-      <trans-unit id="settings.allow_early_clockin" datatype="html">
-        <source>Allow Early Clock-In (minutes before shift)</source>
-      </trans-unit>
-      <trans-unit id="settings.require_break_clocks" datatype="html">
-        <source>Require Break Clocks</source>
-      </trans-unit>
-      <trans-unit id="settings.min_break_duration" datatype="html">
-        <source>Minimum Break Duration (minutes)</source>
-      </trans-unit>
       <trans-unit id="settings.auto_deduct_break" datatype="html">
         <source>Break taken off automatically (minutes)</source>
       </trans-unit>
@@ -1630,39 +1420,6 @@
       </trans-unit>
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
-      </trans-unit>
-      <trans-unit id="settings.email_notif" datatype="html">
-        <source>Enable Email Notifications</source>
-      </trans-unit>
-      <trans-unit id="settings.sms_notif" datatype="html">
-        <source>Enable SMS Notifications</source>
-      </trans-unit>
-      <trans-unit id="settings.push_notif" datatype="html">
-        <source>Enable Push Notifications</source>
-      </trans-unit>
-      <trans-unit id="settings.notif_triggers" datatype="html">
-        <source>Notification Triggers</source>
-      </trans-unit>
-      <trans-unit id="settings.notify_shift_assign" datatype="html">
-        <source>Notify on Shift Assignment</source>
-      </trans-unit>
-      <trans-unit id="settings.notify_shift_changes" datatype="html">
-        <source>Notify on Shift Changes</source>
-      </trans-unit>
-      <trans-unit id="settings.notify_pto_approval" datatype="html">
-        <source>Notify on Time-Off Approval/Denial</source>
-      </trans-unit>
-      <trans-unit id="settings.notify_replacement" datatype="html">
-        <source>Notify on Replacement Request</source>
-      </trans-unit>
-      <trans-unit id="settings.reminder_hours" datatype="html">
-        <source>Reminder Hours Before Shift</source>
-      </trans-unit>
-      <trans-unit id="settings.system_heading" datatype="html">
-        <source>System Settings</source>
-      </trans-unit>
-      <trans-unit id="settings.fiscal_year" datatype="html">
-        <source>Fiscal Year Start Month</source>
       </trans-unit>
       <trans-unit id="settings.payroll_period" datatype="html">
         <source>Payroll Period</source>
@@ -1679,44 +1436,17 @@
       <trans-unit id="settings.payroll_monthly" datatype="html">
         <source>Monthly</source>
       </trans-unit>
-      <trans-unit id="settings.employee_id_prefix" datatype="html">
-        <source>Employee ID Prefix</source>
-      </trans-unit>
-      <trans-unit id="settings.require_2fa" datatype="html">
-        <source>Require Two-Factor Authentication</source>
-      </trans-unit>
-      <trans-unit id="settings.session_timeout" datatype="html">
-        <source>Session Timeout (minutes)</source>
-      </trans-unit>
-      <trans-unit id="settings.password_expiration" datatype="html">
-        <source>Password Expiration (days)</source>
-      </trans-unit>
-      <trans-unit id="settings.password_never" datatype="html">
-        <source>0 = never expires</source>
-      </trans-unit>
-      <trans-unit id="settings.min_password_length" datatype="html">
-        <source>Minimum Password Length</source>
-      </trans-unit>
       <trans-unit id="settings.kiosk_heading" datatype="html">
         <source>Kiosk Settings</source>
       </trans-unit>
-      <trans-unit id="settings.kiosk_mode_enabled" datatype="html">
-        <source>Enable Kiosk Mode</source>
-      </trans-unit>
       <trans-unit id="settings.kiosk_pin_length" datatype="html">
         <source>Kiosk PIN Length</source>
-      </trans-unit>
-      <trans-unit id="settings.require_photo_clockin" datatype="html">
-        <source>Require Photo on Clock-In</source>
       </trans-unit>
       <trans-unit id="settings.show_photos_kiosk" datatype="html">
         <source>Show Employee Photos on Kiosk</source>
       </trans-unit>
       <trans-unit id="settings.kiosk_timeout" datatype="html">
         <source>Kiosk Timeout (seconds)</source>
-      </trans-unit>
-      <trans-unit id="settings.allow_question_responses" datatype="html">
-        <source>Allow Question Responses on Clock-In</source>
       </trans-unit>
       <trans-unit id="settings.kiosk_admin_password" datatype="html">
         <source>Kiosk Admin Password</source>
@@ -1774,11 +1504,6 @@
       </trans-unit>
       <trans-unit id="settings.options_hint" datatype="html">
         <source>(one per line)</source>
-      </trans-unit>
-      <trans-unit id="settings.options_ph" datatype="html">
-        <source>Option A
-Option B
-Option C</source>
       </trans-unit>
       <trans-unit id="settings.q_required" datatype="html">
         <source>Required</source>
@@ -5513,6 +5238,162 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="active_sites.reminders_off" datatype="html">
         <source>Reminders are off in Settings, so nobody is being told.</source>
+      </trans-unit>
+      <trans-unit id="settings.tab_hours" datatype="html">
+        <source>Hours and overtime</source>
+      </trans-unit>
+      <trans-unit id="settings.language_hint" datatype="html">
+        <source>For notifications, and for the apps of people who have not chosen one.</source>
+      </trans-unit>
+      <trans-unit id="settings.hours_heading" datatype="html">
+        <source>Hours and overtime</source>
+      </trans-unit>
+      <trans-unit id="settings.hours_note" datatype="html">
+        <source>Loqzen counts and reports the hours. Rates and pay are set in your payroll system.</source>
+      </trans-unit>
+      <trans-unit id="settings.publish_on_save" datatype="html">
+        <source>Publish shifts as soon as they are saved</source>
+      </trans-unit>
+      <trans-unit id="settings.publish_on_save_hint" datatype="html">
+        <source>Otherwise they stay as drafts until you publish them.</source>
+      </trans-unit>
+      <trans-unit id="settings.allow_replacements" datatype="html">
+        <source>Allow asking for a replacement for a shift</source>
+      </trans-unit>
+      <trans-unit id="settings.grace_hint" datatype="html">
+        <source>Before this, nobody counts as late or appears as missing.</source>
+      </trans-unit>
+      <trans-unit id="settings.push_on" datatype="html">
+        <source>Send notifications to phones</source>
+      </trans-unit>
+      <trans-unit id="settings.email_fallback" datatype="html">
+        <source>Send an email when the phone can&apos;t be reached</source>
+      </trans-unit>
+      <trans-unit id="settings.email_hint" datatype="html">
+        <source>For shifts and time off, also when notifications to phones are off. Account emails, such as a new password, are always sent.</source>
+      </trans-unit>
+      <trans-unit id="settings.tell_people" datatype="html">
+        <source>Tell people about</source>
+      </trans-unit>
+      <trans-unit id="settings.tell_new" datatype="html">
+        <source>New shifts</source>
+      </trans-unit>
+      <trans-unit id="settings.tell_changes" datatype="html">
+        <source>Shifts that change or are cancelled</source>
+      </trans-unit>
+      <trans-unit id="settings.tell_time_off" datatype="html">
+        <source>The answer to their time off requests</source>
+      </trans-unit>
+      <trans-unit id="settings.error_load" datatype="html">
+        <source>The settings couldn&apos;t be loaded. Try again.</source>
+      </trans-unit>
+      <trans-unit id="settings.close" datatype="html">
+        <source>Close</source>
+      </trans-unit>
+      <trans-unit id="settings.saved" datatype="html">
+        <source>Settings saved</source>
+      </trans-unit>
+      <trans-unit id="settings.error_save" datatype="html">
+        <source>The settings weren&apos;t saved. Try again.</source>
+      </trans-unit>
+      <trans-unit id="settings.error_questions" datatype="html">
+        <source>The questions couldn&apos;t be loaded. Try again.</source>
+      </trans-unit>
+      <trans-unit id="settings.question_saved" datatype="html">
+        <source>Question saved</source>
+      </trans-unit>
+      <trans-unit id="settings.error_question" datatype="html">
+        <source>The question wasn&apos;t saved. Try again.</source>
+      </trans-unit>
+      <trans-unit id="settings.confirm_delete_question" datatype="html">
+        <source>Delete &quot;<x id="question" equiv-text="q.questionText"/>&quot;?</source>
+      </trans-unit>
+      <trans-unit id="settings.question_deleted" datatype="html">
+        <source>Question deleted</source>
+      </trans-unit>
+      <trans-unit id="settings.error_question_delete" datatype="html">
+        <source>The question wasn&apos;t deleted. Try again.</source>
+      </trans-unit>
+      <trans-unit id="overview.what" datatype="html">
+        <source>What is waiting for you, and what is happening now</source>
+      </trans-unit>
+      <trans-unit id="overview.updated" datatype="html">
+        <source>Updated <x id="INTERPOLATION" equiv-text="{{ updatedAt | date:&apos;shortTime&apos; }}"/></source>
+      </trans-unit>
+      <trans-unit id="overview.refresh" datatype="html">
+        <source>Refresh</source>
+      </trans-unit>
+      <trans-unit id="overview.loading" datatype="html">
+        <source>Loading…</source>
+      </trans-unit>
+      <trans-unit id="overview.no_access" datatype="html">
+        <source>Your role doesn&apos;t include this summary. Use the menu to go to your work.</source>
+      </trans-unit>
+      <trans-unit id="overview.failed" datatype="html">
+        <source>Part of this couldn&apos;t be loaded, so something may be missing here. Try Refresh.</source>
+      </trans-unit>
+      <trans-unit id="overview.waiting" datatype="html">
+        <source>Waiting for you</source>
+      </trans-unit>
+      <trans-unit id="overview.nothing" datatype="html">
+        <source>Nothing is waiting for you.</source>
+      </trans-unit>
+      <trans-unit id="overview.working" datatype="html">
+        <source>Working now (<x id="INTERPOLATION" equiv-text="{{ workingCount }}"/>)</source>
+      </trans-unit>
+      <trans-unit id="overview.nobody" datatype="html">
+        <source>Nobody is clocked in.</source>
+      </trans-unit>
+      <trans-unit id="overview.overtime" datatype="html">
+        <source>Overtime this week</source>
+      </trans-unit>
+      <trans-unit id="overview.weekly_limit" datatype="html">
+        <source>After <x id="INTERPOLATION" equiv-text="{{ outlook.weeklyLimitHours }}"/> h a week.</source>
+      </trans-unit>
+      <trans-unit id="overview.daily_limit" datatype="html">
+        <source> After <x id="INTERPOLATION" equiv-text="{{ outlook.dailyLimitHours }}"/> h a day.</source>
+      </trans-unit>
+      <trans-unit id="overview.no_limit" datatype="html">
+        <source>No limit is set in Settings, so nothing counts as overtime.</source>
+      </trans-unit>
+      <trans-unit id="overview.no_overtime" datatype="html">
+        <source> With the shifts planned, nobody goes over.</source>
+      </trans-unit>
+      <trans-unit id="overview.col_person" datatype="html">
+        <source>Person</source>
+      </trans-unit>
+      <trans-unit id="overview.col_worked" datatype="html">
+        <source>Worked</source>
+      </trans-unit>
+      <trans-unit id="overview.col_planned" datatype="html">
+        <source>Still planned</source>
+      </trans-unit>
+      <trans-unit id="overview.col_overtime" datatype="html">
+        <source>Overtime now</source>
+      </trans-unit>
+      <trans-unit id="overview.col_expected" datatype="html">
+        <source>Overtime expected</source>
+      </trans-unit>
+      <trans-unit id="overview.open_schedule" datatype="html">
+        <source>Change the schedule</source>
+      </trans-unit>
+      <trans-unit id="overview.not_arrived" datatype="html">
+        <source>People who haven&apos;t clocked in</source>
+      </trans-unit>
+      <trans-unit id="overview.not_out" datatype="html">
+        <source>People who haven&apos;t clocked out</source>
+      </trans-unit>
+      <trans-unit id="overview.days_to_approve" datatype="html">
+        <source>Days of work to approve</source>
+      </trans-unit>
+      <trans-unit id="overview.requests" datatype="html">
+        <source>Time off requests to answer</source>
+      </trans-unit>
+      <trans-unit id="schedule.offer_sent" datatype="html">
+        <source>Sent.</source>
+      </trans-unit>
+      <trans-unit id="schedule.offer_not_sent" datatype="html">
+        <source>It didn't reach them. They may not have the app, or notifications are off in Settings. Call them instead.</source>
       </trans-unit>
     </body>
   </file>

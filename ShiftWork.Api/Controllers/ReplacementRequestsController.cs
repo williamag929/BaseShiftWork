@@ -26,8 +26,9 @@ namespace ShiftWork.Api.Controllers
         private readonly ICompanySettingsService _settingsService;
         private readonly IReplacementService _replacements;
         private readonly IActingPersonService _actingPerson;
+        private readonly PushNotificationService _push;
 
-        public ReplacementRequestsController(ShiftWorkContext context, ILogger<ReplacementRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, ICompanySettingsService settingsService, IReplacementService replacements, IActingPersonService actingPerson)
+        public ReplacementRequestsController(ShiftWorkContext context, ILogger<ReplacementRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, ICompanySettingsService settingsService, IReplacementService replacements, IActingPersonService actingPerson, PushNotificationService push)
         {
             _context = context;
             _logger = logger;
@@ -37,6 +38,7 @@ namespace ShiftWork.Api.Controllers
             _settingsService = settingsService;
             _replacements = replacements;
             _actingPerson = actingPerson;
+            _push = push;
         }
 
         [HttpPost]
@@ -126,6 +128,15 @@ namespace ShiftWork.Api.Controllers
 
                 // Load schedule details to compose message
                 var schedule = await _context.Schedules.FirstOrDefaultAsync(s => s.CompanyId == companyId && s.ScheduleId == request.ShiftId);
+                if (schedule != null && (dto.Channel ?? "push").Trim().Equals("push", StringComparison.OrdinalIgnoreCase))
+                {
+                    var reached = 0;
+                    var people = dto.PersonIds.Distinct().ToList();
+                    foreach (var personId in people)
+                        if (await _push.OfferShiftAsync(companyId, personId, schedule.StartDate)) reached++;
+                    return Ok(new { attempted = people.Count, succeeded = reached, failed = people.Count - reached, channel = "push", errors = Array.Empty<string>() });
+                }
+
                 var start = schedule?.StartDate.ToLocalTime().ToString("g") ?? "(unknown)";
                 var end = schedule?.EndDate.ToLocalTime().ToString("g") ?? "(unknown)";
                 var subject = $"Open shift available {start} - {end}";

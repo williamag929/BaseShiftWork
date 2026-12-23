@@ -9,6 +9,7 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { Company } from 'src/app/core/models/company.model';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CompanySettingsService } from 'src/app/core/services/company-settings.service';
+import { SettingsHelperService } from 'src/app/core/services/settings-helper.service';
 import { CompanySettings } from 'src/app/core/models/company-settings.model';
 import { TIMEZONES } from 'src/app/core/data/timezones';
 import { Timezone } from 'src/app/core/models/timezone.model';
@@ -44,6 +45,7 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
 
   constructor(
     private settingsService: CompanySettingsService,
+    private settingsHelper: SettingsHelperService,
     private kioskService: KioskService,
     private store: Store<AppState>,
     private snackBar: MatSnackBar
@@ -54,9 +56,6 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
     this.company$.subscribe((company: any) => {
       if (company) {
         this.activeCompany = company;
-        console.log('Active company set:', this.activeCompany);
-      } else {
-        console.log('No active company found');
       }
     });
 
@@ -92,10 +91,10 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
             catchError(err => {
               if (err.status === 404) {
                 console.error('Settings still not found after retry:', err);
-                this.snackBar.open('Unable to initialize settings. Please try again.', 'Close', { duration: 5000 });
+                this.snackBar.open($localize`:@@settings.error_load:The settings couldn't be loaded. Try again.`, $localize`:@@settings.close:Close`, { duration: 5000 });
               } else {
                 console.error('Failed to load settings:', err);
-                this.snackBar.open('Failed to load settings', 'Close', { duration: 3000 });
+                this.snackBar.open($localize`:@@settings.error_load:The settings couldn't be loaded. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 });
               }
               this.loading = false;
               return of(null);
@@ -105,7 +104,8 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
       )
       .subscribe(settings => {
         if (settings) {
-          this.settings = settings;
+          // French, German and Portuguese were offered once, but everything was sent in English.
+          this.settings = { ...settings, defaultLanguage: settings.defaultLanguage === 'es' ? 'es' : 'en' };
         }
         this.loading = false;
       });
@@ -122,12 +122,13 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
     this.saving = true;
     this.settingsService.updateSettings(this.companyId, this.settings).subscribe({
       next: () => {
-        this.snackBar.open('Settings saved successfully', 'Close', { duration: 3000 });
+        this.settingsHelper.clearCache();
+        this.snackBar.open($localize`:@@settings.saved:Settings saved`, $localize`:@@settings.close:Close`, { duration: 3000 });
         this.saving = false;
       },
       error: (error) => {
         console.error('Failed to save settings:', error);
-        this.snackBar.open('Failed to save settings', 'Close', { duration: 3000 });
+        this.snackBar.open($localize`:@@settings.error_save:The settings weren't saved. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 });
         this.saving = false;
       }
     });
@@ -151,7 +152,7 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
         this.kioskQuestionsLoading = false;
       },
       error: () => {
-        this.snackBar.open('Failed to load kiosk questions', 'Close', { duration: 3000 });
+        this.snackBar.open($localize`:@@settings.error_questions:The questions couldn't be loaded. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 });
         this.kioskQuestionsLoading = false;
       }
     });
@@ -199,10 +200,10 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
           if (idx !== -1) this.kioskQuestions[idx] = updated;
           this.showQuestionForm = false;
           this.savingQuestion = false;
-          this.snackBar.open('Question updated', 'Close', { duration: 2000 });
+          this.snackBar.open($localize`:@@settings.question_saved:Question saved`, $localize`:@@settings.close:Close`, { duration: 2000 });
         },
         error: () => {
-          this.snackBar.open('Failed to update question', 'Close', { duration: 3000 });
+          this.snackBar.open($localize`:@@settings.error_question:The question wasn't saved. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 });
           this.savingQuestion = false;
         }
       });
@@ -212,10 +213,10 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
           this.kioskQuestions.push(created);
           this.showQuestionForm = false;
           this.savingQuestion = false;
-          this.snackBar.open('Question created', 'Close', { duration: 2000 });
+          this.snackBar.open($localize`:@@settings.question_saved:Question saved`, $localize`:@@settings.close:Close`, { duration: 2000 });
         },
         error: () => {
-          this.snackBar.open('Failed to create question', 'Close', { duration: 3000 });
+          this.snackBar.open($localize`:@@settings.error_question:The question wasn't saved. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 });
           this.savingQuestion = false;
         }
       });
@@ -224,14 +225,14 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
 
   deleteQuestion(q: KioskQuestion): void {
     if (!this.companyId) return;
-    if (!confirm(`Delete "${q.questionText}"?`)) return;
+    if (!confirm($localize`:@@settings.confirm_delete_question:Delete "${q.questionText}:question:"?`)) return;
 
     this.kioskService.deleteQuestion(this.companyId, q.kioskQuestionId).subscribe({
       next: () => {
         this.kioskQuestions = this.kioskQuestions.filter(x => x.kioskQuestionId !== q.kioskQuestionId);
-        this.snackBar.open('Question deleted', 'Close', { duration: 2000 });
+        this.snackBar.open($localize`:@@settings.question_deleted:Question deleted`, $localize`:@@settings.close:Close`, { duration: 2000 });
       },
-      error: () => this.snackBar.open('Failed to delete question', 'Close', { duration: 3000 })
+      error: () => this.snackBar.open($localize`:@@settings.error_question_delete:The question wasn't deleted. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 })
     });
   }
 

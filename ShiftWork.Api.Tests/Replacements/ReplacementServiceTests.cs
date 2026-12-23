@@ -44,7 +44,7 @@ public class ReplacementServiceTests : IDisposable
     {
         db ??= _w.Db;
         return new ReplacementService(db, new ScheduleValidationService(db, new CompanySettingsService(db)), new CompanyTimeZoneService(db),
-            FakePush.Create(db), _cache, _w.Clock, NullLogger<ReplacementService>.Instance);
+            FakePush.Create(db), _cache, _w.Clock, NullLogger<ReplacementService>.Instance, new ShiftNotices(_w.Clock));
     }
 
     private async Task<ReplacementResult> Accept(int personId = 6, bool acceptWarnings = false)
@@ -190,7 +190,7 @@ public class ReplacementServiceTests : IDisposable
         Assert.True(_w.Db.CompanySettings.Single().RequireManagerApprovalForSwaps);
         var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
         var controller = new ReplacementRequestsController(_w.Db, NullLogger<ReplacementRequestsController>.Instance, mapper,
-            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new CompanySettingsService(_w.Db), Sut(), new ActingPersonService(_w.Db));
+            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new CompanySettingsService(_w.Db), Sut(), new ActingPersonService(_w.Db), FakePush.Create(_w.Db));
 
         var result = await controller.GetReplacementRequest(CompanyId, 1);
 

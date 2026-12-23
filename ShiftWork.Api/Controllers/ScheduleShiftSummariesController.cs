@@ -10,10 +10,12 @@ namespace ShiftWork.Api.Controllers
     public class ScheduleShiftSummariesController : ControllerBase
     {
         private readonly IScheduleShiftSummaryService _scheduleShiftSummaryService;
+        private readonly IOvertimeOutlookService _outlook;
 
-        public ScheduleShiftSummariesController(IScheduleShiftSummaryService scheduleShiftSummaryService)
+        public ScheduleShiftSummariesController(IScheduleShiftSummaryService scheduleShiftSummaryService, IOvertimeOutlookService outlook)
         {
             _scheduleShiftSummaryService = scheduleShiftSummaryService;
+            _outlook = outlook;
         }
 
         [HttpGet]
@@ -23,6 +25,11 @@ namespace ShiftWork.Api.Controllers
             var summary = await _scheduleShiftSummaryService.GetScheduleShiftSummary(companyId, startDate, endDate, locationId, personId);
             return Ok(summary);
         }
+
+        /// <summary>Who is past the overtime limit this week, or will be with what is planned.</summary>
+        [HttpGet("overtime-outlook")]
+        [Authorize(Policy = "schedule-shift-summaries.read")]
+        public async Task<IActionResult> GetOvertimeOutlook(string companyId) => Ok(await _outlook.GetAsync(companyId));
 
         [HttpGet("pay-periods")]
         [Authorize(Policy = "schedule-shift-summaries.read")]

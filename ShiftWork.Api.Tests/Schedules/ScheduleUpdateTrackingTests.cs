@@ -34,7 +34,7 @@ public class ScheduleUpdateTrackingTests
         context.Schedules.Add(NewSchedule(90, "Before"));
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
-        var service = new ScheduleService(context, NullLogger<ScheduleService>.Instance);
+        var service = new ScheduleService(context, NullLogger<ScheduleService>.Instance, new ShiftNotices(TimeProvider.System));
 
         await service.Get(CompanyId, 90);
         var updated = await service.Update(NewSchedule(90, "After"));
@@ -48,7 +48,7 @@ public class ScheduleUpdateTrackingTests
     public async Task ScheduleUpdate_ReturnsNull_WhenTheScheduleDoesNotExist()
     {
         await using var context = NewContext();
-        var service = new ScheduleService(context, NullLogger<ScheduleService>.Instance);
+        var service = new ScheduleService(context, NullLogger<ScheduleService>.Instance, new ShiftNotices(TimeProvider.System));
 
         Assert.Null(await service.Update(NewSchedule(404, "Ghost")));
         Assert.Empty(context.Schedules);
@@ -61,7 +61,7 @@ public class ScheduleUpdateTrackingTests
         context.ScheduleShifts.Add(NewShift(5, "Before"));
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
-        var service = new ScheduleShiftService(context, NullLogger<ScheduleShiftService>.Instance);
+        var service = new ScheduleShiftService(context, NullLogger<ScheduleShiftService>.Instance, new ShiftNotices(TimeProvider.System));
 
         await service.Get(CompanyId, 5);
         var updated = await service.Update(NewShift(5, "After"));

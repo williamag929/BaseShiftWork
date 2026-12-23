@@ -9,68 +9,17 @@
 
   <!-- Tab Navigation -->
   <div class="tabs">
-    <button
-      class="tab"
-      [class.active]="activeTab === 'time-regional'"
-      (click)="setActiveTab('time-regional')"
-      i18n="@@settings.tab_time_regional">
-      Time & Regional
-    </button>
-    <button
-      class="tab"
-      [class.active]="activeTab === 'pay-overtime'"
-      (click)="setActiveTab('pay-overtime')"
-      i18n="@@settings.tab_pay_overtime">
-      Pay & Overtime
-    </button>
-    <button
-      class="tab"
-      [class.active]="activeTab === 'pto-leave'"
-      (click)="setActiveTab('pto-leave')"
-      i18n="@@settings.tab_pto_leave">
-      PTO & Leave
-    </button>
-    <button
-      class="tab"
-      [class.active]="activeTab === 'scheduling'"
-      (click)="setActiveTab('scheduling')"
-      i18n="@@settings.tab_scheduling">
-      Scheduling
-    </button>
-    <button
-      class="tab"
-      [class.active]="activeTab === 'clock-inout'"
-      (click)="setActiveTab('clock-inout')"
-      i18n="@@settings.tab_clock_inout">
-      Clock-In/Out
-    </button>
-    <button
-      class="tab"
-      [class.active]="activeTab === 'notifications'"
-      (click)="setActiveTab('notifications')"
-      i18n="@@settings.tab_notifications">
-      Notifications
-    </button>
-    <button
-      class="tab"
-      [class.active]="activeTab === 'system'"
-      (click)="setActiveTab('system')"
-      i18n="@@settings.tab_system">
-      System
-    </button>
-    <button
-      class="tab"
-      [class.active]="activeTab === 'kiosk'"
-      (click)="setActiveTab('kiosk')"
-      i18n="@@settings.tab_kiosk">
-      Kiosk
-    </button>
+    <button type="button" class="tab" [class.active]="activeTab === 'time-regional'" (click)="setActiveTab('time-regional')" i18n="@@settings.tab_time_regional">Time & Regional</button>
+    <button type="button" class="tab" [class.active]="activeTab === 'hours'" (click)="setActiveTab('hours')" i18n="@@settings.tab_hours">Hours and overtime</button>
+    <button type="button" class="tab" [class.active]="activeTab === 'scheduling'" (click)="setActiveTab('scheduling')" i18n="@@settings.tab_scheduling">Scheduling</button>
+    <button type="button" class="tab" [class.active]="activeTab === 'clock-inout'" (click)="setActiveTab('clock-inout')" i18n="@@settings.tab_clock_inout">Clock-In/Out</button>
+    <button type="button" class="tab" [class.active]="activeTab === 'notifications'" (click)="setActiveTab('notifications')" i18n="@@settings.tab_notifications">Notifications</button>
+    <button type="button" class="tab" [class.active]="activeTab === 'kiosk'" (click)="setActiveTab('kiosk')" i18n="@@settings.tab_kiosk">Kiosk</button>
   </div>
 
   <!-- Tab Content -->
   <div class="tab-content" *ngIf="!loading">
 
-    <!-- Time & Regional Settings -->
     <div *ngIf="activeTab === 'time-regional'" class="settings-section">
       <h2 i18n="@@settings.time_regional_heading">Time & Regional Settings</h2>
 
@@ -87,10 +36,8 @@
         <select id="defaultLanguage" [(ngModel)]="settings.defaultLanguage">
           <option value="en" i18n="@@settings.lang_en">English</option>
           <option value="es" i18n="@@settings.lang_es">Spanish</option>
-          <option value="fr" i18n="@@settings.lang_fr">French</option>
-          <option value="de" i18n="@@settings.lang_de">German</option>
-          <option value="pt" i18n="@@settings.lang_pt">Portuguese</option>
         </select>
+        <small i18n="@@settings.language_hint">For notifications, and for the apps of people who have not chosen one.</small>
       </div>
 
       <div class="form-group">
@@ -100,70 +47,17 @@
           <option value="Monday" i18n="@@settings.monday">Monday</option>
         </select>
       </div>
-
-      <div class="form-group">
-        <label for="dateFormat" i18n="@@settings.date_format">Date Format</label>
-        <select id="dateFormat" [(ngModel)]="settings.dateFormat">
-          <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-          <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-          <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="timeFormat" i18n="@@settings.time_format">Time Format</label>
-        <select id="timeFormat" [(ngModel)]="settings.timeFormat">
-          <option value="12" i18n="@@settings.time_12h">12-hour</option>
-          <option value="24" i18n="@@settings.time_24h">24-hour</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="currencySymbol" i18n="@@settings.currency">Currency Symbol</label>
-        <input type="text" id="currencySymbol" [(ngModel)]="settings.currencySymbol" placeholder="$">
-      </div>
     </div>
 
-    <!-- Pay & Overtime Settings -->
-    <div *ngIf="activeTab === 'pay-overtime'" class="settings-section">
-      <h2 i18n="@@settings.pay_overtime_heading">Pay & Overtime Settings</h2>
+    <div *ngIf="activeTab === 'hours'" class="settings-section">
+      <h2 i18n="@@settings.hours_heading">Hours and overtime</h2>
+
+      <p class="section-note" i18n="@@settings.hours_note">Loqzen counts and reports the hours. Rates and pay are set in your payroll system.</p>
 
       <div class="form-group">
-        <label for="minimumHourlyRate" i18n="@@settings.min_hourly_rate">Minimum Hourly Rate ($)</label>
-        <input type="number" id="minimumHourlyRate" [(ngModel)]="settings.minimumHourlyRate" min="0" step="0.01">
-      </div>
-
-      <div class="form-group">
-        <label for="regularOvertimePercentage" i18n="@@settings.regular_ot_pct">Regular Overtime Percentage (%)</label>
-        <input type="number" id="regularOvertimePercentage" [(ngModel)]="settings.regularOvertimePercentage" min="100" step="1">
-        <small i18n="@@settings.ot_pct_hint">e.g., 150 = 1.5x pay</small>
-      </div>
-
-      <div class="form-group">
-        <label for="nightShiftOvertimePercentage" i18n="@@settings.night_ot_pct">Night Shift Overtime Percentage (%)</label>
-        <input type="number" id="nightShiftOvertimePercentage" [(ngModel)]="settings.nightShiftOvertimePercentage" min="100" step="1">
-      </div>
-
-      <div class="form-group">
-        <label for="holidayOvertimePercentage" i18n="@@settings.holiday_ot_pct">Holiday Overtime Percentage (%)</label>
-        <input type="number" id="holidayOvertimePercentage" [(ngModel)]="settings.holidayOvertimePercentage" min="100" step="1">
-      </div>
-
-      <div class="form-group">
-        <label for="weekendOvertimePercentage" i18n="@@settings.weekend_ot_pct">Weekend Overtime Percentage (%)</label>
-        <input type="number" id="weekendOvertimePercentage" [(ngModel)]="settings.weekendOvertimePercentage" min="100" step="1">
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label for="nightShiftStartTime" i18n="@@settings.night_start">Night Shift Start Time</label>
-          <input type="time" id="nightShiftStartTime" [(ngModel)]="settings.nightShiftStartTime">
-        </div>
-
-        <div class="form-group">
-          <label for="nightShiftEndTime" i18n="@@settings.night_end">Night Shift End Time</label>
-          <input type="time" id="nightShiftEndTime" [(ngModel)]="settings.nightShiftEndTime">
-        </div>
+        <label for="weeklyOvertimeThreshold" i18n="@@settings.weekly_ot_threshold">Weekly Overtime Threshold (hours)</label>
+        <input type="number" id="weeklyOvertimeThreshold" [(ngModel)]="settings.weeklyOvertimeThreshold" min="0" max="168" step="0.5">
+        <small i18n="@@settings.weekly_ot_hint">Counted from the first day of the week, at every site. Check the rule for your state with your accountant.</small>
       </div>
 
       <div class="form-group">
@@ -173,74 +67,34 @@
       </div>
 
       <div class="form-group">
-        <label for="weeklyOvertimeThreshold" i18n="@@settings.weekly_ot_threshold">Weekly Overtime Threshold (hours)</label>
-        <input type="number" id="weeklyOvertimeThreshold" [(ngModel)]="settings.weeklyOvertimeThreshold" min="0" max="168" step="0.5">
-        <small i18n="@@settings.weekly_ot_hint">Counted from the first day of the week, at every site. Check the rule for your state with your accountant.</small>
+        <label for="payrollPeriod" i18n="@@settings.payroll_period">Payroll Period</label>
+        <select id="payrollPeriod" [(ngModel)]="settings.payrollPeriod">
+          <option value="Weekly" i18n="@@settings.payroll_weekly">Weekly</option>
+          <option value="BiWeekly" i18n="@@settings.payroll_biweekly">Bi-Weekly</option>
+          <option value="SemiMonthly" i18n="@@settings.payroll_semimonthly">Semi-Monthly</option>
+          <option value="Monthly" i18n="@@settings.payroll_monthly">Monthly</option>
+        </select>
+      </div>
+
+      <div class="form-group" *ngIf="settings.payrollPeriod === 'BiWeekly'">
+        <label for="payPeriodStart" i18n="@@settings.pay_period_start">First day of any two-week period</label>
+        <input type="date" id="payPeriodStart" [ngModel]="settings.payPeriodStart" (ngModelChange)="settings.payPeriodStart = $event || null">
+        <small i18n="@@settings.pay_period_start_hint">For example, the first day of your last payroll. The other periods follow from it.</small>
       </div>
     </div>
 
-    <!-- PTO & Leave Settings -->
-    <div *ngIf="activeTab === 'pto-leave'" class="settings-section">
-      <h2 i18n="@@settings.pto_leave_heading">PTO & Leave Settings</h2>
-
-      <div class="form-group">
-        <label for="defaultPtoAccrualRate" i18n="@@settings.pto_accrual">Default PTO Accrual Rate (hours/month)</label>
-        <input type="number" id="defaultPtoAccrualRate" [(ngModel)]="settings.defaultPtoAccrualRate" min="0" step="0.5">
-      </div>
-
-      <div class="form-group">
-        <label for="maximumPtoBalance" i18n="@@settings.pto_max_balance">Maximum PTO Balance (hours)</label>
-        <input type="number" id="maximumPtoBalance" [(ngModel)]="settings.maximumPtoBalance" min="0" step="1">
-      </div>
-
-      <div class="form-group checkbox">
-        <input type="checkbox" id="ptoRolloverAllowed" [(ngModel)]="settings.ptoRolloverAllowed">
-        <label for="ptoRolloverAllowed" i18n="@@settings.pto_rollover">Allow PTO Rollover</label>
-      </div>
-
-      <div class="form-group" *ngIf="settings.ptoRolloverAllowed">
-        <label for="maximumPtoRollover" i18n="@@settings.pto_rollover_max">Maximum PTO Rollover (hours)</label>
-        <input type="number" id="maximumPtoRollover" [(ngModel)]="settings.maximumPtoRollover" min="0" step="1">
-      </div>
-
-      <div class="form-group">
-        <label for="sickLeaveAccrualRate" i18n="@@settings.sick_accrual">Sick Leave Accrual Rate (hours/month)</label>
-        <input type="number" id="sickLeaveAccrualRate" [(ngModel)]="settings.sickLeaveAccrualRate" min="0" step="0.5">
-      </div>
-
-      <div class="form-group">
-        <label for="sickLeaveMaximumBalance" i18n="@@settings.sick_max_balance">Sick Leave Maximum Balance (hours)</label>
-        <input type="number" id="sickLeaveMaximumBalance" [(ngModel)]="settings.sickLeaveMaximumBalance" min="0" step="1">
-      </div>
-
-      <div class="form-group checkbox">
-        <input type="checkbox" id="requireManagerApprovalForPto" [(ngModel)]="settings.requireManagerApprovalForPto">
-        <label for="requireManagerApprovalForPto" i18n="@@settings.require_mgr_pto">Require Manager Approval for PTO</label>
-      </div>
-
-      <div class="form-group">
-        <label for="minimumNoticeDaysForPto" i18n="@@settings.min_notice_pto">Minimum Notice Days for PTO Request</label>
-        <input type="number" id="minimumNoticeDaysForPto" [(ngModel)]="settings.minimumNoticeDaysForPto" min="0" step="1">
-      </div>
-    </div>
-
-    <!-- Scheduling Settings -->
     <div *ngIf="activeTab === 'scheduling'" class="settings-section">
       <h2 i18n="@@settings.scheduling_heading">Scheduling Settings</h2>
 
       <div class="form-group checkbox">
         <input type="checkbox" id="autoApproveShifts" [(ngModel)]="settings.autoApproveShifts">
-        <label for="autoApproveShifts" i18n="@@settings.auto_approve_shifts">Auto-Approve Shifts</label>
+        <label for="autoApproveShifts" i18n="@@settings.publish_on_save">Publish shifts as soon as they are saved</label>
+        <small i18n="@@settings.publish_on_save_hint">Otherwise they stay as drafts until you publish them.</small>
       </div>
 
       <div class="form-group checkbox">
         <input type="checkbox" id="allowEmployeeShiftSwaps" [(ngModel)]="settings.allowEmployeeShiftSwaps">
-        <label for="allowEmployeeShiftSwaps" i18n="@@settings.allow_swaps">Allow Employee Shift Swaps</label>
-      </div>
-
-      <div class="form-group checkbox" *ngIf="settings.allowEmployeeShiftSwaps">
-        <input type="checkbox" id="requireManagerApprovalForSwaps" [(ngModel)]="settings.requireManagerApprovalForSwaps">
-        <label for="requireManagerApprovalForSwaps" i18n="@@settings.require_mgr_swaps">Require Manager Approval for Swaps</label>
+        <label for="allowEmployeeShiftSwaps" i18n="@@settings.allow_replacements">Allow asking for a replacement for a shift</label>
       </div>
 
       <div class="form-group">
@@ -269,43 +123,18 @@
       </div>
     </div>
 
-    <!-- Clock-In/Out Settings -->
     <div *ngIf="activeTab === 'clock-inout'" class="settings-section">
       <h2 i18n="@@settings.clock_inout_heading">Clock-In/Out Settings</h2>
 
       <div class="form-group">
         <label for="gracePeriodLateClockIn" i18n="@@settings.grace_late">Grace Period for Late Clock-In (minutes)</label>
         <input type="number" id="gracePeriodLateClockIn" [(ngModel)]="settings.gracePeriodLateClockIn" min="0" step="1">
+        <small i18n="@@settings.grace_hint">Before this, nobody counts as late or appears as missing.</small>
       </div>
 
       <div class="form-group">
         <label for="autoClockOutAfter" i18n="@@settings.auto_clock_out">Auto Clock-Out After (hours)</label>
         <input type="number" id="autoClockOutAfter" [(ngModel)]="settings.autoClockOutAfter" min="1" step="1">
-      </div>
-
-      <div class="form-group checkbox">
-        <input type="checkbox" id="requireGeoLocationForClockIn" [(ngModel)]="settings.requireGeoLocationForClockIn">
-        <label for="requireGeoLocationForClockIn" i18n="@@settings.require_geo">Require Geo-Location for Clock-In</label>
-      </div>
-
-      <div class="form-group" *ngIf="settings.requireGeoLocationForClockIn">
-        <label for="geoFenceRadius" i18n="@@settings.geo_fence_radius">Geo-Fence Radius (meters)</label>
-        <input type="number" id="geoFenceRadius" [(ngModel)]="settings.geoFenceRadius" min="10" step="10">
-      </div>
-
-      <div class="form-group">
-        <label for="allowEarlyClockIn" i18n="@@settings.allow_early_clockin">Allow Early Clock-In (minutes before shift)</label>
-        <input type="number" id="allowEarlyClockIn" [(ngModel)]="settings.allowEarlyClockIn" min="0" step="1">
-      </div>
-
-      <div class="form-group checkbox">
-        <input type="checkbox" id="requireBreakClocks" [(ngModel)]="settings.requireBreakClocks">
-        <label for="requireBreakClocks" i18n="@@settings.require_break_clocks">Require Break Clocks</label>
-      </div>
-
-      <div class="form-group" *ngIf="settings.requireBreakClocks">
-        <label for="minimumBreakDuration" i18n="@@settings.min_break_duration">Minimum Break Duration (minutes)</label>
-        <input type="number" id="minimumBreakDuration" [(ngModel)]="settings.minimumBreakDuration" min="0" step="1">
       </div>
 
       <div class="form-group">
@@ -315,45 +144,35 @@
       </div>
     </div>
 
-    <!-- Notification Settings -->
     <div *ngIf="activeTab === 'notifications'" class="settings-section">
       <h2 i18n="@@settings.notifications_heading">Notification Settings</h2>
 
       <div class="form-group checkbox">
-        <input type="checkbox" id="emailNotificationsEnabled" [(ngModel)]="settings.emailNotificationsEnabled">
-        <label for="emailNotificationsEnabled" i18n="@@settings.email_notif">Enable Email Notifications</label>
-      </div>
-
-      <div class="form-group checkbox">
-        <input type="checkbox" id="smsNotificationsEnabled" [(ngModel)]="settings.smsNotificationsEnabled">
-        <label for="smsNotificationsEnabled" i18n="@@settings.sms_notif">Enable SMS Notifications</label>
-      </div>
-
-      <div class="form-group checkbox">
         <input type="checkbox" id="pushNotificationsEnabled" [(ngModel)]="settings.pushNotificationsEnabled">
-        <label for="pushNotificationsEnabled" i18n="@@settings.push_notif">Enable Push Notifications</label>
+        <label for="pushNotificationsEnabled" i18n="@@settings.push_on">Send notifications to phones</label>
       </div>
 
-      <h3 i18n="@@settings.notif_triggers">Notification Triggers</h3>
+      <div class="form-group checkbox">
+        <input type="checkbox" id="emailNotificationsEnabled" [(ngModel)]="settings.emailNotificationsEnabled">
+        <label for="emailNotificationsEnabled" i18n="@@settings.email_fallback">Send an email when the phone can't be reached</label>
+        <small i18n="@@settings.email_hint">For shifts and time off, also when notifications to phones are off. Account emails, such as a new password, are always sent.</small>
+      </div>
+
+      <h3 i18n="@@settings.tell_people">Tell people about</h3>
 
       <div class="form-group checkbox">
         <input type="checkbox" id="notifyOnShiftAssignment" [(ngModel)]="settings.notifyOnShiftAssignment">
-        <label for="notifyOnShiftAssignment" i18n="@@settings.notify_shift_assign">Notify on Shift Assignment</label>
+        <label for="notifyOnShiftAssignment" i18n="@@settings.tell_new">New shifts</label>
       </div>
 
       <div class="form-group checkbox">
         <input type="checkbox" id="notifyOnShiftChanges" [(ngModel)]="settings.notifyOnShiftChanges">
-        <label for="notifyOnShiftChanges" i18n="@@settings.notify_shift_changes">Notify on Shift Changes</label>
+        <label for="notifyOnShiftChanges" i18n="@@settings.tell_changes">Shifts that change or are cancelled</label>
       </div>
 
       <div class="form-group checkbox">
         <input type="checkbox" id="notifyOnTimeOffApproval" [(ngModel)]="settings.notifyOnTimeOffApproval">
-        <label for="notifyOnTimeOffApproval" i18n="@@settings.notify_pto_approval">Notify on Time-Off Approval/Denial</label>
-      </div>
-
-      <div class="form-group checkbox">
-        <input type="checkbox" id="notifyOnReplacementRequest" [(ngModel)]="settings.notifyOnReplacementRequest">
-        <label for="notifyOnReplacementRequest" i18n="@@settings.notify_replacement">Notify on Replacement Request</label>
+        <label for="notifyOnTimeOffApproval" i18n="@@settings.tell_time_off">The answer to their time off requests</label>
       </div>
 
       <div class="form-group">
@@ -361,95 +180,14 @@
         <input type="number" id="clockReminderMinutes" [(ngModel)]="settings.clockReminderMinutes" min="0" max="120" step="1" aria-describedby="clockReminderHint">
         <small id="clockReminderHint" i18n="@@settings.clock_reminder_hint">Counted from the planned start or end of the shift. The reminder goes to the phone once. 0 turns it off.</small>
       </div>
-
-      <div class="form-group">
-        <label for="reminderHoursBeforeShift" i18n="@@settings.reminder_hours">Reminder Hours Before Shift</label>
-        <input type="number" id="reminderHoursBeforeShift" [(ngModel)]="settings.reminderHoursBeforeShift" min="0" step="1">
-      </div>
     </div>
 
-    <!-- System Settings -->
-    <div *ngIf="activeTab === 'system'" class="settings-section">
-      <h2 i18n="@@settings.system_heading">System Settings</h2>
-
-      <div class="form-group">
-        <label for="fiscalYearStartMonth" i18n="@@settings.fiscal_year">Fiscal Year Start Month</label>
-        <select id="fiscalYearStartMonth" [(ngModel)]="settings.fiscalYearStartMonth">
-          <option [value]="1">January</option>
-          <option [value]="2">February</option>
-          <option [value]="3">March</option>
-          <option [value]="4">April</option>
-          <option [value]="5">May</option>
-          <option [value]="6">June</option>
-          <option [value]="7">July</option>
-          <option [value]="8">August</option>
-          <option [value]="9">September</option>
-          <option [value]="10">October</option>
-          <option [value]="11">November</option>
-          <option [value]="12">December</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="payrollPeriod" i18n="@@settings.payroll_period">Payroll Period</label>
-        <select id="payrollPeriod" [(ngModel)]="settings.payrollPeriod">
-          <option value="Weekly" i18n="@@settings.payroll_weekly">Weekly</option>
-          <option value="BiWeekly" i18n="@@settings.payroll_biweekly">Bi-Weekly</option>
-          <option value="SemiMonthly" i18n="@@settings.payroll_semimonthly">Semi-Monthly</option>
-          <option value="Monthly" i18n="@@settings.payroll_monthly">Monthly</option>
-        </select>
-      </div>
-
-      <div class="form-group" *ngIf="settings.payrollPeriod === 'BiWeekly'">
-        <label for="payPeriodStart" i18n="@@settings.pay_period_start">First day of any two-week period</label>
-        <input type="date" id="payPeriodStart" [ngModel]="settings.payPeriodStart" (ngModelChange)="settings.payPeriodStart = $event || null">
-        <small i18n="@@settings.pay_period_start_hint">For example, the first day of your last payroll. The other periods follow from it.</small>
-      </div>
-
-      <div class="form-group">
-        <label for="employeeIdPrefix" i18n="@@settings.employee_id_prefix">Employee ID Prefix</label>
-        <input type="text" id="employeeIdPrefix" [(ngModel)]="settings.employeeIdPrefix" placeholder="EMP">
-      </div>
-
-      <div class="form-group checkbox">
-        <input type="checkbox" id="requireTwoFactorAuth" [(ngModel)]="settings.requireTwoFactorAuth">
-        <label for="requireTwoFactorAuth" i18n="@@settings.require_2fa">Require Two-Factor Authentication</label>
-      </div>
-
-      <div class="form-group">
-        <label for="sessionTimeout" i18n="@@settings.session_timeout">Session Timeout (minutes)</label>
-        <input type="number" id="sessionTimeout" [(ngModel)]="settings.sessionTimeout" min="5" step="1">
-      </div>
-
-      <div class="form-group">
-        <label for="passwordExpirationDays" i18n="@@settings.password_expiration">Password Expiration (days)</label>
-        <input type="number" id="passwordExpirationDays" [(ngModel)]="settings.passwordExpirationDays" min="0" step="1">
-        <small i18n="@@settings.password_never">0 = never expires</small>
-      </div>
-
-      <div class="form-group">
-        <label for="minimumPasswordLength" i18n="@@settings.min_password_length">Minimum Password Length</label>
-        <input type="number" id="minimumPasswordLength" [(ngModel)]="settings.minimumPasswordLength" min="4" step="1">
-      </div>
-    </div>
-
-    <!-- Kiosk Settings -->
     <div *ngIf="activeTab === 'kiosk'" class="settings-section">
       <h2 i18n="@@settings.kiosk_heading">Kiosk Settings</h2>
-
-      <div class="form-group checkbox">
-        <input type="checkbox" id="kioskModeEnabled" [(ngModel)]="settings.kioskModeEnabled">
-        <label for="kioskModeEnabled" i18n="@@settings.kiosk_mode_enabled">Enable Kiosk Mode</label>
-      </div>
 
       <div class="form-group">
         <label for="kioskPinLength" i18n="@@settings.kiosk_pin_length">Kiosk PIN Length</label>
         <input type="number" id="kioskPinLength" [(ngModel)]="settings.kioskPinLength" min="4" max="8" step="1">
-      </div>
-
-      <div class="form-group checkbox">
-        <input type="checkbox" id="requirePhotoOnClockIn" [(ngModel)]="settings.requirePhotoOnClockIn">
-        <label for="requirePhotoOnClockIn" i18n="@@settings.require_photo_clockin">Require Photo on Clock-In</label>
       </div>
 
       <div class="form-group checkbox">
@@ -460,11 +198,6 @@
       <div class="form-group">
         <label for="kioskTimeout" i18n="@@settings.kiosk_timeout">Kiosk Timeout (seconds)</label>
         <input type="number" id="kioskTimeout" [(ngModel)]="settings.kioskTimeout" min="10" step="5">
-      </div>
-
-      <div class="form-group checkbox">
-        <input type="checkbox" id="allowQuestionResponsesOnClockIn" [(ngModel)]="settings.allowQuestionResponsesOnClockIn">
-        <label for="allowQuestionResponsesOnClockIn" i18n="@@settings.allow_question_responses">Allow Question Responses on Clock-In</label>
       </div>
 
       <div class="form-group">

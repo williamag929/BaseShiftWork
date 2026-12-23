@@ -23,16 +23,16 @@ namespace ShiftWork.Api.Controllers
         private readonly IMapper _mapper;
     private readonly IPeopleService _peopleService;
         private readonly ITimeOffDecisionService _decisions;
-        private readonly INotificationService _notificationService;
+        private readonly PushNotificationService _push;
         private readonly IActingPersonService _actingPerson;
 
-        public TimeOffRequestsController(ShiftWorkContext context, ILogger<TimeOffRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, ITimeOffDecisionService decisions, IActingPersonService actingPerson)
+        public TimeOffRequestsController(ShiftWorkContext context, ILogger<TimeOffRequestsController> logger, IMapper mapper, IPeopleService peopleService, PushNotificationService push, ITimeOffDecisionService decisions, IActingPersonService actingPerson)
         {
             _context = context;
             _logger = logger;
             _mapper = mapper;
             _peopleService = peopleService;
-            _notificationService = notificationService;
+            _push = push;
             _decisions = decisions;
             _actingPerson = actingPerson;
         }
@@ -285,26 +285,11 @@ namespace ShiftWork.Api.Controllers
                     .Include(t => t.Approver)
                     .FirstOrDefaultAsync(t => t.TimeOffRequestId == requestId);
 
-                // Notify employee of decision (default channel: push)
+                // The decision is saved, so a notification that fails must not look like a failed decision.
                 try
                 {
-                    if (request?.PersonId != null)
-                    {
-                        var person = await _peopleService.Get(companyId, request.PersonId);
-                        var targets = new List<(int personId, string? email, string? phone)>
-                        {
-                            (request.PersonId, person?.Email, person?.PhoneNumber)
-                        };
-                        var subject = request.Status == "Approved" ? "Time off approved" : "Time off decision";
-                        var msg = request.Status == "Approved"
-                            ? $"Your time off ({request.Type}) from {request.StartDate:g} to {request.EndDate:g} was approved."
-                            : $"Your time off ({request.Type}) from {request.StartDate:g} to {request.EndDate:g} was denied.";
-                        if (!string.IsNullOrWhiteSpace(request.ApprovalNotes))
-                        {
-                            msg += $" Notes: {request.ApprovalNotes}";
-                        }
-                        await _notificationService.NotifyReplacementCandidates(companyId, targets, "push", subject, msg, null);
-                    }
+                    var (firstDay, lastDay) = await _decisions.CalendarDaysAsync(companyId, decision.Request.StartDate, decision.Request.EndDate);
+                    await _push.NotifyTimeOffDecidedAsync(companyId, decision.Request.PersonId, firstDay, lastDay, dto.Approved);
                 }
                 catch (Exception nEx)
                 {

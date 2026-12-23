@@ -1226,141 +1226,9 @@
         <source>Please log in to continue</source>
         <target state="translated">Inicia sesión para continuar</target>
       </trans-unit>
-      <trans-unit id="overview.eyebrow" datatype="html">
-        <source>Operations Command</source>
-        <target state="translated">Centro de operaciones</target>
-      </trans-unit>
       <trans-unit id="overview.title" datatype="html">
         <source>Overview</source>
         <target state="translated">Resumen</target>
-      </trans-unit>
-      <trans-unit id="overview.subtitle" datatype="html">
-        <source>Attendance and lineup for every job site</source>
-        <target state="translated">Asistencia y cuadrillas de cada obra</target>
-      </trans-unit>
-      <trans-unit id="overview.live_sync" datatype="html">
-        <source>Live Sync</source>
-        <target state="translated">Sincronizar</target>
-      </trans-unit>
-      <trans-unit id="overview.refreshing" datatype="html">
-        <source>Refreshing data...</source>
-        <target state="translated">Actualizando datos...</target>
-      </trans-unit>
-      <trans-unit id="overview.shift_pulse" datatype="html">
-        <source>Shift Pulse</source>
-        <target state="translated">Pulso de turno</target>
-      </trans-unit>
-      <trans-unit id="overview.clock_activity" datatype="html">
-        <source>Clock-in Activity</source>
-        <target state="translated">Actividad de marcaje</target>
-      </trans-unit>
-      <trans-unit id="overview.open_summaries" datatype="html">
-        <source>Open Shift Summaries</source>
-        <target state="translated">Ver resúmenes de turno</target>
-      </trans-unit>
-      <trans-unit id="overview.peak_label" datatype="html">
-        <source>Peak:</source>
-        <target state="translated">Pico:</target>
-      </trans-unit>
-      <trans-unit id="overview.trend_label" datatype="html">
-        <source>Trend:</source>
-        <target state="translated">Tendencia:</target>
-      </trans-unit>
-      <trans-unit id="overview.checkins_hour" datatype="html">
-        <source>check-ins/hour</source>
-        <target state="translated">marcajes/hora</target>
-      </trans-unit>
-      <trans-unit id="overview.late_dropped" datatype="html">
-        <source>Late arrivals dropped 9% compared to last week</source>
-        <target state="translated">Las llegadas tarde bajaron un 9% comparado con la semana pasada</target>
-      </trans-unit>
-      <trans-unit id="overview.action_queue" datatype="html">
-        <source>Action Queue</source>
-        <target state="translated">Cola de acciones</target>
-      </trans-unit>
-      <trans-unit id="overview.alerts_title" datatype="html">
-        <source>Operational Alerts</source>
-        <target state="translated">Alertas operativas</target>
-      </trans-unit>
-      <trans-unit id="overview.notifications_open" datatype="html">
-        <source>open</source>
-        <target state="translated">abiertas</target>
-      </trans-unit>
-      <trans-unit id="overview.review_team" datatype="html">
-        <source>Review Team Impact</source>
-        <target state="translated">Ver impacto del equipo</target>
-      </trans-unit>
-      <trans-unit id="overview.by_location" datatype="html">
-        <source>By Location</source>
-        <target state="translated">Por ubicación</target>
-      </trans-unit>
-      <trans-unit id="overview.gps_compliance" datatype="html">
-        <source>GPS and Attendance Compliance</source>
-        <target state="translated">Cumplimiento de GPS y asistencia</target>
-      </trans-unit>
-      <trans-unit id="overview.manage_locations" datatype="html">
-        <source>Manage Locations</source>
-        <target state="translated">Gestionar ubicaciones</target>
-      </trans-unit>
-      <trans-unit id="overview.on_shift" datatype="html">
-        <source>on shift</source>
-        <target state="translated">en turno</target>
-      </trans-unit>
-      <trans-unit id="overview.late_label" datatype="html">
-        <source>late</source>
-        <target state="translated">tarde</target>
-      </trans-unit>
-      <trans-unit id="overview.breaches" datatype="html">
-        <source>breaches</source>
-        <target state="translated">infracciones</target>
-      </trans-unit>
-      <trans-unit id="overview.gps_ring" datatype="html">
-        <source>GPS</source>
-        <target state="translated">GPS</target>
-      </trans-unit>
-      <trans-unit id="overview.next_moves" datatype="html">
-        <source>Next Moves</source>
-        <target state="translated">Próximas acciones</target>
-      </trans-unit>
-      <trans-unit id="overview.recommended_actions" datatype="html">
-        <source>Recommended Actions</source>
-        <target state="translated">Acciones recomendadas</target>
-      </trans-unit>
-      <trans-unit id="overview.action_balance" datatype="html">
-        <source>Balance schedules for overtime hotspots</source>
-        <target state="translated">Equilibrar horarios para puntos críticos de horas extra</target>
-      </trans-unit>
-      <trans-unit id="overview.action_balance_desc" datatype="html">
-        <source>Auto-reassign 5 shifts with one-click optimization.</source>
-        <target state="translated">Reasigna automáticamente 5 turnos con un clic.</target>
-      </trans-unit>
-      <trans-unit id="overview.action_pto" datatype="html">
-        <source>Resolve pending PTO approvals</source>
-        <target state="translated">Resolver aprobaciones de PTO pendientes</target>
-      </trans-unit>
-      <trans-unit id="overview.action_pto_desc" datatype="html">
-        <source>3 requests are impacting coverage for tomorrow morning.</source>
-        <target state="translated">3 solicitudes afectan la cobertura de mañana por la mañana.</target>
-      </trans-unit>
-      <trans-unit id="overview.action_coach" datatype="html">
-        <source>Coach frequent late arrivals</source>
-        <target state="translated">Orientar a empleados con llegadas tarde frecuentes</target>
-      </trans-unit>
-      <trans-unit id="overview.action_coach_desc" datatype="html">
-        <source>4 employees exceeded lateness threshold this week.</source>
-        <target state="translated">4 empleados superaron el umbral de tardanza esta semana.</target>
-      </trans-unit>
-      <trans-unit id="overview.roadmap" datatype="html">
-        <source>Roadmap</source>
-        <target state="translated">Hoja de ruta</target>
-      </trans-unit>
-      <trans-unit id="overview.next_features" datatype="html">
-        <source>Recommended Features For Next Version</source>
-        <target state="translated">Funciones recomendadas para la próxima versión</target>
-      </trans-unit>
-      <trans-unit id="overview.expected_impact" datatype="html">
-        <source>Expected impact:</source>
-        <target state="translated">Impacto esperado:</target>
       </trans-unit>
       <trans-unit id="dashboard.greeting_morning" datatype="html">
         <source>Good morning</source>
@@ -1918,14 +1786,6 @@
         <source>Time &amp; Regional</source>
         <target state="translated">Tiempo y región</target>
       </trans-unit>
-      <trans-unit id="settings.tab_pay_overtime" datatype="html">
-        <source>Pay &amp; Overtime</source>
-        <target state="translated">Pago y horas extra</target>
-      </trans-unit>
-      <trans-unit id="settings.tab_pto_leave" datatype="html">
-        <source>PTO &amp; Leave</source>
-        <target state="translated">PTO y permisos</target>
-      </trans-unit>
       <trans-unit id="settings.tab_scheduling" datatype="html">
         <source>Scheduling</source>
         <target state="translated">Programación</target>
@@ -1937,10 +1797,6 @@
       <trans-unit id="settings.tab_notifications" datatype="html">
         <source>Notifications</source>
         <target state="translated">Notificaciones</target>
-      </trans-unit>
-      <trans-unit id="settings.tab_system" datatype="html">
-        <source>System</source>
-        <target state="translated">Sistema</target>
       </trans-unit>
       <trans-unit id="settings.tab_kiosk" datatype="html">
         <source>Kiosk</source>
@@ -1970,18 +1826,6 @@
         <source>Spanish</source>
         <target state="translated">Español</target>
       </trans-unit>
-      <trans-unit id="settings.lang_fr" datatype="html">
-        <source>French</source>
-        <target state="translated">Francés</target>
-      </trans-unit>
-      <trans-unit id="settings.lang_de" datatype="html">
-        <source>German</source>
-        <target state="translated">Alemán</target>
-      </trans-unit>
-      <trans-unit id="settings.lang_pt" datatype="html">
-        <source>Portuguese</source>
-        <target state="translated">Portugués</target>
-      </trans-unit>
       <trans-unit id="settings.first_day" datatype="html">
         <source>First Day of Week</source>
         <target state="translated">Primer día de la semana</target>
@@ -1994,62 +1838,6 @@
         <source>Monday</source>
         <target state="translated">Lunes</target>
       </trans-unit>
-      <trans-unit id="settings.date_format" datatype="html">
-        <source>Date Format</source>
-        <target state="translated">Formato de fecha</target>
-      </trans-unit>
-      <trans-unit id="settings.time_format" datatype="html">
-        <source>Time Format</source>
-        <target state="translated">Formato de hora</target>
-      </trans-unit>
-      <trans-unit id="settings.time_12h" datatype="html">
-        <source>12-hour</source>
-        <target state="translated">12 horas</target>
-      </trans-unit>
-      <trans-unit id="settings.time_24h" datatype="html">
-        <source>24-hour</source>
-        <target state="translated">24 horas</target>
-      </trans-unit>
-      <trans-unit id="settings.currency" datatype="html">
-        <source>Currency Symbol</source>
-        <target state="translated">Símbolo de moneda</target>
-      </trans-unit>
-      <trans-unit id="settings.pay_overtime_heading" datatype="html">
-        <source>Pay &amp; Overtime Settings</source>
-        <target state="translated">Configuración de pago y horas extra</target>
-      </trans-unit>
-      <trans-unit id="settings.min_hourly_rate" datatype="html">
-        <source>Minimum Hourly Rate ($)</source>
-        <target state="translated">Tarifa mínima por hora ($)</target>
-      </trans-unit>
-      <trans-unit id="settings.regular_ot_pct" datatype="html">
-        <source>Regular Overtime Percentage (%)</source>
-        <target state="translated">Porcentaje de horas extra regulares (%)</target>
-      </trans-unit>
-      <trans-unit id="settings.ot_pct_hint" datatype="html">
-        <source>e.g., 150 = 1.5x pay</source>
-        <target state="translated">Ej.: 150 = 1.5x pago</target>
-      </trans-unit>
-      <trans-unit id="settings.night_ot_pct" datatype="html">
-        <source>Night Shift Overtime Percentage (%)</source>
-        <target state="translated">Porcentaje de horas extra nocturnas (%)</target>
-      </trans-unit>
-      <trans-unit id="settings.holiday_ot_pct" datatype="html">
-        <source>Holiday Overtime Percentage (%)</source>
-        <target state="translated">Porcentaje de horas extra en festivos (%)</target>
-      </trans-unit>
-      <trans-unit id="settings.weekend_ot_pct" datatype="html">
-        <source>Weekend Overtime Percentage (%)</source>
-        <target state="translated">Porcentaje de horas extra en fin de semana (%)</target>
-      </trans-unit>
-      <trans-unit id="settings.night_start" datatype="html">
-        <source>Night Shift Start Time</source>
-        <target state="translated">Hora de inicio de turno nocturno</target>
-      </trans-unit>
-      <trans-unit id="settings.night_end" datatype="html">
-        <source>Night Shift End Time</source>
-        <target state="translated">Hora de fin de turno nocturno</target>
-      </trans-unit>
       <trans-unit id="settings.daily_ot_threshold" datatype="html">
         <source>Daily Overtime Threshold (hours)</source>
         <target state="translated">Umbral de horas extra diario (horas)</target>
@@ -2058,57 +1846,9 @@
         <source>Weekly Overtime Threshold (hours)</source>
         <target state="translated">Umbral de horas extra semanal (horas)</target>
       </trans-unit>
-      <trans-unit id="settings.pto_leave_heading" datatype="html">
-        <source>PTO &amp; Leave Settings</source>
-        <target state="translated">Configuración de PTO y permisos</target>
-      </trans-unit>
-      <trans-unit id="settings.pto_accrual" datatype="html">
-        <source>Default PTO Accrual Rate (hours/month)</source>
-        <target state="translated">Tasa de acumulación de PTO predeterminada (horas/mes)</target>
-      </trans-unit>
-      <trans-unit id="settings.pto_max_balance" datatype="html">
-        <source>Maximum PTO Balance (hours)</source>
-        <target state="translated">Saldo máximo de PTO (horas)</target>
-      </trans-unit>
-      <trans-unit id="settings.pto_rollover" datatype="html">
-        <source>Allow PTO Rollover</source>
-        <target state="translated">Permitir acumulación de PTO</target>
-      </trans-unit>
-      <trans-unit id="settings.pto_rollover_max" datatype="html">
-        <source>Maximum PTO Rollover (hours)</source>
-        <target state="translated">Acumulación máxima de PTO (horas)</target>
-      </trans-unit>
-      <trans-unit id="settings.sick_accrual" datatype="html">
-        <source>Sick Leave Accrual Rate (hours/month)</source>
-        <target state="translated">Tasa de acumulación de licencia por enfermedad (horas/mes)</target>
-      </trans-unit>
-      <trans-unit id="settings.sick_max_balance" datatype="html">
-        <source>Sick Leave Maximum Balance (hours)</source>
-        <target state="translated">Saldo máximo de licencia por enfermedad (horas)</target>
-      </trans-unit>
-      <trans-unit id="settings.require_mgr_pto" datatype="html">
-        <source>Require Manager Approval for PTO</source>
-        <target state="translated">Requerir aprobación del gerente para PTO</target>
-      </trans-unit>
-      <trans-unit id="settings.min_notice_pto" datatype="html">
-        <source>Minimum Notice Days for PTO Request</source>
-        <target state="translated">Días mínimos de aviso para solicitar PTO</target>
-      </trans-unit>
       <trans-unit id="settings.scheduling_heading" datatype="html">
         <source>Scheduling Settings</source>
         <target state="translated">Configuración de programación</target>
-      </trans-unit>
-      <trans-unit id="settings.auto_approve_shifts" datatype="html">
-        <source>Auto-Approve Shifts</source>
-        <target state="translated">Aprobar turnos automáticamente</target>
-      </trans-unit>
-      <trans-unit id="settings.allow_swaps" datatype="html">
-        <source>Allow Employee Shift Swaps</source>
-        <target state="translated">Permitir intercambio de turnos</target>
-      </trans-unit>
-      <trans-unit id="settings.require_mgr_swaps" datatype="html">
-        <source>Require Manager Approval for Swaps</source>
-        <target state="translated">Requerir aprobación del gerente para intercambios</target>
       </trans-unit>
       <trans-unit id="settings.max_consecutive_days" datatype="html">
         <source>Maximum Consecutive Work Days</source>
@@ -2142,26 +1882,6 @@
         <source>Auto Clock-Out After (hours)</source>
         <target state="translated">Salida automática después de (horas)</target>
       </trans-unit>
-      <trans-unit id="settings.require_geo" datatype="html">
-        <source>Require Geo-Location for Clock-In</source>
-        <target state="translated">Requerir geolocalización para marcar entrada</target>
-      </trans-unit>
-      <trans-unit id="settings.geo_fence_radius" datatype="html">
-        <source>Geo-Fence Radius (meters)</source>
-        <target state="translated">Radio de geocerca (metros)</target>
-      </trans-unit>
-      <trans-unit id="settings.allow_early_clockin" datatype="html">
-        <source>Allow Early Clock-In (minutes before shift)</source>
-        <target state="translated">Permitir entrada anticipada (minutos antes del turno)</target>
-      </trans-unit>
-      <trans-unit id="settings.require_break_clocks" datatype="html">
-        <source>Require Break Clocks</source>
-        <target state="translated">Requerir reloj de descanso</target>
-      </trans-unit>
-      <trans-unit id="settings.min_break_duration" datatype="html">
-        <source>Minimum Break Duration (minutes)</source>
-        <target state="translated">Duración mínima de descanso (minutos)</target>
-      </trans-unit>
       <trans-unit id="settings.auto_deduct_break" datatype="html">
         <source>Break taken off automatically (minutes)</source>
         <target state="translated">Descanso descontado automáticamente (minutos)</target>
@@ -2173,50 +1893,6 @@
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
         <target state="translated">Configuración de notificaciones</target>
-      </trans-unit>
-      <trans-unit id="settings.email_notif" datatype="html">
-        <source>Enable Email Notifications</source>
-        <target state="translated">Habilitar notificaciones por correo</target>
-      </trans-unit>
-      <trans-unit id="settings.sms_notif" datatype="html">
-        <source>Enable SMS Notifications</source>
-        <target state="translated">Habilitar notificaciones por SMS</target>
-      </trans-unit>
-      <trans-unit id="settings.push_notif" datatype="html">
-        <source>Enable Push Notifications</source>
-        <target state="translated">Habilitar notificaciones push</target>
-      </trans-unit>
-      <trans-unit id="settings.notif_triggers" datatype="html">
-        <source>Notification Triggers</source>
-        <target state="translated">Disparadores de notificación</target>
-      </trans-unit>
-      <trans-unit id="settings.notify_shift_assign" datatype="html">
-        <source>Notify on Shift Assignment</source>
-        <target state="translated">Notificar al asignar turno</target>
-      </trans-unit>
-      <trans-unit id="settings.notify_shift_changes" datatype="html">
-        <source>Notify on Shift Changes</source>
-        <target state="translated">Notificar al cambiar turno</target>
-      </trans-unit>
-      <trans-unit id="settings.notify_pto_approval" datatype="html">
-        <source>Notify on Time-Off Approval/Denial</source>
-        <target state="translated">Notificar al aprobar/denegar permiso</target>
-      </trans-unit>
-      <trans-unit id="settings.notify_replacement" datatype="html">
-        <source>Notify on Replacement Request</source>
-        <target state="translated">Notificar al solicitar reemplazo</target>
-      </trans-unit>
-      <trans-unit id="settings.reminder_hours" datatype="html">
-        <source>Reminder Hours Before Shift</source>
-        <target state="translated">Horas de recordatorio antes del turno</target>
-      </trans-unit>
-      <trans-unit id="settings.system_heading" datatype="html">
-        <source>System Settings</source>
-        <target state="translated">Configuración del sistema</target>
-      </trans-unit>
-      <trans-unit id="settings.fiscal_year" datatype="html">
-        <source>Fiscal Year Start Month</source>
-        <target state="translated">Mes de inicio del año fiscal</target>
       </trans-unit>
       <trans-unit id="settings.payroll_period" datatype="html">
         <source>Payroll Period</source>
@@ -2238,45 +1914,13 @@
         <source>Monthly</source>
         <target state="translated">Mensual</target>
       </trans-unit>
-      <trans-unit id="settings.employee_id_prefix" datatype="html">
-        <source>Employee ID Prefix</source>
-        <target state="translated">Prefijo de ID de empleado</target>
-      </trans-unit>
-      <trans-unit id="settings.require_2fa" datatype="html">
-        <source>Require Two-Factor Authentication</source>
-        <target state="translated">Requerir autenticación de dos factores</target>
-      </trans-unit>
-      <trans-unit id="settings.session_timeout" datatype="html">
-        <source>Session Timeout (minutes)</source>
-        <target state="translated">Tiempo de espera de sesión (minutos)</target>
-      </trans-unit>
-      <trans-unit id="settings.password_expiration" datatype="html">
-        <source>Password Expiration (days)</source>
-        <target state="translated">Expiración de contraseña (días)</target>
-      </trans-unit>
-      <trans-unit id="settings.password_never" datatype="html">
-        <source>0 = never expires</source>
-        <target state="translated">0 = nunca expira</target>
-      </trans-unit>
-      <trans-unit id="settings.min_password_length" datatype="html">
-        <source>Minimum Password Length</source>
-        <target state="translated">Longitud mínima de contraseña</target>
-      </trans-unit>
       <trans-unit id="settings.kiosk_heading" datatype="html">
         <source>Kiosk Settings</source>
         <target state="translated">Configuración de kiosco</target>
       </trans-unit>
-      <trans-unit id="settings.kiosk_mode_enabled" datatype="html">
-        <source>Enable Kiosk Mode</source>
-        <target state="translated">Habilitar modo kiosco</target>
-      </trans-unit>
       <trans-unit id="settings.kiosk_pin_length" datatype="html">
         <source>Kiosk PIN Length</source>
         <target state="translated">Longitud del PIN del kiosco</target>
-      </trans-unit>
-      <trans-unit id="settings.require_photo_clockin" datatype="html">
-        <source>Require Photo on Clock-In</source>
-        <target state="translated">Requerir foto al marcar entrada</target>
       </trans-unit>
       <trans-unit id="settings.show_photos_kiosk" datatype="html">
         <source>Show Employee Photos on Kiosk</source>
@@ -2285,10 +1929,6 @@
       <trans-unit id="settings.kiosk_timeout" datatype="html">
         <source>Kiosk Timeout (seconds)</source>
         <target state="translated">Tiempo de espera del kiosco (segundos)</target>
-      </trans-unit>
-      <trans-unit id="settings.allow_question_responses" datatype="html">
-        <source>Allow Question Responses on Clock-In</source>
-        <target state="translated">Permitir respuestas a preguntas al marcar entrada</target>
       </trans-unit>
       <trans-unit id="settings.kiosk_admin_password" datatype="html">
         <source>Kiosk Admin Password</source>
@@ -2365,14 +2005,6 @@
       <trans-unit id="settings.options_hint" datatype="html">
         <source>(one per line)</source>
         <target state="translated">(una por línea)</target>
-      </trans-unit>
-      <trans-unit id="settings.options_ph" datatype="html">
-        <source>Option A
-Option B
-Option C</source>
-        <target state="translated">Opción A
-Opción B
-Opción C</target>
       </trans-unit>
       <trans-unit id="settings.q_required" datatype="html">
         <source>Required</source>
@@ -7166,7 +6798,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="active_sites.missing_failed" datatype="html">
         <source>We couldn&apos;t check who is missing. Try Refresh.</source>
-        <target state="translated">No pudimos revisar quién falta. Toca Actualizar.</target>
+        <target state="translated">No pudimos revisar quién falta. Pulsa Actualizar.</target>
       </trans-unit>
       <trans-unit id="active_sites.nobody_missing" datatype="html">
         <source>Nobody is missing a clock-in or a clock-out right now.</source>
@@ -7295,6 +6927,214 @@ What would you like to do?</source>
       <trans-unit id="active_sites.reminders_off" datatype="html">
         <source>Reminders are off in Settings, so nobody is being told.</source>
         <target state="translated">Los avisos están apagados en Configuración, así que nadie los está recibiendo.</target>
+      </trans-unit>
+      <trans-unit id="settings.tab_hours" datatype="html">
+        <source>Hours and overtime</source>
+        <target state="translated">Horas y horas extra</target>
+      </trans-unit>
+      <trans-unit id="settings.language_hint" datatype="html">
+        <source>For notifications, and for the apps of people who have not chosen one.</source>
+        <target state="translated">Para las notificaciones, y para la app de quien no ha elegido idioma.</target>
+      </trans-unit>
+      <trans-unit id="settings.hours_heading" datatype="html">
+        <source>Hours and overtime</source>
+        <target state="translated">Horas y horas extra</target>
+      </trans-unit>
+      <trans-unit id="settings.hours_note" datatype="html">
+        <source>Loqzen counts and reports the hours. Rates and pay are set in your payroll system.</source>
+        <target state="translated">Loqzen cuenta y reporta las horas. Las tarifas y el pago se definen en tu sistema de nómina.</target>
+      </trans-unit>
+      <trans-unit id="settings.publish_on_save" datatype="html">
+        <source>Publish shifts as soon as they are saved</source>
+        <target state="translated">Publicar los turnos al guardarlos</target>
+      </trans-unit>
+      <trans-unit id="settings.publish_on_save_hint" datatype="html">
+        <source>Otherwise they stay as drafts until you publish them.</source>
+        <target state="translated">Si no, quedan como borrador hasta que los publiques.</target>
+      </trans-unit>
+      <trans-unit id="settings.allow_replacements" datatype="html">
+        <source>Allow asking for a replacement for a shift</source>
+        <target state="translated">Permitir pedir reemplazo para un turno</target>
+      </trans-unit>
+      <trans-unit id="settings.grace_hint" datatype="html">
+        <source>Before this, nobody counts as late or appears as missing.</source>
+        <target state="translated">Antes de ese tiempo, nadie cuenta como tarde ni aparece como faltante.</target>
+      </trans-unit>
+      <trans-unit id="settings.push_on" datatype="html">
+        <source>Send notifications to phones</source>
+        <target state="translated">Enviar notificaciones a los teléfonos</target>
+      </trans-unit>
+      <trans-unit id="settings.email_fallback" datatype="html">
+        <source>Send an email when the phone can&apos;t be reached</source>
+        <target state="translated">Enviar un correo si no se puede avisar al teléfono</target>
+      </trans-unit>
+      <trans-unit id="settings.email_hint" datatype="html">
+        <source>For shifts and time off, also when notifications to phones are off. Account emails, such as a new password, are always sent.</source>
+        <target state="translated">Para turnos y ausencias, también si las notificaciones a los teléfonos están apagadas. Los correos de la cuenta, como el de contraseña nueva, siempre se envían.</target>
+      </trans-unit>
+      <trans-unit id="settings.tell_people" datatype="html">
+        <source>Tell people about</source>
+        <target state="translated">Avisar a las personas sobre</target>
+      </trans-unit>
+      <trans-unit id="settings.tell_new" datatype="html">
+        <source>New shifts</source>
+        <target state="translated">Turnos nuevos</target>
+      </trans-unit>
+      <trans-unit id="settings.tell_changes" datatype="html">
+        <source>Shifts that change or are cancelled</source>
+        <target state="translated">Turnos que cambian o se cancelan</target>
+      </trans-unit>
+      <trans-unit id="settings.tell_time_off" datatype="html">
+        <source>The answer to their time off requests</source>
+        <target state="translated">La respuesta a sus solicitudes de ausencia</target>
+      </trans-unit>
+      <trans-unit id="settings.error_load" datatype="html">
+        <source>The settings couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudo cargar la configuración. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="settings.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Cerrar</target>
+      </trans-unit>
+      <trans-unit id="settings.saved" datatype="html">
+        <source>Settings saved</source>
+        <target state="translated">Configuración guardada</target>
+      </trans-unit>
+      <trans-unit id="settings.error_save" datatype="html">
+        <source>The settings weren&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó la configuración. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="settings.error_questions" datatype="html">
+        <source>The questions couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar las preguntas. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="settings.question_saved" datatype="html">
+        <source>Question saved</source>
+        <target state="translated">Pregunta guardada</target>
+      </trans-unit>
+      <trans-unit id="settings.error_question" datatype="html">
+        <source>The question wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó la pregunta. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="settings.confirm_delete_question" datatype="html">
+        <source>Delete &quot;<x id="question" equiv-text="q.questionText"/>&quot;?</source>
+        <target state="translated">¿Eliminar “<x id="question" equiv-text="q.questionText"/>”?</target>
+      </trans-unit>
+      <trans-unit id="settings.question_deleted" datatype="html">
+        <source>Question deleted</source>
+        <target state="translated">Pregunta eliminada</target>
+      </trans-unit>
+      <trans-unit id="settings.error_question_delete" datatype="html">
+        <source>The question wasn&apos;t deleted. Try again.</source>
+        <target state="translated">No se eliminó la pregunta. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="overview.what" datatype="html">
+        <source>What is waiting for you, and what is happening now</source>
+        <target state="translated">Lo que te espera y lo que pasa ahora</target>
+      </trans-unit>
+      <trans-unit id="overview.updated" datatype="html">
+        <source>Updated <x id="INTERPOLATION" equiv-text="{{ updatedAt | date:&apos;shortTime&apos; }}"/></source>
+        <target state="translated">Actualizado: <x id="INTERPOLATION" equiv-text="{{ updatedAt | date:&apos;shortTime&apos; }}"/></target>
+      </trans-unit>
+      <trans-unit id="overview.refresh" datatype="html">
+        <source>Refresh</source>
+        <target state="translated">Actualizar</target>
+      </trans-unit>
+      <trans-unit id="overview.loading" datatype="html">
+        <source>Loading…</source>
+        <target state="translated">Cargando…</target>
+      </trans-unit>
+      <trans-unit id="overview.no_access" datatype="html">
+        <source>Your role doesn&apos;t include this summary. Use the menu to go to your work.</source>
+        <target state="translated">Tu rol no incluye este resumen. Usa el menú para ir a tu trabajo.</target>
+      </trans-unit>
+      <trans-unit id="overview.failed" datatype="html">
+        <source>Part of this couldn&apos;t be loaded, so something may be missing here. Try Refresh.</source>
+        <target state="translated">No se pudo cargar una parte, así que aquí puede faltar algo. Pulsa Actualizar.</target>
+      </trans-unit>
+      <trans-unit id="overview.waiting" datatype="html">
+        <source>Waiting for you</source>
+        <target state="translated">Por atender</target>
+      </trans-unit>
+      <trans-unit id="overview.nothing" datatype="html">
+        <source>Nothing is waiting for you.</source>
+        <target state="translated">No tienes nada pendiente.</target>
+      </trans-unit>
+      <trans-unit id="overview.working" datatype="html">
+        <source>Working now (<x id="INTERPOLATION" equiv-text="{{ workingCount }}"/>)</source>
+        <target state="translated">Trabajando ahora (<x id="INTERPOLATION" equiv-text="{{ workingCount }}"/>)</target>
+      </trans-unit>
+      <trans-unit id="overview.nobody" datatype="html">
+        <source>Nobody is clocked in.</source>
+        <target state="translated">Nadie ha marcado entrada.</target>
+      </trans-unit>
+      <trans-unit id="overview.overtime" datatype="html">
+        <source>Overtime this week</source>
+        <target state="translated">Horas extra esta semana</target>
+      </trans-unit>
+      <trans-unit id="overview.weekly_limit" datatype="html">
+        <source>After <x id="INTERPOLATION" equiv-text="{{ outlook.weeklyLimitHours }}"/> h a week.</source>
+        <target state="translated">Después de <x id="INTERPOLATION" equiv-text="{{ outlook.weeklyLimitHours }}"/> h a la semana.</target>
+      </trans-unit>
+      <trans-unit id="overview.daily_limit" datatype="html">
+        <source> After <x id="INTERPOLATION" equiv-text="{{ outlook.dailyLimitHours }}"/> h a day.</source>
+        <target state="translated"> Después de <x id="INTERPOLATION" equiv-text="{{ outlook.dailyLimitHours }}"/> h al día.</target>
+      </trans-unit>
+      <trans-unit id="overview.no_limit" datatype="html">
+        <source>No limit is set in Settings, so nothing counts as overtime.</source>
+        <target state="translated">No hay un tope en Configuración, así que nada cuenta como hora extra.</target>
+      </trans-unit>
+      <trans-unit id="overview.no_overtime" datatype="html">
+        <source> With the shifts planned, nobody goes over.</source>
+        <target state="translated"> Con los turnos planeados, nadie se pasa.</target>
+      </trans-unit>
+      <trans-unit id="overview.col_person" datatype="html">
+        <source>Person</source>
+        <target state="translated">Persona</target>
+      </trans-unit>
+      <trans-unit id="overview.col_worked" datatype="html">
+        <source>Worked</source>
+        <target state="translated">Trabajadas</target>
+      </trans-unit>
+      <trans-unit id="overview.col_planned" datatype="html">
+        <source>Still planned</source>
+        <target state="translated">Por trabajar</target>
+      </trans-unit>
+      <trans-unit id="overview.col_overtime" datatype="html">
+        <source>Overtime now</source>
+        <target state="translated">Extra hasta ahora</target>
+      </trans-unit>
+      <trans-unit id="overview.col_expected" datatype="html">
+        <source>Overtime expected</source>
+        <target state="translated">Extra al final</target>
+      </trans-unit>
+      <trans-unit id="overview.open_schedule" datatype="html">
+        <source>Change the schedule</source>
+        <target state="translated">Cambiar el horario</target>
+      </trans-unit>
+      <trans-unit id="overview.not_arrived" datatype="html">
+        <source>People who haven&apos;t clocked in</source>
+        <target state="translated">Personas que no han marcado entrada</target>
+      </trans-unit>
+      <trans-unit id="overview.not_out" datatype="html">
+        <source>People who haven&apos;t clocked out</source>
+        <target state="translated">Personas que no han marcado salida</target>
+      </trans-unit>
+      <trans-unit id="overview.days_to_approve" datatype="html">
+        <source>Days of work to approve</source>
+        <target state="translated">Días de trabajo por aprobar</target>
+      </trans-unit>
+      <trans-unit id="overview.requests" datatype="html">
+        <source>Time off requests to answer</source>
+        <target state="translated">Solicitudes de ausencia por responder</target>
+      </trans-unit>
+      <trans-unit id="schedule.offer_sent" datatype="html">
+        <source>Sent.</source>
+        <target state="translated">Enviado.</target>
+      </trans-unit>
+      <trans-unit id="schedule.offer_not_sent" datatype="html">
+        <source>It didn't reach them. They may not have the app, or notifications are off in Settings. Call them instead.</source>
+        <target state="translated">No le llegó. Puede que no tenga la app o que las notificaciones estén apagadas en Configuración. Mejor llámalo.</target>
       </trans-unit>
     </body>
   </file>

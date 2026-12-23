@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ShiftWork.Api.Models;
 
 namespace ShiftWork.Api.Services
 {
@@ -9,6 +10,11 @@ namespace ShiftWork.Api.Services
     /// <param name="WeeklyMinutes">Minutes in a work week before overtime. 0 = no weekly limit.</param>
     public record OvertimeRule(DayOfWeek FirstDay, int DailyMinutes, int WeeklyMinutes)
     {
+        public static OvertimeRule For(CompanySettings settings) => new(FirstDayOf(settings.FirstDayOfWeek),
+            (int)Math.Round(settings.DailyOvertimeThreshold * 60), (int)Math.Round(settings.WeeklyOvertimeThreshold * 60));
+
+        public static DayOfWeek FirstDayOf(string? name) => name == "Monday" ? DayOfWeek.Monday : DayOfWeek.Sunday;
+
         public DateOnly WeekStart(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek - (int)FirstDay + 7) % 7));
     }
 

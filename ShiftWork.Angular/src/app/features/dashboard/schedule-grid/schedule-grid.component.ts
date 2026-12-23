@@ -340,7 +340,9 @@ export class ScheduleGridComponent implements OnInit {
               .notifyReplacementCandidates(this.activeCompany!.companyId, req.requestId, { personIds: [event.personId], channel: event.channel })
               .subscribe({
                 next: (resp) => {
-                  alert(`Notification sent (attempted ${resp.attempted}, succeeded ${resp.succeeded}).`);
+                  alert(resp.succeeded > 0
+                    ? $localize`:@@schedule.offer_sent:Sent.`
+                    : $localize`:@@schedule.offer_not_sent:It didn't reach them. They may not have the app, or notifications are off in Settings. Call them instead.`);
                 },
                 error: (err) => {
                   console.error('Failed to notify candidate', err);

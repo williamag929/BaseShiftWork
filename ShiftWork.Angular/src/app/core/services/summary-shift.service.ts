@@ -36,6 +36,19 @@ export interface PayPeriod { start: string; end: string; }
 /** Hours past a limit are overtime. 0 = no limit. */
 export interface PayPeriods { current: PayPeriod; previous: PayPeriod; weeklyLimitHours: number; dailyLimitHours: number; }
 
+export interface OvertimePerson {
+  personId: number;
+  name: string;
+  workedHours: number;
+  /** Still planned until the end of the week. */
+  plannedHours: number;
+  overtimeHours: number;
+  expectedOvertimeHours: number;
+}
+
+/** This week, against the company's limits. 0 = no limit. */
+export interface OvertimeOutlook { weekStart: string; weekEnd: string; weeklyLimitHours: number; dailyLimitHours: number; people: OvertimePerson[]; }
+
 @Injectable({
   providedIn: 'root'
 })
@@ -69,6 +82,10 @@ export class SummaryShiftService {
 
   getPayPeriods(companyId: string): Observable<PayPeriods> {
     return this.http.get<PayPeriods>(`${this.apiUrl}/companies/${companyId}/ScheduleShiftSummaries/pay-periods`);
+  }
+
+  getOvertimeOutlook(companyId: string): Observable<OvertimeOutlook> {
+    return this.http.get<OvertimeOutlook>(`${this.apiUrl}/companies/${companyId}/ScheduleShiftSummaries/overtime-outlook`);
   }
 
   upsertApproval(

@@ -39,6 +39,11 @@ public sealed class WorkedTimeWorld : IDisposable
 
     public WorkedTimeService Service() => new(Db, new CompanySettingsService(Db), new CompanyTimeZoneService(Db), Clock);
 
+    public PlannedShiftService Planned() => new(Db, new CompanyTimeZoneService(Db));
+
+    public OvertimeOutlookService Outlook() =>
+        new(Db, Service(), Planned(), new CompanySettingsService(Db), new CompanyTimeZoneService(Db), Clock);
+
     public ScheduleShiftSummaryService Summaries() =>
         new(Db, Service(), new CompanySettingsService(Db), new CompanyTimeZoneService(Db), Clock);
 
