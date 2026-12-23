@@ -16,8 +16,68 @@ public class ScheduleShiftSummaryServiceTests : IDisposable
     private async Task<List<ScheduleShiftSummaryDto>> Get(int day = 5, int? site = null)
     {
         await _w.Db.SaveChangesAsync();
-        return await new ScheduleShiftSummaryService(_w.Db, _w.Service())
+        return await _w.Summaries()
             .GetScheduleShiftSummary(CompanyId, new DateTime(2027, 1, day), new DateTime(2027, 1, day), site, null);
+    }
+
+    // Monday 4 to Friday 8 January 2027: ten hours a day less the half-hour break is 47.5.
+    private void FiveLongDays(int site = SiteA)
+    {
+        for (var day = 4; day <= 8; day++) _w.Worked(5, Utc(1, day, 7), Utc(1, day, 17), day == 8 ? site : SiteA);
+    }
+
+    [Fact]
+    public async Task Overtime_CountsTheWholeWeek_WhenOneDayIsAskedFor()
+    {
+        FiveLongDays();
+
+        Assert.Equal(0, Assert.Single(await Get(7)).OvertimeHours);
+        var friday = Assert.Single(await Get(8));
+        Assert.Equal(7.5, friday.OvertimeHours);
+        Assert.Equal(2, friday.RegularHours);
+        Assert.Equal(9.5, friday.TotalHours);
+    }
+
+    [Fact]
+    public async Task Overtime_CountsEverySite_WhenOneSiteIsAskedFor()
+    {
+        FiveLongDays(SiteB);
+        Assert.Equal(7.5, Assert.Single(await Get(8, SiteB)).OvertimeHours);
+    }
+
+    [Fact]
+    public async Task Overtime_FollowsTheCompanyLimits()
+    {
+        FiveLongDays();
+        var settings = _w.Db.CompanySettings.Single();
+        settings.DailyOvertimeThreshold = 8;
+        settings.WeeklyOvertimeThreshold = 0;
+
+        Assert.Equal(1.5, Assert.Single(await Get(4)).OvertimeHours);
+    }
+
+    [Fact]
+    public async Task ADayMarkedAvoid_DoesNotUseUpTheWeek()
+    {
+        FiveLongDays();
+        _w.Db.ShiftSummaryApprovals.Add(new ShiftSummaryApproval { CompanyId = CompanyId, PersonId = 5, Day = new DateTime(2027, 1, 4), Status = "avoid" });
+
+        Assert.Equal(0, Assert.Single(await Get(4)).OvertimeHours);
+        Assert.Equal(0, Assert.Single(await Get(8)).OvertimeHours);
+    }
+
+    [Fact]
+    public async Task PayPeriods_UseTheCompanyDay()
+    {
+        var settings = _w.Db.CompanySettings.Single();
+        settings.PayrollPeriod = "Monthly";
+        await _w.Db.SaveChangesAsync();
+        _w.Clock.SetUtcNow(new DateTimeOffset(2027, 3, 1, 3, 0, 0, TimeSpan.Zero)); // still 28 February in New York
+
+        var periods = await _w.Summaries().GetPayPeriodsAsync(CompanyId);
+
+        Assert.Equal(new PayPeriod(Day(2, 1), Day(2, 28)), periods.Current);
+        Assert.Equal(new PayPeriod(Day(1, 1), Day(1, 31)), periods.Previous);
     }
 
     [Fact]
@@ -78,7 +138,7 @@ public class ScheduleShiftSummaryServiceTests : IDisposable
         _w.Punch(5, "clockin", Utc(2, 2, 7), SiteA);
         await _w.Db.SaveChangesAsync();
 
-        var rows = await new ScheduleShiftSummaryService(_w.Db, _w.Service())
+        var rows = await _w.Summaries()
             .GetScheduleShiftSummary(CompanyId, new DateTime(2027, 2, 2), new DateTime(2027, 2, 2), null, null);
 
         Assert.Equal("open", Assert.Single(rows).Issue);

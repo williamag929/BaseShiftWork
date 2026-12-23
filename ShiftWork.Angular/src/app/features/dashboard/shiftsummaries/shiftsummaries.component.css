@@ -375,3 +375,11 @@
   color: var(--lz-danger-ink);
   font-weight: 500;
 }
+
+.period-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+.period-btn { min-height: 48px; border: 2px solid var(--lz-line); border-radius: 10px; }
+.period-btn span { margin-left: 0.5rem; font-weight: 400; }
+.totals { margin-bottom: 1.5rem; overflow-x: auto; }
+.totals-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; }
+.summary-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.summary-table .overtime, .info-value.overtime { color: var(--lz-amber-ink); font-weight: 700; }

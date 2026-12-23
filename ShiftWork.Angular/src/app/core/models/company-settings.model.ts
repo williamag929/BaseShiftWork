@@ -64,6 +64,8 @@ export interface CompanySettings {
   // ==================== System Settings ====================
   fiscalYearStartMonth: number;
   payrollPeriod: string;
+  /** A day on which a two-week period started, as yyyy-MM-dd. */
+  payPeriodStart: string | null;
   employeeIdPrefix: string;
   requireTwoFactorAuth: boolean;
   sessionTimeout: number;

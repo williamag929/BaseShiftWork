@@ -4098,6 +4098,50 @@ Opción C</target>
         <source>Break (min)</source>
         <target state="translated">Descanso (min)</target>
       </trans-unit>
+      <trans-unit id="shift_summaries.previous_period" datatype="html">
+        <source>Previous pay period</source>
+        <target state="translated">Período de pago anterior</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.current_period" datatype="html">
+        <source>Current pay period</source>
+        <target state="translated">Período de pago actual</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.totals_title" datatype="html">
+        <source>Hours by person</source>
+        <target state="translated">Horas por persona</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.export_totals" datatype="html">
+        <source>Export totals</source>
+        <target state="translated">Exportar totales</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.col_regular" datatype="html">
+        <source>Regular</source>
+        <target state="translated">Normales</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.col_overtime" datatype="html">
+        <source>Overtime</source>
+        <target state="translated">Extra</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.col_to_review" datatype="html">
+        <source>Days to approve</source>
+        <target state="translated">Días por aprobar</target>
+      </trans-unit>
+      <trans-unit id="settings.daily_ot_hint" datatype="html">
+        <source>0 = no daily limit. Hours past it are overtime at once.</source>
+        <target state="translated">0 = sin límite diario. Las horas que lo pasan son extra desde ese día.</target>
+      </trans-unit>
+      <trans-unit id="settings.weekly_ot_hint" datatype="html">
+        <source>Counted from the first day of the week, at every site. Check the rule for your state with your accountant.</source>
+        <target state="translated">Se cuentan desde el primer día de la semana, en todos los sitios. Confirma la regla de tu estado con tu contador.</target>
+      </trans-unit>
+      <trans-unit id="settings.pay_period_start" datatype="html">
+        <source>First day of any two-week period</source>
+        <target state="translated">Primer día de cualquier período de dos semanas</target>
+      </trans-unit>
+      <trans-unit id="settings.pay_period_start_hint" datatype="html">
+        <source>For example, the first day of your last payroll. The other periods follow from it.</source>
+        <target state="translated">Por ejemplo, el primer día de tu última nómina. Los demás períodos se calculan desde ahí.</target>
+      </trans-unit>
       <trans-unit id="shift_summaries.col_hours" datatype="html">
         <source>Total Hours</source>
         <target state="translated">Horas totales</target>

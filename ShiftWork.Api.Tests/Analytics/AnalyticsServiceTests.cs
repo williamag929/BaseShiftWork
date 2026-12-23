@@ -233,7 +233,7 @@ public class AnalyticsServiceTests : IDisposable
         w.Punch(5, "clockin", Utc(1, 8, 7), SiteA);
         await w.Db.SaveChangesAsync();
 
-        var rows = await new ScheduleShiftSummaryService(w.Db, w.Service())
+        var rows = await w.Summaries()
             .GetScheduleShiftSummary(WorkedTimeWorld.CompanyId, new DateTime(2027, 1, 5), new DateTime(2027, 1, 8), null, null);
         var totals = (await NewYork(w).GetHoursSummaryAsync(WorkedTimeWorld.CompanyId, January(5, 8))).Totals;
 

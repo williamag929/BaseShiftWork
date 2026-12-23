@@ -2,8 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import { Observable, of } from 'rxjs';
-import { tap } from 'rxjs/operators';
-import { SummaryShift, SummaryShiftService } from 'src/app/core/services/summary-shift.service';
+import { finalize, shareReplay, tap } from 'rxjs/operators';
+import { PayPeriod, SummaryShift, SummaryShiftService } from 'src/app/core/services/summary-shift.service';
 import { LocationService } from 'src/app/core/services/location.service';
 import { PeopleService } from 'src/app/core/services/people.service';
 import { Location } from 'src/app/core/models/location.model';
@@ -14,6 +14,7 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { Store } from '@ngrx/store';
 import { AppState } from 'src/app/store/app.state';
 
+export interface PersonTotals { personId: number; personName: string; regular: number; overtime: number; total: number; toReview: number; }
 
 @Component({
   selector: 'app-shiftsummaries',
@@ -43,7 +44,12 @@ export class ShiftsummariesComponent implements OnInit {
   shiftsList: SummaryShift[] = [];
   exportApprovedOnly = true;
   bulkStatus: 'not_shifted'|'shifted'|'approved'|'avoid' = 'approved';
+  payPeriods: { current: PayPeriod; previous: PayPeriod } | null = null;
   private selectedKeys = new Set<string>();
+  private saving = 0;
+  /** The days the rows on screen belong to; the form may already say something else. */
+  private shown = { startDate: '', endDate: '' };
+  private hoursChanged = false;
   readonly statusOptions: Array<{ value: 'not_shifted'|'shifted'|'approved'|'avoid'; label: string }> = [
     { value: 'not_shifted', label: 'Not Shifted' },
     { value: 'shifted', label: 'Shifted' },
@@ -81,6 +87,7 @@ export class ShiftsummariesComponent implements OnInit {
         this.activeCompany = company;
         this.locations$ = this.locationService.getLocations(company.companyId);
         this.people$ = this.peopleService.getPeople(company.companyId);
+        this.summaryShiftService.getPayPeriods(company.companyId).subscribe({ next: p => this.payPeriods = p, error: () => this.payPeriods = null });
         this.getShifts();
         this.loading = false;
       }
@@ -100,12 +107,41 @@ export class ShiftsummariesComponent implements OnInit {
       ).pipe(
         tap(list => {
           this.shiftsList = list || [];
+          this.shown = { startDate, endDate };
           // prune selections no longer present
           const valid = new Set(this.shiftsList.map(s => this.selectionKey(s)));
           this.selectedKeys.forEach(k => { if (!valid.has(k)) this.selectedKeys.delete(k); });
-        })
+        }),
+        shareReplay(1)
       );
     }
+  }
+
+  usePeriod(period: PayPeriod): void {
+    this.filterForm.patchValue({ startDate: period.start, endDate: period.end });
+    this.getShifts();
+  }
+
+  isPeriod(period: PayPeriod): boolean {
+    return this.filterForm.value.startDate === period.start && this.filterForm.value.endDate === period.end;
+  }
+
+  /** Days marked "avoid" are not paid, so they are left out. */
+  totalsOf(rows: SummaryShift[]): PersonTotals[] {
+    const people = new Map<number, PersonTotals>();
+    const toReview = new Set<string>();
+    for (const s of rows.filter(r => r.status !== 'avoid')) {
+      const t = people.get(s.personId) ?? { personId: s.personId, personName: s.personName, regular: 0, overtime: 0, total: 0, toReview: 0 };
+      t.regular += s.regularHours;
+      t.overtime += s.overtimeHours;
+      t.total += s.totalHours;
+      people.set(s.personId, t);
+      if (s.status !== 'approved' && !toReview.has(this.selectionKey(s))) {
+        toReview.add(this.selectionKey(s));
+        t.toReview++;
+      }
+    }
+    return [...people.values()].sort((a, b) => a.personName.localeCompare(b.personName));
   }
 
   toggleView(mode: 'cards' | 'table') {
@@ -117,7 +153,7 @@ export class ShiftsummariesComponent implements OnInit {
     if (!rows.length) {
       return;
     }
-    const header = ['Day','Person','Location','Area','Start Time','End Time','Break Time (min)','Total Hours'];
+    const header = ['Day','Person','Location','Area','Start Time','End Time','Break Time (min)','Regular Hours','Overtime Hours','Total Hours'];
     const csvLines = [header.join(',')];
     for (const s of rows) {
       const day = this.formatDate(s.day);
@@ -131,12 +167,30 @@ export class ShiftsummariesComponent implements OnInit {
         this.escapeCsv(start),
         this.escapeCsv(end),
         String(s.breakTime ?? 0),
-        String(s.totalHours ?? 0)
+        this.round(s.regularHours, 4),
+        this.round(s.overtimeHours, 4),
+        this.round(s.totalHours, 4)
       ].join(',');
       csvLines.push(line);
     }
     const csvContent = '\uFEFF' + csvLines.join('\n');
-    this.downloadCsv(`shift-summaries_${this.filterForm.value.startDate}_${this.filterForm.value.endDate}.csv`, csvContent);
+    this.downloadCsv(`shift-summaries_${this.shown.startDate}_${this.shown.endDate}.csv`, csvContent);
+  }
+
+  /** One line per person for payroll. The days still to review say whose total is not final. */
+  exportTotals() {
+    const { startDate, endDate } = this.shown;
+    const paid = this.totalsOf(this.shiftsList.filter(r => !this.exportApprovedOnly || r.status === 'approved'));
+    const review = new Map(this.totalsOf(this.shiftsList).map(t => [t.personId, t.toReview]));
+    if (!paid.length) return;
+    const lines = ['Person,From,To,Regular Hours,Overtime Hours,Total Hours,Days Not Approved', ...paid.map(t => [
+      this.escapeCsv(t.personName), startDate, endDate, this.round(Number(this.round(t.total, 2)) - Number(this.round(t.overtime, 2)), 2), this.round(t.overtime, 2), this.round(t.total, 2), review.get(t.personId) ?? 0
+    ].join(','))];
+    this.downloadCsv(`hours-by-person_${startDate}_${endDate}.csv`, '\uFEFF' + lines.join('\n'));
+  }
+
+  private round(hours: number, decimals: number): string {
+    return String(Number((hours ?? 0).toFixed(decimals)));
   }
 
   private downloadCsv(filename: string, content: string) {
@@ -170,7 +224,8 @@ export class ShiftsummariesComponent implements OnInit {
 
   private escapeCsv(field: string): string {
     if (field == null) return '';
-    const f = String(field);
+    // Names are typed by people, and a spreadsheet runs a cell that starts like a formula.
+    const f = /^[=+\-@\t\r]/.test(field) ? `'${field}` : String(field);
     return /[",\n]/.test(f) ? '"' + f.replace(/"/g, '""') + '"' : f;
   }
 
@@ -194,7 +249,15 @@ export class ShiftsummariesComponent implements OnInit {
       day: shift.day.substring(0, 10),
       status,
     } as const;
+    // A day that starts or stops being paid moves the overtime of the rest of its week.
+    if (status === 'avoid' || shift.status === 'avoid') this.hoursChanged = true;
+    this.saving++;
     this.summaryShiftService.upsertApproval(this.activeCompany.companyId, payload)
+      .pipe(finalize(() => {
+        if (--this.saving > 0 || !this.hoursChanged) return;
+        this.hoursChanged = false;
+        this.getShifts();
+      }))
       .subscribe({
         next: _ => {
           const key = this.selectionKey(shift);

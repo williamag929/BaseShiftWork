@@ -39,6 +39,9 @@ public sealed class WorkedTimeWorld : IDisposable
 
     public WorkedTimeService Service() => new(Db, new CompanySettingsService(Db), new CompanyTimeZoneService(Db), Clock);
 
+    public ScheduleShiftSummaryService Summaries() =>
+        new(Db, Service(), new CompanySettingsService(Db), new CompanyTimeZoneService(Db), Clock);
+
     public static DateTime Utc(int month, int day, int hour, int minute = 0) =>
         TimeZoneInfo.ConvertTimeToUtc(new DateTime(2027, month, day, hour, minute, 0, DateTimeKind.Unspecified), Ny);
 

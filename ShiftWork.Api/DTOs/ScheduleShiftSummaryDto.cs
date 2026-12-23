@@ -16,6 +16,9 @@ namespace ShiftWork.Api.DTOs
         public DateTime? MaxEndTime { get; set; }
         public double BreakTime { get; set; }
         public double TotalHours { get; set; }
+        /// <summary>RegularHours + OvertimeHours = TotalHours. The week counts every site, whatever was asked for.</summary>
+        public double RegularHours { get; set; }
+        public double OvertimeHours { get; set; }
         public bool BreakAutoDeducted { get; set; }
         public int ShiftCount { get; set; }
 
@@ -34,4 +37,6 @@ namespace ShiftWork.Api.DTOs
         /// <summary>Approved before approvals kept the hours, so a later change can't be detected.</summary>
         public bool ApprovedWithoutHours { get; set; }
     }
+
+    public record PayPeriodsDto(ShiftWork.Api.Services.PayPeriod Current, ShiftWork.Api.Services.PayPeriod Previous);
 }

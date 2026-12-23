@@ -23,5 +23,10 @@ namespace ShiftWork.Api.Controllers
             var summary = await _scheduleShiftSummaryService.GetScheduleShiftSummary(companyId, startDate, endDate, locationId, personId);
             return Ok(summary);
         }
+
+        [HttpGet("pay-periods")]
+        [Authorize(Policy = "schedule-shift-summaries.read")]
+        public async Task<IActionResult> GetPayPeriods(string companyId) =>
+            Ok(await _scheduleShiftSummaryService.GetPayPeriodsAsync(companyId));
     }
 }

@@ -12,11 +12,29 @@ namespace ShiftWork.Api.Services
     {
         private readonly ShiftWorkContext _context;
         private readonly IWorkedTimeService _workedTime;
+        private readonly ICompanySettingsService _settings;
+        private readonly ICompanyTimeZoneService _companyZone;
+        private readonly TimeProvider _time;
 
-        public ScheduleShiftSummaryService(ShiftWorkContext context, IWorkedTimeService workedTime)
+        public ScheduleShiftSummaryService(ShiftWorkContext context, IWorkedTimeService workedTime, ICompanySettingsService settings,
+            ICompanyTimeZoneService companyZone, TimeProvider time)
         {
             _context = context;
             _workedTime = workedTime;
+            _settings = settings;
+            _companyZone = companyZone;
+            _time = time;
+        }
+
+        public async Task<PayPeriodsDto> GetPayPeriodsAsync(string companyId, DateOnly? day = null)
+        {
+            var settings = await _settings.GetOrCreateSettings(companyId);
+            var today = day ?? DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTimeFromUtc(_time.GetUtcNow().UtcDateTime, await _companyZone.GetAsync(companyId)));
+            var first = FirstDay(settings.FirstDayOfWeek);
+
+            var current = PayPeriod.Containing(today, settings.PayrollPeriod, first, settings.PayPeriodStart);
+            return new PayPeriodsDto(current, current.Previous(settings.PayrollPeriod, first, settings.PayPeriodStart));
         }
 
         /// <summary>One row per person, local day and site. startDate and endDate are local dates, both included.</summary>
@@ -25,7 +43,13 @@ namespace ShiftWork.Api.Services
             var from = DateOnly.FromDateTime(startDate);
             var to = DateOnly.FromDateTime(endDate);
 
-            var shifts = await _workedTime.GetAsync(companyId, from, to, personId);
+            var settings = await _settings.GetOrCreateSettings(companyId);
+            var rule = new OvertimeRule(FirstDay(settings.FirstDayOfWeek),
+                Minutes(settings.DailyOvertimeThreshold), Minutes(settings.WeeklyOvertimeThreshold));
+            var weekStart = rule.WeekStart(from);
+
+            var week = await _workedTime.GetAsync(companyId, weekStart, to, personId);
+            var shifts = week.Where(s => s.Shift.Day >= from).ToList();
             if (shifts.Count == 0) return new List<ScheduleShiftSummaryDto>();
 
             var people = await _context.Persons.AsNoTracking()
@@ -41,13 +65,17 @@ namespace ShiftWork.Api.Services
                 .Select(a => new { a.AreaId, a.Name })
                 .ToDictionaryAsync(a => a.AreaId, a => a.Name);
 
-            var firstDay = from.ToDateTime(TimeOnly.MinValue);
+            var firstDay = weekStart.ToDateTime(TimeOnly.MinValue);
             var lastDay = to.ToDateTime(TimeOnly.MinValue);
             var approvals = (await _context.ShiftSummaryApprovals.AsNoTracking()
                     .Where(a => a.CompanyId == companyId && a.Day >= firstDay && a.Day <= lastDay)
                     .ToListAsync())
                 .GroupBy(a => (a.PersonId, Day: DateOnly.FromDateTime(a.Day)))
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.Id).First());
+
+            // A day marked "avoid" is not paid, so it doesn't use up the week either.
+            var overtime = OvertimeCalculator.Calculate(
+                week.Select(s => s.Shift).Where(s => approvals.GetValueOrDefault((s.PersonId, s.Day))?.Status != "avoid"), rule);
 
             // An approval covers the whole day, so compare it with every site even when one site is asked for.
             var changedDays = shifts
@@ -66,6 +94,8 @@ namespace ShiftWork.Api.Services
                     var (person, day, site) = row.Key;
                     approvals.TryGetValue((person, day), out var approval);
                     var changed = changedDays.Contains((person, day));
+                    var worked = row.Sum(s => s.Shift.WorkedMinutes);
+                    var extra = row.Sum(s => overtime.GetValueOrDefault(s.Shift));
                     var area = row.Select(s => s.AreaId).FirstOrDefault(a => a.HasValue) ?? 0;
 
                     return new ScheduleShiftSummaryDto
@@ -81,7 +111,9 @@ namespace ShiftWork.Api.Services
                         MaxEndTime = row.Max(s => s.Shift.OutUtc),
                         BreakTime = row.Sum(s => s.Shift.BreakMinutes),
                         BreakAutoDeducted = row.Any(s => s.Shift.BreakAutoDeducted),
-                        TotalHours = row.Sum(s => s.Shift.WorkedMinutes) / 60d,
+                        TotalHours = worked / 60d,
+                        RegularHours = (worked - extra) / 60d,
+                        OvertimeHours = extra / 60d,
                         ShiftCount = row.Count(),
                         Issue = IssueFor(row.Select(s => s.Shift)),
                         Status = changed ? "shifted" : approval?.Status ?? "shifted",
@@ -94,6 +126,10 @@ namespace ShiftWork.Api.Services
                 .OrderBy(r => r.Day).ThenBy(r => r.PersonName).ThenBy(r => r.LocationName)
                 .ToList();
         }
+
+        private static DayOfWeek FirstDay(string? name) => name == "Monday" ? DayOfWeek.Monday : DayOfWeek.Sunday;
+
+        private static int Minutes(decimal hours) => (int)Math.Round(hours * 60);
 
         private static string? IssueFor(IEnumerable<WorkedShift> shifts)
         {

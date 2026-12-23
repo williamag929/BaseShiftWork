@@ -20,6 +20,24 @@ public class AutoDeductBreakSettingTests
     }
 
     [Fact]
+    public void ThePayPeriodStart_CanBeSetAndCleared()
+    {
+        var day = new DateOnly(2027, 1, 4);
+        var stored = new CompanySettings { CompanyId = "1" };
+        Mapper.Map(new CompanySettingsDto { CompanyId = "1", PayPeriodStart = day }, stored);
+        Assert.Equal(day, stored.PayPeriodStart);
+        Mapper.Map(new CompanySettingsDto { CompanyId = "1" }, stored);
+        Assert.Null(stored.PayPeriodStart);
+    }
+
+    [Fact]
+    public void ANewCompany_HasAWeeklyLimitAndNoDailyOne()
+    {
+        var settings = new CompanySettings();
+        Assert.Equal((0m, 40m), (settings.DailyOvertimeThreshold, settings.WeeklyOvertimeThreshold));
+    }
+
+    [Fact]
     public void Zero_IsAValueAndIsSaved()
     {
         var stored = new CompanySettings { CompanyId = "1" };
