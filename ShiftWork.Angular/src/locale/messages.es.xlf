@@ -3594,6 +3594,58 @@
         <source>The status wasn't saved. Try again.</source>
         <target state="translated">No se guardó el estado. Inténtalo de nuevo.</target>
       </trans-unit>
+      <trans-unit id="procore.server_key_missing" datatype="html">
+        <source>The server can't keep the Procore secret. Its administrator has to set SECRETS_KEY.</source>
+        <target state="translated">El servidor no puede guardar el secreto de Procore. Su administrador tiene que configurar SECRETS_KEY.</target>
+      </trans-unit>
+      <trans-unit id="procore.address_refused" datatype="html">
+        <source>Use an https Procore address in the API base URL and the token URL.</source>
+        <target state="translated">Usa una dirección https de Procore en la URL base de la API y en la URL del token.</target>
+      </trans-unit>
+      <trans-unit id="procore.secret_needed" datatype="html">
+        <source>Enter the client secret again to change the client ID or the addresses.</source>
+        <target state="translated">Escribe otra vez el secreto de cliente para cambiar el ID de cliente o las direcciones.</target>
+      </trans-unit>
+      <trans-unit id="procore.not_configured" datatype="html">
+        <source>Enter the client ID and the client secret, and save.</source>
+        <target state="translated">Escribe el ID de cliente y el secreto de cliente, y guarda.</target>
+      </trans-unit>
+      <trans-unit id="procore.token_refused" datatype="html">
+        <source>Procore did not accept the client ID and secret. Check them and the token URL.</source>
+        <target state="translated">Procore no aceptó el ID y el secreto de cliente. Revísalos, y también la URL del token.</target>
+      </trans-unit>
+      <trans-unit id="procore.no_connection" datatype="html">
+        <source>Save the connection first.</source>
+        <target state="translated">Primero guarda la conexión.</target>
+      </trans-unit>
+      <trans-unit id="procore.save_failed" datatype="html">
+        <source>The connection wasn't saved. Try again.</source>
+        <target state="translated">No se guardó la conexión. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="procore.saved" datatype="html">
+        <source>Procore connection saved.</source>
+        <target state="translated">Conexión con Procore guardada.</target>
+      </trans-unit>
+      <trans-unit id="procore.connected" datatype="html">
+        <source>Connected to Procore.</source>
+        <target state="translated">Conectado a Procore.</target>
+      </trans-unit>
+      <trans-unit id="procore.test_failed" datatype="html">
+        <source>The connection test failed.</source>
+        <target state="translated">La prueba de conexión falló.</target>
+      </trans-unit>
+      <trans-unit id="procore.worker_saved" datatype="html">
+        <source>Procore worker ID saved for <x id="name" equiv-text="person.name"/>.</source>
+        <target state="translated">ID de trabajador de Procore guardado para <x id="name" equiv-text="person.name"/>.</target>
+      </trans-unit>
+      <trans-unit id="procore.mapping_saved" datatype="html">
+        <source>Mapping saved for <x id="name" equiv-text="location.name"/>.</source>
+        <target state="translated">Asignación guardada para <x id="name" equiv-text="location.name"/>.</target>
+      </trans-unit>
+      <trans-unit id="procore.mapping_failed" datatype="html">
+        <source>The mapping for <x id="name" equiv-text="name"/> wasn't saved.</source>
+        <target state="translated">No se guardó la asignación de <x id="name" equiv-text="name"/>.</target>
+      </trans-unit>
       <trans-unit id="procore.auto_push_on_approval" datatype="html">
         <source>Send to Procore when a report is approved</source>
         <target state="translated">Enviar a Procore cuando se aprueba un reporte</target>

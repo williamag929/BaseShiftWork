@@ -193,7 +193,7 @@ Environment variables expected (Program.cs):
 - `DB_CONNECTION_STRING` (PostgreSQL connection string)
 - `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_API_KEY` (see notes below)
 - `WEBHOOK_URL` (optional; webhook endpoint URL for integration with external systems like Zapier, n8n, Make, or custom clients)
-- `WEBHOOK_SECRET_KEY` (optional; secret key for HMAC SHA256 signature; defaults to "default-secret-key")
+- `WEBHOOK_SECRET_KEY` (optional; secret key for HMAC SHA256 signature, at least 32 characters; without it nothing is sent)
 
 Run:
 

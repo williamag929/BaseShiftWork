@@ -59,6 +59,8 @@ services:
       # Encrypts the Procore credentials. Without it they can't be saved.
       SECRETS_KEY: "${SECRETS_KEY:-}"
       SECRETS_KEY_PREVIOUS: "${SECRETS_KEY_PREVIOUS:-}"
+      # Optional. More hosts Procore requests may go to, besides Procore's own.
+      PROCORE_ALLOWED_HOSTS: "${PROCORE_ALLOWED_HOSTS:-}"
       # Optional. Proxies in front of the API, as addresses or ranges separated by commas.
       TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
       # Email (SMTP)

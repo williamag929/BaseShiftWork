@@ -26,10 +26,13 @@ namespace ShiftWork.Api.Helpers
 
         public ProcoreSecrets(string? key, string? previousKey = null)
         {
-            if (key?.Trim().Length >= MinimumKeyLength) _box = new SecretBox("loqzen-procore", key, previousKey);
+            key = key?.Trim();
+            if (key?.Length >= MinimumKeyLength) _box = new SecretBox("loqzen-procore", key, previousKey?.Trim());
         }
 
         public bool HasKey => _box != null;
+
+        public static bool IsSealed(string? stored) => stored?.StartsWith(Mark, StringComparison.Ordinal) == true;
 
         public string Seal(string companyId, string purpose, string plain) =>
             _box == null

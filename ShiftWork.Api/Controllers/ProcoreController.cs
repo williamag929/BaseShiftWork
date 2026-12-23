@@ -62,6 +62,10 @@ namespace ShiftWork.Api.Controllers
             {
                 return Ok(Show(await _procoreService.SaveConnectionAsync(companyId, input)));
             }
+            catch (ProcoreException ex)
+            {
+                return BadRequest(new { code = ex.Code, message = ex.Message });
+            }
             catch (SecretsKeyMissingException ex)
             {
                 return StatusCode(503, new { code = "secrets_key_missing", message = ex.Message });

@@ -130,8 +130,8 @@ export class ProcoreComponent implements OnInit, OnDestroy {
       return;
     }
     this.peopleService.updatePerson(this.activeCompany.companyId, person.personId, person).subscribe({
-      next: () => this.toastr.success(`Procore worker ID saved for ${person.name}.`),
-      error: () => this.toastr.error(`Failed to save mapping for ${person.name}.`)
+      next: () => this.toastr.success($localize`:@@procore.worker_saved:Procore worker ID saved for ${person.name}:name:.`),
+      error: () => this.toastr.error($localize`:@@procore.mapping_failed:The mapping for ${person.name}:name: wasn't saved.`)
     });
   }
 
@@ -150,13 +150,12 @@ export class ProcoreComponent implements OnInit, OnDestroy {
         this.connection = connection;
         this.connectionForm.patchValue({ clientSecret: '' });
         this.saving = false;
-        this.toastr.success('Procore connection saved.');
+        this.toastr.success($localize`:@@procore.saved:Procore connection saved.`);
       },
       error: (error) => {
         this.saving = false;
-        this.toastr.error(error?.error?.code === 'secrets_key_missing'
-          ? $localize`:@@procore.secrets_key_missing:The server can't keep the secret yet. Its administrator has to set SECRETS_KEY.`
-          : 'Failed to save connection.');
+        this.toastr.error(this.reason(error?.error?.code)
+          ?? $localize`:@@procore.save_failed:The connection wasn't saved. Try again.`);
       }
     });
   }
@@ -170,14 +169,14 @@ export class ProcoreComponent implements OnInit, OnDestroy {
       next: (result) => {
         this.testing = false;
         if (result.success) {
-          this.toastr.success(result.message || 'Connected to Procore.');
+          this.toastr.success($localize`:@@procore.connected:Connected to Procore.`);
         } else {
-          this.toastr.warning(result.message || 'Connection test failed.');
+          this.toastr.warning(this.reason(result.code) ?? this.testFailed);
         }
       },
       error: () => {
         this.testing = false;
-        this.toastr.error('Connection test failed.');
+        this.toastr.error(this.testFailed);
       }
     });
   }
@@ -187,8 +186,26 @@ export class ProcoreComponent implements OnInit, OnDestroy {
       return;
     }
     this.locationService.updateLocation(this.activeCompany.companyId, location.locationId, location).subscribe({
-      next: () => this.toastr.success(`Mapping saved for ${location.name}.`),
-      error: () => this.toastr.error(`Failed to save mapping for ${location.name}.`)
+      next: () => this.toastr.success($localize`:@@procore.mapping_saved:Mapping saved for ${location.name}:name:.`),
+      error: () => this.toastr.error($localize`:@@procore.mapping_failed:The mapping for ${location.name}:name: wasn't saved.`)
     });
+  }
+
+  private get testFailed(): string {
+    return $localize`:@@procore.test_failed:The connection test failed.`;
+  }
+
+  /** What the server's code means, in the reader's language. */
+  private reason(code?: string): string | undefined {
+    switch (code) {
+      case 'secrets_key_missing': return $localize`:@@procore.secrets_key_missing:The server can't keep the secret yet. Its administrator has to set SECRETS_KEY.`;
+      case 'address_refused': return $localize`:@@procore.address_refused:Use an https Procore address in the API base URL and the token URL.`;
+      case 'secret_needed': return $localize`:@@procore.secret_needed:Enter the client secret again to change the client ID or the addresses.`;
+      case 'secret_unreadable': return $localize`:@@procore.reconnect:Procore has to be connected again: enter the client secret and save.`;
+      case 'not_configured': return $localize`:@@procore.not_configured:Enter the client ID and the client secret, and save.`;
+      case 'token_refused': return $localize`:@@procore.token_refused:Procore did not accept the client ID and secret. Check them and the token URL.`;
+      case 'no_connection': return $localize`:@@procore.no_connection:Save the connection first.`;
+      default: return undefined;
+    }
   }
 }
