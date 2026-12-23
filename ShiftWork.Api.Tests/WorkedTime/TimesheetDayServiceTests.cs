@@ -20,7 +20,7 @@ public class TimesheetDayServiceTests : IDisposable
         _w.Person(5, "Luis");
         _w.Person(9, "Marta");
         _w.Person(6, "Otro", "88");
-        _sut = new TimesheetDayService(_w.Db, _w.Service(), new CompanyTimeZoneService(_w.Db), _people.Object, _w.Clock);
+        _sut = new TimesheetDayService(_w.Db, _w.Service(), new CompanyTimeZoneService(_w.Db), _people.Object, _w.Planned(), _w.Clock);
     }
 
     public void Dispose() => _w.Dispose();

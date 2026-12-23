@@ -69,6 +69,7 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
     this.loading?.unsubscribe();
     this.data = null;
     this.problem = '';
+    this.asked = null;
     if (this.personId == null || !this.day) return;
     this.loading = this.days.get(this.companyId, this.personId, this.day).subscribe({ next: d => this.show(d), error: () => this.fail('load') });
   }
@@ -150,6 +151,7 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
   }
 
   private show(day: TimesheetDay): void {
+    this.asked = null;
     this.data = day;
     this.shifts = day.shifts.map(s => ({ ...s }));
     if (!this.shifts.length && !this.saved) this.add();

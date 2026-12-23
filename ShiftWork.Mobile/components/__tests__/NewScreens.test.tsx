@@ -146,6 +146,14 @@ describe('days with something unusual', () => {
     expect(screen.queryByText('Nada te espera')).toBeNull();
   });
 
+  it('the title counts them together with what waits for a decision', async () => {
+    answers.claims = { permissions: [...MANAGER, 'shift-events.update'] };
+    answers.scheduleshiftsummaries = [...odd, { day: '2027-01-04T00:00:00Z', personId: 9, personName: 'Marco', totalHours: 8, status: 'shifted', issue: null }];
+    answers['timeoff-requests'] = [];
+    await show(<TodayScreen />);
+    expect(screen.getByText('2 decisiones te esperan')).toBeTruthy();
+  });
+
   it('stay a count for somebody who cannot', async () => {
     mockParams = { kind: 'hours' };
     answers.claims = { permissions: MANAGER };

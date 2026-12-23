@@ -152,7 +152,7 @@ const s = StyleSheet.create({
   column: { paddingHorizontal: 16, paddingVertical: 20, gap: 18 },
   back: { alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center', paddingRight: 16, marginVertical: -10 },
   link: { fontSize: 16, fontWeight: '500', color: colors.info },
-  foot: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 16, paddingVertical: 12 },
+  foot: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   title: { gap: 6 },
   h1: { fontSize: 24, lineHeight: 30, fontWeight: '600', color: colors.text },
   h2: { fontSize: 16, fontWeight: '600', color: colors.text },

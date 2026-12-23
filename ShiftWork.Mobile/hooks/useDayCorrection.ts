@@ -73,7 +73,15 @@ export function useDayCorrection(personId: number, day: string, changedAfterAppr
     setProblem(null);
     setDoubt(null);
     try {
-      if (!onlyApprove) {
+      if (onlyApprove) {
+        // The server approves the punches of this moment, so they have to be the ones on the screen.
+        const now = await apiClient.get<TimesheetDay>(url).catch(() => null);
+        if (now?.version !== found.version) {
+          setProblem(t(now ? 'correct.error_changed' : 'correct.error_approve'));
+          if (now) await read.refetch();
+          return;
+        }
+      } else {
         try {
           const saved = await apiClient.put<TimesheetDay>(url, { version: found.version, reason: why, shifts: toRequest(shifts), ...(confirmed ? { confirmed } : {}) });
           // What the server kept is what the screen holds from now on.

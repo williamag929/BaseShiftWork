@@ -295,3 +295,57 @@ it('writes the times of earlier changes as the rest of the screen does', async (
   await show();
   expect(screen.getByText(new RegExp(`Broadway ${clock(7, 0)}–${clock(19, 0)} \\(30 min\\) → Broadway ${clock(7, 0)}–${clock(15, 30)}`))).toBeTruthy();
 });
+
+it('after a save whose approval failed, does not say there was no schedule', async () => {
+  api.put.mockImplementation(async (url: string) => {
+    if (url.includes('approvals')) throw { statusCode: 409 };
+    return { ...day, version: 'v2', shifts: [full({ end: '15:30' })] };
+  });
+  await show();
+  await press('Guardar y aprobar');
+  expect(screen.getByRole('alert').props.children).toMatch(/Las horas se guardaron/);
+  expect(screen.queryByText(/No hay un horario/)).toBeNull();
+});
+
+it.each([['assistant'], ['hand']] as const)('approving as it is reads the day again and stops if it changed (%s)', async (mode) => {
+  useModeStore.setState({ mode });
+  mockParams = { ...mockParams, issue: 'changed' };
+  day.shifts = [full()];
+  await show();
+  day = { ...day, version: 'v2', shifts: [full({ end: '18:00' })] };
+  await press('Aprobar');
+  expect(api.put).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert').props.children).toMatch(/Alguien cambió este día/);
+});
+
+const asked = async () => {
+  api.put.mockRejectedValueOnce({ statusCode: 400, code: 'long' });
+  await show();
+  await press('Guardar y aprobar');
+  expect(screen.getByText('Sí, las horas están bien')).toBeTruthy();
+};
+
+it('the question takes the place of the buttons, and answering "check again" brings them back', async () => {
+  await asked();
+  expect(screen.queryByText('Guardar y aprobar')).toBeNull();
+  expect(screen.queryByText('Cambiarlo')).toBeNull();
+  await press('Volver a revisar');
+  expect(screen.getByText('Guardar y aprobar')).toBeTruthy();
+});
+
+it('drops the question when the way of working changes, and does not bring it back', async () => {
+  await asked();
+  await act(async () => { useModeStore.setState({ mode: 'hand' }); });
+  await settle();
+  expect(screen.queryByText('Sí, las horas están bien')).toBeNull();
+  await act(async () => { useModeStore.setState({ mode: 'assistant' }); });
+  await settle();
+  expect(screen.queryByText('Sí, las horas están bien')).toBeNull();
+});
+
+it('drops the question when the day has another version', async () => {
+  await asked();
+  await act(async () => { client.setQueryData(['timesheet-day', '1', 7, '2027-01-04'], { day: { ...day, version: 'v9' }, proposed: null }); });
+  await settle();
+  expect(screen.queryByText('Sí, las horas están bien')).toBeNull();
+});

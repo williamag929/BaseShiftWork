@@ -101,7 +101,7 @@ function ManagerToday() {
   const open = list.filter((d) => !later.includes(d.id));
   const [first] = open;
   // A day to correct waits for this person too.
-  const waiting = open.length || odd.length;
+  const waiting = open.length + odd.length;
   return (
     <>
       <Title

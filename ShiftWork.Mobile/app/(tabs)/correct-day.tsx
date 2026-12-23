@@ -1,4 +1,4 @@
-import { type MutableRefObject, useRef, useState } from 'react';
+import { type MutableRefObject, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -34,7 +34,17 @@ export default function CorrectDayScreen() {
     toList();
   };
   return (
-    <Page back="/(tabs)/approvals" onBack={() => (dirty.current ? setLeaving(true) : toList())}>
+    <Page
+      back="/(tabs)/approvals" onBack={() => (dirty.current ? setLeaving(true) : toList())}
+      // Pinned, so the question is seen without scrolling; the buttons it stands for are gone meanwhile.
+      foot={!!c.doubt && (
+        <>
+          <Text style={s.problem} accessibilityRole="alert" accessibilityLiveRegion="polite">{t(`correct.confirm_${c.doubt.code}`)}</Text>
+          <Button variant="secondary" label={t('correct.confirm_no')} onPress={c.dropDoubt} disabled={c.busy} />
+          <Button variant="ghost" label={t('correct.confirm_yes')} onPress={() => c.save(c.doubt!.shifts, c.doubt!.reason, c.doubt!.approve, true)} loading={c.busy} />
+        </>
+      )}
+    >
       <Title title={c.day?.personName ?? t('correct.title')} text={day ? formatDay(requestDay(`${day}T00:00:00Z`)) : null} />
       {leaving && (
         <Panel>
@@ -58,13 +68,6 @@ export default function CorrectDayScreen() {
       )}
       {/* A new version of the day, or the other way of working, starts the form again. */}
       {!!c.day && <Form key={`${c.day.personId}|${c.day.day}|${c.day.version}|${mode}|${round}`} c={c} found={c.day} changed={changed} dirty={dirty} />}
-      {!!c.doubt && (
-        <Panel>
-          <Text style={s.problem} accessibilityRole="alert" accessibilityLiveRegion="polite">{t(`correct.confirm_${c.doubt.code}`)}</Text>
-          <Button variant="secondary" label={t('correct.confirm_no')} onPress={c.dropDoubt} disabled={c.busy} />
-          <Button variant="ghost" label={t('correct.confirm_yes')} onPress={() => c.save(c.doubt!.shifts, c.doubt!.reason, c.doubt!.approve, true)} loading={c.busy} />
-        </Panel>
-      )}
       {!!c.problem && <Text style={s.problem} accessibilityRole="alert" accessibilityLiveRegion="polite">{c.problem}</Text>}
     </Page>
   );
@@ -74,6 +77,9 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
   const { t } = useTranslation();
   const mode = useModeStore((m) => m.mode);
   const [changing, setChanging] = useState(false);
+  // The question was about this version, read this way: another one starts without it.
+  const { dropDoubt } = c;
+  useEffect(() => dropDoubt, []); // eslint-disable-line react-hooks/exhaustive-deps
   const proposed = mode === 'assistant' ? c.proposed ?? null : null;
   const usual = () => {
     const [first] = found.shifts;
@@ -147,17 +153,21 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
         ))}
         <Text style={s.total}>{t(card.some((p) => p.breakMinutes === null) ? 'correct.total_before' : 'correct.total', { hours: length(total) })}</Text>
         {!!proposed && <Quiet>{t('correct.reason_kept', { reason })}</Quiet>}
-        {c.canApprove
-          ? <Button label={t(same ? 'correct.approve' : 'correct.save_approve')} onPress={() => c.save(shifts, reason, true)} loading={c.busy} />
-          : <Button label={t('correct.save')} onPress={() => c.save(shifts, reason, false)} loading={c.busy} />}
-        <Button variant="ghost" label={t('correct.change')} onPress={() => setChanging(true)} disabled={c.busy} />
+        {!c.doubt && (
+          <>
+            {c.canApprove
+              ? <Button label={t(same ? 'correct.approve' : 'correct.save_approve')} onPress={() => c.save(shifts, reason, true)} loading={c.busy} />
+              : <Button label={t('correct.save')} onPress={() => c.save(shifts, reason, false)} loading={c.busy} />}
+            <Button variant="ghost" label={t('correct.change')} onPress={() => setChanging(true)} disabled={c.busy} />
+          </>
+        )}
       </Draft>
     );
   }
 
   return (
     <>
-      {mode === 'assistant' && !proposed && !found.shifts.some((x) => x.issue === 'open') && <Quiet>{t('correct.no_proposal')}</Quiet>}
+      {mode === 'assistant' && !proposed && found.shifts.some((x) => x.issue === 'auto-clock-out' || (x.issue !== 'open' && !(x.start && x.end))) && <Quiet>{t('correct.no_proposal')}</Quiet>}
       {notes.map((n) => <Fact key={n} note>{n}</Fact>)}
       {shifts.map((shift, index) => (
         <Panel key={`${shift.clockInId}|${shift.clockOutId}|${index}`}>
@@ -186,8 +196,8 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
         onPress={() => edit((all) => [...all, { clockInId: null, clockOutId: null, locationId: all[0]?.locationId ?? (c.sites.length === 1 ? c.sites[0].locationId : null), start: null, end: null, breakMinutes: null }])}
       />
       <Input label={t('correct.reason')} placeholder={t('correct.reason_example')} value={reason} onChangeText={touched(setReason)} maxLength={500} />
-      {c.canApprove && <Button label={t(changed && same ? 'correct.approve' : 'correct.save_approve')} onPress={() => c.save(shifts, reason, true)} loading={c.busy} disabled={!complete(shifts)} />}
-      <Button variant={c.canApprove ? 'secondary' : 'primary'} label={t('correct.save')} onPress={() => c.save(shifts, reason, false)} disabled={c.busy} />
+      {!c.doubt && c.canApprove && <Button label={t(changed && same ? 'correct.approve' : 'correct.save_approve')} onPress={() => c.save(shifts, reason, true)} loading={c.busy} disabled={!complete(shifts)} />}
+      {!c.doubt && <Button variant={c.canApprove ? 'secondary' : 'primary'} label={t('correct.save')} onPress={() => c.save(shifts, reason, false)} disabled={c.busy} />}
       {found.corrections.length > 0 && (
         <>
           <H2>{t('correct.history')}</H2>

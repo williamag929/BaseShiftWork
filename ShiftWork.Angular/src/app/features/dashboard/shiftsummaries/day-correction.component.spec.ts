@@ -204,6 +204,18 @@ describe('DayCorrectionComponent', () => {
     });
   }
 
+  it('drops the question when the day is read again', async () => {
+    days.correct.and.returnValue(throwError(() => ({ status: 400, error: { code: 'long' } })));
+    await open();
+    await type('end', '15:30');
+    await type('reason', 'Olvidó salir');
+    await c.save(false);
+    days.get.and.callFake(() => of(day({ version: 'v2', shifts: [{ ...day().shifts[0], end: '15:30' }] })));
+    c.load();
+    fixture.detectChanges();
+    expect(button('Yes, the times are right')).toBeUndefined();
+  });
+
   it('asks again when the times change after the question', async () => {
     days.correct.and.returnValue(throwError(() => ({ status: 400, error: { code: 'long' } })));
     await open();

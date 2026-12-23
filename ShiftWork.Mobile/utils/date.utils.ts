@@ -78,12 +78,7 @@ export const getTimeZoneLabel = (ianaId: string): string => {
  */
 export const formatScheduleTime = (date: Date | string, timeZoneId?: string): string => {
   const d = typeof date === 'string' ? new Date(date) : date;
-  const hours = d.getUTCHours();
-  const minutes = d.getUTCMinutes();
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  const displayHours = hours % 12 || 12;
-  const displayMinutes = minutes.toString().padStart(2, '0');
-  const formatted = `${displayHours}:${displayMinutes} ${ampm}`;
+  const formatted = formatTime(new Date(2000, 0, 1, d.getUTCHours(), d.getUTCMinutes()));
   if (timeZoneId) {
     const label = getTimeZoneLabel(timeZoneId);
     return label ? `${formatted} ${label}` : formatted;

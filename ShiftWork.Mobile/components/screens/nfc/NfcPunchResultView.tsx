@@ -5,6 +5,7 @@ import { Button } from '@/components/ui';
 import { colors, spacing } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 import type { NfcPunchErrorKind, NfcPunchState } from '@/hooks/useNfcPunch';
+import { formatTime } from '@/utils/date.utils';
 
 const ERROR_TEXT: Record<NfcPunchErrorKind, string> = {
   offline: 'nfc.error_offline',
@@ -40,7 +41,7 @@ export function NfcPunchResultView({ state, onRetry, onDone }: Props) {
   if (state.status === 'success') {
     const { result } = state;
     const isIn = result.eventType === 'clockin';
-    const time = new Date(result.eventDate).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const time = formatTime(result.eventDate);
     return (
       <View style={styles.center}>
         <Ionicons name={isIn ? 'log-in-outline' : 'log-out-outline'} size={96} color={isIn ? colors.success : colors.primary} />
@@ -54,7 +55,7 @@ export function NfcPunchResultView({ state, onRetry, onDone }: Props) {
   }
 
   if (state.status === 'waiting') {
-    const time = new Date(state.eventDate).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const time = formatTime(state.eventDate);
     return (
       <View style={styles.center}>
         <Ionicons name="time-outline" size={96} color={colors.primary} />

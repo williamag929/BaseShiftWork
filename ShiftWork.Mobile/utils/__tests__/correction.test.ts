@@ -62,3 +62,8 @@ describe('a proposal that cannot be right is not made', () => {
     expect(propose([shift({ start: '07:00' })], [night], day)).toBeNull();
   });
 });
+
+it('does not propose a shift shorter than an hour', () => {
+  expect(propose([shift({ start: '15:00' })], [planned()], '2027-01-04')).toBeNull();
+  expect(propose([shift({ start: '14:30' })], [planned()], '2027-01-04')![0].end).toBe('15:30');
+});

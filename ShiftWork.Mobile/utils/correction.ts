@@ -22,6 +22,8 @@ export const spanOf = (s: DayShift) => (s.start && s.end ? (minutesOf(s.end) - m
 
 /** As on the server: more than this is not believed without a second yes. */
 const MAX_PROPOSED = 16 * 60;
+/** Less than this is more likely two taps than a shift. */
+const MIN_PROPOSED = 60;
 
 const goesPastMidnight = (p: ScheduleShiftDto) =>
   textOf(p.endDate).slice(0, 10) > textOf(p.startDate).slice(0, 10) || textOf(p.endDate).slice(11, 16) <= textOf(p.startDate).slice(11, 16);
@@ -43,7 +45,7 @@ export function propose(shifts: DayShift[], schedule: ScheduleShiftDto[], day: s
     const end = shift.end && !auto ? shift.end : textOf(match.endDate).slice(11, 16);
     const filled = { ...shift, start, end };
     if (start !== shift.start || end !== shift.end) {
-      if ((end <= start && !goesPastMidnight(match)) || spanOf(filled)! > MAX_PROPOSED) return null;
+      if ((end <= start && !goesPastMidnight(match)) || spanOf(filled)! > MAX_PROPOSED || spanOf(filled)! < MIN_PROPOSED) return null;
       changed = true;
     }
     proposed.push(filled);

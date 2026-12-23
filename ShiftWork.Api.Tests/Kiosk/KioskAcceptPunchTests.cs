@@ -26,7 +26,7 @@ public class KioskAcceptPunchTests : IDisposable
 
     private TimesheetDayService Days(ShiftWork.Api.Data.ShiftWorkContext db) =>
         new(db, new WorkedTimeService(db, new CompanySettingsService(db), new CompanyTimeZoneService(db), _w.Clock),
-            new CompanyTimeZoneService(db), _people.Object, _w.Clock);
+            new CompanyTimeZoneService(db), _people.Object, new PlannedShiftService(db, new CompanyTimeZoneService(db)), _w.Clock);
 
     private KioskRefusedPunch Held(DateTime at, string type = "clockin")
     {
@@ -95,6 +95,7 @@ public class KioskAcceptPunchTests : IDisposable
         Assert.Equal(problem, await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
 
         Assert.Equal(1, await _w.NewContext().ShiftEvents.CountAsync());
+        Assert.Null(await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss, confirmed: true));
     }
 
     [Fact]
