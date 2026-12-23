@@ -105,7 +105,8 @@ public sealed class AccountsWorld : IDisposable
     public Account Account(string email, string? password = Password, bool confirmed = true)
     {
         var account = Accounts.New(email, "Ana", "es");
-        if (password != null) Accounts.SetPasswordAsync(account, password).GetAwaiter().GetResult();
+        // Task.Run leaves the few threads of xUnit. Without it, on a machine with few cores, they all wait for each other.
+        if (password != null) Task.Run(() => Accounts.SetPasswordAsync(account, password)).GetAwaiter().GetResult();
         account.EmailConfirmed = confirmed;
         Db.Users.Add(account);
         Db.SaveChanges();
