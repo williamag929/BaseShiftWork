@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -6,7 +7,7 @@ import { provideRouter } from '@angular/router';
 import { provideMockStore } from '@ngrx/store/testing';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { ScheduleGridData, ShiftBlock } from 'src/app/core/models/schedule-grid.model';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ScheduleGridComponent } from './schedule-grid.component';
 
 describe('ScheduleGridComponent (Loqzen design system)', () => {
@@ -215,5 +216,51 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
       .flush({ code: 'seat_must_be_filled' }, { status: 409, statusText: 'Conflict' });
 
     expect(alert).toHaveBeenCalledWith('This seat must be filled. Give the shift to somebody else.');
+  });
+
+  const refused = (status: number, error: any) => throwError(() => new HttpErrorResponse({ status, error }));
+
+  it('says why a worked shift was not changed', async () => {
+    await setup(grid());
+    component.activeCompany = { companyId: 'co' };
+    component.editingSchedule = { scheduleId: 1 } as any;
+    const alert = spyOn(window, 'alert');
+    spyOn((component as any).scheduleService, 'updateSchedule').and.returnValue(refused(409, { code: 'shift_worked' }));
+
+    component.onSaveSchedule({} as any);
+
+    expect(alert).toHaveBeenCalledWith('This shift has ended or has punches. It cannot be moved, given away or removed.');
+  });
+
+  it('says the reason the server gives for not voiding or deleting', async () => {
+    await setup(grid());
+    component.activeCompany = { companyId: 'co' };
+    spyOn(window, 'confirm').and.returnValue(true);
+    const alert = spyOn(window, 'alert');
+    component.onDeleteSchedule(1);
+    TestBed.inject(HttpTestingController)
+      .expectOne(r => r.method === 'DELETE')
+      .flush({ errors: ['Requires at least 8 hours between shifts'], warnings: [] }, { status: 400, statusText: 'Bad Request' });
+
+    expect(alert).toHaveBeenCalledWith('Requires at least 8 hours between shifts');
+  });
+
+  it('says which shifts were not published and why', async () => {
+    await setup(grid());
+    component.activeCompany = { companyId: 'co' };
+    component.gridData.stats.unpublished = 2;
+    const day = new Date(component.currentWeekStart).toISOString();
+    const service = (component as any).scheduleService;
+    spyOn(service, 'getSchedules').and.returnValue(of([1, 2].map(scheduleId => ({ scheduleId, status: 'unpublished', startDate: day }))));
+    spyOn(service, 'updateSchedule').and.callFake((_: string, id: number) => id === 1 ? of({}) : refused(409, { code: 'seat_must_be_filled' }));
+    spyOn(component, 'loadScheduleData');
+    spyOn(window, 'confirm').and.returnValue(true);
+    const alert = spyOn(window, 'alert');
+
+    component.onPublishAllShifts();
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(alert).toHaveBeenCalledWith(jasmine.stringContaining('This seat must be filled. Give the shift to somebody else.'));
+    expect(alert).toHaveBeenCalledWith(jasmine.stringContaining('1 shift(s) were not published'));
   });
 });

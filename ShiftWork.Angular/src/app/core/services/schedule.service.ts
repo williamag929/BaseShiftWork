@@ -147,7 +147,7 @@ export class ScheduleService {
     }
     console.error(errorMessage);
     // A refusal with a reason the screen can say keeps it.
-    if (error.error?.code === 'seat_must_be_filled') return throwError(() => error);
+    if (error.error?.code || error.error?.errors?.length || error.error?.warnings?.length) return throwError(() => error);
     return throwError(() => new Error(errorMessage));
   }
 }

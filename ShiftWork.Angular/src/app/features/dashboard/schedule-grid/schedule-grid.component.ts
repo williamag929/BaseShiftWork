@@ -106,7 +106,7 @@ export class ScheduleGridComponent implements OnInit {
       error: (err) => {
         this.deleteInProgress = false;
         console.error('Failed to delete schedule', err);
-        alert(err?.error?.code === 'seat_must_be_filled' ? this.seatMustBeFilled : $localize`:@@schedule_grid.delete_failed:Failed to delete schedule`);
+        alert(this.reason(err, $localize`:@@schedule_grid.delete_failed:Failed to delete schedule`));
       }
     });
   }
@@ -752,7 +752,7 @@ export class ScheduleGridComponent implements OnInit {
       .catch(err => {
         this.loading = false;
         console.error('Error voiding shifts:', err);
-        alert(err?.error?.code === 'seat_must_be_filled' ? this.seatMustBeFilled : 'Failed to void some shifts. Please check the console.');
+        alert(this.reason(err, 'Failed to void some shifts. Please check the console.'));
         this.loadScheduleData();
       });
   }
@@ -865,6 +865,15 @@ export class ScheduleGridComponent implements OnInit {
   }
 
   private readonly seatMustBeFilled = $localize`:@@schedule_grid.seat_must_be_filled:This seat must be filled. Give the shift to somebody else.`;
+  private readonly shiftWorked = $localize`:@@schedule_grid.shift_worked:This shift has ended or has punches. It cannot be moved, given away or removed.`;
+
+  /** What the server said no for; its own rule messages where the screen has no words for the case. */
+  private reason(err: any, otherwise: string): string {
+    if (err?.error?.code === 'seat_must_be_filled') return this.seatMustBeFilled;
+    if (err?.error?.code === 'shift_worked') return this.shiftWorked;
+    const said = [...(err?.error?.errors ?? []), ...(err?.error?.warnings ?? [])];
+    return Array.isArray(err?.error?.errors) && said.length ? said.join('\n') : otherwise;
+  }
 
   get canReportSick(): boolean {
     return this.permissions.hasPermission('shift-events.update');
@@ -1331,7 +1340,7 @@ export class ScheduleGridComponent implements OnInit {
       error: (err) => {
         this.loading = false;
         console.error('Failed to move shift', err);
-        alert('Failed to move shift. Please try again.');
+        alert(this.reason(err, 'Failed to move shift. Please try again.'));
       }
     });
   }
@@ -1573,7 +1582,7 @@ export class ScheduleGridComponent implements OnInit {
         },
         error: (err) => {
           console.error('Error updating schedule', err);
-          alert('Failed to update schedule. Please try again.');
+          alert(this.reason(err, 'Failed to update schedule. Please try again.'));
         }
       });
     } else {
@@ -1586,7 +1595,7 @@ export class ScheduleGridComponent implements OnInit {
         },
         error: (err) => {
           console.error('Error creating schedule', err);
-          alert('Failed to create schedule. Please try again.');
+          alert(this.reason(err, 'Failed to create schedule. Please try again.'));
         }
       });
     }
@@ -1806,17 +1815,19 @@ export class ScheduleGridComponent implements OnInit {
           ).toPromise();
         });
 
-        Promise.all(updatePromises)
-          .then(() => {
-            this.loading = false;
+        // Each one is answered for: one refusal does not hide what happened to the rest.
+        Promise.allSettled(updatePromises).then(results => {
+          this.loading = false;
+          const refused = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+          if (refused.length === 0) {
             alert($localize`:@@schedule_grid.publish_done:Successfully published ${unpublishedSchedules.length}:count: shift(s)!`);
-            this.loadScheduleData();
-          })
-          .catch(err => {
-            this.loading = false;
-            console.error('Error publishing schedules:', err);
-            alert($localize`:@@schedule_grid.publish_error:Failed to publish some schedules. Please try again.`);
-          });
+          } else {
+            const generic = $localize`:@@schedule_grid.publish_error:Failed to publish some schedules. Please try again.`;
+            const reasons = [...new Set(refused.map(r => this.reason(r.reason, generic)))].join('\n');
+            alert($localize`:@@schedule_grid.publish_refused:${refused.length}:count: shift(s) were not published:` + '\n' + reasons);
+          }
+          this.loadScheduleData();
+        });
       },
       error: (err) => {
         this.loading = false;

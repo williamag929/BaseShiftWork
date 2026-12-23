@@ -8144,6 +8144,14 @@ What would you like to do?</source>
         <source>This seat must be filled. Give the shift to somebody else.</source>
         <target>Este puesto se debe cubrir. Da el turno a otra persona.</target>
       </trans-unit>
+      <trans-unit id="schedule_grid.shift_worked" datatype="html">
+        <source>This shift has ended or has punches. It cannot be moved, given away or removed.</source>
+        <target>Este turno ya terminó o tiene fichajes. No se puede mover, dar a otra persona ni quitar.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_refused" datatype="html">
+        <source><x id="count" equiv-text="refused.length"/> shift(s) were not published:</source>
+        <target><x id="count" equiv-text="refused.length"/> turno(s) no se publicaron:</target>
+      </trans-unit>
       <trans-unit id="schedule_grid.delete_failed" datatype="html">
         <source>Failed to delete schedule</source>
         <target>No se pudo eliminar el turno.</target>

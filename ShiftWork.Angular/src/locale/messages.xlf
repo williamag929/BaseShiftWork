@@ -5428,6 +5428,12 @@ What would you like to do?</source>
       <trans-unit id="schedule_grid.seat_must_be_filled" datatype="html">
         <source>This seat must be filled. Give the shift to somebody else.</source>
       </trans-unit>
+      <trans-unit id="schedule_grid.shift_worked" datatype="html">
+        <source>This shift has ended or has punches. It cannot be moved, given away or removed.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_refused" datatype="html">
+        <source><x id="count" equiv-text="refused.length"/> shift(s) were not published:</source>
+      </trans-unit>
       <trans-unit id="schedule_grid.delete_failed" datatype="html">
         <source>Failed to delete schedule</source>
       </trans-unit>
