@@ -2,6 +2,9 @@ import { useSyncExternalStore } from 'react';
 import * as Crypto from 'expo-crypto';
 import { kioskService } from '@/services/kiosk.service';
 import { useDeviceStore } from '@/store/deviceStore';
+import { configCacheKey } from '@/store/configStore';
+import { sealPin } from '@/services/pinProof';
+import type { KioskConfig } from '@/types';
 import { getJson, setJson } from '@/utils/localStore';
 import { Outbox, type OutboxEntry, type OutboxSnapshot } from '@/services/outbox.service';
 
@@ -22,6 +25,10 @@ export const outbox = new Outbox({
     return isLoaded && !keyProblem;
   },
   companyId: () => useDeviceStore.getState().companyId,
+  sealPin: async ({ companyId, locationId = 0, eventLogId, personId, pin }) => {
+    const config = await getJson<KioskConfig>(configCacheKey(companyId, locationId));
+    return config?.pinPublicKey && pin ? sealPin(config.pinPublicKey, eventLogId, personId, pin) : undefined;
+  },
 });
 
 /**

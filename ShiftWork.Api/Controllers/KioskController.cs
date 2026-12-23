@@ -186,6 +186,8 @@ namespace ShiftWork.Api.Controllers
                 (request.EventType != "ClockIn" && request.EventType != "ClockOut"))
                 return BadRequest(new { message = "EventType must be 'ClockIn' or 'ClockOut'." });
 
+            request.FromActivatedTablet = HttpContext?.Items.ContainsKey(KioskKeyFilter.ActivatedTablet) == true;
+
             try
             {
                 var result = await _kioskService.ClockFromKioskAsync(companyId, request);
@@ -193,7 +195,7 @@ namespace ShiftWork.Api.Controllers
             }
             catch (KioskPunchRejectedException ex)
             {
-                return StatusCode(ex.StatusCode, new { message = ex.Message });
+                return StatusCode(ex.StatusCode, new { code = "kiosk_punch_refused", reason = ex.Reason, message = ex.Message });
             }
             catch (ArgumentException ex)
             {

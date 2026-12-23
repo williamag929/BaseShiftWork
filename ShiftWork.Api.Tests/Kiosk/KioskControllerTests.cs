@@ -139,6 +139,35 @@ public class KioskControllerTests
         Assert.Equal(403, status.StatusCode);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClockFromKiosk_TellsTheServiceWhetherAnActivatedTabletIsCalling(bool activated)
+    {
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        if (activated) http.Items[ShiftWork.Api.Authorization.KioskKeyFilter.ActivatedTablet] = true;
+        _sut.ControllerContext = new ControllerContext { HttpContext = http };
+        var request = new KioskClockRequest { PersonId = 1, EventType = "ClockIn" };
+
+        await _sut.ClockFromKiosk(CompanyId, request);
+
+        Assert.Equal(activated, request.FromActivatedTablet);
+    }
+
+    [Fact]
+    public async Task ClockFromKiosk_NamesTheReasonOfARefusal()
+    {
+        _kioskServiceMock
+            .Setup(s => s.ClockFromKioskAsync(CompanyId, It.IsAny<KioskClockRequest>()))
+            .ThrowsAsync(new KioskPunchRejectedException(403, "No.", "wrong_pin"));
+
+        var result = await _sut.ClockFromKiosk(CompanyId, new KioskClockRequest { PersonId = 1, EventType = "ClockIn" });
+
+        var body = System.Text.Json.JsonSerializer.Serialize(Assert.IsType<ObjectResult>(result.Result).Value);
+        Assert.Contains("\"reason\":\"wrong_pin\"", body);
+        Assert.Contains("kiosk_punch_refused", body);
+    }
+
     [Fact]
     public async Task ClockFromKiosk_ReturnsBadRequest_ForABadEventDate()
     {

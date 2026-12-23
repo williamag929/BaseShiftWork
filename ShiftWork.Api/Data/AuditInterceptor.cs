@@ -22,7 +22,7 @@ namespace ShiftWork.Api.Data
             "Pin", "Password", "PasswordHash", "Token", "RefreshToken", "ApiKey", "Secret",
             "Hash", "SecurityStamp", "ConcurrencyStamp",
             "Uid", // a pending invitation keeps its token here
-            "KeyHash", "CodeHash",
+            "KeyHash", "CodeHash", "PrivateKey",
             "LastSeenAt", // a tablet touches it all day
         };
 

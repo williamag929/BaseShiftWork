@@ -1,0 +1,25 @@
+@if (punches.length) {
+  <section class="mb-6 flex flex-col gap-3 rounded-control border border-line-strong bg-paper p-4">
+    <h2 class="m-0 font-medium" i18n="@@refused_punches.title">Tablet punches that were not accepted</h2>
+    <p class="m-0 text-ink-soft" i18n="@@refused_punches.help">They are not counted. If the person did work, add the time to their day.</p>
+    <ul class="m-0 flex list-none flex-col gap-2 p-0">
+      @for (punch of punches; track punch.kioskRefusedPunchId) {
+        <li class="flex flex-wrap items-center gap-3 rounded-control border border-line-strong p-3">
+          <div class="min-w-0 flex-1">
+            <p class="m-0 font-medium">{{ punch.personName }} · {{ typeLabel(punch.eventType) }}</p>
+            <p class="m-0 text-ink-soft">
+              {{ punch.localTime ?? punch.eventDate | date:'EEE d MMM, h:mm a' }}
+              @if (punch.locationName) {
+                <span> · {{ punch.locationName }}</span>
+              }
+              <span> · {{ reasonLabel(punch.reason) }}</span>
+            </p>
+          </div>
+          @if (canReview) {
+            <button lzButton type="button" data-test="reviewed" (click)="review(punch)" i18n="@@refused_punches.reviewed">Reviewed</button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

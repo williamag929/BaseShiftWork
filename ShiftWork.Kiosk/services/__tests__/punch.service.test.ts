@@ -4,6 +4,12 @@ jest.mock('../outbox', () => ({
 jest.mock('../geo.service', () => ({
   getLastKnownGeo: jest.fn(),
 }));
+jest.mock('@/store/configStore', () => ({
+  useConfigStore: { getState: () => ({ config: { pinPublicKey: 'server-key' } }) },
+}));
+jest.mock('../pinProof', () => ({
+  sealPin: (key: string, id: string, personId: number) => `${key}:${id}:${personId}`,
+}));
 jest.mock('@/store/deviceStore', () => ({
   useDeviceStore: {
     getState: () => ({ companyId: 'co-1', locationId: 3, kioskDeviceId: 'kiosk-1' }),
@@ -49,10 +55,18 @@ describe('commitPunch', () => {
       locationId: 3,
       kioskDevice: 'kiosk-1',
       geoLocation: '40.1,-73.9',
-      pin: '1234',
+      sealPin: expect.any(Function),
       answers,
       photoUri: 'file:///p.jpg',
     });
+  });
+
+  it('hands the outbox a way to seal the PIN, not the PIN', async () => {
+    await commitPunch({ employee: ana, eventType: 'ClockIn', pin: '8317' });
+
+    const call = enqueue.mock.calls[0][0];
+    expect(JSON.stringify(call)).not.toContain('8317');
+    expect(call.sealPin('e9')).toBe('server-key:e9:7');
   });
 
   it('leaves out the location and pin when there are none', async () => {
@@ -62,7 +76,7 @@ describe('commitPunch', () => {
 
     const call = enqueue.mock.calls[0][0];
     expect(call.geoLocation).toBeUndefined();
-    expect(call.pin).toBeUndefined();
+    expect(call.sealPin).toBeUndefined();
     expect(call.photoUri).toBeUndefined();
   });
 

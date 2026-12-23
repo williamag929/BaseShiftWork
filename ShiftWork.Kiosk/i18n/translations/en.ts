@@ -1604,6 +1604,8 @@ export default {
     "tablet_activation_required": "Your company only allows activated tablets. Unsent punches stay on it and are accepted up to 7 days after they were made. Type a new code to continue.",
     "refused_title": "{{count}} punches were not accepted. Tell your supervisor.",
     "refused_in": "Clock in",
+    "refused_pin": "PIN not accepted",
+    "pin_checked_later": "No connection: your PIN will be checked later.",
     "refused_out": "Clock out",
     "start_over_title": "Start over?",
     "start_over_lose": "{{count}} punches have not been sent yet. If you start over they are lost.",

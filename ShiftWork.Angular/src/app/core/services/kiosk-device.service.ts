@@ -19,6 +19,18 @@ export interface KioskDeviceCode {
   expiresAt: string;
 }
 
+export interface RefusedPunch {
+  kioskRefusedPunchId: number;
+  personId: number;
+  personName: string;
+  eventType: string;
+  eventDate: string;
+  /** The tap in the site's wall time, without zone. */
+  localTime?: string | null;
+  locationName?: string | null;
+  reason: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class KioskDeviceService {
   constructor(private http: HttpClient) {}
@@ -41,6 +53,14 @@ export class KioskDeviceService {
 
   getRequireKey(companyId: string): Observable<{ required: boolean }> {
     return this.http.get<{ required: boolean }>(`${this.url(companyId)}/require-key`);
+  }
+
+  refusedPunches(companyId: string): Observable<RefusedPunch[]> {
+    return this.http.get<RefusedPunch[]>(`${environment.apiUrl}/companies/${companyId}/kiosk-refused-punches`);
+  }
+
+  markReviewed(companyId: string, refusedPunchId: number): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/companies/${companyId}/kiosk-refused-punches/${refusedPunchId}/reviewed`, {});
   }
 
   setRequireKey(companyId: string, required: boolean): Observable<void> {

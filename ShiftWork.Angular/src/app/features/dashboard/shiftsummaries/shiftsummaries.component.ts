@@ -15,6 +15,7 @@ import { Store } from '@ngrx/store';
 import { AppState } from 'src/app/store/app.state';
 import { PermissionService } from 'src/app/core/services/permission.service';
 import { DayCorrectionComponent } from './day-correction.component';
+import { RefusedPunchesComponent } from './refused-punches.component';
 
 export interface PersonTotals { personId: number; personName: string; regular: number; overtime: number; total: number; toReview: number; }
 
@@ -23,7 +24,7 @@ export interface PersonTotals { personId: number; personName: string; regular: n
   templateUrl: './shiftsummaries.component.html',
   styleUrls: ['./shiftsummaries.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent]
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent, RefusedPunchesComponent]
 })
 export class ShiftsummariesComponent implements OnInit {
 

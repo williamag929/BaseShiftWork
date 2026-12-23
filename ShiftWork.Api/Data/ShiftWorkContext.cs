@@ -37,6 +37,8 @@ namespace ShiftWork.Api.Data
         public DbSet<KioskQuestion> KioskQuestions { get; set; }
         public DbSet<KioskAnswer> KioskAnswers { get; set; }
         public DbSet<KioskDevice> KioskDevices { get; set; }
+        public DbSet<KioskRefusedPunch> KioskRefusedPunches { get; set; }
+        public DbSet<KioskPinKey> KioskPinKeys { get; set; }
         public DbSet<ReplacementRequest> ReplacementRequests { get; set; }
         public DbSet<TimeOffRequest> TimeOffRequests { get; set; }
         public DbSet<PTOLedger> PTOLedgers { get; set; }
@@ -116,6 +118,18 @@ namespace ShiftWork.Api.Data
                 e.HasIndex(d => d.CodeHash).IsUnique();
                 e.HasIndex(d => d.CompanyId);
                 e.HasOne<Company>().WithMany().HasForeignKey(d => d.CompanyId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<KioskRefusedPunch>(e =>
+            {
+                e.ToTable("KioskRefusedPunches");
+                e.HasIndex(r => new { r.CompanyId, r.EventLogId }).IsUnique();
+                e.HasIndex(r => new { r.CompanyId, r.PersonId, r.RecordedAt });
+                e.HasOne<Company>().WithMany().HasForeignKey(r => r.CompanyId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<KioskPinKey>(e =>
+            {
+                e.ToTable("KioskPinKeys");
+                e.HasOne<Company>().WithMany().HasForeignKey(k => k.CompanyId).OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<AuditHistory>().ToTable("AuditHistories");
             modelBuilder.Entity<Permission>().ToTable("Permissions");

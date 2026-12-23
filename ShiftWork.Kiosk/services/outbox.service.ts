@@ -15,7 +15,12 @@ export interface OutboxEntry {
   /** ISO timestamp of the real tap. */
   eventDate: string;
   geoLocation?: string;
+  /** Saved by earlier builds; sealed or dropped as soon as possible. */
   pin?: string;
+  /** The sealed PIN, see pinProof.ts. */
+  pinProof?: string;
+  /** Why the server refused it, when it said. */
+  refusedReason?: string;
   answers?: KioskAnswer[];
   photoUri?: string;
   photoUrl?: string;
@@ -35,8 +40,11 @@ export interface OutboxEntry {
 
 export type NewPunch = Pick<
   OutboxEntry,
-  'companyId' | 'personId' | 'eventType' | 'locationId' | 'kioskDevice' | 'geoLocation' | 'pin' | 'answers' | 'photoUri'
->;
+  'companyId' | 'personId' | 'eventType' | 'locationId' | 'kioskDevice' | 'geoLocation' | 'answers' | 'photoUri'
+> & {
+  /** Seals the PIN for the id the punch gets, so the PIN itself is never stored. */
+  sealPin?: (eventLogId: string) => string;
+};
 
 export interface OutboxDeps {
   load(): Promise<OutboxEntry[]>;
@@ -49,6 +57,8 @@ export interface OutboxDeps {
   canSend?(): boolean;
   /** The company this tablet belongs to now. */
   companyId?(): string;
+  /** A proof for a PIN that an earlier build saved in clear, when the site's key is known. */
+  sealPin?(entry: OutboxEntry): Promise<string | undefined>;
 }
 
 /** A punch that was sent but whose effect the cached employee list may not show yet. */
@@ -127,14 +137,18 @@ export class Outbox {
   async init(): Promise<void> {
     const loaded = await this.deps.load();
     this.entries = loaded.map((e) => (e.status === 'sending' ? { ...e, status: 'pending' as const } : e));
+    await this.sealSaved();
     this.publish();
   }
 
   async enqueue(punch: NewPunch): Promise<{ eventLogId: string; eventDate: string }> {
     const now = this.deps.now();
+    const { sealPin, ...rest } = punch;
+    const eventLogId = this.deps.newId();
     const entry: OutboxEntry = {
-      ...punch,
-      eventLogId: this.deps.newId(),
+      ...rest,
+      pinProof: sealPin?.(eventLogId),
+      eventLogId,
       eventDate: new Date(now).toISOString(),
       photoAttempts: 0,
       status: 'pending',
@@ -179,6 +193,7 @@ export class Outbox {
     if (this.draining) return;
     this.draining = true;
     try {
+      await this.sealSaved();
       for (const id of this.entries.map((e) => e.eventLogId)) {
         const entry = this.entries.find((e) => e.eventLogId === id);
         if (!entry || entry.status !== 'pending') continue;
@@ -252,6 +267,7 @@ export class Outbox {
         geoLocation: entry.geoLocation,
         answers: entry.answers,
         pin: entry.pin,
+        pinProof: entry.pinProof,
         eventLogId: entry.eventLogId,
         eventDate: entry.eventDate,
         photoUrl: photoFailed ? undefined : photoUrl,
@@ -272,13 +288,27 @@ export class Outbox {
       return true;
     } catch (err) {
       if (isPermanentError(err)) {
-        this.patch(entry.eventLogId, { status: 'failed', failedAt: this.deps.now(), lastError: errorMessage(err), pin: undefined });
+        this.patch(entry.eventLogId, {
+          status: 'failed', failedAt: this.deps.now(), lastError: errorMessage(err),
+          refusedReason: (err as { response?: { data?: { reason?: string } } })?.response?.data?.reason,
+          pin: undefined, pinProof: undefined,
+        });
         await this.persist();
         return true; // a permanently failed punch must not block the ones behind it
       }
       this.retryLater(entry, err, {});
       await this.persist();
       return false;
+    }
+  }
+
+  private async sealSaved(): Promise<void> {
+    if (!this.deps.sealPin) return;
+    for (const entry of this.entries.filter((e) => e.pin)) {
+      const pinProof = await this.deps.sealPin(entry).catch(() => undefined);
+      if (!pinProof) continue;
+      this.patch(entry.eventLogId, { pin: undefined, pinProof });
+      await this.persist();
     }
   }
 

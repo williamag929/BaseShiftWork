@@ -5,7 +5,10 @@ using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -13,6 +16,9 @@ namespace ShiftWork.Api.Services
 {
     public class KioskService : IKioskService
     {
+        private const int MaxWrongPins = 10;
+        private static readonly TimeSpan WrongPinWindow = TimeSpan.FromMinutes(15);
+
         private readonly ShiftWorkContext _context;
         private readonly IShiftEventService _shiftEventService;
         private readonly IConfiguration? _configuration;
@@ -94,7 +100,34 @@ namespace ShiftWork.Api.Services
                 RequirePin = location.RequirePin,
                 RequirePhoto = location.RequirePhoto,
                 QuestionsOnClockOutOnly = true,
+                PinPublicKey = (await PinKeyAsync(companyId)).PublicKey,
             };
+        }
+
+        private async Task<KioskPinKey> PinKeyAsync(string companyId)
+        {
+            var key = await _context.KioskPinKeys.AsNoTracking().FirstOrDefaultAsync(k => k.CompanyId == companyId);
+            if (key != null) return key;
+
+            using var rsa = RSA.Create(2048);
+            key = new KioskPinKey
+            {
+                CompanyId = companyId,
+                PublicKey = Convert.ToBase64String(rsa.ExportSubjectPublicKeyInfo()),
+                PrivateKey = Convert.ToBase64String(rsa.ExportPkcs8PrivateKey()),
+            };
+            _context.KioskPinKeys.Add(key);
+            try
+            {
+                await _context.SaveChangesAsync();
+                return key;
+            }
+            catch (DbUpdateException)
+            {
+                // Another tablet of the company asked first: all of them must get that key.
+                _context.ChangeTracker.Clear();
+                return await _context.KioskPinKeys.AsNoTracking().FirstAsync(k => k.CompanyId == companyId);
+            }
         }
 
         public async Task<KioskClockResponse> ClockFromKioskAsync(string companyId, KioskClockRequest request)
@@ -120,8 +153,31 @@ namespace ShiftWork.Api.Services
             }
 
             var now = DateTime.UtcNow;
-            var eventDate = PunchTime.Resolve(request.EventDate, now);
-            await EnforcePinAsync(companyId, request, person);
+
+            // A refused punch keeps its answer, so sending it again is not a new attempt.
+            var refused = await _context.KioskRefusedPunches.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.CompanyId == companyId && r.EventLogId == eventId);
+            if (refused != null) throw Rejection(refused.Reason);
+
+            DateTime eventDate;
+            try
+            {
+                eventDate = PunchTime.Resolve(request.EventDate, now);
+            }
+            catch (ArgumentException) when (request.EventDate < now)
+            {
+                await KeepRefusedAsync(companyId, request, eventId, now, "too_old");
+                throw;
+            }
+
+            var problem = await PinProblemAsync(companyId, request, person, now);
+            if (problem != null)
+            {
+                await KeepRefusedAsync(companyId, request, eventId, now, problem);
+                if (problem == "unknown_site")
+                    throw new ArgumentException($"Location {request.LocationId} not found in company {companyId}.");
+                throw Rejection(problem);
+            }
 
             var shiftEvent = new ShiftEvent
             {
@@ -185,29 +241,141 @@ namespace ShiftWork.Api.Services
             PersonName = person.Name,
         };
 
-        /// <summary>
-        /// At PIN sites the punch must carry a valid PIN. Off by default (KioskSettings:EnforcePinOnClock)
-        /// until every tablet runs a build that sends it. An unknown site (no LocationId) is treated as PIN-required.
-        /// </summary>
-        private async Task EnforcePinAsync(string companyId, KioskClockRequest request, Person person)
-        {
-            if (!EnforcePin) return;
+        private static KioskPunchRejectedException Rejection(string reason) =>
+            new(403, "A valid PIN is required at this site.", reason);
 
-            var requirePin = true;
+        /// <summary>
+        /// Activated tablets, tablets that seal the PIN and every tablet of a company that requires activation are
+        /// checked. For the others it depends on KioskSettings:EnforcePinOnClock, off by default.
+        /// </summary>
+        private async Task<bool> ChecksPinAsync(string companyId, KioskClockRequest request) =>
+            EnforcePin || request.FromActivatedTablet || request.PinProof != null ||
+            await _context.CompanySettings.AnyAsync(s => s.CompanyId == companyId && s.KioskRequireDeviceKey);
+
+        /// <summary>Why the punch can't be accepted, or null. An unknown site (no LocationId) is treated as PIN-required.</summary>
+        private async Task<string?> PinProblemAsync(string companyId, KioskClockRequest request, Person person, DateTime now)
+        {
+            if (!await ChecksPinAsync(companyId, request)) return null;
+
             if (request.LocationId.HasValue)
             {
                 var location = await _context.Locations.AsNoTracking().FirstOrDefaultAsync(l =>
                     l.LocationId == request.LocationId.Value && l.CompanyId == companyId);
-                if (location == null)
-                    throw new ArgumentException($"Location {request.LocationId} not found in company {companyId}.");
-                requirePin = location.RequirePin;
+                if (location == null) return "unknown_site";
+                if (!location.RequirePin) return null;
             }
 
-            if (!requirePin) return;
+            if (string.IsNullOrEmpty(request.Pin) && string.IsNullOrEmpty(request.PinProof)) return "missing_pin";
+            if (string.IsNullOrEmpty(person.Pin)) return "no_pin";
 
-            if (string.IsNullOrEmpty(request.Pin) || string.IsNullOrEmpty(person.Pin) ||
-                !BCrypt.Net.BCrypt.Verify(request.Pin, person.Pin))
-                throw new KioskPunchRejectedException(403, "A valid PIN is required at this site.");
+            var since = now - WrongPinWindow;
+            var wrong = await _context.KioskRefusedPunches.CountAsync(r => r.CompanyId == companyId &&
+                r.PersonId == person.PersonId && r.Reason == "wrong_pin" && r.RecordedAt > since);
+            if (wrong >= MaxWrongPins) return "too_many_attempts";
+
+            var pin = string.IsNullOrEmpty(request.PinProof) ? request.Pin : await OpenProofAsync(companyId, request);
+            return pin != null && BCrypt.Net.BCrypt.Verify(pin, person.Pin) ? null : "wrong_pin";
+        }
+
+        /// <summary>The PIN inside a proof, or null when the proof is not for this very punch and person.</summary>
+        private async Task<string?> OpenProofAsync(string companyId, KioskClockRequest request)
+        {
+            var key = await _context.KioskPinKeys.AsNoTracking().FirstOrDefaultAsync(k => k.CompanyId == companyId);
+            if (key == null) return null;
+            try
+            {
+                using var rsa = RSA.Create();
+                rsa.ImportPkcs8PrivateKey(Convert.FromBase64String(key.PrivateKey), out _);
+                var parts = Encoding.UTF8.GetString(rsa.Decrypt(Convert.FromBase64String(request.PinProof!), RSAEncryptionPadding.OaepSHA256))
+                    .Split('|');
+                return parts.Length == 3 && Guid.TryParse(parts[0], out var punch) && punch == request.EventLogId &&
+                    parts[1] == request.PersonId.ToString(CultureInfo.InvariantCulture)
+                    ? parts[2]
+                    : null;
+            }
+            catch (Exception ex) when (ex is FormatException or CryptographicException)
+            {
+                return null;
+            }
+        }
+
+        private async Task KeepRefusedAsync(string companyId, KioskClockRequest request, Guid eventId, DateTime now, string reason)
+        {
+            static string? Cut(string? value, int length) => value?.Length > length ? value[..length] : value;
+            var tapped = request.EventDate is not { } date ? now
+                : date.Kind == DateTimeKind.Local ? date.ToUniversalTime()
+                : DateTime.SpecifyKind(date, DateTimeKind.Utc);
+
+            _context.KioskRefusedPunches.Add(new KioskRefusedPunch
+            {
+                CompanyId = companyId,
+                PersonId = request.PersonId,
+                EventLogId = eventId,
+                EventType = PunchTypes.Normalize(request.EventType),
+                EventDate = tapped,
+                LocationId = request.LocationId,
+                KioskDevice = Cut(request.KioskDevice, 200),
+                PhotoUrl = Cut(request.PhotoUrl, 2048),
+                GeoLocation = Cut(request.GeoLocation, 200),
+                Reason = reason,
+                RecordedAt = now,
+            });
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // The same punch arrived twice at once and is already kept.
+                _context.ChangeTracker.Clear();
+            }
+        }
+
+        public async Task<List<KioskRefusedPunchDto>> GetRefusedPunchesAsync(string companyId)
+        {
+            var punches = await _context.KioskRefusedPunches.AsNoTracking()
+                .Where(r => r.CompanyId == companyId && r.ReviewedAt == null)
+                .OrderByDescending(r => r.EventDate)
+                .Take(200)
+                .ToListAsync();
+            var ids = punches.Select(r => r.PersonId).Distinct().ToList();
+            var names = await _context.Persons.AsNoTracking()
+                .Where(p => p.CompanyId == companyId && ids.Contains(p.PersonId))
+                .ToDictionaryAsync(p => p.PersonId, p => p.Name);
+            var sites = await _context.Locations.AsNoTracking()
+                .Where(l => l.CompanyId == companyId)
+                .ToDictionaryAsync(l => l.LocationId);
+
+            return punches.Select(r =>
+            {
+                var site = r.LocationId is { } id && sites.TryGetValue(id, out var found) ? found : null;
+                var utc = DateTime.SpecifyKind(r.EventDate, DateTimeKind.Utc);
+                return new KioskRefusedPunchDto
+                {
+                    KioskRefusedPunchId = r.KioskRefusedPunchId,
+                    PersonId = r.PersonId,
+                    PersonName = names.GetValueOrDefault(r.PersonId) ?? string.Empty,
+                    EventType = r.EventType,
+                    EventDate = utc,
+                    LocalTime = !string.IsNullOrEmpty(site?.TimeZone) && TimeZoneInfo.TryFindSystemTimeZoneById(site.TimeZone, out var zone)
+                        ? TimeZoneInfo.ConvertTimeFromUtc(utc, zone).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)
+                        : null,
+                    LocationName = site?.Name,
+                    PhotoUrl = r.PhotoUrl,
+                    Reason = r.Reason,
+                };
+            }).ToList();
+        }
+
+        public async Task<bool> MarkRefusedPunchReviewedAsync(string companyId, int refusedPunchId)
+        {
+            var punch = await _context.KioskRefusedPunches
+                .FirstOrDefaultAsync(r => r.KioskRefusedPunchId == refusedPunchId && r.CompanyId == companyId);
+            if (punch == null) return false;
+
+            punch.ReviewedAt ??= DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return true;
         }
 
         // ── Management CRUD ───────────────────────────────────────────────────────
