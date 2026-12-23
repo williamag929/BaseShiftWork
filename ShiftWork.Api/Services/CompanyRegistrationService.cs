@@ -69,7 +69,7 @@ namespace ShiftWork.Api.Services
 
             // The phone app works from an employee record: without one, whoever created the company there couldn't get in.
             Person? person = null;
-            if (request.OwnerIsEmployee && owner.AccountId != null)
+            if (false && request.OwnerIsEmployee && owner.AccountId != null)
             {
                 person = new Person { CompanyId = company.CompanyId, Name = owner.DisplayName, Email = owner.Email, Status = "Active", AccountId = owner.AccountId };
                 _context.Persons.Add(person);
