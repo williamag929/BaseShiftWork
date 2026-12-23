@@ -19,7 +19,8 @@ namespace ShiftWork.Api.Helpers
             CreateMap<CostCode, CostCodeDto>();
             CreateMap<CostCodeDto, CostCode>();
             CreateMap<ProcoreConnection, ProcoreConnectionDto>()
-                .ForMember(dest => dest.HasClientSecret, opt => opt.MapFrom(src => !string.IsNullOrEmpty(src.ClientSecret)));
+                .ForMember(dest => dest.HasClientSecret, opt => opt.MapFrom(src => !string.IsNullOrEmpty(src.ClientSecret)))
+                .ForMember(dest => dest.NeedsReconnect, opt => opt.Ignore());
             CreateMap<Company, CompanyDto>();
             CreateMap<CompanyDto, Company>();
             CreateMap<CompanyUser, CompanyUserDto>()

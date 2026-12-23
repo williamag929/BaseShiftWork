@@ -314,3 +314,45 @@ it('does not look at who is signed in when nothing waits', async () => {
   await w.outbox.drain();
   expect(w.deps.who).not.toHaveBeenCalled();
 });
+
+const ANSWERS = [{ kioskQuestionId: 3, answerText: 'Yes' }];
+
+it('takes answers given after a tap, while the punch still waits', async () => {
+  const w = world();
+  send(w).mockRejectedValueOnce(offline);
+  const entry = await w.outbox.add(punch({ kind: 'tag', tagKey: 't', eventType: 'clockout' }));
+  await w.outbox.sendNow(entry.eventLogId);
+  await w.outbox.answer(entry, ANSWERS);
+  w.pass(60_000);
+  await w.outbox.drain();
+  expect(w.deps.sendAnswers).toHaveBeenCalledWith('id-1', ANSWERS);
+  expect(w.disk.entries).toEqual([]);
+});
+
+it('keeps answers given after the punch went, until they arrive', async () => {
+  const w = world({ sendAnswers: jest.fn().mockRejectedValueOnce(offline).mockResolvedValue(undefined) });
+  const entry = await w.outbox.add(punch({ eventType: 'clockout' }));
+  await w.outbox.sendNow(entry.eventLogId);
+  await w.outbox.answer(entry, ANSWERS, 'server-id');
+  expect(w.disk.entries).toMatchObject([{ sentAs: 'server-id', answers: ANSWERS }]);
+  w.pass(60_000);
+  await w.outbox.drain();
+  expect(w.deps.sendAnswers).toHaveBeenLastCalledWith('server-id', ANSWERS);
+  expect(w.disk.entries).toEqual([]);
+  expect(w.deps.send).toHaveBeenCalledTimes(1);
+});
+
+it('does not lose answers given while the punch is on its way', async () => {
+  let arrive!: () => void;
+  const w = world();
+  send(w).mockImplementation((e: PunchEntry) => new Promise((resolve) => { arrive = () => resolve({ eventLogId: e.eventLogId, eventType: e.eventType, eventDate: e.eventDate }); }));
+  const entry = await w.outbox.add(punch({ eventType: 'clockout' }));
+  const sending = w.outbox.drain();
+  await new Promise((r) => setTimeout(r, 0));
+  const answering = w.outbox.answer(entry, ANSWERS);
+  await new Promise((r) => setTimeout(r, 0));
+  arrive();
+  await Promise.all([sending, answering]);
+  expect(w.deps.sendAnswers).toHaveBeenCalledWith('id-1', ANSWERS);
+  expect(w.disk.entries).toEqual([]);
+});

@@ -424,7 +424,11 @@ export default {
   },
   "clock": {
     "safety_title": "Safety check",
-    "safety_hint": "Answer before starting your shift",
+    "safety_hint": "Answer to clock out",
+    "answer_missing": "Still to answer: {{question}}",
+    "out_noted": "Your clock-out is noted.",
+    "send_answers": "Send answers",
+    "cancel": "Cancel",
     "answer_placeholder": "Type your answer…",
     "out_done": "Clocked out. See you!",
     "in_done": "Clocked in. Have a good shift.",

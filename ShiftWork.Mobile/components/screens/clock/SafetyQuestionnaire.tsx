@@ -7,7 +7,9 @@ import { colors, radius, spacing } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 import type { KioskQuestionDto } from '@/types/api';
 
-export type QuestionAnswers = Record<number, string>;
+import { MAX_ANSWER, type QuestionAnswers } from '@/utils/clockOutQuestions';
+
+export type { QuestionAnswers };
 
 interface SafetyQuestionnaireProps {
   questions: KioskQuestionDto[];
@@ -104,6 +106,8 @@ export function SafetyQuestionnaire({
                   placeholder={t('clock.answer_placeholder')}
                   placeholderTextColor={colors.muted}
                   multiline
+                  maxLength={MAX_ANSWER}
+                  accessibilityLabel={q.questionText}
                   numberOfLines={2}
                 />
               )}

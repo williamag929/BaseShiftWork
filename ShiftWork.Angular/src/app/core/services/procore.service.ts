@@ -27,9 +27,9 @@ export class ProcoreService {
       .pipe(catchError(this.handleError));
   }
 
+  /** Errors go on as they came: the page needs the reason the server gives. */
   saveConnection(companyId: string, input: ProcoreConnectionInput): Observable<ProcoreConnection> {
-    return this.http.put<ProcoreConnection>(`${this.apiUrl}/companies/${companyId}/procore/connection`, input, this.getHttpOptions())
-      .pipe(catchError(this.handleError));
+    return this.http.put<ProcoreConnection>(`${this.apiUrl}/companies/${companyId}/procore/connection`, input, this.getHttpOptions());
   }
 
   testConnection(companyId: string): Observable<ProcoreSyncResult> {

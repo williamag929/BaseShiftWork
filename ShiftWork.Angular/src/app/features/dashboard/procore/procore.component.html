@@ -31,6 +31,14 @@
           <h3 class="card-title"><i class="fa fa-plug"></i> Connection</h3>
         </div>
         <div class="card-body">
+          <p id="procoreServerKey" class="section-hint" role="alert" *ngIf="connection?.serverKeyMissing"
+             i18n="@@procore.server_key_missing">
+            The server can't keep the Procore secret. Its administrator has to set SECRETS_KEY.
+          </p>
+          <p id="procoreReconnect" class="section-hint" role="alert" *ngIf="connection?.needsReconnect"
+             i18n="@@procore.reconnect">
+            Procore has to be connected again: enter the client secret and save.
+          </p>
           <form [formGroup]="connectionForm" (ngSubmit)="saveConnection()" class="procore-form">
             <div class="form-section">
               <div class="form-group">

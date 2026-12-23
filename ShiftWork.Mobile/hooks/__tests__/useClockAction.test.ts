@@ -6,6 +6,7 @@ jest.mock('@/hooks/queries', () => ({
 }));
 jest.mock('@tanstack/react-query', () => ({
   useQuery: jest.fn(() => ({ data: null, isLoading: false })),
+  useQueryClient: jest.fn(() => ({ getQueryData: () => undefined })),
 }));
 jest.mock('@/store/authStore', () => {
   const s = {
