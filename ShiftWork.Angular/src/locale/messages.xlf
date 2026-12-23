@@ -1133,6 +1133,30 @@
       <trans-unit id="people.page_subtitle" datatype="html">
         <source>Everyone who can be scheduled or clock in at your job sites.</source>
       </trans-unit>
+      <trans-unit id="people.email_invalid" datatype="html">
+        <source>That email address is not valid.</source>
+      </trans-unit>
+      <trans-unit id="people.email_inactive" datatype="html">
+        <source>An inactive person has that email. Reactivate them instead.</source>
+      </trans-unit>
+      <trans-unit id="locations.name_taken" datatype="html">
+        <source>There is already an active site with that name.</source>
+      </trans-unit>
+      <trans-unit id="locations.radius_invalid" datatype="html">
+        <source>The radius must be between 30 and 5000 meters.</source>
+      </trans-unit>
+      <trans-unit id="locations.timezone_invalid" datatype="html">
+        <source>That time zone is not known.</source>
+      </trans-unit>
+      <trans-unit id="people.email_taken" datatype="html">
+        <source>There is already a person with that email.</source>
+      </trans-unit>
+      <trans-unit id="people.phone_shared_named" datatype="html">
+        <source><x id="name" equiv-text="owner.name"/> already has that phone. Add this person anyway?</source>
+      </trans-unit>
+      <trans-unit id="people.phone_shared" datatype="html">
+        <source>Another person already has that phone. Add this person anyway?</source>
+      </trans-unit>
       <trans-unit id="people.add_person" datatype="html">
         <source>Add person</source>
       </trans-unit>
@@ -5463,6 +5487,27 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="punch.save_failed" datatype="html">
         <source>The time could not be recorded.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.seat_must_be_filled" datatype="html">
+        <source>This seat must be filled. Give the shift to somebody else.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_ended" datatype="html">
+        <source>This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.empty_shift" datatype="html">
+        <source>The shift starts and ends at the same time.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_has_parts" datatype="html">
+        <source>Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_worked" datatype="html">
+        <source>Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_refused" datatype="html">
+        <source><x id="count" equiv-text="refused.length"/> shift(s) were not published:</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.delete_failed" datatype="html">
+        <source>Failed to delete schedule</source>
       </trans-unit>
       <trans-unit id="schedule_grid.sick_failed" datatype="html">
         <source>Failed to report sick. Please try again.</source>

@@ -61,6 +61,11 @@ namespace ShiftWork.Api.Controllers
                     return BadRequest("Shift swaps are disabled for this company.");
                 }
 
+                if (await _replacements.CannotOpenAsync(companyId, dto.ShiftId) is { } no)
+                {
+                    return StatusCode(no.StatusCode, no.Errors[0]);
+                }
+
                 var request = new ReplacementRequest
                 {
                     ShiftId = dto.ShiftId,

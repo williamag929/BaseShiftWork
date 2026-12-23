@@ -191,7 +191,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(400)]
         [ProducesResponseType(500)]
         [ProducesResponseType(409)]
-        public async Task<ActionResult<PersonDto>> PostPerson(string companyId, [FromBody] PersonDto personDto)
+        public async Task<ActionResult<PersonDto>> PostPerson(string companyId, [FromBody] PersonDto personDto, [FromQuery] bool allowSharedPhone = false)
         {
             if (!ModelState.IsValid)
             {
@@ -205,6 +205,10 @@ namespace ShiftWork.Api.Controllers
                 {
                     person.Pin = BCrypt.Net.BCrypt.HashPassword(personDto.Pin);
                 }
+                // Relatives share phones, so a taken one is only asked about. A taken email is refused on saving.
+                if (!allowSharedPhone && await _peopleService.FindDuplicateAsync(person) == "phone")
+                    return Conflict(new { code = "person_phone_taken", message = "person_phone_taken" });
+
                 var createdPerson = await _peopleService.Add(person);
 
                 if (createdPerson == null)
@@ -226,6 +230,10 @@ namespace ShiftWork.Api.Controllers
                 }
 
                 return CreatedAtAction(nameof(GetPerson), new { companyId, personId = createdPerson.PersonId }, createdPersonDto);
+            }
+            catch (RecordRefusedException ex)
+            {
+                return ex.Conflict ? Conflict(ex.ToResponseBody()) : BadRequest(ex.ToResponseBody());
             }
             catch (PlanLimitExceededException ex)
             {
@@ -298,6 +306,10 @@ namespace ShiftWork.Api.Controllers
 
                 return Ok(updatedPersonDto);
             }
+            catch (RecordRefusedException ex)
+            {
+                return ex.Conflict ? Conflict(ex.ToResponseBody()) : BadRequest(ex.ToResponseBody());
+            }
             catch (PlanLimitExceededException ex)
             {
                 return Conflict(ex.ToResponseBody());
@@ -356,6 +368,10 @@ namespace ShiftWork.Api.Controllers
                 _memoryCache.Remove($"person_{companyId}_{personId}");
 
                 return Ok(_mapper.Map<PersonDto>(updatedPerson));
+            }
+            catch (RecordRefusedException ex)
+            {
+                return ex.Conflict ? Conflict(ex.ToResponseBody()) : BadRequest(ex.ToResponseBody());
             }
             catch (PlanLimitExceededException ex)
             {
@@ -892,6 +908,10 @@ namespace ShiftWork.Api.Controllers
 
                 return CreatedAtAction(nameof(GetPerson), new { companyId, personId = createdPerson.PersonId }, response);
             }
+            catch (RecordRefusedException ex)
+            {
+                return ex.Conflict ? Conflict(ex.ToResponseBody()) : BadRequest(ex.ToResponseBody());
+            }
             catch (PlanLimitExceededException ex)
             {
                 return Conflict(ex.ToResponseBody());
@@ -1096,6 +1116,10 @@ namespace ShiftWork.Api.Controllers
                     createdPerson.PersonId, request.CreateUserAccount, companyId);
 
                 return CreatedAtAction(nameof(GetPerson), new { companyId, personId = createdPerson.PersonId }, response);
+            }
+            catch (RecordRefusedException ex)
+            {
+                return ex.Conflict ? Conflict(ex.ToResponseBody()) : BadRequest(ex.ToResponseBody());
             }
             catch (PlanLimitExceededException ex)
             {

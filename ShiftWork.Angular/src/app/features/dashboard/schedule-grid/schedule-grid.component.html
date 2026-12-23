@@ -464,6 +464,7 @@
     [personId]="selectedPersonId"
     [companyId]="activeCompany?.companyId || ''"
     [existingSchedule]="editingSchedule"
+    [canReportSick]="canReportSick"
     (save)="onSaveSchedule($event)"
     (close)="closeAddScheduleModal()"
     (delete)="onDeleteSchedule($event)"

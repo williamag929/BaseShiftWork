@@ -1510,6 +1510,38 @@
         <source>Everyone who can be scheduled or clock in at your job sites.</source>
         <target state="translated">Todas las personas que se pueden programar o marcar entrada en tus obras.</target>
       </trans-unit>
+      <trans-unit id="people.email_invalid" datatype="html">
+        <source>That email address is not valid.</source>
+        <target>Esa dirección de correo no es válida.</target>
+      </trans-unit>
+      <trans-unit id="people.email_inactive" datatype="html">
+        <source>An inactive person has that email. Reactivate them instead.</source>
+        <target>Una persona inactiva tiene ese correo. Reactívela en su lugar.</target>
+      </trans-unit>
+      <trans-unit id="locations.name_taken" datatype="html">
+        <source>There is already an active site with that name.</source>
+        <target>Ya hay un sitio activo con ese nombre.</target>
+      </trans-unit>
+      <trans-unit id="locations.radius_invalid" datatype="html">
+        <source>The radius must be between 30 and 5000 meters.</source>
+        <target>El radio debe estar entre 30 y 5000 metros.</target>
+      </trans-unit>
+      <trans-unit id="locations.timezone_invalid" datatype="html">
+        <source>That time zone is not known.</source>
+        <target>Esa zona horaria no se conoce.</target>
+      </trans-unit>
+      <trans-unit id="people.email_taken" datatype="html">
+        <source>There is already a person with that email.</source>
+        <target state="translated">Ya hay una persona con ese correo.</target>
+      </trans-unit>
+      <trans-unit id="people.phone_shared_named" datatype="html">
+        <source><x id="name" equiv-text="owner.name"/> already has that phone. Add this person anyway?</source>
+        <target state="translated"><x id="name" equiv-text="owner.name"/> ya tiene ese teléfono. ¿Agregar a esta persona de todos modos?</target>
+      </trans-unit>
+      <trans-unit id="people.phone_shared" datatype="html">
+        <source>Another person already has that phone. Add this person anyway?</source>
+        <target state="translated">Otra persona ya tiene ese teléfono. ¿Agregar a esta persona de todos modos?</target>
+      </trans-unit>
       <trans-unit id="people.add_person" datatype="html">
         <source>Add person</source>
         <target state="translated">Agregar persona</target>
@@ -8239,6 +8271,34 @@ Opción C</target>
       <trans-unit id="punch.save_failed" datatype="html">
         <source>The time could not be recorded.</source>
         <target>No se pudo registrar la hora.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.seat_must_be_filled" datatype="html">
+        <source>This seat must be filled. Give the shift to somebody else.</source>
+        <target>Este puesto se debe cubrir. Da el turno a otra persona.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_ended" datatype="html">
+        <source>This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.</source>
+        <target>Este turno ya terminó: se puede anular o dar a quien lo trabajó, no mover ni borrar.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.empty_shift" datatype="html">
+        <source>The shift starts and ends at the same time.</source>
+        <target>El turno empieza y termina a la misma hora.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_has_parts" datatype="html">
+        <source>Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.</source>
+        <target>Este turno tiene partes publicadas o con fichajes y no se borró. Quita antes esas partes o anula el turno.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_worked" datatype="html">
+        <source>Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.</source>
+        <target>Ya hay fichajes en este turno. Cambia la hora final y añade otro turno para quien cubra el resto.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_refused" datatype="html">
+        <source><x id="count" equiv-text="refused.length"/> shift(s) were not published:</source>
+        <target><x id="count" equiv-text="refused.length"/> turno(s) no se publicaron:</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.delete_failed" datatype="html">
+        <source>Failed to delete schedule</source>
+        <target>No se pudo eliminar el turno.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.sick_failed" datatype="html">
         <source>Failed to report sick. Please try again.</source>

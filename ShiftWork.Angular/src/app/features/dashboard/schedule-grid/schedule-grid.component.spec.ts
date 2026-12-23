@@ -1,12 +1,13 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { provideMockStore } from '@ngrx/store/testing';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { ScheduleGridData, ShiftBlock } from 'src/app/core/models/schedule-grid.model';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ScheduleGridComponent } from './schedule-grid.component';
 
 describe('ScheduleGridComponent (Loqzen design system)', () => {
@@ -202,5 +203,70 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
     await component.createBulkSchedules();
 
     expect((create.calls.mostRecent().args[1] as any).name).toBe('Bulk schedule for Mon Dec 21 2026');
+  });
+
+  it('says why a fixed seat was not removed', async () => {
+    await setup(grid());
+    component.activeCompany = { companyId: 'co' };
+    spyOn(window, 'confirm').and.returnValue(true);
+    const alert = spyOn(window, 'alert');
+    component.onDeleteSchedule(1);
+    TestBed.inject(HttpTestingController)
+      .expectOne(r => r.method === 'DELETE')
+      .flush({ code: 'seat_must_be_filled' }, { status: 409, statusText: 'Conflict' });
+
+    expect(alert).toHaveBeenCalledWith('This seat must be filled. Give the shift to somebody else.');
+  });
+
+  const refused = (status: number, error: any) => throwError(() => new HttpErrorResponse({ status, error }));
+
+  const reasons: [string, string][] = [
+    ['shift_worked', 'Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.'],
+    ['shift_ended', 'This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.'],
+    ['empty_shift', 'The shift starts and ends at the same time.'],
+    ['shift_has_parts', 'Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.'],
+  ];
+  reasons.forEach(([code, text]) => it(`says why a shift was not saved: ${code}`, async () => {
+    await setup(grid());
+    component.activeCompany = { companyId: 'co' };
+    component.editingSchedule = { scheduleId: 1 } as any;
+    const alert = spyOn(window, 'alert');
+    spyOn((component as any).scheduleService, 'updateSchedule').and.returnValue(refused(409, { code }));
+
+    component.onSaveSchedule({} as any);
+
+    expect(alert).toHaveBeenCalledWith(text);
+  }));
+
+  it('says the reason the server gives for not voiding or deleting', async () => {
+    await setup(grid());
+    component.activeCompany = { companyId: 'co' };
+    spyOn(window, 'confirm').and.returnValue(true);
+    const alert = spyOn(window, 'alert');
+    component.onDeleteSchedule(1);
+    TestBed.inject(HttpTestingController)
+      .expectOne(r => r.method === 'DELETE')
+      .flush({ errors: ['Requires at least 8 hours between shifts'], warnings: [] }, { status: 400, statusText: 'Bad Request' });
+
+    expect(alert).toHaveBeenCalledWith('Requires at least 8 hours between shifts');
+  });
+
+  it('says which shifts were not published and why', async () => {
+    await setup(grid());
+    component.activeCompany = { companyId: 'co' };
+    component.gridData.stats.unpublished = 2;
+    const day = new Date(component.currentWeekStart).toISOString();
+    const service = (component as any).scheduleService;
+    spyOn(service, 'getSchedules').and.returnValue(of([1, 2].map(scheduleId => ({ scheduleId, status: 'unpublished', startDate: day }))));
+    spyOn(service, 'updateSchedule').and.callFake((_: string, id: number) => id === 1 ? of({}) : refused(409, { code: 'seat_must_be_filled' }));
+    spyOn(component, 'loadScheduleData');
+    spyOn(window, 'confirm').and.returnValue(true);
+    const alert = spyOn(window, 'alert');
+
+    component.onPublishAllShifts();
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(alert).toHaveBeenCalledWith(jasmine.stringContaining('This seat must be filled. Give the shift to somebody else.'));
+    expect(alert).toHaveBeenCalledWith(jasmine.stringContaining('1 shift(s) were not published'));
   });
 });
