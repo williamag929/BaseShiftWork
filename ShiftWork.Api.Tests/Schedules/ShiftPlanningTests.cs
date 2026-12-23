@@ -40,7 +40,7 @@ public class ShiftPlanningTests : IDisposable
         _w.Db.SaveChanges();
         var db = _w.NewContext();
         var settings = new CompanySettingsService(db);
-        return new(db, settings, new ScheduleValidationService(db, settings), new PlannedShiftService(db, new CompanyTimeZoneService(db)));
+        return new(db, settings, new PlannedShiftService(db, new CompanyTimeZoneService(db)));
     }
 
     private SeatRuleService Seats()

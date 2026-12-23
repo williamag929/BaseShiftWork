@@ -21,23 +21,22 @@ namespace ShiftWork.Api.Services
     public class ShiftCheckService : IShiftCheckService
     {
         private const int KnowsTheSiteDays = 90;
+        private const int MostCandidates = 20;
 
         private readonly ShiftWorkContext _context;
         private readonly ICompanySettingsService _settings;
-        private readonly IScheduleValidationService _validation;
         private readonly IPlannedShiftService _planned;
 
-        public ShiftCheckService(ShiftWorkContext context, ICompanySettingsService settings, IScheduleValidationService validation, IPlannedShiftService planned)
+        public ShiftCheckService(ShiftWorkContext context, ICompanySettingsService settings, IPlannedShiftService planned)
         {
             _context = context;
             _settings = settings;
-            _validation = validation;
             _planned = planned;
         }
 
         private sealed record World(
             CompanySettings Settings, Dictionary<int, Person> People, ILookup<int, Credential> Credentials,
-            ILookup<int, Schedule> Saved, ILookup<int, TimeOffWindow> Away);
+            ILookup<int, WorkSpan> Saved, ILookup<int, TimeOffWindow> Away);
 
         public async Task<ShiftCheckResponse> CheckAsync(string companyId, IReadOnlyList<ShiftDraftDto> shifts)
         {
@@ -51,7 +50,7 @@ namespace ShiftWork.Api.Services
             {
                 var draft = drafts[i];
                 var others = drafts.Where((d, j) => j != i && d.PersonId == draft.PersonId).ToList();
-                checks.Add(new ShiftCheckDto(draft.ScheduleId, draft.PersonId, draft.Start, await ConflictsAsync(companyId, world, draft, others)));
+                checks.Add(new ShiftCheckDto(draft.ScheduleId, draft.PersonId, draft.Start, Conflicts(world, draft, others)));
             }
             return new ShiftCheckResponse(settings.NotifyOnShiftAssignment, settings.NotifyOnShiftChanges, settings.AutoApproveShifts, checks);
         }
@@ -66,19 +65,21 @@ namespace ShiftWork.Api.Services
                     .Where(s => s.CompanyId == companyId && s.LocationId == draft.LocationId && s.Status != "void" && s.StartDate >= since && s.StartDate < draft.Start)
                     .Select(s => s.PersonId).Distinct().ToListAsync())
                 .ToHashSet();
-            var (weekStart, weekEnd) = Week(settings, draft.Start);
+            var (weekStart, weekEnd) = ShiftRules.Week(settings, draft.Start);
 
             var found = new List<ShiftCandidateDto>();
             foreach (var person in world.People.Values.Where(p => p.PersonId != draft.PersonId && IsActive(p)))
             {
                 if (world.Away[person.PersonId].Any(w => w.Overlaps(draft.Start, draft.End))) continue;
-                var conflicts = await ConflictsAsync(companyId, world, draft with { PersonId = person.PersonId }, Array.Empty<ShiftDraftDto>());
+                var conflicts = Conflicts(world, draft with { PersonId = person.PersonId }, Array.Empty<ShiftDraftDto>());
                 if (conflicts.Any(c => c.Blocking)) continue;
-                var hours = world.Saved[person.PersonId].Where(s => s.StartDate >= weekStart && s.StartDate < weekEnd).Sum(s => Hours(s.StartDate, s.EndDate));
+                var hours = Math.Round(world.Saved[person.PersonId].Where(s => s.Start >= weekStart && s.Start < weekEnd).Sum(s => s.Hours), 2);
                 found.Add(new ShiftCandidateDto(person.PersonId, person.Name, hours, known.Contains(person.PersonId.ToString()), conflicts));
             }
 
-            return found.OrderBy(c => c.Conflicts.Count > 0).ThenByDescending(c => c.WorkedHere).ThenBy(c => c.WeekHours).ThenBy(c => c.Name).ToList();
+            return found.OrderBy(c => c.Conflicts.Any(x => x.Code == "overlap")).ThenBy(c => c.Conflicts.Count > 0)
+                .ThenByDescending(c => c.WorkedHere).ThenBy(c => c.WeekHours).ThenBy(c => c.Name)
+                .Take(MostCandidates).ToList();
         }
 
         private async Task<World> LoadAsync(string companyId, CompanySettings settings, IReadOnlyList<ShiftDraftDto> drafts, bool everybody = false)
@@ -90,21 +91,30 @@ namespace ShiftWork.Api.Services
                     .Where(c => c.CompanyId == companyId && c.Status == "Active" && (everybody || ids.Contains(c.PersonId))).ToListAsync())
                 .ToLookup(c => c.PersonId);
 
-            var from = Week(settings, drafts.Min(d => d.Start)).Start;
-            var to = Week(settings, drafts.Max(d => d.Start)).End;
+            var (from, to) = ShiftRules.Around(settings, drafts.Min(d => d.Start), drafts.Max(d => d.End));
             // A shift being changed is counted as it would be, not also as it is saved.
             var changing = drafts.Where(d => d.ScheduleId.HasValue).Select(d => d.ScheduleId!.Value).ToList();
-            var before = from.AddDays(-1);
-            var saved = (await _context.Schedules.AsNoTracking()
-                    .Where(s => s.CompanyId == companyId && s.Status != "void" && s.StartDate >= before && s.StartDate < to && !changing.Contains(s.ScheduleId))
-                    .ToListAsync())
-                .Where(s => int.TryParse(s.PersonId, out _))
-                .ToLookup(s => int.Parse(s.PersonId));
+            var schedules = await _context.Schedules.AsNoTracking()
+                .Where(s => s.CompanyId == companyId && s.Status != "void" && s.StartDate >= from && s.StartDate < to && !changing.Contains(s.ScheduleId))
+                .Select(s => new { s.PersonId, s.StartDate, s.EndDate }).ToListAsync();
+            var parts = await _context.ScheduleShifts.AsNoTracking()
+                .Where(s => s.CompanyId == companyId && s.StartDate >= from && s.StartDate < to && !changing.Contains(s.ScheduleId))
+                .Where(s => s.Status.ToLower() == "published" || s.Status.ToLower() == "locked")
+                .Select(s => new { s.PersonId, s.StartDate, s.EndDate }).ToListAsync();
+
+            var saved = schedules
+                .Select(s => (PersonId: int.TryParse(s.PersonId, out var id) ? id : 0, Span: WorkSpan.Of(s.StartDate, s.EndDate)))
+                .Concat(parts.Select(s => (s.PersonId, Span: WorkSpan.Of(s.StartDate, s.EndDate)))
+                    // Longer than a day is the frame around several shifts, not a shift.
+                    .Where(s => s.Span.End - s.Span.Start <= TimeSpan.FromDays(1)))
+                // The same shift can be in both tables.
+                .GroupBy(s => (s.PersonId, s.Span.Start)).Select(g => g.First())
+                .ToLookup(s => s.PersonId, s => s.Span);
 
             return new World(settings, people, credentials, saved, await _planned.AwayAsync(companyId, from, to));
         }
 
-        private async Task<List<ShiftConflictDto>> ConflictsAsync(string companyId, World world, ShiftDraftDto draft, IReadOnlyList<ShiftDraftDto> others)
+        private static List<ShiftConflictDto> Conflicts(World world, ShiftDraftDto draft, IReadOnlyList<ShiftDraftDto> others)
         {
             var found = new List<ShiftConflictDto>();
             if (!world.People.TryGetValue(draft.PersonId, out var person))
@@ -114,34 +124,25 @@ namespace ShiftWork.Api.Services
             }
 
             var settings = world.Settings;
-            var saved = world.Saved[draft.PersonId].ToList();
-            if (!settings.AllowOverlappingShifts
-                && (saved.Any(s => s.StartDate < draft.End && s.EndDate > draft.Start) || others.Any(o => o.Start < draft.End && o.End > draft.Start)))
-                found.Add(new ShiftConflictDto("overlap", true));
-
-            var rules = await _validation.ValidateSchedule(companyId, new Schedule
-            {
-                CompanyId = companyId, PersonId = draft.PersonId.ToString(), LocationId = draft.LocationId, StartDate = draft.Start, EndDate = draft.End,
-            }, draft.PersonId, draft.ScheduleId);
-            // The same rules a save applies, by name, so the phone can say them in its language.
-            if (rules.Errors.Any(e => e.Contains("hours between shifts"))) found.Add(new ShiftConflictDto("rest", true, Limit: settings.MinimumHoursBetweenShifts));
-            if (rules.Errors.Any(e => e.Contains("daily hours"))) found.Add(new ShiftConflictDto("daily_max", true, Limit: settings.MaximumDailyHours));
+            var work = world.Saved[draft.PersonId].Concat(others.Select(o => new WorkSpan(o.Start, o.End))).ToList();
+            var breaks = ShiftRules.Evaluate(settings, new WorkSpan(draft.Start, draft.End), work);
+            // Said even where the company allows it, so nobody already working is taken for free.
+            if (breaks.Overlap) found.Add(new ShiftConflictDto("overlap", !settings.AllowOverlappingShifts));
+            if (breaks.Rest) found.Add(new ShiftConflictDto("rest", true, Limit: settings.MinimumHoursBetweenShifts));
+            if (breaks.DailyMax) found.Add(new ShiftConflictDto("daily_max", true, Limit: settings.MaximumDailyHours));
 
             if (world.Away[draft.PersonId].Any(w => w.Overlaps(draft.Start, draft.End))) found.Add(new ShiftConflictDto("away", false, Date: draft.Start.Date));
             var expired = world.Credentials[draft.PersonId].Where(c => c.ExpiryDate.Date < draft.Start.Date).OrderBy(c => c.ExpiryDate).FirstOrDefault();
             if (expired != null) found.Add(new ShiftConflictDto("credential", false, Name: expired.Name, Date: expired.ExpiryDate.Date));
             if (!IsActive(person)) found.Add(new ShiftConflictDto("inactive", false));
 
-            var (weekStart, weekEnd) = Week(settings, draft.Start);
-            var hours = saved.Where(s => s.StartDate >= weekStart && s.StartDate < weekEnd).Sum(s => Hours(s.StartDate, s.EndDate))
-                + others.Where(o => o.Start >= weekStart && o.Start < weekEnd).Sum(o => Hours(o.Start, o.End))
-                + Hours(draft.Start, draft.End);
+            var hours = breaks.WeekHours;
             if (settings.MaximumWeeklyHours is { } maximum && hours > maximum)
                 found.Add(new ShiftConflictDto("weekly_max", false, hours, maximum));
             else if (settings.WeeklyOvertimeThreshold > 0 && hours > settings.WeeklyOvertimeThreshold)
                 found.Add(new ShiftConflictDto("overtime", false, hours, settings.WeeklyOvertimeThreshold));
 
-            if (rules.Warnings.Any(e => e.Contains("consecutive"))) found.Add(new ShiftConflictDto("consecutive", false, Limit: settings.MaximumConsecutiveWorkDays));
+            if (breaks.Consecutive) found.Add(new ShiftConflictDto("consecutive", false, Limit: settings.MaximumConsecutiveWorkDays));
             return found;
         }
 
@@ -153,16 +154,6 @@ namespace ShiftWork.Api.Services
             var start = DateTime.SpecifyKind(draft.Start, DateTimeKind.Utc);
             var end = DateTime.SpecifyKind(draft.End, DateTimeKind.Utc);
             return draft with { Start = start, End = end <= start ? end.AddDays(1) : end };
-        }
-
-        private static decimal Hours(DateTime start, DateTime end) =>
-            Math.Round((decimal)((end <= start ? end.AddDays(1) : end) - start).TotalMinutes / 60m, 2);
-
-        private static (DateTime Start, DateTime End) Week(CompanySettings settings, DateTime day)
-        {
-            var first = string.Equals(settings.FirstDayOfWeek, "Monday", StringComparison.OrdinalIgnoreCase) ? DayOfWeek.Monday : DayOfWeek.Sunday;
-            var start = day.Date.AddDays(-(((int)day.DayOfWeek - (int)first + 7) % 7));
-            return (start, start.AddDays(7));
         }
     }
 }

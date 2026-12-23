@@ -31,7 +31,7 @@ namespace ShiftWork.Api.Controllers
         }
 
         [HttpPost("shift-checks")]
-        [Authorize(Policy = "schedules.update")]
+        [Authorize(Policy = "schedules.check")]
         public async Task<ActionResult<ShiftCheckResponse>> Check(string companyId, [FromBody] ShiftCheckRequest request)
         {
             if (request.Shifts == null || request.Shifts.Count > MostShiftsAtOnce) return BadRequest();
@@ -39,7 +39,7 @@ namespace ShiftWork.Api.Controllers
         }
 
         [HttpPost("shift-checks/candidates")]
-        [Authorize(Policy = "schedules.update")]
+        [Authorize(Policy = "schedules.check")]
         public async Task<ActionResult<IReadOnlyList<ShiftCandidateDto>>> Candidates(string companyId, [FromBody] ShiftDraftDto shift) =>
             Ok(await _checks.CandidatesAsync(companyId, shift));
 

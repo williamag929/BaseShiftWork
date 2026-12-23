@@ -19,7 +19,7 @@ namespace ShiftWork.Api.Services
         public static ShiftSnapshot? Of(ScheduleShift? s) =>
             s != null && IsVisible(s.Status) && s.PersonId > 0 ? new(s.PersonId, s.StartDate, s.EndDate, s.LocationId) : null;
 
-        private static bool IsVisible(string? status) =>
+        public static bool IsVisible(string? status) =>
             string.Equals(status, "published", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "locked", StringComparison.OrdinalIgnoreCase);
     }
 

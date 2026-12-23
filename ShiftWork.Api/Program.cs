@@ -410,6 +410,8 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("schedules.create", policy => policy.Requirements.Add(new PermissionRequirement("schedules.create")));
     options.AddPolicy("schedules.update", policy => policy.Requirements.Add(new PermissionRequirement("schedules.update")));
     options.AddPolicy("schedules.delete", policy => policy.Requirements.Add(new PermissionRequirement("schedules.delete")));
+    // Checking a shift before saving it is part of creating it as much as of changing it.
+    options.AddPolicy("schedules.check", policy => policy.Requirements.Add(new PermissionRequirement("schedules.create", "schedules.update")));
 
     options.AddPolicy("schedule-shifts.read", policy => policy.Requirements.Add(new PermissionRequirement("schedule-shifts.read")));
     options.AddPolicy("schedule-shifts.create", policy => policy.Requirements.Add(new PermissionRequirement("schedule-shifts.create")));

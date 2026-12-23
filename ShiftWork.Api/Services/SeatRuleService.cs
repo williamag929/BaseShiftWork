@@ -18,8 +18,14 @@ namespace ShiftWork.Api.Services
         /// <summary>Null when the company has no such site.</summary>
         Task<SeatRuleDto?> SetAsync(string companyId, int locationId, bool fixedSeats);
 
-        /// <summary>A fixed seat whose person cannot come: it is given to somebody else, not removed or published.</summary>
+        /// <summary>
+        /// A published fixed seat whose person cannot come: it is given to somebody else, not moved, hidden or removed.
+        /// A draft has not filled a seat yet.
+        /// </summary>
         Task<bool> MustBeRefilledAsync(string companyId, Schedule shift);
+
+        /// <summary>Whether this person cannot be the one in a fixed seat: away, inactive or nobody.</summary>
+        Task<bool> CannotFillAsync(string companyId, Schedule shift);
     }
 
     public class SeatRuleService : ISeatRuleService
@@ -54,16 +60,23 @@ namespace ShiftWork.Api.Services
             return new SeatRuleDto(locationId, fixedSeats);
         }
 
-        public async Task<bool> MustBeRefilledAsync(string companyId, Schedule shift)
+        public async Task<bool> MustBeRefilledAsync(string companyId, Schedule shift) =>
+            ShiftSnapshot.IsVisible(shift.Status) && int.TryParse(shift.PersonId, out var id) && id > 0 && await CannotFillAsync(companyId, shift);
+
+        public async Task<bool> CannotFillAsync(string companyId, Schedule shift)
         {
             if (!int.TryParse(shift.PersonId, out var personId)) return false;
             var settings = await _context.Locations.AsNoTracking()
                 .Where(l => l.CompanyId == companyId && l.LocationId == shift.LocationId).Select(l => l.Settings).FirstOrDefaultAsync();
             if (!IsFixed(settings)) return false;
 
-            var end = shift.EndDate <= shift.StartDate ? shift.EndDate.AddDays(1) : shift.EndDate;
-            var away = await _planned.AwayAsync(companyId, shift.StartDate.Date, end.Date.AddDays(1));
-            return away[personId].Any(w => w.Overlaps(shift.StartDate, end));
+            var active = await _context.Persons.AsNoTracking()
+                .AnyAsync(p => p.CompanyId == companyId && p.PersonId == personId && p.Status.ToLower() == "active");
+            if (!active) return true;
+
+            var span = WorkSpan.Of(shift.StartDate, shift.EndDate);
+            var away = await _planned.AwayAsync(companyId, span.Start.Date, span.End.Date.AddDays(1));
+            return away[personId].Any(w => w.Overlaps(span.Start, span.End));
         }
 
         private static bool IsFixed(string? settings) => Parse(settings)[Key] is JsonValue value && value.TryGetValue(out bool isFixed) && isFixed;

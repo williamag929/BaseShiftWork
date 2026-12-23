@@ -140,7 +140,7 @@ namespace ShiftWork.Api.Services
         {
             _context.Schedules.Add(schedule);
             await _context.SaveChangesAsync();
-            _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", null, ShiftSnapshot.Of(schedule));
+            if (tell) _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", null, ShiftSnapshot.Of(schedule));
             _logger.LogInformation("Schedule with ID {ScheduleId} created.", schedule.ScheduleId);
             return schedule;
         }
@@ -156,9 +156,11 @@ namespace ShiftWork.Api.Services
             }
 
             var before = ShiftSnapshot.Of(existing);
+            var previous = existing.PersonId;
             _context.Entry(existing).CurrentValues.SetValues(schedule);
+            if (existing.PersonId != previous) await HandOverAsync(existing, previous);
             await _context.SaveChangesAsync();
-            _notices.Track(existing.CompanyId, $"schedule:{existing.ScheduleId}", before, ShiftSnapshot.Of(existing));
+            if (tell) _notices.Track(existing.CompanyId, $"schedule:{existing.ScheduleId}", before, ShiftSnapshot.Of(existing));
             _logger.LogInformation("Schedule with ID {ScheduleId} updated.", schedule.ScheduleId);
             return existing;
         }
@@ -173,7 +175,7 @@ namespace ShiftWork.Api.Services
 
             _context.Schedules.Remove(schedule);
             await _context.SaveChangesAsync();
-            _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", ShiftSnapshot.Of(schedule), null);
+            if (tell) _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", ShiftSnapshot.Of(schedule), null);
             _logger.LogInformation("Schedule with ID {ScheduleId} deleted.", scheduleId);
             return true;
         }
@@ -194,9 +196,24 @@ namespace ShiftWork.Api.Services
             schedule.UpdatedBy = voidedBy;
 
             await _context.SaveChangesAsync();
-            _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", before, null);
+            if (tell) _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", before, null);
             _logger.LogInformation("Schedule with ID {ScheduleId} voided by {VoidedBy}.", scheduleId, voidedBy);
             return schedule;
+        }
+
+        /// <summary>The parts of the shift go with it, and nobody is still asked to replace the one who had it.</summary>
+        private async Task HandOverAsync(Schedule shift, string previous)
+        {
+            if (int.TryParse(previous, out var from) && int.TryParse(shift.PersonId, out var to))
+            {
+                var parts = await _context.ScheduleShifts
+                    .Where(s => s.CompanyId == shift.CompanyId && s.ScheduleId == shift.ScheduleId && s.PersonId == from).ToListAsync();
+                foreach (var part in parts) part.PersonId = to;
+            }
+
+            var requests = await _context.ReplacementRequests
+                .Where(r => r.CompanyId == shift.CompanyId && r.ShiftId == shift.ScheduleId && r.Status == "Open").ToListAsync();
+            foreach (var request in requests) request.Status = "Cancelled";
         }
     }
 }
