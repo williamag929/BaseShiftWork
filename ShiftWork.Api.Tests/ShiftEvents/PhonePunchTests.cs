@@ -1,0 +1,216 @@
+using System.Security.Claims;
+using AutoMapper;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using ShiftWork.Api.Controllers;
+using ShiftWork.Api.Data;
+using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
+using ShiftWork.Api.Models;
+using ShiftWork.Api.Services;
+using ShiftWork.Api.Tests.TestHelpers;
+using Xunit;
+
+namespace ShiftWork.Api.Tests.ShiftEvents;
+
+/// <summary>Punches the phone app keeps and sends later: the tablet's rules for the time and for sending again.</summary>
+public class PhonePunchTests
+{
+    private const string Company = "phone-co";
+    private const int Ana = 1;
+    private const int Ben = 2;
+    private const int Open = 10;
+    private const int Tagged = 11;
+    private const int Elsewhere = 20;
+
+    private readonly string _database = Guid.NewGuid().ToString();
+    private readonly IMapper _mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfiles>()).CreateMapper();
+
+    public PhonePunchTests()
+    {
+        using var db = Context();
+        db.Companies.Add(new Company { CompanyId = Company, Name = "P", Address = "", PhoneNumber = "", Email = "p@example.test", TimeZone = "UTC" });
+        db.Persons.Add(new Person { PersonId = Ana, CompanyId = Company, Name = "Ana", Email = "a@example.test", Status = "Active" });
+        db.Persons.Add(new Person { PersonId = Ben, CompanyId = "other-co", Name = "Ben", Email = "b@example.test", Status = "Active" });
+        AddSite(db, Open, Company, requireNfc: false);
+        AddSite(db, Tagged, Company, requireNfc: true);
+        AddSite(db, Elsewhere, "other-co", requireNfc: false);
+        db.SaveChanges();
+    }
+
+    private static void AddSite(ShiftWorkContext db, int id, string companyId, bool requireNfc) => db.Locations.Add(new Location
+    {
+        LocationId = id, CompanyId = companyId, Name = $"Site {id}", Address = "", City = "", State = "", Country = "US",
+        ZipCode = "00000", GeoCoordinates = "{}", RatioMax = 100, Status = "Active", TimeZone = "UTC", RequireNfc = requireNfc,
+    });
+
+    private ShiftWorkContext Context() =>
+        new(new DbContextOptionsBuilder<ShiftWorkContext>().UseTestDatabase(_database).Options);
+
+    private PhonePunchService Sut(ShiftWorkContext db) => new(db, new ShiftEventService(db, _mapper,
+        new PeopleService(db, NullLogger<PeopleService>.Instance, new Mock<IPlanEnforcementService>().Object),
+        new Mock<ICompanySettingsService>().Object));
+
+    private static PhonePunchRequest Request(string type = "clockin", DateTime? at = null, Guid? id = null, int site = Open) => new()
+    {
+        EventLogId = id ?? Guid.NewGuid(), PersonId = Ana, EventType = type, EventDate = at, LocationId = site, Device = "Pixel 8",
+    };
+
+    private async Task<PhonePunchResponse> Send(PhonePunchRequest request)
+    {
+        await using var db = Context();
+        return await Sut(db).PunchAsync(Company, Ana, request);
+    }
+
+    private async Task<int> Count()
+    {
+        await using var db = Context();
+        return await db.ShiftEvents.CountAsync();
+    }
+
+    [Fact]
+    public async Task APunchKeptForHours_IsStoredWithItsOwnTime()
+    {
+        var tapped = DateTime.UtcNow.AddHours(-6);
+
+        var result = await Send(Request(at: tapped));
+
+        Assert.Equal(tapped, result.EventDate, TimeSpan.FromMilliseconds(1));
+        Assert.Equal(Open, result.LocationId);
+        await using var db = Context();
+        var stored = await db.ShiftEvents.SingleAsync();
+        Assert.Equal(tapped, stored.EventDate, TimeSpan.FromMilliseconds(1));
+        Assert.Equal("clockin", stored.EventType);
+        Assert.Equal("Pixel 8", stored.KioskDevice);
+        Assert.StartsWith("OnShift", (await db.Persons.SingleAsync(p => p.PersonId == Ana)).StatusShiftWork);
+    }
+
+    [Fact]
+    public async Task SentAgain_ReturnsTheSamePunch_AndStoresOne()
+    {
+        var request = Request(at: DateTime.UtcNow.AddHours(-1));
+
+        var first = await Send(request);
+        var second = await Send(request);
+
+        Assert.Equal(first.EventLogId, second.EventLogId);
+        Assert.Equal(1, await Count());
+    }
+
+    [Fact]
+    public async Task ASecondClockInHoursLater_IsRecorded_ForTheOfficeToCorrect()
+    {
+        await Send(Request(at: DateTime.UtcNow.AddHours(-5)));
+        await Send(Request(at: DateTime.UtcNow.AddHours(-1)));
+
+        Assert.Equal(2, await Count());
+    }
+
+    [Theory]
+    [InlineData(-8 * 24, "too_old")]
+    [InlineData(1, "future")]
+    public async Task ATimeTheServerCannotBelieve_IsNotCounted_AndTheOfficeHasIt(int hours, string reason)
+    {
+        var request = Request(at: DateTime.UtcNow.AddHours(hours));
+
+        for (var i = 0; i < 2; i++)
+        {
+            var refused = await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(request));
+            Assert.Equal(403, refused.StatusCode);
+            Assert.Equal("punch_refused", refused.Code);
+        }
+
+        Assert.Equal(0, await Count());
+        await using var db = Context();
+        var held = await db.KioskRefusedPunches.SingleAsync();
+        Assert.Equal(reason, held.Reason);
+        Assert.Equal(Company, held.CompanyId);
+        Assert.Equal(Ana, held.PersonId);
+    }
+
+    [Fact]
+    public async Task ASiteThatAsksForItsTag_RefusesTheButton()
+    {
+        var refused = await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(Request(site: Tagged)));
+
+        Assert.Equal(NfcRequiredException.Code, refused.Code);
+        Assert.Equal(0, await Count());
+    }
+
+    [Fact]
+    public async Task ASiteOfAnotherCompany_IsRefused()
+    {
+        var refused = await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(Request(site: Elsewhere)));
+
+        Assert.Equal(404, refused.StatusCode);
+        Assert.Equal(0, await Count());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("sick")]
+    public async Task OnlyClockInAndClockOut_AreTaken(string type)
+    {
+        var refused = await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(Request(type)));
+
+        Assert.Equal(400, refused.StatusCode);
+        Assert.Equal(0, await Count());
+    }
+
+    private static T Signed<T>(T controller, int? personId) where T : ControllerBase
+    {
+        var claims = personId is { } id ? new[] { new Claim("personId", id.ToString()) } : Array.Empty<Claim>();
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) },
+        };
+        return controller;
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(7)]
+    public async Task SomebodyElsesSession_RecordsNothing(int? signedIn)
+    {
+        var punches = new Mock<IPhonePunchService>(MockBehavior.Strict);
+
+        var result = await Signed(new PhonePunchController(punches.Object), signedIn).Punch(Company, Request());
+
+        Assert.Equal(403, Assert.IsType<ObjectResult>(result.Result).StatusCode);
+    }
+
+    private async Task<ActionResult<ShiftEventDto>> OldApp(DateTime at, string? eventObject = null)
+    {
+        await using var db = Context();
+        var events = new ShiftEventService(db, _mapper,
+            new PeopleService(db, NullLogger<PeopleService>.Instance, new Mock<IPlanEnforcementService>().Object),
+            new Mock<ICompanySettingsService>().Object);
+        var api = Signed(new ShiftEventsController(events, NullLogger<ShiftEventsController>.Instance, _mapper), Ana);
+        return await api.CreateShiftEvent(Company, new ShiftEventDto
+        {
+            EventLogId = Guid.NewGuid(), PersonId = Ana, EventType = "clockin", EventDate = at, EventObject = eventObject, LocationId = Open,
+        });
+    }
+
+    [Theory]
+    [InlineData(-8 * 24)]
+    [InlineData(1)]
+    public async Task AnOlderAppCannotSendSuchATimeEither(int hours)
+    {
+        var result = await OldApp(DateTime.UtcNow.AddHours(hours));
+
+        Assert.IsType<BadRequestObjectResult>(result.Result);
+        Assert.Equal(0, await Count());
+    }
+
+    [Fact]
+    public async Task AnEntryTypedByAManagerForThemselves_CanStillBeOld()
+    {
+        var result = await OldApp(DateTime.UtcNow.AddDays(-20), """{"manualClockIn":true}""");
+
+        Assert.IsType<CreatedAtActionResult>(result.Result);
+    }
+}
