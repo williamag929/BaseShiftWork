@@ -51,7 +51,7 @@ The tool ends with `Copied.` and the number of rows. `NOT COPIED` lines name old
 ## After
 
 - Sign in, open the timesheets of the last pay period, and compare the totals with the ones from before.
-- Remove `SOURCE_SQLSERVER` from `.env`, and turn the Deploy workflow on again.
+- Remove `SOURCE_SQLSERVER` from `.env`. Leave the Deploy workflow off if the new server is another one: it enters by SSH, and `Docs/SERVER.md` says how to publish there.
 - Keep the old database, without changes, until the first backup of the new one was restored and checked.
 
 ## To go back

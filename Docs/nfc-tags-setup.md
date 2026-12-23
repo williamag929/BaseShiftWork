@@ -5,12 +5,11 @@ employee in or out at that site. The API serves everything on `t.loqzen.com`.
 
 ## 1. Tag host (one-time)
 
-1. DNS: add `t.loqzen.com` pointing at the same server as `api.loqzen.com`.
-2. TLS: a certificate covering `t.loqzen.com` (or a wildcard `*.loqzen.com`).
-3. Reverse proxy: route `t.loqzen.com` to the API container, like `api.loqzen.com`. The paths used are
-   `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` and `/t/*`.
-4. API settings (`NfcTags` section, or environment variables `NfcTags__AppleTeamId`,
-   `NfcTags__AndroidCertFingerprints__0`, `NfcTags__AndroidCertFingerprints__1` (second fingerprint), `NfcTags__AppStoreUrl`, `NfcTags__PlayStoreUrl`):
+1. DNS: add `t.loqzen.com` pointing at the server.
+2. In the server's `.env`: `TAG_HOST=t.loqzen.com`. The certificate and the way to the API come alone (`Docs/SERVER.md`).
+3. The paths used are `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` and `/t/*`.
+4. API settings (`NfcTags` section). On the server they are `NFC_APPLE_TEAM_ID`, `NFC_ANDROID_FINGERPRINT`,
+   `NFC_ANDROID_FINGERPRINT_2`, `NFC_APP_STORE_URL` and `NFC_PLAY_STORE_URL` in `.env`:
    - `AppleTeamId`: 10-character Team ID from developer.apple.com → Membership.
    - `AndroidCertFingerprints`: SHA-256 of the **release** signing certificate, like `AB:CD:...`.
      From `eas credentials -p android` (keystore SHA256), and if Google Play App Signing is on, **also**
