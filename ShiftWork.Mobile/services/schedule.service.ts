@@ -25,13 +25,6 @@ export const scheduleService = {
     }
   },
 
-  /** Reads the schedule again first: the update replaces every field, and the search leaves some out. */
-  async publish(companyId: string, scheduleId: number): Promise<void> {
-    const schedule = await this.getScheduleById(companyId, scheduleId);
-    if ((schedule.status ?? '').toLowerCase() !== 'unpublished') return;
-    await apiClient.put(`/api/companies/${companyId}/schedules/${scheduleId}`, { ...schedule, status: 'published' });
-  },
-
   /**
    * Get all schedules for a company
    */
