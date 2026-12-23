@@ -10,6 +10,7 @@ using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
 using ShiftWork.Api.Tests.TestHelpers;
+using Xunit;
 using static ShiftWork.Api.Tests.TestHelpers.WorkedTimeWorld;
 
 namespace ShiftWork.Api.Tests.Schedules;
@@ -69,7 +70,7 @@ public class ShiftPlanningTests : IDisposable
     [Fact]
     public async Task OverlapWithASavedShiftBlocks()
     {
-        _w.Schedule(Ana, Wall(3, 8, 12), Wall(3, 8, 20), SiteB);
+        _w.Schedule(Ana, Wall(3, 8, 14), Wall(3, 8, 18), SiteB);
 
         var conflict = Assert.Single(await ConflictsOf(Draft(Ana, 8)));
 
