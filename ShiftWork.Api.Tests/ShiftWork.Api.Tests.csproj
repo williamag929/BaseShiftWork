@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ShiftWork.Api\ShiftWork.Api.csproj" />
+    <ProjectReference Include="..\ShiftWork.DataCopy\ShiftWork.DataCopy.csproj" />
   </ItemGroup>
 
 </Project>

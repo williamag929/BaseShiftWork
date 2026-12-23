@@ -70,7 +70,7 @@ public class PostgresTests
         options.UseLoqzenDatabase("Host=none;Database=none");
         using var db = new ShiftWorkContext(options.Options);
         Assert.Equal(Npgsql.EntityFrameworkCore.PostgreSQL.Metadata.NpgsqlValueGenerationStrategy.IdentityAlwaysColumn,
-            db.Model.FindEntityType(typeof(Person))!.FindProperty(nameof(Person.PersonId))!.GetValueGenerationStrategy());
+            NpgsqlPropertyExtensions.GetValueGenerationStrategy(db.Model.FindEntityType(typeof(Person))!.FindProperty(nameof(Person.PersonId))!));
     }
 
     [Fact]

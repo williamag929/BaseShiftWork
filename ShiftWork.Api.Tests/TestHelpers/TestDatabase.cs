@@ -38,6 +38,17 @@ public static class TestDatabase
         return To(database, "-c session_replication_role=replica");
     }
 
+    /// <summary>A database with nothing in it, not even the tables, and with the rules of the real one.</summary>
+    public static ShiftWorkContext Empty()
+    {
+        _ = Ready.Value;
+        var database = "t_" + Guid.NewGuid().ToString("N")[..24];
+        Run($"CREATE DATABASE {database}");
+        var options = new DbContextOptionsBuilder<ShiftWorkContext>();
+        options.UseLoqzenDatabase(To(database));
+        return new ShiftWorkContext(options.Options);
+    }
+
     private static bool BuildTemplate()
     {
         // Sets the date switch before this class opens the first connection.
@@ -87,7 +98,7 @@ public static class TestDatabase
         {
             Database = database, Options = options,
             // Every test has its own database, so idle connections are closed soon or the server runs out of them.
-            Pooling = options != null, ConnectionIdleLifetime = 3, ConnectionPruningInterval = 1,
+            Pooling = options != null, ConnectionIdleLifetime = 3, ConnectionPruningInterval = 1, Timeout = 60,
         }.ConnectionString;
 
     private static void Run(string sql)

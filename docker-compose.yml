@@ -89,6 +89,25 @@ services:
       retries: 5
       start_period: 30s
 
+  # ── Copy of the SQL Server data, once. See Docs/POSTGRES_DATA_COPY.md ────────
+  # Only runs when asked: docker compose --profile copy run --rm copy
+  copy:
+    profiles: ["copy"]
+    build:
+      context: .
+      dockerfile: ShiftWork.DataCopy/Dockerfile
+    image: shiftwork/copy:local
+    environment:
+      SOURCE_SQLSERVER: "${SOURCE_SQLSERVER:-}"
+      DB_CONNECTION_STRING: "${DB_CONNECTION_STRING}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shiftwork-net
+
   # ── Angular web (nginx) ─────────────────────────────────────────────────────
   web:
     build:

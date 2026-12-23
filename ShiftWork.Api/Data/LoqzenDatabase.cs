@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace ShiftWork.Api.Data
 {
@@ -15,7 +16,11 @@ namespace ShiftWork.Api.Data
         static LoqzenDatabase() => AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
         public static DbContextOptionsBuilder UseLoqzenDatabase(this DbContextOptionsBuilder options, string connectionString) =>
-            options.UseNpgsql(Check(connectionString));
+            options.UseNpgsql(new NpgsqlConnectionStringBuilder(Check(connectionString))
+            {
+                // Kerberos is not used, and asking for it writes an alarming error on every start, because its library is not in the container.
+                GssEncryptionMode = GssEncryptionMode.Disable,
+            }.ConnectionString);
 
         private static string Check(string connectionString) =>
             !connectionString.Split(';').Any(part => part.Trim().StartsWith("Host", StringComparison.OrdinalIgnoreCase))
