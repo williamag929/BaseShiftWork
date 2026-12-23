@@ -383,3 +383,5 @@
 .totals-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; }
 .summary-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .summary-table .overtime, .info-value.overtime { color: var(--lz-amber-ink); font-weight: 700; }
+.totals-head .rule { margin: 0 auto 0 0; color: var(--lz-ink-soft); }
+.correct-btn { margin-left: 0.5rem; min-height: 48px; }

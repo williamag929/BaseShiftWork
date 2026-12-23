@@ -99,35 +99,10 @@
               <span class="duration-value">{{ entry.duration }}</span>
             </div>
             <div class="history-actions">
-              <button class="action-btn" (click)="startEditClockTimes(entry)">
+              <button class="action-btn" *ngIf="canCorrect" (click)="correct(entry)">
                 <i class="bi bi-pencil"></i>
-                <ng-container i18n="@@shift_history.edit_clock">Edit Clock Times</ng-container>
+                <ng-container i18n="@@shift_history.edit_clock">Correct hours</ng-container>
               </button>
-              <button class="action-btn warn" *ngIf="canManualClockOut(entry)" (click)="manualClockOut(entry)">
-                <i class="bi bi-box-arrow-left"></i>
-                <ng-container i18n="@@shift_history.manual_clock_out">Manual Clock Out</ng-container>
-              </button>
-            </div>
-
-            <div class="clock-edit" *ngIf="editingClockEntryKey === entry.date.toDateString()">
-              <div class="time-row" *ngFor="let punch of punches(entry)">
-                <span class="time-label" *ngIf="punchType(punch) === 'clockin'" i18n="@@shift_history.clock_in">Clock In:</span>
-                <span class="time-label" *ngIf="punchType(punch) === 'clockout'" i18n="@@shift_history.clock_out">Clock Out:</span>
-                <span class="time-value">{{ punch.eventDate | date:'MMM d, HH:mm' }}</span>
-                <button class="action-btn warn" (click)="deletePunch(punch)" i18n="@@shift_history.delete_punch">Delete</button>
-              </div>
-              <label>
-                <ng-container i18n="@@shift_history.clock_in_label">Clock In</ng-container>
-                <input type="time" [(ngModel)]="editClockInTime" />
-              </label>
-              <label>
-                <ng-container i18n="@@shift_history.clock_out_label">Clock Out</ng-container>
-                <input type="time" [(ngModel)]="editClockOutTime" />
-              </label>
-              <div class="clock-edit-actions">
-                <button class="action-btn success" (click)="saveClockTimes(entry)" i18n="@@common.save">Save</button>
-                <button class="action-btn ghost" (click)="cancelEditClockTimes()" i18n="@@common.cancel">Cancel</button>
-              </div>
             </div>
           </div>
 
@@ -150,9 +125,9 @@
                   <i class="bi bi-check-circle"></i>
                   <ng-container i18n="@@shift_history.approve">Approve</ng-container>
                 </button>
-                <button class="action-btn warn" *ngIf="canApproveMissed(entry)" (click)="approveMissedShift(entry)">
+                <button class="action-btn warn" *ngIf="canApproveMissed(entry)" (click)="correct(entry)">
                   <i class="bi bi-check2-square"></i>
-                  <ng-container i18n="@@shift_history.approve_missed">Approve Missed</ng-container>
+                  <ng-container i18n="@@shift_history.approve_missed">Add missed hours</ng-container>
                 </button>
               </div>
 
@@ -202,3 +177,5 @@
     <button class="btn-close" (click)="onClose()" i18n="@@shift_history.close">Close</button>
   </div>
 </div>
+
+<app-day-correction *ngIf="correctingDay && personId" [companyId]="companyId" [personId]="personId" [day]="correctingDay" [planned]="planned" (closed)="corrected($event)"></app-day-correction>

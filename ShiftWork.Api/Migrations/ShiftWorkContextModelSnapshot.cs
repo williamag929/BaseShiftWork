@@ -1701,6 +1701,58 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("ProcoreConnections", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.PunchCorrection", b =>
+                {
+                    b.Property<Guid>("PunchCorrectionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("After")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Before")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CorrectedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CorrectedByCompanyUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CorrectedByName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("CorrectedByPersonId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PersonId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("PunchCorrectionId");
+
+                    b.HasIndex("CompanyId", "Day", "PersonId");
+
+                    b.ToTable("PunchCorrections");
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.ReplacementRequest", b =>
                 {
                     b.Property<int>("RequestId")

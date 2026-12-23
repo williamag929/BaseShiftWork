@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import { Observable, of } from 'rxjs';
 import { finalize, shareReplay, tap } from 'rxjs/operators';
-import { PayPeriod, SummaryShift, SummaryShiftService } from 'src/app/core/services/summary-shift.service';
+import { PayPeriod, PayPeriods, SummaryShift, SummaryShiftService } from 'src/app/core/services/summary-shift.service';
 import { LocationService } from 'src/app/core/services/location.service';
 import { PeopleService } from 'src/app/core/services/people.service';
 import { Location } from 'src/app/core/models/location.model';
@@ -13,6 +13,8 @@ import { CommonModule } from '@angular/common';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { Store } from '@ngrx/store';
 import { AppState } from 'src/app/store/app.state';
+import { PermissionService } from 'src/app/core/services/permission.service';
+import { DayCorrectionComponent } from './day-correction.component';
 
 export interface PersonTotals { personId: number; personName: string; regular: number; overtime: number; total: number; toReview: number; }
 
@@ -21,7 +23,7 @@ export interface PersonTotals { personId: number; personName: string; regular: n
   templateUrl: './shiftsummaries.component.html',
   styleUrls: ['./shiftsummaries.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, CommonModule]
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent]
 })
 export class ShiftsummariesComponent implements OnInit {
 
@@ -44,7 +46,8 @@ export class ShiftsummariesComponent implements OnInit {
   shiftsList: SummaryShift[] = [];
   exportApprovedOnly = true;
   bulkStatus: 'not_shifted'|'shifted'|'approved'|'avoid' = 'approved';
-  payPeriods: { current: PayPeriod; previous: PayPeriod } | null = null;
+  payPeriods: PayPeriods | null = null;
+  correcting: { personId: number | null; day: string } | null = null;
   private selectedKeys = new Set<string>();
   private saving = 0;
   /** The days the rows on screen belong to; the form may already say something else. */
@@ -62,7 +65,8 @@ export class ShiftsummariesComponent implements OnInit {
     private summaryShiftService: SummaryShiftService,
     private locationService: LocationService,
     private peopleService: PeopleService,
-    private store: Store<AppState>
+    private store: Store<AppState>,
+    private permissions: PermissionService
   ) {
 
     this.activeCompany$ = this.store.select(selectActiveCompany);
@@ -86,7 +90,7 @@ export class ShiftsummariesComponent implements OnInit {
         this.loading = true;
         this.activeCompany = company;
         this.locations$ = this.locationService.getLocations(company.companyId);
-        this.people$ = this.peopleService.getPeople(company.companyId);
+        this.people$ = this.peopleService.getPeople(company.companyId, 1, 1000);
         this.summaryShiftService.getPayPeriods(company.companyId).subscribe({ next: p => this.payPeriods = p, error: () => this.payPeriods = null });
         this.getShifts();
         this.loading = false;
@@ -115,6 +119,23 @@ export class ShiftsummariesComponent implements OnInit {
         shareReplay(1)
       );
     }
+  }
+
+  get canCorrect(): boolean {
+    return this.permissions.hasPermission('shift-events.update');
+  }
+
+  correct(shift: SummaryShift): void {
+    this.correcting = { personId: shift.personId, day: shift.day.substring(0, 10) };
+  }
+
+  addHours(): void {
+    this.correcting = { personId: null, day: this.filterForm.value.startDate };
+  }
+
+  corrected(saved: boolean): void {
+    this.correcting = null;
+    if (saved) this.getShifts();
   }
 
   usePeriod(period: PayPeriod): void {
@@ -153,7 +174,7 @@ export class ShiftsummariesComponent implements OnInit {
     if (!rows.length) {
       return;
     }
-    const header = ['Day','Person','Location','Area','Start Time','End Time','Break Time (min)','Regular Hours','Overtime Hours','Total Hours'];
+    const header = ['Day','Person','Location','Area','Start Time','End Time','Break Time (min)','Regular Hours','Overtime Hours','Total Hours','Break Taken Off By Rule','Corrected','To Check'];
     const csvLines = [header.join(',')];
     for (const s of rows) {
       const day = this.formatDate(s.day);
@@ -169,7 +190,10 @@ export class ShiftsummariesComponent implements OnInit {
         String(s.breakTime ?? 0),
         this.round(s.regularHours, 4),
         this.round(s.overtimeHours, 4),
-        this.round(s.totalHours, 4)
+        this.round(s.totalHours, 4),
+        s.breakAutoDeducted ? 'yes' : '',
+        s.corrected ? 'yes' : '',
+        s.issue ?? ''
       ].join(',');
       csvLines.push(line);
     }

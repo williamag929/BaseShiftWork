@@ -1,0 +1,170 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject, of, throwError } from 'rxjs';
+import { DayCorrectionComponent } from './day-correction.component';
+import { LocationService } from 'src/app/core/services/location.service';
+import { PeopleService } from 'src/app/core/services/people.service';
+import { PermissionService } from 'src/app/core/services/permission.service';
+import { SummaryShiftService } from 'src/app/core/services/summary-shift.service';
+import { TimesheetDay, TimesheetDayService } from 'src/app/core/services/timesheet-day.service';
+
+describe('DayCorrectionComponent', () => {
+  let fixture: ComponentFixture<DayCorrectionComponent>;
+  let c: DayCorrectionComponent;
+  let days: jasmine.SpyObj<TimesheetDayService>;
+  let approvals: jasmine.SpyObj<SummaryShiftService>;
+  let allowed: string[];
+  let closed: boolean[];
+
+  const day = (over: Partial<TimesheetDay> = {}): TimesheetDay => ({
+    personId: 5, personName: 'Luis Vega', day: '2027-01-05', version: 'v1', corrections: [],
+    shifts: [{ clockInId: 'a', clockOutId: 'b', locationId: 1, start: '07:00', end: '19:00', breakMinutes: 30, breakAutoDeducted: true, workedMinutes: 690, issue: 'auto-clock-out' }], ...over
+  });
+  const page = () => fixture.nativeElement as HTMLElement;
+  const button = (text: string) => Array.from(page().querySelectorAll('button')).find(b => b.textContent!.trim() === text)!;
+
+  async function open(personId: number | null = 5) {
+    fixture = TestBed.createComponent(DayCorrectionComponent);
+    c = fixture.componentInstance;
+    c.companyId = '77';
+    c.personId = personId;
+    c.day = '2027-01-05';
+    closed = [];
+    c.closed.subscribe(saved => closed.push(saved));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const field = { reason: '[name=reason]', end: 'fieldset label:nth-of-type(3) input' };
+
+  async function type(name: keyof typeof field, value: string) {
+    const input = page().querySelector<HTMLInputElement>(field[name])!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  beforeEach(async () => {
+    allowed = ['shift-summary-approvals.update'];
+    days = jasmine.createSpyObj('TimesheetDayService', ['get', 'correct']);
+    days.get.and.callFake(() => of(day()));
+    days.correct.and.callFake(() => of(day({ version: 'v2' })));
+    approvals = jasmine.createSpyObj('SummaryShiftService', ['upsertApproval']);
+    approvals.upsertApproval.and.returnValue(of({}));
+    await TestBed.configureTestingModule({
+      imports: [DayCorrectionComponent],
+      providers: [
+        { provide: TimesheetDayService, useValue: days },
+        { provide: SummaryShiftService, useValue: approvals },
+        { provide: PermissionService, useValue: { hasPermission: (p: string) => allowed.includes(p) } },
+        { provide: LocationService, useValue: { getLocations: () => of([{ locationId: 1, name: '1633 Broadway' }, { locationId: 2, name: '145 Broome St' }]) } },
+        { provide: PeopleService, useValue: { getPeople: () => of([{ personId: 5, name: 'Luis Vega' }]) } }
+      ]
+    }).compileComponents();
+  });
+
+  afterEach(() => page().querySelector('dialog')?.close());
+
+  it('needs a change and a reason, then saves and approves the day', async () => {
+    await open();
+    expect(page().textContent).toContain('Nobody clocked out');
+    await type('reason', 'Olvidó salir');
+    expect(button('Save and approve').disabled).toBeTrue();
+    await type('end', '15:30');
+    expect(c.hours(c.shifts[0])).toBe(8);
+
+    await c.save(true);
+
+    const [company, person, on, version, reason, shifts] = days.correct.calls.mostRecent().args;
+    expect([company, person, on, version, reason, shifts[0].start, shifts[0].end]).toEqual(['77', 5, '2027-01-05', 'v1', 'Olvidó salir', '07:00', '15:30']);
+    expect(approvals.upsertApproval).toHaveBeenCalledOnceWith('77', { personId: 5, day: '2027-01-05', status: 'approved' });
+    expect(closed).toEqual([true]);
+  });
+
+  it('offers only saving to someone who cannot approve', async () => {
+    allowed = [];
+    await open();
+    expect(button('Save and approve')).toBeUndefined();
+    expect(button('Save')).toBeDefined();
+  });
+
+  it('keeps what was typed and explains it when the server refuses', async () => {
+    days.correct.and.returnValue(throwError(() => ({ status: 400, error: { code: 'overlap' } })));
+    await open();
+    await type('end', '15:30');
+    await type('reason', 'Olvidó salir');
+    await c.save(true);
+    fixture.detectChanges();
+
+    expect(page().querySelector('[role=alert]')!.textContent).toContain('Two shifts overlap');
+    expect(c.shifts[0].end).toBe('15:30');
+    expect(approvals.upsertApproval).not.toHaveBeenCalled();
+    expect(closed).toEqual([]);
+  });
+
+  it('says so when the times were saved but not approved', async () => {
+    approvals.upsertApproval.and.returnValue(throwError(() => ({ status: 409 })));
+    await open();
+    await type('end', '15:30');
+    await type('reason', 'Olvidó salir');
+    await c.save(true);
+    fixture.detectChanges();
+    expect(page().querySelector('[role=alert]')!.textContent).toContain('times were saved');
+    c.close();
+    expect(closed).toEqual([true]);
+  });
+
+  it('adds hours for a day without punches, after choosing the person', async () => {
+    days.get.and.callFake(() => of(day({ shifts: [] })));
+    await open(null);
+    expect(days.get).not.toHaveBeenCalled();
+    c.personId = 5;
+    c.load();
+    expect(c.shifts).toEqual([{ clockInId: null, clockOutId: null, locationId: null, start: '', end: '', breakMinutes: null }]);
+  });
+
+  it('offers the planned hours when nothing was clocked', async () => {
+    days.get.and.callFake(() => of(day({ shifts: [] })));
+    await open();
+    c.planned = { start: '07:00', end: '15:00', locationId: 2 };
+    c.load();
+    c.reason = 'Trabajó sin marcar';
+    expect([c.shifts[0].start, c.shifts[0].end, c.shifts[0].locationId, c.ready]).toEqual(['07:00', '15:00', 2, true]);
+  });
+
+  it('ignores a late answer about somebody else', async () => {
+    await open();
+    const slow = new Subject<TimesheetDay>();
+    days.get.and.returnValue(slow);
+    c.load();
+    days.get.and.callFake(() => of(day({ personName: 'Marta Ríos' })));
+    c.load();
+    slow.next(day({ personName: 'Luis Vega' }));
+    expect(c.data!.personName).toBe('Marta Ríos');
+  });
+
+  it('asks before Esc throws the changes away', async () => {
+    await open();
+    await type('end', '15:30');
+    const confirm = spyOn(window, 'confirm').and.returnValue(false);
+    c.close(new Event('cancel'));
+    expect(closed).toEqual([]);
+    confirm.and.returnValue(true);
+    c.close(new Event('cancel'));
+    expect(closed).toEqual([false]);
+  });
+
+  it('counts a shift past midnight', async () => {
+    await open();
+    expect(c.hours({ ...c.shifts[0], start: '22:00', end: '06:00', breakMinutes: 0 })).toBe(8);
+    expect(c.hours({ ...c.shifts[0], end: null })).toBeNull();
+  });
+
+  it('shows who changed the day, when and why', async () => {
+    days.get.and.callFake(() => of(day({ corrections: [{ at: '2027-01-06T15:00:00Z', by: 'Marta Ríos', reason: 'Olvidó salir', before: '07:00–19:00', after: '07:00–15:30' }] })));
+    await open();
+    expect(page().textContent).toContain('Marta Ríos');
+    expect(page().textContent).toContain('07:00–15:30');
+  });
+});

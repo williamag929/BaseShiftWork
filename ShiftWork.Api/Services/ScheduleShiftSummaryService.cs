@@ -34,7 +34,8 @@ namespace ShiftWork.Api.Services
             var first = FirstDay(settings.FirstDayOfWeek);
 
             var current = PayPeriod.Containing(today, settings.PayrollPeriod, first, settings.PayPeriodStart);
-            return new PayPeriodsDto(current, current.Previous(settings.PayrollPeriod, first, settings.PayPeriodStart));
+            return new PayPeriodsDto(current, current.Previous(settings.PayrollPeriod, first, settings.PayPeriodStart),
+                settings.WeeklyOvertimeThreshold, settings.DailyOvertimeThreshold);
         }
 
         /// <summary>One row per person, local day and site. startDate and endDate are local dates, both included.</summary>
@@ -72,6 +73,11 @@ namespace ShiftWork.Api.Services
                     .ToListAsync())
                 .GroupBy(a => (a.PersonId, Day: DateOnly.FromDateTime(a.Day)))
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.Id).First());
+
+            var corrected = (await _context.PunchCorrections.AsNoTracking()
+                    .Where(c => c.CompanyId == companyId && c.Day >= from && c.Day <= to)
+                    .Select(c => new { c.PersonId, c.Day }).Distinct().ToListAsync())
+                .Select(c => (c.PersonId, c.Day)).ToHashSet();
 
             // A day marked "avoid" is not paid, so it doesn't use up the week either.
             var overtime = OvertimeCalculator.Calculate(
@@ -118,6 +124,7 @@ namespace ShiftWork.Api.Services
                         Issue = IssueFor(row.Select(s => s.Shift)),
                         Status = changed ? "shifted" : approval?.Status ?? "shifted",
                         ChangedAfterApproval = changed,
+                        Corrected = corrected.Contains((person, day)),
                         ApprovedWithoutHours = !changed && approval is { Status: ShiftSummaryApprovalService.Approved, ApprovedMinutes: null },
                         ApprovedBy = approval?.ApprovedBy,
                         ApprovedAt = approval?.ApprovedAt,
@@ -131,7 +138,7 @@ namespace ShiftWork.Api.Services
 
         private static int Minutes(decimal hours) => (int)Math.Round(hours * 60);
 
-        private static string? IssueFor(IEnumerable<WorkedShift> shifts)
+        internal static string? IssueFor(IEnumerable<WorkedShift> shifts)
         {
             var list = shifts.ToList();
             if (list.Any(s => s.State == WorkedShiftState.Open)) return "open";

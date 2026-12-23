@@ -1,5 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { By } from '@angular/platform-browser';
+import { NEVER, of } from 'rxjs';
+import { DayCorrectionComponent } from '../shiftsummaries/day-correction.component';
+import { TimesheetDayService } from 'src/app/core/services/timesheet-day.service';
+import { SummaryShiftService } from 'src/app/core/services/summary-shift.service';
+import { PeopleService } from 'src/app/core/services/people.service';
+import { PermissionService } from 'src/app/core/services/permission.service';
 import { ShiftHistoryModalComponent } from './shift-history-modal.component';
 import { ShiftEventService } from 'src/app/core/services/shift-event.service';
 import { ScheduleService } from 'src/app/core/services/schedule.service';
@@ -26,15 +32,17 @@ describe('ShiftHistoryModalComponent', () => {
   beforeEach(async () => {
     events = [];
     schedules = [];
-    api = jasmine.createSpyObj('ShiftEventService', ['getShiftEventsByPersonId', 'createShiftEvent', 'updateShiftEvent', 'deleteShiftEvent']);
+    api = jasmine.createSpyObj('ShiftEventService', ['getShiftEventsByPersonId', 'createShiftEvent']);
     api.getShiftEventsByPersonId.and.callFake(() => of(events));
     api.createShiftEvent.and.callFake((_: string, e: any) => of(e));
-    api.updateShiftEvent.and.callFake((_: string, __: string, e: any) => of(e));
-    api.deleteShiftEvent.and.returnValue(of(undefined));
     await TestBed.configureTestingModule({
       imports: [ShiftHistoryModalComponent],
       providers: [
         { provide: ShiftEventService, useValue: api },
+        { provide: TimesheetDayService, useValue: { get: () => NEVER } },
+        { provide: SummaryShiftService, useValue: {} },
+        { provide: PeopleService, useValue: {} },
+        { provide: PermissionService, useValue: { hasPermission: () => true } },
         { provide: ScheduleService, useValue: { getSchedules: () => of(schedules) } },
         { provide: LocationService, useValue: { getLocations: () => of([{ locationId: 1, timezone: 'America/Los_Angeles' }]) } }
       ]
@@ -52,73 +60,28 @@ describe('ShiftHistoryModalComponent', () => {
     expect(component.historyEntries[0].duration).toBe('8h 0m');
   });
 
-  it('saves an earlier clock-out on the next day', async () => {
-    events = [punch('clockin', local(0, 22))];
+  it('corrects the day in the same form as timesheets, and reloads what was saved', async () => {
+    events = [punch('clockin', local(0, 7))];
     await open();
-    component.startEditClockTimes(component.historyEntries[0]);
-    component.editClockOutTime = '06:00';
-    await component.saveClockTimes(component.historyEntries[0]);
-
-    expect(api.updateShiftEvent).not.toHaveBeenCalled();
-    expect(api.createShiftEvent.calls.first().args[1].eventType).toBe('clockout');
-    expect(api.createShiftEvent.calls.first().args[1].eventDate).toEqual(local(1, 6));
+    component.correct(component.historyEntries[0]);
+    fixture.detectChanges();
+    const form = fixture.debugElement.query(By.directive(DayCorrectionComponent)).componentInstance as DayCorrectionComponent;
+    expect([form.companyId, form.personId, form.day]).toEqual(['77', 5, local(0, 0).toLocaleDateString('en-CA')]);
+    api.getShiftEventsByPersonId.calls.reset();
+    form.closed.emit(true);
+    expect(component.correctingDay).toBeNull();
+    expect(api.getShiftEventsByPersonId).toHaveBeenCalledTimes(1);
   });
 
-  it('adds a missing clock-in', async () => {
-    events = [punch('clockout', local(0, 15, 30))];
-    await open();
-    expect(component.historyEntries[0].status).toBe('partial');
-    component.startEditClockTimes(component.historyEntries[0]);
-    component.editClockInTime = '07:00';
-    await component.saveClockTimes(component.historyEntries[0]);
-
-    expect(api.createShiftEvent.calls.count()).toBe(1);
-    expect(api.createShiftEvent.calls.first().args[1].eventType).toBe('clockin');
-    expect(api.createShiftEvent.calls.first().args[1].eventDate).toEqual(local(0, 7));
-  });
-
-  it('correcting an automatic clock-out removes the mark and keeps the site', async () => {
-    events = [punch('clockin', local(0, 7)), punch('clockout', local(0, 19), { eventObject: '{"autoClockOut":true,"LocationId":1}' })];
-    await open();
-    component.startEditClockTimes(component.historyEntries[0]);
-    component.editClockOutTime = '15:30';
-    await component.saveClockTimes(component.historyEntries[0]);
-
-    expect(api.updateShiftEvent.calls.count()).toBe(1);
-    expect(JSON.parse(api.updateShiftEvent.calls.first().args[2].eventObject as any)).toEqual({ manualClockOut: true, locationId: 1 });
-  });
-
-  it('does not touch the first shift when the second one is open', async () => {
-    events = [punch('clockin', local(0, 7)), punch('clockout', local(0, 11)), punch('clockin', local(0, 13))];
-    await open();
-    component.startEditClockTimes(component.historyEntries[0]);
-    component.editClockOutTime = '17:00';
-    await component.saveClockTimes(component.historyEntries[0]);
-    expect(api.updateShiftEvent).not.toHaveBeenCalled();
-    expect(api.createShiftEvent.calls.count()).toBe(1);
-  });
-
-  it('deletes a punch after asking', async () => {
-    events = [punch('clockin', local(0, 7)), punch('clockin', local(0, 7, 5))];
-    await open();
-    const confirm = spyOn(window, 'confirm').and.returnValue(false);
-    await component.deletePunch(component.punches(component.historyEntries[0])[1]);
-    expect(api.deleteShiftEvent).not.toHaveBeenCalled();
-    confirm.and.returnValue(true);
-    await component.deletePunch(component.punches(component.historyEntries[0])[1]);
-    expect(api.deleteShiftEvent).toHaveBeenCalledOnceWith('77', events[1].eventLogId);
-  });
-
-  it('approves a missed shift at the hours of the site', async () => {
+  it('offers the planned hours of a missed shift, to be saved with a reason', async () => {
     const d = local(0, 0);
     const wall = (h: number) => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), h));
     schedules = [{ scheduleId: 1, personId: 5, locationId: 1, startDate: wall(7), endDate: wall(15), status: 'published' }];
     await open();
     expect(component.historyEntries[0].status).toBe('missed');
-    await component.approveMissedShift(component.historyEntries[0]);
-
-    const hours = api.createShiftEvent.calls.allArgs().map(a => new Date(a[1].eventDate).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric' }));
-    expect(hours).toEqual(['7 AM', '3 PM']);
+    component.correct(component.historyEntries[0]);
+    expect(component.planned).toEqual({ start: '07:00', end: '15:00', locationId: 1 });
+    expect(api.createShiftEvent).not.toHaveBeenCalled();
   });
 
   it('does not call a worked day missed', async () => {

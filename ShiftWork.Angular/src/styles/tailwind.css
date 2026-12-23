@@ -12,6 +12,7 @@
 @source "../app/features/dashboard/schedule-grid/schedule-grid.component.ts";
 @source "../app/features/dashboard/people/people.component.html";
 @source "../app/features/dashboard/people/people.component.ts";
+@source "../app/features/dashboard/shiftsummaries/day-correction.component.html";
 
 @theme inline {
   --color-navy-900: var(--lz-navy-900);

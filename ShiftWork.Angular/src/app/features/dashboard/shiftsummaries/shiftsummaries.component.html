@@ -111,6 +111,10 @@
           <ng-container i18n="@@shift_summaries.apply_bulk">Apply</ng-container>
         </button>
       </div>
+      <button type="button" class="export-btn" *ngIf="canCorrect" (click)="addHours()">
+        <i class="fa fa-plus"></i>
+        <ng-container i18n="@@shift_summaries.add_hours">Add hours</ng-container>
+      </button>
       <div class="toggle-group" style="margin-left:auto; gap: 0.5rem; align-items:center; display:flex;">
         <label style="display:flex; align-items:center; gap:0.5rem; padding:0 0.5rem;">
           <input type="checkbox" [(ngModel)]="exportApprovedOnly" [ngModelOptions]="{standalone: true}">
@@ -131,6 +135,11 @@
     <div *ngIf="shiftsList.length > 0" class="summary-table-wrapper totals">
       <div class="totals-head">
         <h3 class="card-title" i18n="@@shift_summaries.totals_title">Hours by person</h3>
+        <p class="rule" *ngIf="payPeriods as p">
+          <ng-container *ngIf="p.weeklyLimitHours > 0" i18n="@@shift_summaries.rule_week">Overtime after {{ p.weeklyLimitHours }} h a week.</ng-container>
+          <ng-container *ngIf="p.dailyLimitHours > 0" i18n="@@shift_summaries.rule_day"> Overtime after {{ p.dailyLimitHours }} h a day.</ng-container>
+          <ng-container *ngIf="!(p.weeklyLimitHours > 0) && !(p.dailyLimitHours > 0)" i18n="@@shift_summaries.rule_none">No overtime limit is set.</ng-container>
+        </p>
         <button type="button" class="export-btn" (click)="exportTotals()">
           <i class="fa fa-download"></i>
           <ng-container i18n="@@shift_summaries.export_totals">Export totals</ng-container>
@@ -258,10 +267,15 @@
               </ng-container>
               <span class="issue-chip" *ngIf="shift.changedAfterApproval" i18n="@@shift_summaries.changed_after_approval">Changed after approval</span>
               <span class="issue-chip" *ngIf="shift.approvedWithoutHours" i18n="@@shift_summaries.approved_without_hours">Approved before hours were kept</span>
+              <span class="issue-chip" *ngIf="shift.corrected" i18n="@@shift_summaries.corrected">Corrected</span>
               <span [class]="statusClass(shift.status)" class="status-badge">{{ statusLabel(shift.status) }}</span>
               <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
                 <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>
               </select>
+              <button type="button" class="export-btn correct-btn" *ngIf="canCorrect" (click)="correct(shift)">
+                <i class="fa fa-pencil"></i>
+                <ng-container i18n="@@shift_summaries.correct">Correct</ng-container>
+              </button>
             </span>
           </div>
         </div>
@@ -311,10 +325,15 @@
               </ng-container>
               <span class="issue-chip" *ngIf="shift.changedAfterApproval" i18n="@@shift_summaries.changed_after_approval">Changed after approval</span>
               <span class="issue-chip" *ngIf="shift.approvedWithoutHours" i18n="@@shift_summaries.approved_without_hours">Approved before hours were kept</span>
+              <span class="issue-chip" *ngIf="shift.corrected" i18n="@@shift_summaries.corrected">Corrected</span>
               <span [class]="statusClass(shift.status)" class="status-badge" style="margin-right: 0.5rem;">{{ statusLabel(shift.status) }}</span>
               <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
                 <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>
               </select>
+              <button type="button" class="export-btn correct-btn" *ngIf="canCorrect" (click)="correct(shift)">
+                <i class="fa fa-pencil"></i>
+                <ng-container i18n="@@shift_summaries.correct">Correct</ng-container>
+              </button>
             </td>
           </tr>
         </tbody>
@@ -322,3 +341,5 @@
     </div>
   </div>
 </div>
+
+<app-day-correction *ngIf="correcting as c" [companyId]="activeCompany.companyId" [personId]="c.personId" [day]="c.day" (closed)="corrected($event)"></app-day-correction>

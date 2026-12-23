@@ -1,0 +1,49 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from 'src/environments/environment';
+import { SummaryShiftIssue } from './summary-shift.service';
+
+/** Times are wall time at the site, HH:mm. Null = that punch was not recorded. */
+export interface TimesheetShift {
+  clockInId: string | null;
+  clockOutId: string | null;
+  locationId: number | null;
+  start: string | null;
+  end: string | null;
+  /** Null = leave the break to the company's rule. */
+  breakMinutes: number | null;
+  breakAutoDeducted?: boolean;
+  workedMinutes?: number;
+  issue?: SummaryShiftIssue | null;
+}
+
+export interface TimesheetCorrection { at: string; by: string; reason: string; before: string; after: string; }
+
+export interface TimesheetDay {
+  personId: number;
+  personName: string;
+  day: string;
+  version: string;
+  shifts: TimesheetShift[];
+  corrections: TimesheetCorrection[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class TimesheetDayService {
+  constructor(private http: HttpClient) {}
+
+  get(companyId: string, personId: number, day: string): Observable<TimesheetDay> {
+    return this.http.get<TimesheetDay>(this.url(companyId, personId, day));
+  }
+
+  /** Sends every shift the day should have; one that is left out is removed. */
+  correct(companyId: string, personId: number, day: string, version: string, reason: string, shifts: TimesheetShift[]): Observable<TimesheetDay> {
+    const rows = shifts.map(({ clockInId, clockOutId, locationId, start, end, breakMinutes }) => ({ clockInId, clockOutId, locationId, start: start || null, end: end || null, breakMinutes }));
+    return this.http.put<TimesheetDay>(this.url(companyId, personId, day), { version, reason, shifts: rows });
+  }
+
+  private url(companyId: string, personId: number, day: string): string {
+    return `${environment.apiUrl}/companies/${companyId}/timesheet-days/${personId}/${day}`;
+  }
+}

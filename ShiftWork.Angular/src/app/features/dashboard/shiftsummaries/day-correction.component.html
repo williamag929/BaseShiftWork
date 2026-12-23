@@ -1,0 +1,99 @@
+<dialog #dialog class="m-auto max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-dialog border-0 bg-paper p-0 text-ink shadow-overlay" aria-labelledby="day-correction-title" (cancel)="close($event)">
+  <div class="border-b border-line p-4">
+    <h2 id="day-correction-title" class="m-0 font-display text-[18px] font-semibold">
+      @if (choosing) {
+        <ng-container i18n="@@day_correction.title_add">Add hours</ng-container>
+      } @else {
+        <ng-container i18n="@@day_correction.title">Correct hours</ng-container>
+      }
+    </h2>
+    @if (data && !choosing) {
+      <p class="m-0 mt-1 text-ink-soft">{{ data.personName }}, {{ day | date:'fullDate' }}</p>
+    }
+  </div>
+
+  <div class="flex flex-col gap-4 p-4">
+    @if (choosing) {
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block text-[13px] font-medium text-ink-soft">
+          <ng-container i18n="@@day_correction.person">Person</ng-container>
+          <select name="person" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="personId" (ngModelChange)="load()">
+            <option [ngValue]="null" i18n="@@day_correction.choose_person">Choose a person</option>
+            @for (p of people; track p.personId) { <option [ngValue]="p.personId">{{ p.name }}</option> }
+          </select>
+        </label>
+        <label class="block text-[13px] font-medium text-ink-soft">
+          <ng-container i18n="@@day_correction.day">Day</ng-container>
+          <input name="day" type="date" [max]="today" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="day" (ngModelChange)="load()">
+        </label>
+      </div>
+    }
+
+    @if (data) {
+      @for (s of shifts; track $index) {
+        <fieldset class="m-0 rounded-control border border-line p-3">
+          <legend class="px-1 text-[13px] font-medium text-ink-soft"><ng-container i18n="@@day_correction.shift">Shift</ng-container> {{ $index + 1 }}</legend>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <label class="col-span-2 block text-[13px] font-medium text-ink-soft sm:col-span-4">
+              <ng-container i18n="@@day_correction.site">Job site</ng-container>
+              <select [name]="'site' + $index" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.locationId">
+                <option [ngValue]="null" [disabled]="true" i18n="@@day_correction.no_site">No site</option>
+                @for (l of sites; track l.locationId) { <option [ngValue]="l.locationId">{{ l.name }}</option> }
+              </select>
+            </label>
+            <label class="block text-[13px] font-medium text-ink-soft">
+              <ng-container i18n="@@day_correction.start">Clock-in</ng-container>
+              <input [name]="'start' + $index" type="time" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.start">
+            </label>
+            <label class="block text-[13px] font-medium text-ink-soft">
+              <ng-container i18n="@@day_correction.end">Clock-out</ng-container>
+              <input [name]="'end' + $index" type="time" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.end">
+            </label>
+            <label class="block text-[13px] font-medium text-ink-soft">
+              <ng-container i18n="@@day_correction.break">Break (min)</ng-container>
+              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" placeholder="Auto" [(ngModel)]="s.breakMinutes">
+            </label>
+            <div class="flex items-end justify-between gap-2">
+              <span class="pb-3 font-medium tabular-nums">{{ hours(s) === null ? '–' : (hours(s) | number:'1.2-2') + ' h' }}</span>
+              <button lzButton variant="quiet" type="button" (click)="remove($index)" i18n="@@day_correction.remove">Remove</button>
+            </div>
+          </div>
+          @if (s.issue === 'auto-clock-out') { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.auto_out">Nobody clocked out. The system set this clock-out, so check the real time.</p> }
+          @if (s.breakAutoDeducted) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.auto_break">No break was recorded; the company's rule took it off. Enter 0 if there was none.</p> }
+          @if (endsNextDay(s)) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.next_day">This shift runs past midnight.</p> }
+        </fieldset>
+      }
+      <div><button lzButton variant="secondary" type="button" (click)="add()" i18n="@@day_correction.add">Add a shift</button></div>
+
+      <label class="block text-[13px] font-medium text-ink-soft">
+        <ng-container i18n="@@day_correction.reason">Why are you changing it?</ng-container>
+        <input name="reason" type="text" maxlength="500" autocomplete="off" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" placeholder="Forgot to clock out" i18n-placeholder="@@day_correction.reason_example" [(ngModel)]="reason">
+      </label>
+    }
+
+    @if (problem) { <p class="m-0 text-danger-ink" role="alert">{{ problem }}</p> }
+
+    <div class="flex flex-wrap justify-end gap-2">
+      <button lzButton variant="quiet" type="button" [disabled]="busy" (click)="close()" i18n="@@day_correction.cancel">Cancel</button>
+      @if (canApprove) {
+        <button lzButton variant="secondary" type="button" [disabled]="!ready" (click)="save(false)" i18n="@@day_correction.save_only">Save only</button>
+        <button lzButton variant="primary" type="button" [disabled]="!ready || !complete" (click)="save(true)" i18n="@@day_correction.save_approve">Save and approve</button>
+      } @else {
+        <button lzButton variant="primary" type="button" [disabled]="!ready" (click)="save(false)" i18n="@@day_correction.save">Save</button>
+      }
+    </div>
+
+    @if (data?.corrections?.length) {
+      <section class="border-t border-line pt-4">
+        <h3 class="m-0 mb-2 text-[15px] font-medium" i18n="@@day_correction.history">Changes made to this day</h3>
+        @for (c of data!.corrections; track c.at) {
+          <div class="mb-3 text-[13px]">
+            <div><strong>{{ c.by }}</strong>, {{ c.at | date:'short' }}: {{ c.reason }}</div>
+            <div class="text-ink-soft"><ng-container i18n="@@day_correction.before">Before:</ng-container> {{ c.before || '–' }}</div>
+            <div class="text-ink-soft"><ng-container i18n="@@day_correction.after">After:</ng-container> {{ c.after || '–' }}</div>
+          </div>
+        }
+      </section>
+    }
+  </div>
+</dialog>

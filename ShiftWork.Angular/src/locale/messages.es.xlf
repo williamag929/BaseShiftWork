@@ -3127,36 +3127,8 @@ Opción C</target>
         <target state="translated">Duración:</target>
       </trans-unit>
       <trans-unit id="shift_history.edit_clock" datatype="html">
-        <source>Edit Clock Times</source>
-        <target state="translated">Editar tiempos de reloj</target>
-      </trans-unit>
-      <trans-unit id="shift_history.manual_clock_out" datatype="html">
-        <source>Manual Clock Out</source>
-        <target state="translated">Salida manual</target>
-      </trans-unit>
-      <trans-unit id="shift_history.clock_in_label" datatype="html">
-        <source>Clock In</source>
-        <target state="translated">Entrada</target>
-      </trans-unit>
-      <trans-unit id="shift_history.clock_out_label" datatype="html">
-        <source>Clock Out</source>
-        <target state="translated">Salida</target>
-      </trans-unit>
-      <trans-unit id="shift_history.delete_failed" datatype="html">
-        <source>The punch wasn't deleted. Try again.</source>
-        <target state="translated">La marca no se eliminó. Intenta de nuevo.</target>
-      </trans-unit>
-      <trans-unit id="shift_history.delete_confirm" datatype="html">
-        <source>Delete this punch? You can't undo this.</source>
-        <target state="translated">¿Eliminar esta marca? No se puede deshacer.</target>
-      </trans-unit>
-      <trans-unit id="shift_history.save_failed" datatype="html">
-        <source>Some times weren't saved. Check them and try again.</source>
-        <target state="translated">Algunas horas no se guardaron. Revísalas e intenta de nuevo.</target>
-      </trans-unit>
-      <trans-unit id="shift_history.delete_punch" datatype="html">
-        <source>Delete</source>
-        <target state="translated">Eliminar</target>
+        <source>Correct hours</source>
+        <target state="translated">Corregir horas</target>
       </trans-unit>
       <trans-unit id="shift_history.start" datatype="html">
         <source>Start</source>
@@ -3175,8 +3147,8 @@ Opción C</target>
         <target state="translated">Aprobar</target>
       </trans-unit>
       <trans-unit id="shift_history.approve_missed" datatype="html">
-        <source>Approve Missed</source>
-        <target state="translated">Aprobar faltado</target>
+        <source>Add missed hours</source>
+        <target state="translated">Agregar horas no marcadas</target>
       </trans-unit>
       <trans-unit id="shift_history.total_shifts" datatype="html">
         <source>Total Shifts:</source>
@@ -4141,6 +4113,178 @@ Opción C</target>
       <trans-unit id="settings.pay_period_start_hint" datatype="html">
         <source>For example, the first day of your last payroll. The other periods follow from it.</source>
         <target state="translated">Por ejemplo, el primer día de tu última nómina. Los demás períodos se calculan desde ahí.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.title_add" datatype="html">
+        <source>Add hours</source>
+        <target state="translated">Agregar horas</target>
+      </trans-unit>
+      <trans-unit id="day_correction.title" datatype="html">
+        <source>Correct hours</source>
+        <target state="translated">Corregir horas</target>
+      </trans-unit>
+      <trans-unit id="day_correction.person" datatype="html">
+        <source>Person</source>
+        <target state="translated">Persona</target>
+      </trans-unit>
+      <trans-unit id="day_correction.choose_person" datatype="html">
+        <source>Choose a person</source>
+        <target state="translated">Elige una persona</target>
+      </trans-unit>
+      <trans-unit id="day_correction.day" datatype="html">
+        <source>Day</source>
+        <target state="translated">Día</target>
+      </trans-unit>
+      <trans-unit id="day_correction.shift" datatype="html">
+        <source>Shift</source>
+        <target state="translated">Turno</target>
+      </trans-unit>
+      <trans-unit id="day_correction.site" datatype="html">
+        <source>Job site</source>
+        <target state="translated">Obra</target>
+      </trans-unit>
+      <trans-unit id="day_correction.no_site" datatype="html">
+        <source>No site</source>
+        <target state="translated">Sin obra</target>
+      </trans-unit>
+      <trans-unit id="day_correction.start" datatype="html">
+        <source>Clock-in</source>
+        <target state="translated">Entrada</target>
+      </trans-unit>
+      <trans-unit id="day_correction.end" datatype="html">
+        <source>Clock-out</source>
+        <target state="translated">Salida</target>
+      </trans-unit>
+      <trans-unit id="day_correction.break" datatype="html">
+        <source>Break (min)</source>
+        <target state="translated">Descanso (min)</target>
+      </trans-unit>
+      <trans-unit id="day_correction.remove" datatype="html">
+        <source>Remove</source>
+        <target state="translated">Quitar</target>
+      </trans-unit>
+      <trans-unit id="day_correction.auto_out" datatype="html">
+        <source>Nobody clocked out. The system set this clock-out, so check the real time.</source>
+        <target state="translated">Nadie marcó la salida. La puso el sistema, así que revisa la hora real.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.auto_break" datatype="html">
+        <source>No break was recorded; the company's rule took it off. Enter 0 if there was none.</source>
+        <target state="translated">No se registró descanso; lo descontó la regla de la empresa. Escribe 0 si no hubo.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.next_day" datatype="html">
+        <source>This shift runs past midnight.</source>
+        <target state="translated">Este turno pasa de la medianoche.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.add" datatype="html">
+        <source>Add a shift</source>
+        <target state="translated">Agregar un turno</target>
+      </trans-unit>
+      <trans-unit id="day_correction.reason" datatype="html">
+        <source>Why are you changing it?</source>
+        <target state="translated">¿Por qué lo cambias?</target>
+      </trans-unit>
+      <trans-unit id="day_correction.reason_example" datatype="html">
+        <source>Forgot to clock out</source>
+        <target state="translated">Olvidó marcar la salida</target>
+      </trans-unit>
+      <trans-unit id="day_correction.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Cancelar</target>
+      </trans-unit>
+      <trans-unit id="day_correction.save_only" datatype="html">
+        <source>Save only</source>
+        <target state="translated">Solo guardar</target>
+      </trans-unit>
+      <trans-unit id="day_correction.save_approve" datatype="html">
+        <source>Save and approve</source>
+        <target state="translated">Guardar y aprobar</target>
+      </trans-unit>
+      <trans-unit id="day_correction.save" datatype="html">
+        <source>Save</source>
+        <target state="translated">Guardar</target>
+      </trans-unit>
+      <trans-unit id="day_correction.history" datatype="html">
+        <source>Changes made to this day</source>
+        <target state="translated">Cambios hechos a este día</target>
+      </trans-unit>
+      <trans-unit id="day_correction.before" datatype="html">
+        <source>Before:</source>
+        <target state="translated">Antes:</target>
+      </trans-unit>
+      <trans-unit id="day_correction.after" datatype="html">
+        <source>After:</source>
+        <target state="translated">Después:</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_load" datatype="html">
+        <source>The day couldn't be loaded. Close this and try again.</source>
+        <target state="translated">No se pudo cargar el día. Cierra esto e inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_changed" datatype="html">
+        <source>Someone changed this day while you were editing. Close this, open it again and check the times.</source>
+        <target state="translated">Alguien cambió este día mientras lo editabas. Cierra esto, ábrelo de nuevo y revisa las horas.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_times" datatype="html">
+        <source>Enter the clock-in and the clock-out. To take a shift out, use Remove.</source>
+        <target state="translated">Escribe la entrada y la salida. Para eliminar un turno, usa Quitar.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_future" datatype="html">
+        <source>A time is in the future.</source>
+        <target state="translated">Hay una hora en el futuro.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_overlap" datatype="html">
+        <source>Two shifts overlap. Check this day, the one before and the one after.</source>
+        <target state="translated">Dos turnos se cruzan. Revisa este día, el anterior y el siguiente.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_break" datatype="html">
+        <source>The break is longer than the shift.</source>
+        <target state="translated">El descanso es más largo que el turno.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_location" datatype="html">
+        <source>Choose the job site of each shift.</source>
+        <target state="translated">Elige la obra de cada turno.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_reason" datatype="html">
+        <source>Write why you are changing the times.</source>
+        <target state="translated">Escribe por qué cambias las horas.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_nothing" datatype="html">
+        <source>There is nothing to change.</source>
+        <target state="translated">No hay nada que cambiar.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_approve" datatype="html">
+        <source>The times were saved, but the day wasn't approved. Approve it from the list.</source>
+        <target state="translated">Las horas se guardaron, pero el día no quedó aprobado. Apruébalo desde la lista.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.error_save" datatype="html">
+        <source>The times weren't saved. Try again.</source>
+        <target state="translated">Las horas no se guardaron. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.correct" datatype="html">
+        <source>Correct</source>
+        <target state="translated">Corregir</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.corrected" datatype="html">
+        <source>Corrected</source>
+        <target state="translated">Corregido</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.add_hours" datatype="html">
+        <source>Add hours</source>
+        <target state="translated">Agregar horas</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.rule_none" datatype="html">
+        <source>No overtime limit is set.</source>
+        <target state="translated">No hay límite de horas extra.</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.rule_week" datatype="html">
+        <source>Overtime after <x id="INTERPOLATION" equiv-text="{{ p.weeklyLimitHours }}"/> h a week.</source>
+        <target state="translated">Horas extra después de <x id="INTERPOLATION" equiv-text="{{ p.weeklyLimitHours }}"/> h por semana.</target>
+      </trans-unit>
+      <trans-unit id="shift_summaries.rule_day" datatype="html">
+        <source> Overtime after <x id="INTERPOLATION" equiv-text="{{ p.dailyLimitHours }}"/> h a day.</source>
+        <target state="translated"> Horas extra después de <x id="INTERPOLATION" equiv-text="{{ p.dailyLimitHours }}"/> h por día.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.discard" datatype="html">
+        <source>Close without saving the changes?</source>
+        <target state="translated">¿Cerrar sin guardar los cambios?</target>
       </trans-unit>
       <trans-unit id="shift_summaries.col_hours" datatype="html">
         <source>Total Hours</source>
