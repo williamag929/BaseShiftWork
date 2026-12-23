@@ -113,6 +113,27 @@
       }
     </div>
 
+    @if (data?.answers?.length) {
+      <section class="border-t border-line pt-4" data-answers>
+        <h3 class="m-0 mb-2 text-[15px] font-medium" i18n="@@day_correction.answers">Answers to the questions</h3>
+        @for (a of data!.answers; track $index) {
+          <div class="mb-3 text-[13px]">
+            <div class="text-ink-soft">
+              {{ a.at }}
+              @if (a.question !== null) { {{ a.question }} } @else { <ng-container i18n="@@day_correction.deleted_question">Deleted question</ng-container> }
+            </div>
+            <strong>
+              @switch (a.type === 'yes_no' ? a.answer : null) {
+                @case ('Yes') { <ng-container i18n="@@kiosk_questions.yes">Yes</ng-container> }
+                @case ('No') { <ng-container i18n="@@kiosk_questions.no">No</ng-container> }
+                @default { {{ a.answer }} }
+              }
+            </strong>
+          </div>
+        }
+      </section>
+    }
+
     @if (data?.corrections?.length) {
       <section class="border-t border-line pt-4">
         <h3 class="m-0 mb-2 text-[15px] font-medium" i18n="@@day_correction.history">Changes made to this day</h3>

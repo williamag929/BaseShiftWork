@@ -8,5 +8,7 @@ namespace ShiftWork.Api.Models
         public Guid ShiftEventId { get; set; }
         public int KioskQuestionId { get; set; }
         public string AnswerText { get; set; }
+        /// <summary>The question as it was asked. Null on older rows.</summary>
+        public string? QuestionText { get; set; }
     }
 }

@@ -16,7 +16,7 @@ describe('DayCorrectionComponent', () => {
   let closed: boolean[];
 
   const day = (over: Partial<TimesheetDay> = {}): TimesheetDay => ({
-    personId: 5, personName: 'Luis Vega', day: '2027-01-05', version: 'v1', corrections: [],
+    personId: 5, personName: 'Luis Vega', day: '2027-01-05', version: 'v1', corrections: [], answers: [],
     shifts: [{ clockInId: 'a', clockOutId: 'b', locationId: 1, start: '07:00', end: '19:00', breakMinutes: 30, breakAutoDeducted: true, workedMinutes: 690, issue: 'auto-clock-out' }], ...over
   });
   const page = () => fixture.nativeElement as HTMLElement;
@@ -159,6 +159,19 @@ describe('DayCorrectionComponent', () => {
     await open();
     expect(c.hours({ ...c.shifts[0], start: '22:00', end: '06:00', breakMinutes: 0 })).toBe(8);
     expect(c.hours({ ...c.shifts[0], end: null })).toBeNull();
+  });
+
+  it('shows what the person answered at the punches of the day', async () => {
+    days.get.and.callFake(() => of(day({ answers: [
+      { at: '15:30', question: 'Were you hurt today?', answer: 'No' },
+      { at: '15:30', question: null, answer: 'All good' }
+    ] })));
+    await open();
+    const answers = page().querySelector('[data-answers]')!.textContent!;
+    expect(answers).toContain('Were you hurt today?');
+    expect(answers).toContain('15:30');
+    expect(answers).toContain('Deleted question');
+    expect(answers).toContain('All good');
   });
 
   it('shows who changed the day, when and why', async () => {

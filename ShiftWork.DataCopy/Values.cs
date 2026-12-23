@@ -18,6 +18,7 @@ public static class Values
         DateTime moment => Cut(DateTime.SpecifyKind(moment, DateTimeKind.Unspecified)),
         TimeSpan span => new TimeSpan(span.Ticks - span.Ticks % TimeSpan.TicksPerMicrosecond),
         byte or short => System.Convert.ToInt32(value),
+        int number when storeType == "text" => number.ToString(CultureInfo.InvariantCulture),
         float number => (double)number,
         _ => value,
     };

@@ -3898,6 +3898,14 @@
         <source>Changes made to this day</source>
         <target state="translated">Cambios hechos a este día</target>
       </trans-unit>
+      <trans-unit id="day_correction.answers" datatype="html">
+        <source>Answers to the questions</source>
+        <target state="translated">Respuestas a las preguntas</target>
+      </trans-unit>
+      <trans-unit id="day_correction.deleted_question" datatype="html">
+        <source>Deleted question</source>
+        <target state="translated">Pregunta borrada</target>
+      </trans-unit>
       <trans-unit id="day_correction.before" datatype="html">
         <source>Before:</source>
         <target state="translated">Antes:</target>
@@ -8103,6 +8111,46 @@ What would you like to do?</source>
       <trans-unit id="schedule_grid.bulk_selected_count" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="selecte"/> selected</source>
         <target state="translated"><x id="INTERPOLATION" equiv-text="selecte"/> seleccionados</target>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Cancelar</target>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_loaded" datatype="html">
+        <source>The questions couldn't be loaded. Clocking out without them.</source>
+        <target state="translated">No se pudieron cargar las preguntas. Se marca la salida sin ellas.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_allowed" datatype="html">
+        <source>The answers weren't saved. Only the employee, or a role that can correct punches, can save them.</source>
+        <target state="translated">Las respuestas no se guardaron. Solo el empleado, o un rol que pueda corregir marcaciones, puede guardarlas.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_saved" datatype="html">
+        <source>The answers weren't saved. Please tell your supervisor.</source>
+        <target state="translated">Las respuestas no se guardaron. Avise a su supervisor.</target>
+      </trans-unit>
+      <trans-unit id="settings.options_ph" datatype="html">
+        <source>Option A
+Option B
+Option C</source>
+        <target state="translated">Opción A
+Opción B
+Opción C</target>
+      </trans-unit>
+      <trans-unit id="settings.edit_question_named" datatype="html">
+        <source>Edit question: <x id="question" equiv-text="q.questionText"/></source>
+        <target state="translated">Editar la pregunta: <x id="question" equiv-text="q.questionText"/></target>
+      </trans-unit>
+      <trans-unit id="settings.delete_question_named" datatype="html">
+        <source>Delete question: <x id="question" equiv-text="q.questionText"/></source>
+        <target state="translated">Eliminar la pregunta: <x id="question" equiv-text="q.questionText"/></target>
+      </trans-unit>
+      <trans-unit id="settings.question_needs_options" datatype="html">
+        <source>Multiple choice needs at least two different options, one per line.</source>
+        <target state="translated">La opción múltiple necesita al menos dos opciones distintas, una por línea.</target>
+      </trans-unit>
+      <trans-unit id="settings.question_needs_type" datatype="html">
+        <source>Choose a question type.</source>
+        <target state="translated">Elija un tipo de pregunta.</target>
       </trans-unit>
       <trans-unit id="procore.reconnect" datatype="html">
         <source>Procore has to be connected again: enter the client secret and save.</source>

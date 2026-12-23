@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, spacing, typography } from '@/styles/tokens';
+import en from '@/i18n/translations/en';
+import es from '@/i18n/translations/es';
 
 interface Props {
   children: React.ReactNode;
@@ -25,16 +27,19 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>Something went wrong</Text>
+        <Text style={styles.title}>{en.kiosk_app.crash_title}</Text>
+        <Text style={styles.title}>{es.kiosk_app.crash_title}</Text>
         <Text style={styles.message}>{this.state.error?.message}</Text>
         <Pressable
           style={styles.button}
           onPress={() => this.setState({ hasError: false, error: null })}
           accessible
           accessibilityRole="button"
-          accessibilityLabel="Retry"
+          accessibilityLabel={`${en.kiosk_app.retry} / ${es.kiosk_app.retry}`}
         >
-          <Text style={styles.buttonText}>Retry</Text>
+          <Text style={styles.buttonText}>
+            {en.kiosk_app.retry} / {es.kiosk_app.retry}
+          </Text>
         </Pressable>
       </View>
     );

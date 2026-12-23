@@ -73,6 +73,90 @@ public class PhonePunchTests
     }
 
     [Fact]
+    public async Task AnswersSentWithAPunch_AreSavedOnceWithTheQuestionsWords()
+    {
+        await AskAsync();
+        var request = Request(at: DateTime.UtcNow);
+        request.Answers = Answers((1, new string('a', 600)), (2, "of another company"));
+
+        await Send(request);
+        await Send(request);
+        // The same tap under another id: nothing more is recorded or answered.
+        var again = Request(at: request.EventDate);
+        again.Answers = Answers((1, "again"));
+        await Send(again);
+
+        await using var db = Context();
+        var kept = Assert.Single(await db.KioskAnswers.ToListAsync());
+        Assert.Equal((request.EventLogId, "Were you hurt?", 500), (kept.ShiftEventId, kept.QuestionText, kept.AnswerText.Length));
+    }
+
+    [Fact]
+    public async Task ATabletPunchThatRepeatsAPhonePunch_AddsItsOwnAnswers()
+    {
+        await AskAsync();
+        var phone = Request(at: DateTime.UtcNow);
+        await Send(phone);
+
+        await using (var db = Context())
+            await new KioskService(db, new Mock<IShiftEventService>().Object).ClockFromKioskAsync(Company, new KioskClockRequest
+            {
+                PersonId = Ana, EventType = "ClockIn", LocationId = Open, EventLogId = Guid.NewGuid(), EventDate = phone.EventDate,
+                Answers = Answers((1, "No"), (2, "of another company")),
+            });
+
+        await using var after = Context();
+        var kept = Assert.Single(await after.KioskAnswers.ToListAsync());
+        Assert.Equal((phone.EventLogId, "Were you hurt?", "No"), (kept.ShiftEventId, kept.QuestionText, kept.AnswerText));
+        Assert.Equal(1, await Count());
+    }
+
+    [Fact]
+    public async Task TheSameAnswersPostedAtOnce_AreKeptOnce()
+    {
+        await AskAsync();
+        var punch = Request(at: DateTime.UtcNow);
+        await Send(punch);
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+        {
+            await using var db = Context();
+            await new KioskService(db, new Mock<IShiftEventService>().Object).PostAnswersAsync(
+                new List<KioskAnswer> { new() { ShiftEventId = punch.EventLogId, KioskQuestionId = 1, AnswerText = "No" } });
+        }));
+
+        await using var after = Context();
+        Assert.Single(await after.KioskAnswers.ToListAsync());
+    }
+
+    [Fact]
+    public async Task AHeldPunch_KeepsItsAnswersByTheSameRules()
+    {
+        await AskAsync();
+        var request = Request(site: Tagged);
+        request.Answers = Answers((1, new string('a', 600)), (2, "of another company"));
+
+        await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(request));
+
+        await using var db = Context();
+        var held = await db.KioskRefusedPunches.SingleAsync();
+        var kept = Assert.Single(System.Text.Json.JsonSerializer.Deserialize<List<GivenAnswer>>(held.AnswersJson!)!);
+        Assert.Equal(("Were you hurt?", 500), (kept.QuestionText, kept.AnswerText.Length));
+    }
+
+    private static List<KioskAnswerRequest> Answers(params (int Id, string Text)[] given) =>
+        given.Select(a => new KioskAnswerRequest { KioskQuestionId = a.Id, AnswerText = a.Text }).ToList();
+
+    private async Task AskAsync()
+    {
+        await using var db = Context();
+        db.KioskQuestions.AddRange(
+            new KioskQuestion { KioskQuestionId = 1, CompanyId = Company, QuestionText = "Were you hurt?" },
+            new KioskQuestion { KioskQuestionId = 2, CompanyId = "other-co", QuestionText = "Theirs" });
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
     public async Task APunchKeptForHours_IsStoredWithItsOwnTime()
     {
         var tapped = DateTime.UtcNow.AddHours(-6);

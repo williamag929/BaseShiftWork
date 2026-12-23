@@ -132,6 +132,7 @@ namespace ShiftWork.Api.Data
             modelBuilder.Entity<CompanyUser>().ToTable("CompanyUsers");
             modelBuilder.Entity<KioskQuestion>().ToTable("KioskQuestions");
             modelBuilder.Entity<KioskAnswer>().ToTable("KioskAnswers");
+            modelBuilder.Entity<KioskAnswer>().HasIndex(a => a.ShiftEventId);
             modelBuilder.Entity<KioskDevice>(e =>
             {
                 e.ToTable("KioskDevices");
