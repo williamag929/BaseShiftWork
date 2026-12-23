@@ -91,6 +91,8 @@ namespace ShiftWork.Api.DTOs
         public bool QuestionsOnClockOutOnly { get; set; } = true;
         /// <summary>RSA public key (base64, SubjectPublicKeyInfo) the tablet seals PINs with.</summary>
         public string? PinPublicKey { get; set; }
+        /// <summary>The site has an NFC tag, so the tablet tells people they can tap it with their phone.</summary>
+        public bool HasNfcTag { get; set; }
     }
 
     /// <summary>
