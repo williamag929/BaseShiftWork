@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using System;
 using System.Collections.Generic;
@@ -70,35 +71,52 @@ namespace ShiftWork.Api.Services
             if (!person.IsSandbox && PlanEnforcementService.IsActiveStatus(person.Status))
                 await _planEnforcement.EnsureCanActivateEmployeeAsync(person.CompanyId);
 
-            _context.Persons.Add(person);
-            await _context.SaveChangesAsync();
-            _logger.LogInformation("Person with ID {PersonId} created.", person.PersonId);
-            return person;
+            return await _context.OneAtATimeAsync("people", person.CompanyId, async () =>
+            {
+                if (!person.IsSandbox) await EnsureEmailAsync(person.CompanyId, person.Email, person.PersonId);
+                _context.Persons.Add(person);
+                await _context.SaveChangesAsync();
+                _logger.LogInformation("Person with ID {PersonId} created.", person.PersonId);
+                return person;
+            });
         }
 
         public async Task<string?> FindDuplicateAsync(Person person)
         {
-            var email = (person.Email ?? string.Empty).Trim().ToLowerInvariant();
-            var phone = PhoneKey(person.PhoneNumber);
-            if (email.Length == 0 && phone.Length == 0) return null;
+            var email = (person.Email ?? string.Empty).Trim();
+            if (email.Length > 0 && await WithEmailAsync(person.CompanyId, email, person.PersonId) != null) return "email";
 
+            var phone = CompanyRecords.PhoneKey(person.PhoneNumber);
+            if (phone.Length == 0) return null;
             // Compared here: phones are stored as typed, with spaces and signs.
-            var others = await _context.Persons
-                .Where(p => p.CompanyId == person.CompanyId && !p.IsSandbox)
-                .Select(p => new { p.Email, p.PhoneNumber })
+            var phones = await _context.Persons
+                .Where(p => p.CompanyId == person.CompanyId && !p.IsSandbox && p.PersonId != person.PersonId)
+                .Select(p => p.PhoneNumber)
                 .ToListAsync();
-            if (email.Length > 0 && others.Any(p => (p.Email ?? string.Empty).Trim().ToLowerInvariant() == email)) return "email";
-            return phone.Length > 0 && others.Any(p => PhoneKey(p.PhoneNumber) == phone) ? "phone" : null;
+            return phones.Any(p => CompanyRecords.PhoneKey(p) == phone) ? "phone" : null;
         }
 
-        /// <summary>The last ten digits, so a country code doesn't hide a repeat. Short numbers tell nobody apart.</summary>
-        private static string PhoneKey(string? phone)
+        private Task<Person?> WithEmailAsync(string companyId, string email, int except)
         {
-            var digits = new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
-            return digits.Length < 7 ? string.Empty : digits.Length > 10 ? digits[^10..] : digits;
+            var wanted = email.ToLower();
+            return _context.Persons.AsNoTracking()
+                .Where(p => p.CompanyId == companyId && !p.IsSandbox && p.PersonId != except && p.Email.Trim().ToLower() == wanted)
+                .OrderBy(p => p.Status == "Inactive").FirstOrDefaultAsync();
         }
 
-        public async Task<Person> Update(Person person)
+        /// <summary>An email is one person in a company, however it is written in: new, edited or registered.</summary>
+        private async Task EnsureEmailAsync(string companyId, string? email, int self)
+        {
+            var written = (email ?? string.Empty).Trim();
+            if (written.Length == 0) return;
+            if (!CompanyRecords.IsEmail(written)) throw new RecordRefusedException("person_email_invalid");
+            if (await WithEmailAsync(companyId, written, self) is { } other)
+                throw new RecordRefusedException("person_email_taken", conflict: true, inactive: other.Status == "Inactive", matchId: other.PersonId);
+        }
+
+        public Task<Person> Update(Person person) => _context.OneAtATimeAsync("people", person.CompanyId, () => SaveChangesToAsync(person));
+
+        private async Task<Person> SaveChangesToAsync(Person person)
         {
             // Load existing entity to enable proper change tracking for audit
             var existingPerson = await _context.Persons
@@ -116,6 +134,11 @@ namespace ShiftWork.Api.Services
                 && !PlanEnforcementService.IsActiveStatus(persistedStatus)
                 && PlanEnforcementService.IsActiveStatus(person.Status))
                 await _planEnforcement.EnsureCanActivateEmployeeAsync(existingPerson.CompanyId);
+
+            // Only a changed email is looked at: people saved before this rule can still be edited.
+            var persistedEmail = _context.Entry(existingPerson).OriginalValues[nameof(Person.Email)] as string;
+            if (!existingPerson.IsSandbox && !string.Equals(persistedEmail?.Trim(), person.Email?.Trim(), StringComparison.OrdinalIgnoreCase))
+                await EnsureEmailAsync(existingPerson.CompanyId, person.Email, existingPerson.PersonId);
 
             // Update properties individually so EF Core tracks which fields changed
             existingPerson.Name = person.Name;

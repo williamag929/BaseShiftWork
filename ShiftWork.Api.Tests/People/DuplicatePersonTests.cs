@@ -46,6 +46,16 @@ public class DuplicatePersonTests
         Assert.Equal(1, _db.Persons.Count());
     }
 
+    [Fact]
+    public async Task ASharedPhone_IsSavedWhenAskedFor_AndATakenEmailStillIsNot()
+    {
+        PersonDto New(string email) => new() { CompanyId = "A", Name = "Luis", Email = email, PhoneNumber = "305 555 0101", Status = "Active" };
+        Assert.IsType<CreatedAtActionResult>((await _sut.PostPerson("A", New("luis@x.com"), allowSharedPhone: true)).Result);
+        var refused = Assert.IsType<ConflictObjectResult>((await _sut.PostPerson("A", New("ana@x.com"), allowSharedPhone: true)).Result);
+        Assert.Contains("person_email_taken", refused.Value!.ToString());
+        Assert.Equal(2, _db.Persons.Count());
+    }
+
     [Theory]
     [InlineData("B", "ana@x.com", "305 555 0101")] // another company
     [InlineData("A", "other@x.com", "305 555 0199")]

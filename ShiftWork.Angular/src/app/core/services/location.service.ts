@@ -11,6 +11,13 @@ function readZone(location: Location & { timeZone?: string }): Location {
   return { ...rest, timezone: timeZone ?? location.timezone };
 }
 
+/** The server refused the site; the code says which rule. */
+export class LocationRefusedError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -77,6 +84,8 @@ export class LocationService {
   }
 
   private handleError(error: HttpErrorResponse) {
+    const code = error.error?.code;
+    if (typeof code === 'string' && code.startsWith('location_')) return throwError(() => new LocationRefusedError(code));
     let errorMessage = 'Unknown error!';
     if (error.error instanceof ErrorEvent) {
       // Client-side errors
