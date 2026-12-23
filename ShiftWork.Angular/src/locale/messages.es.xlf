@@ -7261,8 +7261,8 @@ What would you like to do?</source>
         <target>Su hora está en el futuro</target>
       </trans-unit>
       <trans-unit id="refused_punches.title" datatype="html">
-        <source>Tablet punches that were not accepted</source>
-        <target>Fichajes de tableta no aceptados</target>
+        <source>Punches that were not accepted</source>
+        <target>Fichajes que no se aceptaron</target>
       </trans-unit>
       <trans-unit id="refused_punches.help" datatype="html">
         <source>They are not counted until you accept them. If the person did work, accept the punch or add the time to their day.</source>

@@ -120,6 +120,7 @@ public class NfcPunchServiceTests : IDisposable
         await sut.PunchAsync(CompanyId, 1, Tap());
         var stored = await _context.ShiftEvents.SingleAsync();
         stored.CreatedAt = DateTime.UtcNow.AddMinutes(-2);
+        stored.EventDate = DateTime.UtcNow.AddMinutes(-2);
         await _context.SaveChangesAsync();
 
         var result = await sut.PunchAsync(CompanyId, 1, Tap());

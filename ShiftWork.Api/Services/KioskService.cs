@@ -187,6 +187,14 @@ namespace ShiftWork.Api.Services
 
             await CheckPinAsync(companyId, request, person, eventId, tapped, now);
 
+            await using var only = await DevicePunches.LockAsync(_context, companyId, request.PersonId);
+            var same = (request.EventLogId.HasValue
+                    ? await _context.ShiftEvents.AsNoTracking().FirstOrDefaultAsync(e =>
+                        e.EventLogId == eventId && e.CompanyId == companyId && e.PersonId == request.PersonId)
+                    : null)
+                ?? await DevicePunches.FindSameAsync(_context, companyId, request.PersonId, PunchTypes.Normalize(request.EventType), eventDate);
+            if (same != null) return ToClockResponse(same, person);
+
             var shiftEvent = new ShiftEvent
             {
                 EventLogId = eventId,
@@ -219,6 +227,7 @@ namespace ShiftWork.Api.Services
             catch (DbUpdateException) when (request.EventLogId.HasValue)
             {
                 // A concurrent retry inserted the same event id first: return that one.
+                if (only != null) await only.RollbackAsync();
                 _context.ChangeTracker.Clear();
                 var winner = await _context.ShiftEvents.AsNoTracking().FirstOrDefaultAsync(e =>
                     e.EventLogId == eventId && e.CompanyId == companyId && e.PersonId == request.PersonId);
@@ -231,6 +240,7 @@ namespace ShiftWork.Api.Services
             // updated for kiosk clock-ins (see ShiftEventService.CreateShiftEventAsync for the
             // mobile/API-direct equivalent of this same logic).
             await _shiftEventService.ApplyStatusAndGeofenceAsync(shiftEvent, request.LocationId);
+            if (only != null) await only.CommitAsync();
 
             return ToClockResponse(shiftEvent, person);
         }

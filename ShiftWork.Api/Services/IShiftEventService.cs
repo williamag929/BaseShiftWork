@@ -9,6 +9,8 @@ namespace ShiftWork.Api.Services
     public interface IShiftEventService
     {
         Task<ShiftEvent> CreateShiftEventAsync(ShiftEventDto shiftEventDto);
+        /// <summary>A device punch that was kept and arrives later: recorded whatever the person's status is by now.</summary>
+        Task<ShiftEvent> RecordKeptPunchAsync(ShiftEventDto shiftEventDto);
 
         /// <summary>
         /// Throws <see cref="NfcRequiredException"/> when a clock-in/out would land on a site with

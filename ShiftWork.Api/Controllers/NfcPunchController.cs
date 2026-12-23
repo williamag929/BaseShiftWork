@@ -39,6 +39,11 @@ namespace ShiftWork.Api.Controllers
                 return StatusCode(403, new { code = "NOT_AN_EMPLOYEE", message = "Sign in with the Loqzen app to use NFC tags." });
             }
 
+            if (request.PersonId is { } owner && owner != personId)
+            {
+                return StatusCode(403, new { code = "other_person", message = "This tap belongs to another person." });
+            }
+
             try
             {
                 var result = await _nfcPunchService.PunchAsync(companyId, personId, request);

@@ -32,6 +32,11 @@ namespace ShiftWork.Api.Controllers
         private bool IsOwnPhonePunch(ShiftEventDto dto) =>
             int.TryParse(User.FindFirstValue("personId"), out var callerPersonId) && callerPersonId == dto.PersonId;
 
+        // What a manager types for a past day is marked as such, and may be old.
+        private static bool IsClockPunch(ShiftEventDto dto) =>
+            PunchTypes.Normalize(dto.EventType) is PunchTypes.ClockIn or PunchTypes.ClockOut
+            && dto.EventObject?.Contains("\"manualClock", StringComparison.Ordinal) != true;
+
         [HttpPost]
         [Authorize(Policy = "shift-events.create")]
         [ProducesResponseType(typeof(ShiftEventDto), 201)]
@@ -52,6 +57,19 @@ namespace ShiftWork.Api.Controllers
             {
                 if (IsOwnPhonePunch(shiftEventDto))
                 {
+                    // Older app builds punch here. Their clock is trusted no further than a tablet's.
+                    if (IsClockPunch(shiftEventDto) && shiftEventDto.EventDate != default)
+                    {
+                        try
+                        {
+                            PunchTime.Resolve(shiftEventDto.EventDate, DateTime.UtcNow);
+                        }
+                        catch (ArgumentException ex)
+                        {
+                            return BadRequest(new { code = "EVENT_DATE_INVALID", message = ex.Message });
+                        }
+                    }
+
                     await _shiftEventService.EnsureNfcNotRequiredAsync(shiftEventDto);
                 }
 

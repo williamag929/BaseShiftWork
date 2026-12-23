@@ -17,7 +17,8 @@ namespace ShiftWork.Api.Services
     public class NfcPunchService : INfcPunchService
     {
         public const string TapDescription = "NFC tap";
-        public static readonly TimeSpan RepeatTapWindow = TimeSpan.FromSeconds(60);
+        public static readonly TimeSpan RepeatTapWindow = DevicePunches.SameTap;
+        private static readonly TimeSpan KeptAfter = TimeSpan.FromMinutes(2);
 
         private readonly ShiftWorkContext _context;
         private readonly IShiftEventService _shiftEventService;
@@ -44,6 +45,8 @@ namespace ShiftWork.Api.Services
             if (!isEmployee)
                 throw new NfcPunchRejectedException(403, "NOT_AN_EMPLOYEE", "You are not an employee of this company.");
 
+            await using var only = await DevicePunches.LockAsync(_context, companyId, personId);
+
             // A retried request returns the original punch instead of recording a second one.
             var existing = await _context.ShiftEvents.AsNoTracking()
                 .FirstOrDefaultAsync(e => e.EventLogId == request.EventLogId);
@@ -63,30 +66,51 @@ namespace ShiftWork.Api.Services
             }
             catch (ArgumentException ex)
             {
+                var tapped = DateTime.SpecifyKind(request.EventDate!.Value, DateTimeKind.Utc);
+                await DevicePunches.HoldForOfficeAsync(_context, new KioskRefusedPunch
+                {
+                    CompanyId = companyId, PersonId = personId, EventLogId = request.EventLogId,
+                    EventType = await TypeAtAsync(companyId, personId, tapped), EventDate = tapped, LocationId = location.LocationId,
+                    KioskDevice = DevicePunches.Cut(request.Device, 200), GeoLocation = DevicePunches.Cut(request.GeoLocation, 200),
+                    Tablet = string.Empty, Reason = tapped > now ? "future" : "too_old", RecordedAt = now,
+                });
+                if (only != null) await only.CommitAsync();
                 throw new NfcPunchRejectedException(400, "EVENT_DATE_INVALID", ex.Message);
             }
 
             // Phones can report one physical tap twice, and people tap again when unsure. With no Undo,
             // that second tap would clock them straight back out, so it returns the first punch instead.
-            var repeatSince = now - RepeatTapWindow;
+            // By the time of the tap, not of arrival: taps kept without signal arrive together.
+            var from = eventDate - RepeatTapWindow;
+            var to = eventDate + RepeatTapWindow;
             var recentTap = await _context.ShiftEvents.AsNoTracking()
                 .Where(e => e.CompanyId == companyId && e.PersonId == personId
                             && e.LocationId == location.LocationId
                             && e.Description == TapDescription
-                            && e.CreatedAt >= repeatSince)
+                            && e.EventDate > from && e.EventDate < to)
                 .OrderByDescending(e => e.CreatedAt)
                 .FirstOrDefaultAsync();
             if (recentTap != null)
                 return ToResponse(recentTap, location, repeated: true);
 
-            var status = await _peopleService.GetPersonStatusShiftWork(personId);
-            var isOnShift = !string.IsNullOrEmpty(status) && status.StartsWith("OnShift", StringComparison.OrdinalIgnoreCase);
+            // A tap kept for later is read by what was recorded before it; the status is about now.
+            var kept = eventDate < now - KeptAfter;
+            string type;
+            if (kept)
+            {
+                type = await TypeAtAsync(companyId, personId, eventDate);
+            }
+            else
+            {
+                var status = await _peopleService.GetPersonStatusShiftWork(personId);
+                type = status?.StartsWith("OnShift", StringComparison.OrdinalIgnoreCase) == true ? PunchTypes.ClockOut : PunchTypes.ClockIn;
+            }
 
             var dto = new ShiftEventDto
             {
                 EventLogId = request.EventLogId,
                 EventDate = eventDate,
-                EventType = isOnShift ? "clockout" : "clockin",
+                EventType = type,
                 CompanyId = companyId,
                 PersonId = personId,
                 Description = TapDescription,
@@ -98,7 +122,9 @@ namespace ShiftWork.Api.Services
             ShiftEvent created;
             try
             {
-                created = await _shiftEventService.CreateShiftEventAsync(dto);
+                created = kept
+                    ? await _shiftEventService.RecordKeptPunchAsync(dto)
+                    : await _shiftEventService.CreateShiftEventAsync(dto);
             }
             catch (InvalidOperationException ex)
             {
@@ -107,6 +133,7 @@ namespace ShiftWork.Api.Services
             catch (DbUpdateException)
             {
                 // A concurrent retry with the same eventLogId was saved first: answer with that one.
+                if (only != null) await only.RollbackAsync();
                 _context.ChangeTracker.Clear();
                 var winner = await _context.ShiftEvents.AsNoTracking()
                     .FirstOrDefaultAsync(e => e.EventLogId == request.EventLogId);
@@ -116,11 +143,24 @@ namespace ShiftWork.Api.Services
 
             location.NfcLastTappedAt = now;
             await _context.SaveChangesAsync();
+            if (only != null) await only.CommitAsync();
             // Same keys LocationsController caches under, so the admin form shows the new "Last tapped".
             _cache.Remove($"locations_{companyId}");
             _cache.Remove($"location_{companyId}_{location.LocationId}");
 
             return ToResponse(created, location, repeated: false);
+        }
+
+        private async Task<string> TypeAtAsync(string companyId, int personId, DateTime at)
+        {
+            var since = at - WorkedTimeCalculator.MaxShift;
+            var last = await _context.ShiftEvents.AsNoTracking()
+                .Where(e => e.CompanyId == companyId && e.PersonId == personId && e.EventDate > since && e.EventDate <= at
+                            && PunchTypes.StoredVariants.Contains(e.EventType))
+                .OrderByDescending(e => e.EventDate)
+                .Select(e => e.EventType)
+                .FirstOrDefaultAsync();
+            return PunchTypes.Normalize(last) == PunchTypes.ClockIn ? PunchTypes.ClockOut : PunchTypes.ClockIn;
         }
 
         private async Task<NfcPunchResponse> ExistingResultAsync(ShiftEvent existing, string companyId, int personId)

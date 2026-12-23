@@ -21,7 +21,25 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(PhonePunchResponse), 200)]
         [ProducesResponseType(403)]
         [ProducesResponseType(404)]
-        public Task<ActionResult<PhonePunchResponse>> Punch(string companyId, [FromBody] PhonePunchRequest request) =>
-            throw new System.NotImplementedException();
+        public async Task<ActionResult<PhonePunchResponse>> Punch(string companyId, [FromBody] PhonePunchRequest request)
+        {
+            if (!int.TryParse(User.FindFirstValue("personId"), out var personId))
+            {
+                return StatusCode(403, new { code = "NOT_AN_EMPLOYEE", message = "Sign in with the Loqzen app to clock in." });
+            }
+            if (request.PersonId != personId)
+            {
+                return StatusCode(403, new { code = "other_person", message = "This punch belongs to another person." });
+            }
+
+            try
+            {
+                return Ok(await _punches.PunchAsync(companyId, personId, request));
+            }
+            catch (PhonePunchRejectedException ex)
+            {
+                return StatusCode(ex.StatusCode, new { code = ex.Code, message = ex.Message });
+            }
+        }
     }
 }

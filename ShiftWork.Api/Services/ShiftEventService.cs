@@ -27,7 +27,11 @@ namespace ShiftWork.Api.Services
             _settingsService = settingsService;
         }
 
-        public async Task<ShiftEvent> CreateShiftEventAsync(ShiftEventDto shiftEventDto)
+        public Task<ShiftEvent> CreateShiftEventAsync(ShiftEventDto shiftEventDto) => CreateAsync(shiftEventDto, checkTransition: true);
+
+        public Task<ShiftEvent> RecordKeptPunchAsync(ShiftEventDto shiftEventDto) => CreateAsync(shiftEventDto, checkTransition: false);
+
+        private async Task<ShiftEvent> CreateAsync(ShiftEventDto shiftEventDto, bool checkTransition)
         {
             var shiftEvent = _mapper.Map<ShiftEvent>(shiftEventDto);
             shiftEvent.CreatedAt = DateTime.UtcNow;
@@ -49,8 +53,13 @@ namespace ShiftWork.Api.Services
                 }
             }
 
+            // Held until the status is updated, or two requests at once would both pass the guard below.
+            await using var only = shiftEvent.PersonId > 0 && shiftEvent.EventType is PunchTypes.ClockIn or PunchTypes.ClockOut
+                ? await DevicePunches.LockAsync(_context, shiftEvent.CompanyId!, shiftEvent.PersonId)
+                : null;
+
             // Idempotency guard: prevent double clock-in/out based on current StatusShiftWork
-            if (shiftEvent.PersonId > 0 && !string.IsNullOrWhiteSpace(shiftEvent.EventType))
+            if (checkTransition && shiftEvent.PersonId > 0 && !string.IsNullOrWhiteSpace(shiftEvent.EventType))
             {
                 var currentStatus = await _peopleService.GetPersonStatusShiftWork(shiftEvent.PersonId);
                 var isOnShift = !string.IsNullOrEmpty(currentStatus) && currentStatus.StartsWith("OnShift", StringComparison.OrdinalIgnoreCase);
@@ -179,6 +188,7 @@ namespace ShiftWork.Api.Services
                 }
             }
 
+            if (only != null) await only.CommitAsync();
             return shiftEvent;
         }
 
@@ -448,7 +458,10 @@ namespace ShiftWork.Api.Services
                 }
             }
 
-            if (!string.IsNullOrEmpty(status))
+            // A punch that arrives late says nothing about where the person is now.
+            var isOutOfDate = await _context.ShiftEvents.AnyAsync(e => e.CompanyId == shiftEvent.CompanyId && e.PersonId == shiftEvent.PersonId
+                && e.EventLogId != shiftEvent.EventLogId && e.EventDate > shiftEvent.EventDate && PunchTypes.StoredVariants.Contains(e.EventType));
+            if (!string.IsNullOrEmpty(status) && !isOutOfDate)
             {
                 // Update ShiftWork status (kiosk-specific) instead of general person status
                 await _peopleService.UpdatePersonStatusShiftWork(shiftEvent.PersonId, status);
