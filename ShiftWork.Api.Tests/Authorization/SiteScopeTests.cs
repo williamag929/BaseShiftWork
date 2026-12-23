@@ -386,7 +386,7 @@ public sealed class SiteScopeTests : IDisposable
         await Read("kim", "documents");
         Assert.Contains(Items(await Read("kim", "safety/pending")), s => s.GetProperty("safetyContentId").GetGuid() == talk);
         await Read("kim", $"safety/{talk}");
-        await Read("kim", $"safety/{talk}/acknowledge", "POST", new { notes = "" });
+        Assert.True((await Send(As("kim"), "POST", $"safety/{talk}/acknowledge", new { notes = "" })).IsSuccessStatusCode);
         await Read("kim", $"people/{Cleaner}");
         await Read("kim", $"pto/balance/{Cleaner}");
         Assert.Equal(HttpStatusCode.Created, (await Send(As("kim"), "POST", "timeoff-requests", new { personId = Cleaner, type = "PTO", startDate = Today.AddDays(50), endDate = Today.AddDays(50) })).StatusCode);
