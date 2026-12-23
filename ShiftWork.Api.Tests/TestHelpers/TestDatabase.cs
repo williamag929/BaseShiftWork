@@ -33,9 +33,10 @@ public static class TestDatabase
     {
         _ = Ready.Value;
         var database = "t_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name)))[..24].ToLowerInvariant();
-        Run($"CREATE DATABASE {database} TEMPLATE {Template} STRATEGY FILE_COPY");
+        // WAL_LOG and not FILE_COPY: FILE_COPY waits for the whole disk twice per database, 7 times slower on Linux.
+        Run($"CREATE DATABASE {database} TEMPLATE {Template} STRATEGY WAL_LOG");
         // The tests seed only the rows they look at, so foreign keys are not checked here.
-        return To(database, "-c session_replication_role=replica");
+        return To(database, "-c session_replication_role=replica -c synchronous_commit=off");
     }
 
     private static bool BuildTemplate()
