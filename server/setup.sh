@@ -11,7 +11,8 @@ install_ours() {
   cp $from/systemd/* /etc/systemd/system/
   systemctl daemon-reload
   systemctl enable --now loqzen-backup.timer loqzen-watch.timer
-  /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:$from/cloudwatch-agent.json
+  /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:$from/cloudwatch-agent.json ||
+    echo "WARNING: the logs do not reach CloudWatch. Loqzen works without them."
 }
 
 if [ "${1:-}" = update ]; then install_ours; exit; fi
