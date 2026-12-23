@@ -5,6 +5,7 @@ import { Observable, throwError, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { PlanLimitError } from '../errors/plan-limit.error';
+import { LastAdminError } from '../errors/last-admin.error';
 
 /** The server found somebody of this company with the same email or phone. */
 export class DuplicatePersonError extends Error {
@@ -130,8 +131,8 @@ export class PeopleService {
   }
 
   private handleError(error: HttpErrorResponse) {
-    const planLimit = PlanLimitError.from(error);
-    if (planLimit) return throwError(() => planLimit);
+    const known = PlanLimitError.from(error) ?? LastAdminError.from(error);
+    if (known) return throwError(() => known);
     const taken = error.status === 409 ? DuplicatePersonError.fields[error.error?.code] : undefined;
     if (taken) return throwError(() => new DuplicatePersonError(taken, !!error.error?.inactive));
     if (error.error?.code === 'person_email_invalid') return throwError(() => new InvalidEmailError());

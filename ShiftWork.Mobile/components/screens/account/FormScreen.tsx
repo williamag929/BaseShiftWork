@@ -18,11 +18,15 @@ export function FormScreen({ title, text, error, header = false, children }: { t
       >
         <Text style={styles.title} accessibilityRole="header">{title}</Text>
         {!!text && <Text style={styles.text}>{text}</Text>}
-        {!!error && <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text>}
+        <FormError error={error} />
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
   );
+}
+
+export function FormError({ error }: { error?: string | null }) {
+  return error ? <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text> : null;
 }
 
 export function Field({ label, hint, ...input }: { label: string; hint?: string } & TextInputProps) {

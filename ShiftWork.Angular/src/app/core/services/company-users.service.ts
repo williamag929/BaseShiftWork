@@ -1,4 +1,5 @@
 import { Observable, throwError } from 'rxjs';
+import { LastAdminError } from '../errors/last-admin.error';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { CompanyUser } from '../models/company-user.model';
@@ -69,6 +70,9 @@ export class CompanyUsersService {
   }
 
   private handleError(error: HttpErrorResponse) {
+    const lastAdmin = LastAdminError.from(error);
+    if (lastAdmin) return throwError(() => lastAdmin);
+
     let errorMessage = 'Unknown error!';
     if (error.error instanceof ErrorEvent) {
       // Client-side errors

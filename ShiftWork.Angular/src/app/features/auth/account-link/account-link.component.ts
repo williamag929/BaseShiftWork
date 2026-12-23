@@ -98,6 +98,8 @@ export class AccountLinkComponent implements OnInit {
   private fail(error: unknown): void {
     const code = problemCode(error);
     if (code === 'password_required') { this.state = 'form'; return; }
+    // Somebody opening the link again, when the first reply never arrived.
+    if (code === 'already_confirmed') { this.state = 'done'; return; }
     if ((error as HttpErrorResponse).status === 404) { this.state = 'bad-link'; return; }
     this.problem = accountProblem(code);
     // Nothing to fill in yet: the link itself could not be checked.

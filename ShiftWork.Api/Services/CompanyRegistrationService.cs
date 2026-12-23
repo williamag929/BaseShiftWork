@@ -6,7 +6,7 @@ using ShiftWork.Api.Models;
 
 namespace ShiftWork.Api.Services
 {
-    public record NewCompany(string Name, string Email, string? Phone, string TimeZone);
+    public record NewCompany(string Name, string Email, string? Phone, string TimeZone, bool OwnerIsEmployee = false);
     public record NewOwner(string Uid, string Email, string DisplayName, bool EmailVerified = false, Guid? AccountId = null);
 
     public interface ICompanyRegistrationService
@@ -66,11 +66,22 @@ namespace ShiftWork.Api.Services
             // Permission checks read UserRoles, so the role must be granted there; it must also belong to
             // THIS company, never another tenant's "Owner"/"Admin" role.
             var adminRole = await _roles.EnsureCompanyAdminAsync(company.CompanyId, user.CompanyUserId);
+
+            // The phone app works from an employee record: without one, whoever created the company there couldn't get in.
+            Person? person = null;
+            if (request.OwnerIsEmployee && owner.AccountId != null)
+            {
+                person = new Person { CompanyId = company.CompanyId, Name = owner.DisplayName, Email = owner.Email, Status = "Active", AccountId = owner.AccountId };
+                _context.Persons.Add(person);
+                await _context.SaveChangesAsync();
+            }
+
             _context.CompanyUserProfiles.Add(new CompanyUserProfile
             {
                 CompanyUserId = user.CompanyUserId,
                 CompanyId = company.CompanyId,
                 RoleId = adminRole.RoleId,
+                PersonId = person?.PersonId,
                 IsActive = true,
                 AssignedAt = DateTime.UtcNow,
                 AssignedBy = "system",

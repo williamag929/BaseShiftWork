@@ -7,6 +7,11 @@ export interface Me {
   accountId: string; email: string; emailVerified: boolean; displayName: string; language: string | null;
   secondStepOn: boolean; secondStepRequired: boolean; companies: MyCompany[];
 }
+export interface SignUp {
+  email: string; displayName: string; companyName: string; companyEmail: string; timeZone: string; language: string;
+  /** Whoever creates the company from the phone also gets an employee record, which this app works from. */
+  ownerIsEmployee: boolean;
+}
 export interface SecondStepNeeded { secondStep: true; ticket: string }
 export interface AccountDevice { sessionId: string; client: string; device: string | null; createdAt: string; lastUsedAt: string; current: boolean }
 
@@ -14,6 +19,7 @@ const device = () => Device.modelName ?? Device.deviceName ?? null;
 
 /** Loqzen's own accounts: api/auth. */
 export const accountService = {
+  signUp: (request: SignUp) => apiClient.post<void>('/api/auth/sign-up', request),
   signIn: (email: string, password: string) =>
     apiClient.post<SessionTokens | SecondStepNeeded>('/api/auth/sign-in', { email, password, client: 'phone', device: device() }),
   signInCode: (ticket: string, code: string) => apiClient.post<SessionTokens>('/api/auth/sign-in/code', { ticket, code }),
