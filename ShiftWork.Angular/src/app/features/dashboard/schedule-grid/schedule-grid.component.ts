@@ -868,6 +868,7 @@ export class ScheduleGridComponent implements OnInit {
   private readonly shiftWorked = $localize`:@@schedule_grid.shift_worked:Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.`;
   private readonly shiftEnded = $localize`:@@schedule_grid.shift_ended:This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.`;
   private readonly emptyShift = $localize`:@@schedule_grid.empty_shift:The shift starts and ends at the same time.`;
+  private readonly shiftHasParts = $localize`:@@schedule_grid.shift_has_parts:Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.`;
 
   /** What the server said no for; its own rule messages where the screen has no words for the case. */
   private reason(err: any, otherwise: string): string {
@@ -875,6 +876,7 @@ export class ScheduleGridComponent implements OnInit {
     if (err?.error?.code === 'shift_worked') return this.shiftWorked;
     if (err?.error?.code === 'shift_ended') return this.shiftEnded;
     if (err?.error?.code === 'empty_shift') return this.emptyShift;
+    if (err?.error?.code === 'shift_has_parts') return this.shiftHasParts;
     const said = [...(err?.error?.errors ?? []), ...(err?.error?.warnings ?? [])];
     return Array.isArray(err?.error?.errors) && said.length ? said.join('\n') : otherwise;
   }

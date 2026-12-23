@@ -60,6 +60,9 @@ namespace ShiftWork.Api.Controllers
         private BadRequestObjectResult NotInTheCompany() =>
             BadRequest(new { code = "not_in_company", message = "That person or site is not in this company." });
 
+        private BadRequestObjectResult NotAtTheSite() =>
+            BadRequest(new { code = "not_in_company", message = "That area is not one of this site." });
+
         private ConflictObjectResult Refused(string code) => Conflict(new { code, message = ShiftChangeRules.Message(code) });
 
         private BadRequestObjectResult Empty() =>
@@ -67,6 +70,8 @@ namespace ShiftWork.Api.Controllers
 
         private Task<string?> RefusalAsync(string companyId, Schedule? stored, Schedule? incoming) =>
             ShiftChangeRules.RefusalAsync(_seats, _locks, companyId, stored, incoming);
+
+        private string SignedIn(string companyId) => UserClaims.EmailFor(User, companyId) ?? UserClaims.GetUserId(User) ?? "unknown";
 
         private static Schedule Voided(Schedule shift) => new()
         {
@@ -253,6 +258,11 @@ namespace ShiftWork.Api.Controllers
                     return NotInTheCompany();
                 }
 
+                if (!await _bounds.HoldsAreaAsync(companyId, schedule.AreaId, schedule.LocationId))
+                {
+                    return NotAtTheSite();
+                }
+
                 if (settings.AutoApproveShifts)
                 {
                     if (string.IsNullOrWhiteSpace(schedule.Status) || schedule.Status.Equals("unpublished", StringComparison.OrdinalIgnoreCase))
@@ -275,6 +285,13 @@ namespace ShiftWork.Api.Controllers
                     return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
                 }
 
+                schedule.CreatedBy = SignedIn(companyId);
+                schedule.CreatedAt = DateTime.UtcNow;
+                schedule.UpdatedBy = null;
+                schedule.UpdatedAt = null;
+                var voided = string.Equals(schedule.Status, "void", StringComparison.OrdinalIgnoreCase);
+                schedule.VoidedBy = voided ? SignedIn(companyId) : null;
+                schedule.VoidedAt = voided ? DateTime.UtcNow : null;
                 var createdSchedule = await _scheduleService.Add(schedule, tell);
 
                 if (createdSchedule == null)
@@ -332,6 +349,13 @@ namespace ShiftWork.Api.Controllers
                     return NotFound($"Schedule with ID {scheduleId} not found.");
                 }
 
+                // Like the working-time rules, not asked again of what stays as it is saved.
+                if ((schedule.AreaId != existingSchedule.AreaId || schedule.LocationId != existingSchedule.LocationId)
+                    && !await _bounds.HoldsAreaAsync(companyId, schedule.AreaId, schedule.LocationId))
+                {
+                    return NotAtTheSite();
+                }
+
                 if (settings.AutoApproveShifts)
                 {
                     if (string.IsNullOrWhiteSpace(schedule.Status) || schedule.Status.Equals("unpublished", StringComparison.OrdinalIgnoreCase))
@@ -346,7 +370,10 @@ namespace ShiftWork.Api.Controllers
                 }
 
                 // A note or a publish is not held up by what the saved row already breaks.
-                if (!ShiftChangeRules.SameWork(existingSchedule, schedule))
+                // A voided shift that comes back is new work for the calendar, whatever it says.
+                var wasVoid = string.Equals(existingSchedule.Status, "void", StringComparison.OrdinalIgnoreCase);
+                var isVoid = string.Equals(schedule.Status, "void", StringComparison.OrdinalIgnoreCase);
+                if ((wasVoid && !isVoid) || !ShiftChangeRules.SameWork(existingSchedule, schedule))
                 {
                     if (schedule.StartDate == schedule.EndDate)
                     {
@@ -358,6 +385,12 @@ namespace ShiftWork.Api.Controllers
                         return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
                     }
                 }
+                schedule.CreatedBy = existingSchedule.CreatedBy;
+                schedule.CreatedAt = existingSchedule.CreatedAt;
+                schedule.UpdatedBy = SignedIn(companyId);
+                schedule.UpdatedAt = DateTime.UtcNow;
+                schedule.VoidedBy = !isVoid ? null : wasVoid ? existingSchedule.VoidedBy : SignedIn(companyId);
+                schedule.VoidedAt = !isVoid ? null : wasVoid ? existingSchedule.VoidedAt : DateTime.UtcNow;
                 var updatedSchedule = await _scheduleService.Update(schedule, tell);
 
                 if (updatedSchedule == null)
@@ -365,7 +398,6 @@ namespace ShiftWork.Api.Controllers
                     return NotFound($"Schedule with ID {scheduleId} not found.");
                 }
 
-                _mapper.Map(scheduleDto, updatedSchedule);
                 _memoryCache.Remove($"schedules_{companyId}");
                 _memoryCache.Remove($"schedule_{companyId}_{scheduleId}");
 
@@ -394,6 +426,10 @@ namespace ShiftWork.Api.Controllers
                 if (shift != null && await RefusalAsync(companyId, shift, null) is { } refusal)
                 {
                     return Refused(refusal);
+                }
+                if (shift != null && await ShiftChangeRules.WouldTakeWorkAlongAsync(_locks, companyId, await _scheduleService.PartsOf(companyId, scheduleId)))
+                {
+                    return Refused(ShiftChangeRules.ShiftHasParts);
                 }
                 var isDeleted = await _scheduleService.Delete(companyId, scheduleId, tell);
                 if (!isDeleted)
@@ -425,7 +461,7 @@ namespace ShiftWork.Api.Controllers
         {
             try
             {
-                var userIdentifier = UserClaims.EmailFor(User, companyId) ?? UserClaims.GetUserId(User) ?? "unknown";
+                var userIdentifier = SignedIn(companyId);
                 var shift = await _scheduleService.Get(companyId, scheduleId);
                 if (shift != null && await RefusalAsync(companyId, shift, Voided(shift)) is { } refusal)
                 {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using ShiftWork.Api.Models;
 
@@ -11,13 +12,22 @@ namespace ShiftWork.Api.Services
         public const string ShiftEnded = "shift_ended";
         public const string SeatMustBeFilled = "seat_must_be_filled";
         public const string EmptyShift = "empty_shift";
+        public const string ShiftHasParts = "shift_has_parts";
 
         public static string Message(string code) => code switch
         {
             ShiftWorked => "Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.",
             ShiftEnded => "This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.",
             EmptyShift => "The shift starts and ends at the same time.",
+            ShiftHasParts => "Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.",
             _ => "This seat must be filled. Give the shift to somebody else.",
+        };
+
+        /// <summary>A part of a shift as the rules read it.</summary>
+        public static Schedule AsShift(ScheduleShift part) => new()
+        {
+            CompanyId = part.CompanyId, PersonId = part.PersonId.ToString(), LocationId = part.LocationId,
+            StartDate = part.StartDate, EndDate = part.EndDate, Status = part.Status,
         };
 
         /// <param name="stored">What is saved now; null for a new shift.</param>
@@ -32,6 +42,19 @@ namespace ShiftWork.Api.Services
                 if (record == ShiftRecord.Ended) return Voids(incoming) || KeepsWhereAndWhen(stored, incoming) ? null : ShiftEnded;
             }
             return await LeavesAnEmptySeatAsync(seats, companyId, stored, incoming) ? SeatMustBeFilled : null;
+        }
+
+        /// <summary>Deleting a shift takes its parts along, and a part may be in somebody's hands whatever its shift says.</summary>
+        public static async Task<bool> WouldTakeWorkAlongAsync(IShiftLockService locks, string companyId, IEnumerable<ScheduleShift> parts)
+        {
+            foreach (var part in parts)
+            {
+                if (ShiftSnapshot.IsVisible(part.Status)) return true;
+                var asPublished = AsShift(part);
+                asPublished.Status = "published";
+                if (await locks.RecordAsync(companyId, asPublished) == ShiftRecord.Punched) return true;
+            }
+            return false;
         }
 
         /// <summary>Same person, site and times: nothing the working-time rules would read differently.</summary>

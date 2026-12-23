@@ -2118,6 +2118,7 @@ export default {
     "week_open": "Review the week"
   },
   "plan": {
+    "shift_has_parts": "Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.",
     "void": "Void shift",
     "void_published": "Void a published shift",
     "void_tell": "Void and tell them",
