@@ -31,12 +31,14 @@ Practice first with a copy of the database, and write down how long it takes.
 3. Copy, and start the new system:
 
    ```bash
-   docker compose --profile copy build copy
+   # The tool only knows the last SQL Server schema, so it is built from the version of that day.
+   git worktree add ../loqzen-copy c4b93e9
+   (cd ../loqzen-copy && docker build -f ShiftWork.DataCopy/Dockerfile -t shiftwork/copy:local .)
    docker compose --profile copy run --rm copy    # starts PostgreSQL too
    docker compose up -d --build
    ```
 
-Do not start the new API before the copy. It writes the permissions, and the tool refuses a database that has data.
+The new API brings the copied data to its own version when it starts. Do not start it before the copy. It writes the permissions, and the tool refuses a database that has data.
 
 The tool ends with `Copied.` and the number of rows. `NOT COPIED` lines name old columns and tables that the code does not use.
 
@@ -45,6 +47,7 @@ The tool ends with `Copied.` and the number of rows. `NOT COPIED` lines name old
 | It says | Do this |
 |---|---|
 | The new database already has data | Only if that data is not needed: `docker compose rm -sf api postgres`, `docker volume rm shiftwork_postgres-data`, and copy again |
+| The old database does not have ... | The tool was built from a newer version. Build it from `c4b93e9`, as above |
 | Timeout, or a deadlock | Something still uses the old database. Stop it, and copy again |
 | rows point at ... that do not exist | Fix those rows in the old database |
 
