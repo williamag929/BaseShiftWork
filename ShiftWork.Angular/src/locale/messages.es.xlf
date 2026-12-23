@@ -3794,6 +3794,18 @@
         <source>For example, the first day of your last payroll. The other periods follow from it.</source>
         <target state="translated">Por ejemplo, el primer día de tu última nómina. Los demás períodos se calculan desde ahí.</target>
       </trans-unit>
+      <trans-unit id="day_correction.confirm_long" datatype="html">
+        <source>A shift is longer than 16 hours. Check the times before saving.</source>
+        <target state="translated">Un turno dura más de 16 horas. Revisa las horas antes de guardar.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_overnight" datatype="html">
+        <source>A shift runs past midnight and the schedule did not plan that. Check the times before saving.</source>
+        <target state="translated">Un turno pasa de la medianoche y el horario no lo tenía. Revisa las horas antes de guardar.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_yes" datatype="html">
+        <source>Yes, the times are right</source>
+        <target state="translated">Sí, las horas están bien</target>
+      </trans-unit>
       <trans-unit id="day_correction.title_add" datatype="html">
         <source>Add hours</source>
         <target state="translated">Agregar horas</target>
@@ -3902,13 +3914,17 @@
         <source>After:</source>
         <target state="translated">Después:</target>
       </trans-unit>
-      <trans-unit id="day_correction.time_corrected" datatype="html">
-        <source>time corrected by <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</source>
-        <target state="translated">hora corregida en <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</target>
+      <trans-unit id="day_correction.phone_clock" datatype="html">
+        <source>the phone's clock was wrong; the time was corrected by <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</source>
+        <target state="translated">el reloj del teléfono estaba mal; la hora se corrigió <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</target>
       </trans-unit>
-      <trans-unit id="day_correction.arrived_late" datatype="html">
-        <source>arrived <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h later</source>
-        <target state="translated">llegó <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h más tarde</target>
+      <trans-unit id="day_correction.in_received" datatype="html">
+        <source>The clock-in was received <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h after it was made</source>
+        <target state="translated">La marca de entrada se recibió <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h después de hacerla</target>
+      </trans-unit>
+      <trans-unit id="day_correction.out_received" datatype="html">
+        <source>The clock-out was received <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h after it was made</source>
+        <target state="translated">La marca de salida se recibió <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h después de hacerla</target>
       </trans-unit>
       <trans-unit id="day_correction.error_load" datatype="html">
         <source>The day couldn't be loaded. Close this and try again.</source>
@@ -7292,6 +7308,18 @@ What would you like to do?</source>
         <source>Tablets that are not activated can’t send punches until they get a code, and punches older than 7 days are not accepted. Continue?</source>
         <target state="translated">Las tabletas sin activar no pueden enviar fichajes hasta que reciban un código, y los fichajes de más de 7 días no se aceptan. ¿Continuar?</target>
       </trans-unit>
+      <trans-unit id="refused_punches.confirm_long" datatype="html">
+        <source>This punch would make a shift longer than 16 hours. Check it before accepting.</source>
+        <target state="translated">Con este fichaje un turno duraría más de 16 horas. Revísalo antes de aceptarlo.</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.confirm_overnight" datatype="html">
+        <source>This punch would make a shift past midnight that the schedule did not plan. Check it before accepting.</source>
+        <target state="translated">Con este fichaje un turno pasaría de la medianoche y el horario no lo tenía. Revísalo antes de aceptarlo.</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.confirm_no" datatype="html">
+        <source>Not now</source>
+        <target state="translated">Ahora no</target>
+      </trans-unit>
       <trans-unit id="refused_punches.accept" datatype="html">
         <source>Accept</source>
         <target>Aceptar</target>
@@ -7348,9 +7376,9 @@ What would you like to do?</source>
         <source>Tablet</source>
         <target>Tableta</target>
       </trans-unit>
-      <trans-unit id="refused_punches.arrived_late" datatype="html">
-        <source>arrived <x id="INTERPOLATION" equiv-text="{{ punch.arrivedLateHours }}"/> h later</source>
-        <target>llegó <x id="INTERPOLATION" equiv-text="{{ punch.arrivedLateHours }}"/> h después</target>
+      <trans-unit id="refused_punches.received_after" datatype="html">
+        <source>received <x id="INTERPOLATION" equiv-text="{{ punch.arrivedLateHours }}"/> h after it was made</source>
+        <target>se recibió <x id="INTERPOLATION" equiv-text="{{ punch.arrivedLateHours }}"/> h después de hacer la marca</target>
       </trans-unit>
       <trans-unit id="refused_punches.pin_changed" datatype="html">
         <source>Their PIN was changed after this punch</source>

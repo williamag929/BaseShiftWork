@@ -19,6 +19,8 @@ export class RefusedPunchesComponent implements OnChanges {
   punches: RefusedPunch[] = [];
   total = 0;
   private page = 1;
+  /** The punch whose hours the server only saves after a yes. */
+  doubt: { id: number; code: string } | null = null;
 
   constructor(
     private api: KioskDeviceService,
@@ -51,13 +53,22 @@ export class RefusedPunchesComponent implements OnChanges {
     });
   }
 
-  accept(punch: RefusedPunch): void {
+  accept(punch: RefusedPunch, confirmed = false): void {
+    this.doubt = null;
     const reason = punch.source === 'phone'
       ? $localize`:@@refused_punches.accepted_phone_reason:Accepted phone punch`
       : $localize`:@@refused_punches.accepted_reason:Accepted tablet punch`;
-    this.api.acceptRefused(this.companyId, punch.kioskRefusedPunchId, reason).subscribe({
+    const id = punch.kioskRefusedPunchId;
+    const sent = confirmed
+      ? this.api.acceptRefused(this.companyId, id, reason, true)
+      : this.api.acceptRefused(this.companyId, id, reason);
+    sent.subscribe({
       next: () => this.remove(punch),
-      error: (error: { error?: { code?: string } }) => this.toastr.error(this.acceptProblem(error.error?.code)),
+      error: (error: { error?: { code?: string } }) => {
+        const code = error.error?.code;
+        if (code === 'long' || code === 'overnight') this.doubt = { id, code };
+        else this.toastr.error(this.acceptProblem(code));
+      },
     });
   }
 

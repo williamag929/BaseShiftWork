@@ -103,9 +103,30 @@ describe('RefusedPunchesComponent', () => {
       { ...punch, kioskRefusedPunchId: 5, source: 'tablet', arrivedLateHours: 0, reason: 'already_in' },
     ]));
 
-    for (const text of ['Phone', 'arrived 5 h later', 'The site asks for its NFC tag', 'Tablet', 'Was already clocked in']) expect(el.textContent).toContain(text);
-    expect(el.textContent).not.toContain('arrived 0');
+    for (const text of ['Phone', 'received 5 h after it was made', 'The site asks for its NFC tag', 'Tablet', 'Was already clocked in']) expect(el.textContent).toContain(text);
+    expect(el.textContent).not.toContain('received 0');
   });
+
+  for (const [code, says] of [['long', 'longer than 16 hours'], ['overnight', 'past midnight that the schedule did not plan']]) {
+    it(`asks before accepting a punch that would make a doubtful shift (${code})`, () => {
+      const { fixture, el } = create();
+      const click = (test: string) => { (el.querySelector(`[data-test="${test}"]`) as HTMLButtonElement).click(); fixture.detectChanges(); };
+      api.acceptRefused.and.returnValue(throwError(() => ({ status: 409, error: { code } })));
+
+      click('accept');
+      expect(el.textContent).toContain(says);
+      expect(el.querySelector('[data-test="accept"]')).toBeNull();
+      click('confirm-no');
+      expect(el.textContent).not.toContain(says);
+      expect(api.acceptRefused.calls.count()).toBe(1);
+
+      click('accept');
+      api.acceptRefused.and.returnValue(of(undefined));
+      click('confirm-yes');
+      expect(api.acceptRefused.calls.mostRecent().args).toEqual(['co-1', 4, 'Accepted tablet punch', true]);
+      expect(el.textContent).not.toContain('Ana');
+    });
+  }
 
   it('records where an accepted punch came from', () => {
     const { el } = create(page([{ ...punch, source: 'phone' }]));

@@ -19,11 +19,18 @@
                 <span> · <ng-container i18n="@@refused_punches.from_tablet">Tablet</ng-container></span>
               }
               @if (punch.arrivedLateHours) {
-                <span> · <ng-container i18n="@@refused_punches.arrived_late">arrived {{ punch.arrivedLateHours }} h later</ng-container></span>
+                <span> · <ng-container i18n="@@refused_punches.received_after">received {{ punch.arrivedLateHours }} h after it was made</ng-container></span>
               }
             </p>
           </div>
-          @if (canReview) {
+          @if (canReview && doubt?.id === punch.kioskRefusedPunchId) {
+            <p class="m-0 basis-full font-medium" role="alert">
+              @if (doubt?.code === 'long') { <ng-container i18n="@@refused_punches.confirm_long">This punch would make a shift longer than 16 hours. Check it before accepting.</ng-container> }
+              @else { <ng-container i18n="@@refused_punches.confirm_overnight">This punch would make a shift past midnight that the schedule did not plan. Check it before accepting.</ng-container> }
+            </p>
+            <button lzButton variant="secondary" type="button" data-test="confirm-yes" (click)="accept(punch, true)" i18n="@@day_correction.confirm_yes">Yes, the times are right</button>
+            <button lzButton variant="quiet" type="button" data-test="confirm-no" (click)="doubt = null" i18n="@@refused_punches.confirm_no">Not now</button>
+          } @else if (canReview) {
             <button lzButton type="button" data-test="accept" (click)="accept(punch)" i18n="@@refused_punches.accept">Accept</button>
             <button lzButton type="button" data-test="reviewed" (click)="review(punch)" i18n="@@refused_punches.reviewed">Reviewed</button>
           }

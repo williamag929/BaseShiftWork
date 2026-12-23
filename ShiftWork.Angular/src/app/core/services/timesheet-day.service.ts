@@ -46,9 +46,9 @@ export class TimesheetDayService {
   }
 
   /** Sends every shift the day should have; one that is left out is removed. */
-  correct(companyId: string, personId: number, day: string, version: string, reason: string, shifts: TimesheetShift[]): Observable<TimesheetDay> {
+  correct(companyId: string, personId: number, day: string, version: string, reason: string, shifts: TimesheetShift[], confirmed = false): Observable<TimesheetDay> {
     const rows = shifts.map(({ clockInId, clockOutId, locationId, start, end, breakMinutes }) => ({ clockInId, clockOutId, locationId, start: start || null, end: end || null, breakMinutes }));
-    return this.http.put<TimesheetDay>(this.url(companyId, personId, day), { version, reason, shifts: rows });
+    return this.http.put<TimesheetDay>(this.url(companyId, personId, day), { version, reason, shifts: rows, confirmed });
   }
 
   private url(companyId: string, personId: number, day: string): string {

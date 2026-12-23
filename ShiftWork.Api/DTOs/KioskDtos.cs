@@ -141,7 +141,7 @@ namespace ShiftWork.Api.DTOs
         public string AnswerText { get; set; } = string.Empty;
     }
 
-    public record AcceptRefusedPunchRequest(string Reason);
+    public record AcceptRefusedPunchRequest(string Reason, bool Confirmed = false);
 
     public record KioskRefusedPageDto(List<KioskRefusedPunchDto> Items, int Total);
 

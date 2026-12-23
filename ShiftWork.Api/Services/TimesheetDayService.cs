@@ -12,30 +12,34 @@ using ShiftWork.Api.Models;
 
 namespace ShiftWork.Api.Services
 {
-    /// <param name="Problem">not_found, changed, reason, times, future, overlap, break, location or nothing; null when saved.</param>
+    /// <param name="Problem">not_found, changed, reason, times, future, overlap, break, location, long, overnight or nothing; null when saved.</param>
     public record TimesheetDayResult(TimesheetDayDto? Day, string? Problem = null);
 
     public interface ITimesheetDayService
     {
         Task<TimesheetDayDto?> GetAsync(string companyId, int personId, DateOnly day);
         Task<TimesheetDayResult> CorrectAsync(string companyId, int personId, DateOnly day, CorrectTimesheetDayRequest request, ActingPerson actor);
-        /// <summary>Turns a held tablet punch into a punch. Null when done, else not_found, done, future or overlap.</summary>
-        Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor);
+        /// <summary>Turns a held tablet punch into a punch. Null when done, else not_found, done, future, overlap, long or overnight.</summary>
+        Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor, bool confirmed = false);
     }
 
     /// <summary>Reads and corrects the clock times of one person's day. Everything is saved together with who did it and why.</summary>
     public class TimesheetDayService : ITimesheetDayService
     {
         private const string TimeFormat = "HH:mm";
+        private static readonly TimeSpan MaxUnconfirmed = TimeSpan.FromHours(16);
 
         private readonly ShiftWorkContext _context;
         private readonly IWorkedTimeService _workedTime;
         private readonly ICompanyTimeZoneService _companyZone;
         private readonly IPeopleService _people;
+        private readonly IPlannedShiftService _planned;
         private readonly TimeProvider _time;
 
-        public TimesheetDayService(ShiftWorkContext context, IWorkedTimeService workedTime, ICompanyTimeZoneService companyZone, IPeopleService people, TimeProvider time)
+        public TimesheetDayService(ShiftWorkContext context, IWorkedTimeService workedTime, ICompanyTimeZoneService companyZone, IPeopleService people,
+            IPlannedShiftService planned, TimeProvider time)
         {
+            _planned = planned;
             _context = context;
             _workedTime = workedTime;
             _companyZone = companyZone;
@@ -145,6 +149,10 @@ namespace ShiftWork.Api.Services
             }
             if (Overlap(rows.Select(r => (r.In, r.Out)).Concat(near.Where(s => s.Shift.Day != day).Select(s => (s.Shift.InUtc, s.Shift.OutUtc))))) return Refuse("overlap");
 
+            var typed = rows.Where(r => r.In != null && r.Out != null && (r.In != r.Was?.Shift.InUtc || r.Out != r.Was?.Shift.OutUtc))
+                .Select(r => (r.In!.Value, r.Out!.Value, r.Zone)).ToList();
+            if (!request.Confirmed && await DoubtAsync(companyId, personId, typed) is { } doubt) return Refuse(doubt);
+
             if (!await ApplyAsync(companyId, personId, before, rows, actor)) return Refuse("nothing");
 
             string Describe(int? site, DateTime? start, DateTime? end, TimeZoneInfo tz, int? pause) =>
@@ -168,7 +176,22 @@ namespace ShiftWork.Api.Services
             return new TimesheetDayResult(await GetAsync(companyId, personId, day));
         }
 
-        public async Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor)
+        /// <summary>Times set now that are more likely a slip than a shift: they need a second yes.</summary>
+        private async Task<string?> DoubtAsync(string companyId, int personId, IReadOnlyList<(DateTime In, DateTime Out, TimeZoneInfo Zone)> shifts)
+        {
+            if (shifts.Any(s => s.Out - s.In > MaxUnconfirmed)) return "long";
+            foreach (var shift in shifts)
+            {
+                var start = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(shift.In, shift.Zone));
+                if (start == DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(shift.Out, shift.Zone))) continue;
+                var planned = await _planned.GetAsync(companyId, start, start);
+                if (!planned.Any(p => p.PersonId == personId && DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(p.EndUtc, shift.Zone)) > start))
+                    return "overnight";
+            }
+            return null;
+        }
+
+        public async Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor, bool confirmed = false)
         {
             var held = await _context.KioskRefusedPunches
                 .FirstOrDefaultAsync(r => r.KioskRefusedPunchId == refusedPunchId && r.CompanyId == companyId);
@@ -189,10 +212,17 @@ namespace ShiftWork.Api.Services
             if (!isBreak && near.Any(s => s.Shift.InUtc < at && at < s.Shift.OutUtc)) return "overlap";
 
             if (isBreak && near.FirstOrDefault(s => s.Shift.InUtc < at && at < s.Shift.OutUtc) is { } around) day = around.Shift.Day;
+            var open = type != PunchTypes.ClockOut ? null : near.LastOrDefault(s => s.Shift.OutUtc == null && s.Shift.InUtc < at &&
+                at - s.Shift.InUtc < WorkedTimeCalculator.MaxShift);
             // A clock-out after midnight belongs to the day its shift started.
-            if (type == PunchTypes.ClockOut && near.LastOrDefault(s => s.Shift.OutUtc == null && s.Shift.InUtc < at &&
-                    at - s.Shift.InUtc < WorkedTimeCalculator.MaxShift) is { } open)
-                day = open.Shift.Day;
+            if (open != null) day = open.Shift.Day;
+
+            var closed = type != PunchTypes.ClockIn ? null : near.FirstOrDefault(s => s.Shift.InUtc == null && s.Shift.OutUtc > at &&
+                s.Shift.OutUtc - at < WorkedTimeCalculator.MaxShift);
+            var completed = open?.Shift.InUtc is { } began ? (In: began, Out: at, Zone: zone)
+                : closed?.Shift.OutUtc is { } ended ? (In: at, Out: ended, Zone: zone)
+                : ((DateTime In, DateTime Out, TimeZoneInfo Zone)?)null;
+            if (!confirmed && completed is { } whole && await DoubtAsync(companyId, held.PersonId, new[] { whole }) is { } doubt) return doubt;
 
             var by = await NameOfAsync(actor);
             _context.ShiftEvents.Add(new ShiftEvent

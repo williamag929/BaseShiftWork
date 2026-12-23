@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { LocationService } from 'src/app/core/services/location.service';
 import { PeopleService } from 'src/app/core/services/people.service';
@@ -15,7 +16,7 @@ import { LzButtonDirective } from 'src/app/shared/ui/button/lz-button.directive'
 @Component({
   selector: 'app-day-correction',
   standalone: true,
-  imports: [CommonModule, FormsModule, LzButtonDirective],
+  imports: [CommonModule, FormsModule, MatIconModule, LzButtonDirective],
   templateUrl: './day-correction.component.html',
   // The build drops Tailwind's backdrop: colour when it has transparency.
   styles: 'dialog::backdrop { background: color-mix(in srgb, var(--lz-ink) 50%, transparent); }'
@@ -41,6 +42,7 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
   busy = false;
   problem = '';
   private original = '';
+  private asked: { code: string; approve: boolean; times: string } | null = null;
   private saved = false;
   private loading?: Subscription;
 
@@ -67,8 +69,14 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
     this.loading?.unsubscribe();
     this.data = null;
     this.problem = '';
+    this.asked = null;
     if (this.personId == null || !this.day) return;
     this.loading = this.days.get(this.companyId, this.personId, this.day).subscribe({ next: d => this.show(d), error: () => this.fail('load') });
+  }
+
+  /** Hours the server would only save after a yes, while they are still the ones it asked about. */
+  get doubt(): { code: string; approve: boolean } | null {
+    return this.asked?.times === JSON.stringify(this.shifts) ? this.asked : null;
   }
 
   get canApprove(): boolean {
@@ -109,17 +117,20 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
     return !!s.start && !!s.end && s.end <= s.start;
   }
 
-  async save(approve: boolean): Promise<void> {
+  async save(approve: boolean, confirmed = false): Promise<void> {
     if (!this.ready || !this.data || this.personId == null) return;
     this.busy = true;
     this.problem = '';
+    this.asked = null;
     try {
-      this.show(await firstValueFrom(this.days.correct(this.companyId, this.personId, this.day, this.data.version, this.reason.trim(), this.shifts)));
+      this.show(await firstValueFrom(this.days.correct(this.companyId, this.personId, this.day, this.data.version, this.reason.trim(), this.shifts, confirmed)));
       this.saved = true;
       this.reason = '';
     } catch (e: any) {
       this.busy = false;
-      this.fail(e?.error?.code ?? 'save');
+      const code = e?.error?.code ?? 'save';
+      if (code === 'long' || code === 'overnight') this.asked = { code, approve, times: JSON.stringify(this.shifts) };
+      else this.fail(code);
       return;
     }
     try {
@@ -140,6 +151,7 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
   }
 
   private show(day: TimesheetDay): void {
+    this.asked = null;
     this.data = day;
     this.shifts = day.shifts.map(s => ({ ...s }));
     if (!this.shifts.length && !this.saved) this.add();

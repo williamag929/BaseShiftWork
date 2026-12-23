@@ -20,7 +20,7 @@ public class TimesheetDayServiceTests : IDisposable
         _w.Person(5, "Luis");
         _w.Person(9, "Marta");
         _w.Person(6, "Otro", "88");
-        _sut = new TimesheetDayService(_w.Db, _w.Service(), new CompanyTimeZoneService(_w.Db), _people.Object, _w.Clock);
+        _sut = new TimesheetDayService(_w.Db, _w.Service(), new CompanyTimeZoneService(_w.Db), _people.Object, _w.Planned(), _w.Clock);
     }
 
     public void Dispose() => _w.Dispose();
@@ -33,8 +33,79 @@ public class TimesheetDayServiceTests : IDisposable
 
     private static CorrectedShiftDto Same(TimesheetShiftDto s) => new(s.ClockInId, s.ClockOutId, s.LocationId, s.Start, s.End, s.BreakMinutes);
 
-    private Task<TimesheetDayResult> Save(TimesheetDayDto day, params CorrectedShiftDto[] shifts) =>
-        _sut.CorrectAsync(CompanyId, 5, day.Day, new CorrectTimesheetDayRequest(day.Version, "Olvidó salir", shifts.ToList()), new ActingPerson(9, null));
+    private Task<TimesheetDayResult> Save(TimesheetDayDto day, params CorrectedShiftDto[] shifts) => Save(day, false, shifts);
+
+    private Task<TimesheetDayResult> Save(TimesheetDayDto day, bool confirmed, params CorrectedShiftDto[] shifts) =>
+        _sut.CorrectAsync(CompanyId, 5, day.Day, new CorrectTimesheetDayRequest(day.Version, "Olvidó salir", shifts.ToList(), confirmed), new ActingPerson(9, null));
+
+    [Theory]
+    [InlineData("07:00", "23:30", "long")]
+    [InlineData("22:00", "06:00", "overnight")]
+    [InlineData("15:32", "15:30", "long")]
+    public async Task HoursThatLookWrong_AreSavedOnlyWhenTheyAreConfirmed(string start, string end, string problem)
+    {
+        _w.Punch(5, "clockin", Utc(1, 5, int.Parse(start[..2]), int.Parse(start[3..])), SiteA);
+        var day = await Read();
+
+        Assert.Equal(problem, (await Save(day, Same(day.Shifts[0]) with { End = end })).Problem);
+        Assert.Single(_w.Db.ShiftEvents);
+        Assert.Empty(_w.Db.PunchCorrections);
+        Assert.Null((await Save(day, true, Same(day.Shifts[0]) with { End = end })).Problem);
+    }
+
+    [Fact]
+    public async Task ANightTheScheduleHad_NeedsNoConfirmation_ButMoreThanSixteenHoursStillDoes()
+    {
+        _w.ScheduleShift(5, Wall(1, 5, 22), Wall(1, 6, 6), SiteA);
+        _w.Punch(5, "clockin", Utc(1, 5, 22), SiteA);
+        var day = await Read();
+
+        Assert.Equal("long", (await Save(day, Same(day.Shifts[0]) with { End = "15:00" })).Problem);
+        Assert.Null((await Save(day, Same(day.Shifts[0]) with { End = "06:00" })).Problem);
+    }
+
+    [Fact]
+    public async Task AnUnpublishedNight_DoesNotCountAsPlanned()
+    {
+        _w.ScheduleShift(5, Wall(1, 5, 22), Wall(1, 6, 6), SiteA, status: "unpublished");
+        _w.Punch(5, "clockin", Utc(1, 5, 22), SiteA);
+        var day = await Read();
+
+        Assert.Equal("overnight", (await Save(day, Same(day.Shifts[0]) with { End = "06:00" })).Problem);
+    }
+
+    [Theory]
+    [InlineData("published")]
+    [InlineData("Locked")]
+    public async Task ANightInTheSchedules_SavedWithBothTimesOnOneDate_NeedsNoConfirmation(string status)
+    {
+        // The web grid saves a night shift like this, in the Schedules table.
+        _w.Schedule(5, Wall(1, 5, 22), Wall(1, 5, 6), SiteA, status: status);
+        _w.Punch(5, "clockin", Utc(1, 5, 22), SiteA);
+        var day = await Read();
+
+        Assert.Null((await Save(day, Same(day.Shifts[0]) with { End = "06:00" })).Problem);
+    }
+
+    [Fact]
+    public async Task ADraftNight_DoesNotCountAsPlanned()
+    {
+        _w.ScheduleShift(5, Wall(1, 5, 22), Wall(1, 6, 6), SiteA, status: "draft");
+        _w.Punch(5, "clockin", Utc(1, 5, 22), SiteA);
+        var day = await Read();
+
+        Assert.Equal("overnight", (await Save(day, Same(day.Shifts[0]) with { End = "06:00" })).Problem);
+    }
+
+    [Fact]
+    public async Task ARecordedNight_CanHaveItsBreakChanged_WithoutConfirmingTheTimes()
+    {
+        _w.Punch(5, "clockin", Utc(1, 5, 22), SiteA);
+        _w.Punch(5, "clockout", Utc(1, 6, 6), SiteA);
+        var day = await Read();
+
+        Assert.Null((await Save(day, Same(day.Shifts[0]) with { BreakMinutes = 0 })).Problem);
+    }
 
     [Fact]
     public async Task TheDay_ShowsTheAnswersGivenAtItsPunches()
@@ -238,7 +309,7 @@ public class TimesheetDayServiceTests : IDisposable
     public async Task ANightShift_EndsTheNextDay()
     {
         var day = await Read();
-        var saved = (await Save(day, new CorrectedShiftDto(null, null, SiteA, "22:00", "06:00", null))).Day!;
+        var saved = (await Save(day, true, new CorrectedShiftDto(null, null, SiteA, "22:00", "06:00", null))).Day!;
         Assert.Equal(450, Assert.Single(saved.Shifts).WorkedMinutes);
         Assert.Equal(Utc(1, 6, 6), _w.Db.ShiftEvents.Single(e => e.EventType == "clockout").EventDate);
     }
@@ -249,7 +320,7 @@ public class TimesheetDayServiceTests : IDisposable
         _w.Punch(5, "clockout", Utc(1, 5, 6), SiteA);
         var day = await Read();
 
-        Assert.Empty((await Save(day, Same(day.Shifts[0]) with { Start = "22:00", BreakMinutes = null })).Day!.Shifts);
+        Assert.Empty((await Save(day, true, Same(day.Shifts[0]) with { Start = "22:00", BreakMinutes = null })).Day!.Shifts);
 
         var monday = await Read(Day(1, 4));
         Assert.Equal(450, Assert.Single(monday.Shifts).WorkedMinutes);

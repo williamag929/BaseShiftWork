@@ -28,7 +28,7 @@ namespace ShiftWork.Api.Controllers
             [FromServices] ITimesheetDayService days, [FromServices] IActingPersonService acting)
         {
             var problem = await days.AcceptTabletPunchAsync(companyId, refusedPunchId, request.Reason,
-                await acting.ResolveAsync(User, companyId));
+                await acting.ResolveAsync(User, companyId), request.Confirmed);
             return problem switch
             {
                 null => NoContent(),
