@@ -28,13 +28,17 @@ namespace ShiftWork.Api.Controllers
         private readonly ILogger<ScheduleShiftsController> _logger;
 
         private readonly ICompanyBoundsService _bounds;
+        private readonly ISeatRuleService _seats;
+        private readonly IShiftLockService _locks;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ScheduleShiftsController"/> class.
         /// </summary>
-        public ScheduleShiftsController(IScheduleShiftService scheduleShiftService, ICompanySettingsService settingsService, IScheduleValidationService validationService, IMapper mapper, IMemoryCache memoryCache, ILogger<ScheduleShiftsController> logger, ICompanyBoundsService bounds)
+        public ScheduleShiftsController(IScheduleShiftService scheduleShiftService, ICompanySettingsService settingsService, IScheduleValidationService validationService, IMapper mapper, IMemoryCache memoryCache, ILogger<ScheduleShiftsController> logger, ICompanyBoundsService bounds, ISeatRuleService seats, IShiftLockService locks)
         {
             _bounds = bounds ?? throw new ArgumentNullException(nameof(bounds));
+            _seats = seats ?? throw new ArgumentNullException(nameof(seats));
+            _locks = locks ?? throw new ArgumentNullException(nameof(locks));
             _scheduleShiftService = scheduleShiftService ?? throw new ArgumentNullException(nameof(scheduleShiftService));
             _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
             _validationService = validationService ?? throw new ArgumentNullException(nameof(validationService));

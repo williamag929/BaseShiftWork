@@ -36,7 +36,8 @@ namespace ShiftWork.Api.Services
 
         public ReplacementService(
             ShiftWorkContext context, IScheduleValidationService rules, ICompanyTimeZoneService companyZone,
-            PushNotificationService push, IMemoryCache cache, TimeProvider time, ILogger<ReplacementService> logger, ShiftNotices notices)
+            PushNotificationService push, IMemoryCache cache, TimeProvider time, ILogger<ReplacementService> logger, ShiftNotices notices,
+            ISeatRuleService seats, IShiftLockService locks)
         {
             _context = context;
             _notices = notices;

@@ -44,7 +44,9 @@ public class ReplacementServiceTests : IDisposable
     {
         db ??= _w.Db;
         return new ReplacementService(db, new ScheduleValidationService(db, new CompanySettingsService(db)), new CompanyTimeZoneService(db),
-            FakePush.Create(db), _cache, _w.Clock, NullLogger<ReplacementService>.Instance, new ShiftNotices(_w.Clock));
+            FakePush.Create(db), _cache, _w.Clock, NullLogger<ReplacementService>.Instance, new ShiftNotices(_w.Clock),
+            new SeatRuleService(db, new PlannedShiftService(db, new CompanyTimeZoneService(db))),
+            new ShiftLockService(db, new CompanySettingsService(db), new CompanyTimeZoneService(db), _w.Clock));
     }
 
     private async Task<ReplacementResult> Accept(int personId = 6, bool acceptWarnings = false)
@@ -58,6 +60,27 @@ public class ReplacementServiceTests : IDisposable
         await using var db = _w.NewContext();
         Assert.Equal("5", db.Schedules.Single(s => s.ScheduleId == _shift.ScheduleId).PersonId);
         Assert.Equal("Open", db.ReplacementRequests.Single().Status);
+    }
+
+    [Fact]
+    public async Task Accept_IsRefusedOnceTheShiftHasPunches()
+    {
+        _w.Clock.SetUtcNow(Utc(2, 10, 9));
+        _w.Punch(5, "clockin", Utc(2, 10, 7), SiteA);
+
+        Assert.Equal(409, (await Accept()).StatusCode);
+        await AssertNothingChanged();
+    }
+
+    [Fact]
+    public async Task Accept_IsRefusedForSomebodyWhoCannotFillAFixedSeat()
+    {
+        await _w.Db.SaveChangesAsync();
+        await new SeatRuleService(_w.Db, new PlannedShiftService(_w.Db, new CompanyTimeZoneService(_w.Db))).SetAsync(CompanyId, SiteA, true);
+        _w.Db.ShiftEvents.Add(new ShiftEvent { CompanyId = CompanyId, PersonId = 6, EventType = "sick", EventDate = Utc(2, 10, 6) });
+
+        Assert.Equal(409, (await Accept()).StatusCode);
+        await AssertNothingChanged();
     }
 
     [Fact]

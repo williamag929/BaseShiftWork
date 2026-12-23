@@ -1,0 +1,198 @@
+using System.Security.Claims;
+using AutoMapper;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+using ShiftWork.Api.Controllers;
+using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
+using ShiftWork.Api.Models;
+using ShiftWork.Api.Services;
+using ShiftWork.Api.Tests.TestHelpers;
+using Xunit;
+using static ShiftWork.Api.Tests.TestHelpers.WorkedTimeWorld;
+
+namespace ShiftWork.Api.Tests.Schedules;
+
+// The same rules as the schedules routes, on the parts of a shift.
+public class ShiftPathsTests : IDisposable
+{
+    private const int Ana = 501, Ben = 502, Stranger = 900, TheirSite = 77, TheirArea = 78;
+    private readonly WorkedTimeWorld _w = new();
+    private readonly Schedule _parent;
+    private readonly ScheduleShift _part;
+
+    public ShiftPathsTests()
+    {
+        _w.Person(Ana, "Ana");
+        _w.Person(Ben, "Ben");
+        _w.Person(Stranger, "Other company's", "99");
+        _w.Site(TheirSite, "Theirs", "99");
+        _w.Db.Areas.Add(new Area { AreaId = TheirArea, CompanyId = "99", LocationId = TheirSite, Name = "Theirs" });
+        _parent = _w.Schedule(Ana, Wall(3, 8, 7), Wall(3, 8, 15), SiteA, AreaA);
+        _w.Db.SaveChanges();
+        _part = new ScheduleShift
+        {
+            ScheduleId = _parent.ScheduleId, CompanyId = CompanyId, PersonId = Ana, LocationId = SiteA, AreaId = AreaA,
+            StartDate = Wall(3, 8, 7), EndDate = Wall(3, 8, 15), Status = "published", Notes = "", CreatedBy = "first@x.com",
+        };
+        _w.Db.ScheduleShifts.Add(_part);
+        _w.Db.SaveChanges();
+    }
+
+    public void Dispose() => _w.Dispose();
+
+    private static ControllerContext Boss() => new()
+    {
+        HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("email", "boss@x.com"), new Claim("email_verified", "true") }, "test")) },
+    };
+
+    private static readonly IMapper Mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
+
+    private ScheduleShiftsController Parts()
+    {
+        _w.Db.SaveChanges();
+        var db = _w.NewContext();
+        var settings = new CompanySettingsService(db);
+        var zone = new CompanyTimeZoneService(db);
+        return new(new ScheduleShiftService(db, NullLogger<ScheduleShiftService>.Instance, new ShiftNotices(_w.Clock)), settings,
+            new ScheduleValidationService(db, settings), Mapper, new MemoryCache(new MemoryCacheOptions()),
+            NullLogger<ScheduleShiftsController>.Instance, new CompanyBoundsService(db),
+            new SeatRuleService(db, new PlannedShiftService(db, zone)), new ShiftLockService(db, settings, zone, _w.Clock))
+        { ControllerContext = Boss() };
+    }
+
+    private SchedulesController Shifts()
+    {
+        _w.Db.SaveChanges();
+        var db = _w.NewContext();
+        var settings = new CompanySettingsService(db);
+        var zone = new CompanyTimeZoneService(db);
+        var notices = new ShiftNotices(_w.Clock);
+        return new(new ScheduleService(db, NullLogger<ScheduleService>.Instance, notices), new LocationService(db, NullLogger<LocationService>.Instance),
+            settings, new ScheduleValidationService(db, settings), Mapper, new MemoryCache(new MemoryCacheOptions()),
+            NullLogger<SchedulesController>.Instance, notices, new SeatRuleService(db, new PlannedShiftService(db, zone)),
+            new CompanyBoundsService(db), new ShiftLockService(db, settings, zone, _w.Clock))
+        { ControllerContext = Boss() };
+    }
+
+    private ScheduleShiftDto Body(Action<ScheduleShiftDto>? change = null)
+    {
+        var dto = Mapper.Map<ScheduleShiftDto>(_part);
+        change?.Invoke(dto);
+        return dto;
+    }
+
+    private static int? Code(IActionResult result) => (result as IStatusCodeActionResult)?.StatusCode;
+    private async Task<int?> Put(ScheduleShiftDto body) => Code(await Parts().PutScheduleShift(CompanyId, _part.ScheduleShiftId, body));
+    private async Task<int?> Delete() => Code(await Parts().DeleteScheduleShift(CompanyId, _part.ScheduleShiftId));
+    private async Task<int?> Post(ScheduleShiftDto body) =>
+        Code((IActionResult)(await Parts().PostScheduleShift(CompanyId, body)).Result!);
+
+    private async Task FixedSeatOfAnaAway()
+    {
+        _w.Db.SaveChanges();
+        var db = _w.NewContext();
+        await new SeatRuleService(db, new PlannedShiftService(db, new CompanyTimeZoneService(db))).SetAsync(CompanyId, SiteA, true);
+        _w.Db.TimeOffRequests.Add(new TimeOffRequest
+        {
+            CompanyId = CompanyId, PersonId = Ana, Type = "Vacation", Status = "Approved", StartDate = Wall(3, 8, 0), EndDate = Wall(3, 8, 0),
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APartThatEndedOrHasPunchesStaysAsItIs(bool ended)
+    {
+        if (ended) _w.Clock.SetUtcNow(Utc(3, 9, 12));
+        else
+        {
+            _w.Clock.SetUtcNow(Utc(3, 8, 9));
+            _w.Punch(Ana, "clockin", Utc(3, 8, 7), SiteA);
+        }
+
+        Assert.Equal(409, await Put(Body(b => b.PersonId = Ben)));
+        Assert.Equal(409, await Put(Body(b => b.EndDate = Wall(3, 8, 17))));
+        Assert.Equal(409, await Put(Body(b => b.Status = "unpublished")));
+        Assert.Equal(409, await Delete());
+        Assert.Equal(200, await Put(Body(b => b.Notes = "Bring gloves")));
+    }
+
+    [Fact]
+    public async Task APartOfAFixedSeatOfSomebodyAwayIsOnlyGivenToSomebodyElse()
+    {
+        await FixedSeatOfAnaAway();
+
+        Assert.Equal(409, await Delete());
+        Assert.Equal(409, await Put(Body(b => { b.PersonId = Ben; b.StartDate = Wall(3, 9, 7); b.EndDate = Wall(3, 9, 15); })));
+        Assert.Equal(200, await Put(Body(b => b.PersonId = Ben)));
+    }
+
+    [Fact]
+    public async Task APublishedPartIsNotCreatedInAFixedSeatForSomebodyAway()
+    {
+        await FixedSeatOfAnaAway();
+        _w.Db.ScheduleShifts.Remove(_part);
+        _w.Db.Schedules.Remove(_parent);
+        var other = _w.Schedule(Ben, Wall(3, 10, 7), Wall(3, 10, 15), SiteA, AreaA);
+        _w.Db.SaveChanges();
+
+        Assert.Equal(409, await Post(Body(b => { b.ScheduleShiftId = 0; b.ScheduleId = other.ScheduleId; })));
+    }
+
+    [Theory]
+    [InlineData("shift")]
+    [InlineData("person")]
+    [InlineData("site")]
+    [InlineData("area")]
+    public async Task APartTakesOnlyTheCompanysOwn(string what)
+    {
+        var theirs = _w.Schedule(Stranger, Wall(3, 20, 7), Wall(3, 20, 15), TheirSite, TheirArea);
+        theirs.CompanyId = "99";
+        _w.Db.SaveChanges();
+        void Borrow(ScheduleShiftDto b)
+        {
+            if (what == "shift") b.ScheduleId = theirs.ScheduleId;
+            if (what == "person") b.PersonId = Stranger;
+            if (what == "site") b.LocationId = TheirSite;
+            if (what == "area") b.AreaId = TheirArea;
+        }
+
+        Assert.Equal(400, await Put(Body(Borrow)));
+        Assert.Equal(400, await Post(Body(b => { Borrow(b); b.ScheduleShiftId = 0; b.StartDate = Wall(3, 9, 7); b.EndDate = Wall(3, 9, 15); })));
+    }
+
+    [Fact]
+    public async Task WhoWroteAPartIsWhoIsSignedIn()
+    {
+        await Put(Body(b => { b.Notes = "x"; b.CreatedBy = "forged"; b.UpdatedBy = "forged"; }));
+        await Post(Body(b => { b.ScheduleShiftId = 0; b.StartDate = Wall(3, 9, 7); b.EndDate = Wall(3, 9, 15); b.CreatedBy = "forged"; }));
+
+        var parts = _w.NewContext().ScheduleShifts.AsNoTracking().OrderBy(p => p.ScheduleShiftId).ToList();
+        Assert.Equal(("first@x.com", "boss@x.com"), (parts[0].CreatedBy, parts[0].UpdatedBy));
+        Assert.Equal("boss@x.com", parts[1].CreatedBy);
+    }
+
+    [Fact]
+    public async Task WhoWroteAShiftIsWhoIsSignedIn()
+    {
+        _parent.CreatedBy = "first@x.com";
+        _w.Db.SaveChanges();
+        ScheduleDto Shift(int id, int day) => new()
+        {
+            ScheduleId = id, Name = "Shift", CompanyId = CompanyId, PersonId = Ben, LocationId = SiteA, AreaId = AreaA,
+            StartDate = Wall(3, day, 7), EndDate = Wall(3, day, 15), Status = "published", CreatedBy = "forged", UpdatedBy = "forged",
+        };
+
+        await Shifts().PutSchedule(CompanyId, _parent.ScheduleId, Shift(_parent.ScheduleId, 8));
+        await Shifts().PostSchedule(CompanyId, Shift(0, 11));
+
+        var shifts = _w.NewContext().Schedules.AsNoTracking().OrderBy(s => s.ScheduleId).ToList();
+        Assert.Equal(("first@x.com", "boss@x.com"), (shifts[0].CreatedBy, shifts[0].UpdatedBy));
+        Assert.Equal("boss@x.com", shifts[1].CreatedBy);
+    }
+}
