@@ -81,6 +81,33 @@ public class KioskAcceptPunchTests : IDisposable
         Assert.Equal("future", await Days(_w.Db).AcceptTabletPunchAsync(Co, ahead.KioskRefusedPunchId, "r", Boss));
     }
 
+    [Theory]
+    [InlineData("clockin", 20, 7, "clockout", 20, 23, 30, "long")]
+    [InlineData("clockin", 20, 22, "clockout", 21, 6, 0, "overnight")]
+    [InlineData("clockout", 21, 6, "clockin", 20, 22, 0, "overnight")]
+    public async Task APunchThatWouldCompleteADoubtfulShift_IsNotAcceptedWithoutAYes(
+        string recorded, int recordedDay, int recordedHour, string type, int day, int hour, int minute, string problem)
+    {
+        _w.Punch(7, recorded, WorkedTimeWorld.Utc(1, recordedDay, recordedHour), WorkedTimeWorld.SiteA);
+        _w.Db.SaveChanges();
+        var held = Held(WorkedTimeWorld.Utc(1, day, hour, minute), type);
+
+        Assert.Equal(problem, await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
+
+        Assert.Equal(1, await _w.NewContext().ShiftEvents.CountAsync());
+    }
+
+    [Fact]
+    public async Task APunchThatCompletesAPlannedNight_IsAcceptedAtOnce()
+    {
+        _w.ScheduleShift(7, WorkedTimeWorld.Wall(1, 20, 22), WorkedTimeWorld.Wall(1, 21, 6), WorkedTimeWorld.SiteA);
+        _w.Punch(7, "clockin", WorkedTimeWorld.Utc(1, 20, 22), WorkedTimeWorld.SiteA);
+        _w.Db.SaveChanges();
+        var held = Held(WorkedTimeWorld.Utc(1, 21, 6), "clockout");
+
+        Assert.Null(await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
+    }
+
     [Fact]
     public async Task TwoPeopleAcceptingAtOnce_CreateOnePunch()
     {

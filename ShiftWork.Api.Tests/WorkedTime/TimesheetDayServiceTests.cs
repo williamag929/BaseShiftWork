@@ -74,6 +74,29 @@ public class TimesheetDayServiceTests : IDisposable
         Assert.Equal("overnight", (await Save(day, Same(day.Shifts[0]) with { End = "06:00" })).Problem);
     }
 
+    [Theory]
+    [InlineData("published")]
+    [InlineData("Locked")]
+    public async Task ANightInTheSchedules_SavedWithBothTimesOnOneDate_NeedsNoConfirmation(string status)
+    {
+        // The web grid saves a night shift like this, in the Schedules table.
+        _w.Schedule(5, Wall(1, 5, 22), Wall(1, 5, 6), SiteA, status: status);
+        _w.Punch(5, "clockin", Utc(1, 5, 22), SiteA);
+        var day = await Read();
+
+        Assert.Null((await Save(day, Same(day.Shifts[0]) with { End = "06:00" })).Problem);
+    }
+
+    [Fact]
+    public async Task ADraftNight_DoesNotCountAsPlanned()
+    {
+        _w.ScheduleShift(5, Wall(1, 5, 22), Wall(1, 6, 6), SiteA, status: "draft");
+        _w.Punch(5, "clockin", Utc(1, 5, 22), SiteA);
+        var day = await Read();
+
+        Assert.Equal("overnight", (await Save(day, Same(day.Shifts[0]) with { End = "06:00" })).Problem);
+    }
+
     [Fact]
     public async Task ARecordedNight_CanHaveItsBreakChanged_WithoutConfirmingTheTimes()
     {
