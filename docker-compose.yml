@@ -43,7 +43,10 @@ services:
       AWS_REGION: "${AWS_REGION}"
       AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID}"
       AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY}"
-      AWS_S3_BUCKET: "${AWS_S3_BUCKET}"
+      # Documents and credentials. A new name on purpose: AWS_S3_BUCKET never reached the API.
+      AWS_S3_BUCKET_NAME: "${DOCUMENTS_BUCKET_NAME:-shiftwork-documents}"
+      # Photos of punches and daily reports
+      KioskSettings__PhotoBucket: "${PHOTO_BUCKET_NAME:-shiftwork-photos}"
       # Signs phone sessions. ":?" stops the deploy, and keeps the old containers running, when it is missing.
       JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env (openssl rand -base64 48)}"
       # Optional. The key before the current one, for the 30 days after changing it.

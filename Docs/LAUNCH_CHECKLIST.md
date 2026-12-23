@@ -54,7 +54,7 @@ Other items depend on these.
 - [ ] **Firebase auth domain.** `environment.prod.ts` still has `authDomain: "app.shift-clock.com"`. Set up the Loqzen one, and add `app.loqzen.com` to Firebase authorized domains.
 - [ ] **Firebase IDs.** `messagingSenderId` is `643515228422` but `appId` contains `643515238422`. One is likely a typo; check the Firebase console.
 - [ ] **Production API URL.** `environment.prod.ts` uses `http://77.93.152.248:5182/api`. An HTTPS web app cannot call it (mixed content). Needs `https://api.loqzen.com` once DNS and TLS exist.
-- [ ] **S3 bucket.** Create it, then align the names: `your-bucket-name` (API example), `loqzen-photos` (Angular example), `shiftwork-photos` (Mobile example). The API needs the real one in `AWS_S3_BUCKET_NAME`.
+- [ ] **S3 buckets.** Two, both private: documents (`DOCUMENTS_BUCKET_NAME`, default `shiftwork-documents`) and photos (`PHOTO_BUCKET_NAME`, default `shiftwork-photos`), set in the server's `.env`. Only the server chooses them; the name a phone or the web sends is ignored. `AWS_S3_BUCKET` was never read by the API. If documents were already uploaded, they are in `shiftwork-documents`: keep that name or copy them before changing it.
 - [ ] **Production secrets** in the server's secret store, never in git: DB connection string, Firebase, SMTP, AWS, Stripe, `OPENWEATHER_API_KEY`, and Twilio if SMS is used.
 - [ ] **Deploy secrets.** `.github/workflows/deploy.yml` needs `SSH_KEY`, `HOST`, `USER`, `PROJECT_PATH`. Note that **every merge to `main` deploys** the MCP, API and web services (only `ShiftWork.Mobile/**` is excluded), so point these at production on purpose.
 - [ ] **Database backups** and a tested restore before real customers arrive.

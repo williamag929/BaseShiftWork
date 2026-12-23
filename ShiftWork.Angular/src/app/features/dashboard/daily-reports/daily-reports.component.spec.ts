@@ -82,6 +82,23 @@ describe('DailyReportsComponent', () => {
     expect(component.errorMessage).toBeNull();
   });
 
+  it('shows the photos sent from the phone, and the text of the notes', () => {
+    const base = { personId: 1, personName: 'Marta', uploadedAt: '2026-04-30T00:00:00Z' };
+    reportSvc.getReport.and.returnValue(of({ ...MOCK_REPORT, media: [
+      { ...base, mediaId: 'm1', mediaType: 'Photo', mediaUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' },
+      { ...base, mediaId: 'm0', mediaType: 'Photo', mediaUrl: '' },
+      { ...base, mediaId: 'm2', mediaType: 'Note', mediaUrl: '', caption: 'Llueve desde las 10' }
+    ] as DailyReport['media'] }));
+
+    fixture.detectChanges();
+
+    const images = fixture.nativeElement.querySelectorAll('.media-thumb img');
+    expect(images.length).toBe(1);
+    expect(images[0].src).toContain('data:image/gif');
+    expect(images[0].alt).not.toBe('');
+    expect(fixture.nativeElement.querySelector('.media-grid').textContent).toContain('Llueve desde las 10');
+  });
+
   it('sets errorMessage when getReport fails', () => {
     reportSvc.getReport.and.returnValue(throwError(() => new Error('fail')));
 

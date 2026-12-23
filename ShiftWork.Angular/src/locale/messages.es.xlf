@@ -1618,6 +1618,10 @@
         <source>Photos &amp; Media</source>
         <target state="translated">Fotos y medios</target>
       </trans-unit>
+      <trans-unit id="daily_reports.photo_alt" datatype="html">
+        <source>Report photo</source>
+        <target state="translated">Foto del reporte</target>
+      </trans-unit>
       <trans-unit id="daily_reports.no_report" datatype="html">
         <source>No report for this date</source>
         <target state="translated">Sin reporte para esta fecha</target>

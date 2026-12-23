@@ -63,10 +63,10 @@ attachments; `AwsS3Service` logging `AmazonS3Exception` errors.
    out and read bulletin/safety text content; only file access is degraded.
 3. **If it's an AWS-side outage:** check the AWS status page for the configured `AWS_REGION`.
    Nothing to do but wait and communicate — there's no secondary storage provider configured.
-4. **If it's a presigned URL expiry complaint:** by design, GET and PUT URLs expire in 15 minutes
-   (`GeneratePresignedGetUrl`/`GeneratePresignedPutUrl` in `DocumentService.cs`, and the daily
-   report/bulletin upload paths use the same `IAwsS3Service`). A user hitting an expired link
-   should simply re-request; this is not an incident.
+4. **If it's a presigned URL expiry complaint:** by design, document links expire in 15 minutes
+   (`DocumentService.cs`), daily report photos in one hour (`ReportPhotoStore.cs`) and profile
+   and punch photos in six days (`PhotoLinks.cs`; signed again on every read). A user hitting an expired document or report link should open
+   the screen again; this is not an incident.
 5. **Communicate:** document/photo upload and viewing will be degraded/unavailable; bulletins,
    safety text, daily report data entry, and clocking are unaffected.
 

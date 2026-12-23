@@ -168,12 +168,6 @@ namespace ShiftWork.Api.Services
                 Create("companies.delete", "Companies - Delete", "Delete companies"),
                 Create("companies.billing", "Companies - Billing", "Manage subscription and billing"),
 
-                // S3
-                Create("s3.read", "S3 - Read", "Read objects from S3"),
-                Create("s3.write", "S3 - Write", "Upload objects to S3"),
-                Create("s3.delete", "S3 - Delete", "Delete buckets or objects"),
-                Create("s3.manage", "S3 - Manage", "Create buckets and manage S3"),
-
                 // Kiosk
                 Create("kiosk.admin", "Kiosk - Admin", "Access kiosk admin-only endpoints"),
                 Create("kiosk.questions.manage", "Kiosk - Questions Manage", "Create, edit and delete kiosk survey questions"),

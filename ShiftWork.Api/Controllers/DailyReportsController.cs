@@ -20,12 +20,14 @@ namespace ShiftWork.Api.Controllers
     {
         private readonly IDailyReportService _reports;
         private readonly IActingPersonService _actingPerson;
+        private readonly IReportPhotoStore _photos;
         private readonly ILogger<DailyReportsController> _logger;
 
-        public DailyReportsController(IDailyReportService reports, IActingPersonService actingPerson, ILogger<DailyReportsController> logger)
+        public DailyReportsController(IDailyReportService reports, IActingPersonService actingPerson, IReportPhotoStore photos, ILogger<DailyReportsController> logger)
         {
             _reports = reports;
             _actingPerson = actingPerson;
+            _photos = photos;
             _logger = logger;
         }
 
@@ -124,27 +126,32 @@ namespace ShiftWork.Api.Controllers
 
         [HttpPost("{reportId:guid}/media")]
         [Authorize(Policy = "reports.submit")]
+        [RequestSizeLimit(ReportPhotoStore.MaxBytes + 1024 * 1024)]
         public async Task<ActionResult<ReportMediaDto>> AddMedia(
             string companyId,
             int locationId,
             Guid reportId,
-            IFormFile file,
+            IFormFile? file,
             [FromForm] string mediaType,
             [FromForm] string? caption = null,
             [FromForm] Guid? shiftEventId = null)
         {
-            if (file == null || file.Length == 0)
-                return BadRequest("File is required.");
+            var isNote = string.Equals(mediaType, "Note", StringComparison.OrdinalIgnoreCase);
+            if (!isNote && !string.Equals(mediaType, "Photo", StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { message = "Only photos and notes can be added." });
+            if (isNote && string.IsNullOrWhiteSpace(caption))
+                return BadRequest(new { message = "The note is empty." });
 
             try
             {
+                if (!await _reports.ExistsAsync(reportId, companyId)) return NotFound();
                 var personId = await GetPersonIdAsync(companyId);
 
-                // Media is stored as a relative path key; in production this would be S3.
-                // For now accept the client-provided URL via form or generate a placeholder.
-                var mediaUrl = $"reports/{companyId}/{reportId}/{Guid.NewGuid()}_{file.FileName}";
+                // A note is its caption: phones also send it as a text file, which is not kept.
+                var stored = isNote ? new StoredPhoto("") : await _photos.SaveAsync(companyId, reportId, file);
+                if (stored.Key == null) return StatusCode(stored.StatusCode, new { message = stored.Error });
 
-                var media = await _reports.AddMediaAsync(reportId, companyId, personId, mediaType, mediaUrl, caption, shiftEventId);
+                var media = await _reports.AddMediaAsync(reportId, companyId, personId, isNote ? "Note" : "Photo", stored.Key, caption, shiftEventId);
                 if (media == null) return NotFound();
                 return Ok(ToMediaDto(media));
             }
@@ -162,7 +169,9 @@ namespace ShiftWork.Api.Controllers
             try
             {
                 var removed = await _reports.RemoveMediaAsync(mediaId, reportId, companyId);
-                return removed ? NoContent() : NotFound();
+                if (removed == null) return NotFound();
+                if (removed.MediaType != "Note") await _photos.DeleteAsync(removed.MediaUrl);
+                return NoContent();
             }
             catch (Exception ex)
             {
@@ -183,7 +192,7 @@ namespace ShiftWork.Api.Controllers
             return DateOnly.TryParseExact(dateStr, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
         }
 
-        private static DailyReportDto ToDto(Models.LocationDailyReport r)
+        private DailyReportDto ToDto(Models.LocationDailyReport r)
         {
             object? weatherData = null;
             if (!string.IsNullOrEmpty(r.WeatherDataJson))
@@ -210,11 +219,11 @@ namespace ShiftWork.Api.Controllers
             };
         }
 
-        private static ReportMediaDto ToMediaDto(Models.ReportMedia m) => new()
+        private ReportMediaDto ToMediaDto(Models.ReportMedia m) => new()
         {
             MediaId = m.MediaId,
             MediaType = m.MediaType,
-            MediaUrl = m.MediaUrl,
+            MediaUrl = m.MediaType == "Note" ? "" : _photos.LinkFor(m.MediaUrl),
             Caption = m.Caption,
             PersonId = m.PersonId,
             PersonName = m.Person?.Name ?? "",
