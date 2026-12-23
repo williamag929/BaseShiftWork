@@ -352,6 +352,17 @@ describe('hours of the person deciding', () => {
   const luis = { day: '2027-01-04T00:00:00Z', personId: 7, personName: 'Luis', totalHours: 6, status: 'shifted' };
   const approver = ['shift-summary-approvals.update', 'schedule-shift-summaries.read'];
 
+  it('says who approves a day worked at two sites, and offers nothing on it', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: approver };
+    answers.scheduleshiftsummaries = [{ ...luis, needsBothSites: true }, { ...luis, personId: 8, personName: 'Mar', issue: 'missing-clock-out', needsBothSites: true }];
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText(/^Luis, .*Trabajó en dos sitios: lo aprueba quien ve los dos\.$/)).toBeTruthy();
+    expect(screen.getByText(/^Mar, .*Trabajó en dos sitios/)).toBeTruthy();
+    expect(screen.queryByText('Aprobar')).toBeNull();
+    expect(screen.queryByText(/Falta|Corregir/)).toBeNull();
+  });
+
   it('are left out of the approval and counted when somebody else can approve them', async () => {
     mockParams = { kind: 'hours' };
     answers.claims = { permissions: approver };

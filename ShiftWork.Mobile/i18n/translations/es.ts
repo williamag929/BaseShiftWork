@@ -1939,6 +1939,7 @@ export default {
     "none_title": "Aún no tienes sitios asignados",
     "none_text": "Tu acceso está limitado a tus sitios, así que solo ves lo tuyo. Tus turnos y horas están todos aquí.",
     "ask": "Pídele a {{names}} que te asigne tus sitios.",
+    "new_person": "¿Falta alguien nuevo? Pide a la oficina que le ponga su primer turno aquí.",
     "ask_office": "Pide a la oficina que te asigne los tuyos."
   },
   "today": {
@@ -2054,6 +2055,7 @@ export default {
     "part_not_read": "No pude leer todo. Tira hacia abajo para intentarlo otra vez.",
     "own_one": "1 día tuyo lo tiene que aprobar otra persona.",
     "own": "{{count}} días tuyos los tiene que aprobar otra persona.",
+    "two_sites": "{{name}}, {{day}}. Trabajó en dos sitios: lo aprueba quien ve los dos.",
     "own_self": "Incluye tus horas. Nadie más puede aprobarlas y quedará registrado.",
     "one": "1 decisión te espera",
     "many": "{{count}} decisiones te esperan",

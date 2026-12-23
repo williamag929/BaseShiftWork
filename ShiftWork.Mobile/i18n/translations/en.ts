@@ -1939,6 +1939,7 @@ export default {
     "none_title": "You have no sites yet",
     "none_text": "Your access is limited to your sites, so you only see what is yours. Your shifts and hours are all here.",
     "ask": "Ask {{names}} to assign yours.",
+    "new_person": "Somebody new? Ask the office to give them their first shift here.",
     "ask_office": "Ask the office to assign yours."
   },
   "today": {
@@ -2054,6 +2055,7 @@ export default {
     "part_not_read": "I couldn't read everything. Pull down to try again.",
     "own_one": "1 day of yours has to be approved by someone else.",
     "own": "{{count}} days of yours have to be approved by someone else.",
+    "two_sites": "{{name}}, {{day}}. Worked at two sites: somebody who sees both approves it.",
     "own_self": "Includes your own hours. Nobody else can approve them, and the record will say so.",
     "one": "1 decision needs you",
     "many": "{{count}} decisions need you",

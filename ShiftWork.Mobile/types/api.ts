@@ -250,4 +250,6 @@ export interface DayHours {
   changedAfterApproval?: boolean;
   /** Set on your own days: another person must approve them, or you may because nobody else can. */
   ownApproval?: 'another' | 'self' | null;
+  /** Also worked at a site you are not assigned to: somebody who sees both approves it. */
+  needsBothSites?: boolean;
 }
