@@ -104,7 +104,7 @@ public class KioskAcceptPunchTests : IDisposable
         var theirs = new KioskQuestion { CompanyId = "88", QuestionText = "Theirs", QuestionType = "yes_no" };
         _w.Db.KioskQuestions.AddRange(mine, theirs);
         _w.Db.SaveChanges();
-        var held = Held("clockout", Utc(1, 5, 15));
+        var held = Held("clockout", WorkedTimeWorld.Utc(1, 5, 15));
         held.AnswersJson = $$"""
             [{"KioskQuestionId":{{mine.KioskQuestionId}},"AnswerText":"No","QuestionText":"As asked then"},
              {"KioskQuestionId":{{theirs.KioskQuestionId}},"AnswerText":"x"},
