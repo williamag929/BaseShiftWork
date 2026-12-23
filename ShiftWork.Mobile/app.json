@@ -21,7 +21,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Loqzen uses the camera to take a photo when you clock in or out and to attach photos to your daily report.",
         "NSPhotoLibraryUsageDescription": "Loqzen lets you choose photos from your library to attach to your daily report.",
-        "NSLocationWhenInUseUsageDescription": "Loqzen records your location only at the moment you clock in or out so your employer can confirm you are at the jobsite.",
+        "NSLocationWhenInUseUsageDescription": "Loqzen records your location only at the moment you clock in or out so your employer can confirm you are at the jobsite, or when a manager sets where a new jobsite is.",
         "NSFaceIDUsageDescription": "Loqzen uses Face ID so you can sign in quickly and securely.",
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -78,7 +78,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Loqzen records your location only at the moment you clock in or out so your employer can confirm you are at the jobsite.",
+          "locationWhenInUsePermission": "Loqzen records your location only at the moment you clock in or out so your employer can confirm you are at the jobsite, or when a manager sets where a new jobsite is.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false
         }

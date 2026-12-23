@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Image, Linking, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
-import { Page, Quiet, Row, Rows, Title } from '@/components/kit';
+import { H2, Page, Quiet, Row, Rows, Title } from '@/components/kit';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { AccountRows } from '@/components/screens/profile/AccountEntry';
@@ -20,7 +20,9 @@ export default function ProfileScreen() {
   const { t, locale, setLocale } = useTranslation();
   const router = useRouter();
   const { companyId, personId, name, photoUrl, companies, signOut } = useAuthStore();
-  const { manages } = useAccess();
+  const { can, manages } = useAccess();
+  const adds = can('people.create') || can('people.update');
+  const builds = can('locations.create') || can('locations.update');
   const { data: events } = useShiftEvents(companyId, personId);
   const { data: balance } = usePtoBalance();
   const [leaving, setLeaving] = useState(false);
@@ -50,6 +52,15 @@ export default function ProfileScreen() {
         <Row title={t('profile.hours_week')} value={events ? String(workedHours(events, week, addDays(week, 7), new Date())) : '–'} />
         <Row title={t('hand.time_off_mine')} value={balance === undefined ? '–' : t('time_off.balance_hours', { value: Math.round(balance * 100) / 100 })} onPress={() => router.navigate('/(tabs)/time-off-request' as any)} />
       </Rows>
+      {(adds || builds) && (
+        <>
+          <H2>{t('profile.company')}</H2>
+          <Rows>
+            {adds && <Row icon="people-outline" title={t('staff.title')} text={t('staff.row')} onPress={() => router.push('/people' as any)} />}
+            {builds && <Row icon="location-outline" title={t('sites.title')} text={t('sites.row')} onPress={() => router.push('/sites' as any)} />}
+          </Rows>
+        </>
+      )}
       <Rows>
         <Row icon="document-text-outline" title={t('documents.title')} onPress={() => router.navigate('/(tabs)/documents' as any)} />
         <Row icon="person-outline" title={t('profile.my_data')} text={t('profile.my_data_text')} onPress={() => router.navigate('/(tabs)/my-data' as any)} />

@@ -93,6 +93,7 @@ export default function RootLayout() {
               <Stack.Screen name="documents/index" options={{ headerShown: false }} />
               <Stack.Screen name="documents/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="t/[tagKey]" options={{ headerShown: false }} />
+              {['people/index', 'people/new', 'people/[id]', 'sites/index', 'sites/new', 'sites/[id]'].map((name) => <Stack.Screen key={name} name={name} options={{ headerShown: false }} />)}
             </Stack>
             <AppLock />
             <ToastContainer />
