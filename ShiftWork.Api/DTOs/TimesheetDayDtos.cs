@@ -1,0 +1,23 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+
+namespace ShiftWork.Api.DTOs
+{
+    /// <param name="Start">Wall time at the site, HH:mm. Null when the clock-in was not recorded. The same for End.</param>
+    /// <param name="BreakMinutes">Null until the shift has both times.</param>
+    public record TimesheetShiftDto(Guid? ClockInId, Guid? ClockOutId, int? LocationId, string? Start, string? End,
+        int? BreakMinutes, bool BreakAutoDeducted, int WorkedMinutes, string? Issue);
+
+    public record TimesheetCorrectionDto(DateTime At, string By, string Reason, string Before, string After);
+
+    /// <param name="Version">Sent back with a correction, so nobody overwrites times they have not seen.</param>
+    public record TimesheetDayDto(int PersonId, string PersonName, DateOnly Day, string Version,
+        IReadOnlyList<TimesheetShiftDto> Shifts, IReadOnlyList<TimesheetCorrectionDto> Corrections);
+
+    /// <param name="BreakMinutes">Null = leave it to the company's rule.</param>
+    public record CorrectedShiftDto(Guid? ClockInId, Guid? ClockOutId, int? LocationId, string? Start, string? End, int? BreakMinutes);
+
+    /// <param name="Shifts">Every shift the day should have. One that is left out is removed.</param>
+    public record CorrectTimesheetDayRequest(string Version, [MaxLength(500)] string? Reason, List<CorrectedShiftDto>? Shifts);
+}

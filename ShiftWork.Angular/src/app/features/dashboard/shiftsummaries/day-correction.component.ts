@@ -1,0 +1,160 @@
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Subscription, firstValueFrom } from 'rxjs';
+import { LocationService } from 'src/app/core/services/location.service';
+import { PeopleService } from 'src/app/core/services/people.service';
+import { PermissionService } from 'src/app/core/services/permission.service';
+import { SummaryShiftService } from 'src/app/core/services/summary-shift.service';
+import { TimesheetDay, TimesheetDayService, TimesheetShift } from 'src/app/core/services/timesheet-day.service';
+import { Location } from 'src/app/core/models/location.model';
+import { People } from 'src/app/core/models/people.model';
+import { LzButtonDirective } from 'src/app/shared/ui/button/lz-button.directive';
+
+/** Corrects the clock times of one person's day. Without a person it asks for one first. */
+@Component({
+  selector: 'app-day-correction',
+  standalone: true,
+  imports: [CommonModule, FormsModule, LzButtonDirective],
+  templateUrl: './day-correction.component.html'
+})
+export class DayCorrectionComponent implements OnInit, AfterViewInit {
+  @Input({ required: true }) companyId = '';
+  @Input() personId: number | null = null;
+  /** yyyy-MM-dd */
+  @Input({ required: true }) day = '';
+  /** What the day should have had, offered when nothing was clocked. */
+  @Input() planned: { start: string; end: string; locationId: number | null } | null = null;
+  /** True when something was saved. */
+  @Output() closed = new EventEmitter<boolean>();
+  @ViewChild('dialog') dialog!: ElementRef<HTMLDialogElement>;
+
+  readonly today = new Date().toLocaleDateString('en-CA');
+  choosing = false;
+  people: People[] = [];
+  sites: Location[] = [];
+  data: TimesheetDay | null = null;
+  shifts: TimesheetShift[] = [];
+  reason = '';
+  busy = false;
+  problem = '';
+  private original = '';
+  private saved = false;
+  private loading?: Subscription;
+
+  constructor(
+    private days: TimesheetDayService,
+    private approvals: SummaryShiftService,
+    private locations: LocationService,
+    private peopleService: PeopleService,
+    private permissions: PermissionService
+  ) {}
+
+  ngOnInit(): void {
+    this.choosing = this.personId == null;
+    this.locations.getLocations(this.companyId).subscribe({ next: l => this.sites = l ?? [], error: () => this.sites = [] });
+    if (this.choosing) this.peopleService.getPeople(this.companyId, 1, 1000).subscribe({ next: p => this.people = p ?? [], error: () => this.fail('load') });
+    this.load();
+  }
+
+  ngAfterViewInit(): void {
+    this.dialog.nativeElement.showModal();
+  }
+
+  load(): void {
+    this.loading?.unsubscribe();
+    this.data = null;
+    this.problem = '';
+    if (this.personId == null || !this.day) return;
+    this.loading = this.days.get(this.companyId, this.personId, this.day).subscribe({ next: d => this.show(d), error: () => this.fail('load') });
+  }
+
+  get canApprove(): boolean {
+    return this.permissions.hasPermission('shift-summary-approvals.update');
+  }
+
+  get complete(): boolean {
+    return this.shifts.length > 0 && this.shifts.every(s => !!s.start && !!s.end);
+  }
+
+  get ready(): boolean {
+    return !this.busy && !!this.data && this.reason.trim().length >= 3 && this.edited;
+  }
+
+  private get edited(): boolean {
+    return JSON.stringify(this.shifts) !== this.original;
+  }
+
+  add(): void {
+    this.shifts.push({ clockInId: null, clockOutId: null, locationId: this.shifts[0]?.locationId ?? (this.sites.length === 1 ? this.sites[0].locationId : null), start: '', end: '', breakMinutes: null });
+  }
+
+  remove(index: number): void {
+    this.shifts.splice(index, 1);
+  }
+
+  /** Hours of a row while it is being edited; null until both times are there. */
+  hours(s: TimesheetShift): number | null {
+    if (!s.start || !s.end) return null;
+    const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const elapsed = minutes(s.end) - minutes(s.start);
+    return Math.max(0, elapsed + (elapsed <= 0 ? 1440 : 0) - (s.breakMinutes ?? 0)) / 60;
+  }
+
+  endsNextDay(s: TimesheetShift): boolean {
+    return !!s.start && !!s.end && s.end <= s.start;
+  }
+
+  async save(approve: boolean): Promise<void> {
+    if (!this.ready || !this.data || this.personId == null) return;
+    this.busy = true;
+    this.problem = '';
+    try {
+      this.show(await firstValueFrom(this.days.correct(this.companyId, this.personId, this.day, this.data.version, this.reason.trim(), this.shifts)));
+      this.saved = true;
+      this.reason = '';
+    } catch (e: any) {
+      this.busy = false;
+      this.fail(e?.error?.code ?? 'save');
+      return;
+    }
+    try {
+      if (approve) await firstValueFrom(this.approvals.upsertApproval(this.companyId, { personId: this.personId, day: this.day, status: 'approved' }));
+      this.close();
+    } catch {
+      this.fail('approve');
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  close(event?: Event): void {
+    event?.preventDefault();
+    if (event && (this.busy || (this.edited && !window.confirm($localize`:@@day_correction.discard:Close without saving the changes?`)))) return;
+    this.dialog.nativeElement.close();
+    this.closed.emit(this.saved);
+  }
+
+  private show(day: TimesheetDay): void {
+    this.data = day;
+    this.shifts = day.shifts.map(s => ({ ...s }));
+    if (!this.shifts.length && !this.saved) this.add();
+    this.original = JSON.stringify(this.shifts);
+    if (!day.shifts.length && !this.saved && this.planned) Object.assign(this.shifts[0], this.planned);
+  }
+
+  private fail(code: string): void {
+    this.problem = {
+      load: $localize`:@@day_correction.error_load:The day couldn't be loaded. Close this and try again.`,
+      changed: $localize`:@@day_correction.error_changed:Someone changed this day while you were editing. Close this, open it again and check the times.`,
+      times: $localize`:@@day_correction.error_times:Enter the clock-in and the clock-out. To take a shift out, use Remove.`,
+      future: $localize`:@@day_correction.error_future:A time is in the future.`,
+      overlap: $localize`:@@day_correction.error_overlap:Two shifts overlap. Check this day, the one before and the one after.`,
+      break: $localize`:@@day_correction.error_break:The break is longer than the shift.`,
+      location: $localize`:@@day_correction.error_location:Choose the job site of each shift.`,
+      reason: $localize`:@@day_correction.error_reason:Write why you are changing the times.`,
+      nothing: $localize`:@@day_correction.error_nothing:There is nothing to change.`,
+      approve: $localize`:@@day_correction.error_approve:The times were saved, but the day wasn't approved. Approve it from the list.`,
+    }[code] ?? $localize`:@@day_correction.error_save:The times weren't saved. Try again.`;
+  }
+}

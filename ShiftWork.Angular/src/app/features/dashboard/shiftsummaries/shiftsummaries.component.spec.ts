@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
+import { PermissionService } from 'src/app/core/services/permission.service';
+import { TimesheetDayService } from 'src/app/core/services/timesheet-day.service';
 import { provideMockStore } from '@ngrx/store/testing';
 
 import { ShiftsummariesComponent } from './shiftsummaries.component';
@@ -17,7 +19,7 @@ describe('ShiftsummariesComponent', () => {
     const summaryShiftServiceStub = {
       getSummaryShifts: () => of([]),
       upsertApproval: () => of({}),
-      getPayPeriods: () => of({ current: { start: '2027-01-04', end: '2027-01-17' }, previous: { start: '2026-12-21', end: '2027-01-03' } })
+      getPayPeriods: () => of({ current: { start: '2027-01-04', end: '2027-01-17' }, previous: { start: '2026-12-21', end: '2027-01-03' }, weeklyLimitHours: 48, dailyLimitHours: 0 })
     };
     const locationServiceStub = { getLocations: () => of([]) };
     const peopleServiceStub = { getPeople: () => of([]) };
@@ -28,6 +30,8 @@ describe('ShiftsummariesComponent', () => {
         { provide: SummaryShiftService, useValue: summaryShiftServiceStub },
         { provide: LocationService, useValue: locationServiceStub },
         { provide: PeopleService, useValue: peopleServiceStub },
+        { provide: PermissionService, useValue: { hasPermission: () => true } },
+        { provide: TimesheetDayService, useValue: { get: () => NEVER } },
         provideMockStore({ initialState: {}, selectors: [{ selector: selectActiveCompany, value: { companyId: 'test' } }] })
       ],
       schemas: [NO_ERRORS_SCHEMA]
@@ -105,7 +109,28 @@ describe('ShiftsummariesComponent', () => {
     component.exportApprovedOnly = false;
     const csv = await saved(() => component.exportToCsv());
     expect(csv).toContain('Regular Hours,Overtime Hours,Total Hours');
-    expect(csv).toContain(',30,2,5.5,7.5');
+    expect(csv).toContain(',30,2,5.5,7.5,,,');
+  });
+
+  it('says in the detailed export which hours were not simply clocked', async () => {
+    show([row({ status: 'approved', breakAutoDeducted: true, corrected: true, issue: 'auto-clock-out' })]);
+    expect(await saved(() => component.exportToCsv())).toContain(',7.5,yes,yes,auto-clock-out');
+  });
+
+  it('says from how many hours overtime starts', () => {
+    show([row({})]);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.rule')?.textContent).toContain('Overtime after 48 h a week.');
+  });
+
+  it('opens the day of a row to correct it, and loads the hours again only when something was saved', () => {
+    show([row({})]);
+    const get = spyOn(TestBed.inject(SummaryShiftService), 'getSummaryShifts').and.returnValue(of([]));
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.correct-btn')!.click();
+    expect(component.correcting).toEqual({ personId: 5, day: '2027-01-05' });
+    component.corrected(false);
+    expect(get).not.toHaveBeenCalled();
+    component.corrected(true);
+    expect(get).toHaveBeenCalledTimes(1);
   });
 
   it('asks for a whole pay period', () => {

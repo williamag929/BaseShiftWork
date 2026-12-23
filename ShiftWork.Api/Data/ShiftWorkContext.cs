@@ -42,6 +42,7 @@ namespace ShiftWork.Api.Data
         public DbSet<CompanySettings> CompanySettings { get; set; }
         public DbSet<DeviceToken> DeviceTokens { get; set; }
         public DbSet<ShiftSummaryApproval> ShiftSummaryApprovals { get; set; }
+        public DbSet<PunchCorrection> PunchCorrections { get; set; }
         public DbSet<AuditHistory> AuditHistories { get; set; }
         public DbSet<Permission> Permissions { get; set; }
         public DbSet<RolePermission> RolePermissions { get; set; }
@@ -307,6 +308,9 @@ namespace ShiftWork.Api.Data
             modelBuilder.Entity<ShiftSummaryApproval>()
                 .HasIndex(a => new { a.CompanyId, a.PersonId, a.Day })
                 .IsUnique();
+
+            modelBuilder.Entity<PunchCorrection>()
+                .HasIndex(c => new { c.CompanyId, c.Day, c.PersonId });
 
             // CompanyUserProfile configuration
             modelBuilder.Entity<CompanyUserProfile>()

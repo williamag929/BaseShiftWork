@@ -1,0 +1,295 @@
+using Moq;
+using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Models;
+using ShiftWork.Api.Services;
+using ShiftWork.Api.Tests.TestHelpers;
+using Xunit;
+using static ShiftWork.Api.Tests.TestHelpers.WorkedTimeWorld;
+
+namespace ShiftWork.Api.Tests.WorkedTime;
+
+public class TimesheetDayServiceTests : IDisposable
+{
+    private static readonly DateOnly Tuesday = Day(1, 5);
+    private readonly WorkedTimeWorld _w = new();
+    private readonly Mock<IPeopleService> _people = new();
+    private readonly TimesheetDayService _sut;
+
+    public TimesheetDayServiceTests()
+    {
+        _w.Person(5, "Luis");
+        _w.Person(9, "Marta");
+        _w.Person(6, "Otro", "88");
+        _sut = new TimesheetDayService(_w.Db, _w.Service(), new CompanyTimeZoneService(_w.Db), _people.Object, _w.Clock);
+    }
+
+    public void Dispose() => _w.Dispose();
+
+    private async Task<TimesheetDayDto> Read(DateOnly? day = null)
+    {
+        await _w.Db.SaveChangesAsync();
+        return (await _sut.GetAsync(CompanyId, 5, day ?? Tuesday))!;
+    }
+
+    private static CorrectedShiftDto Same(TimesheetShiftDto s) => new(s.ClockInId, s.ClockOutId, s.LocationId, s.Start, s.End, s.BreakMinutes);
+
+    private Task<TimesheetDayResult> Save(TimesheetDayDto day, params CorrectedShiftDto[] shifts) =>
+        _sut.CorrectAsync(CompanyId, 5, day.Day, new CorrectTimesheetDayRequest(day.Version, "Olvidó salir", shifts.ToList()), new ActingPerson(9, null));
+
+    [Fact]
+    public async Task AnAutomaticClockOut_BecomesTheRealTime_AndSaysWhoAndWhy()
+    {
+        _w.Punch(5, "clockin", Utc(1, 5, 7).AddSeconds(20), SiteA);
+        _w.Punch(5, "clockout", Utc(1, 5, 19), SiteA, "{\"autoClockOut\":true,\"note\":\"x\"}");
+        var day = await Read();
+        Assert.Equal("auto-clock-out", Assert.Single(day.Shifts).Issue);
+
+        var saved = (await Save(day, Same(day.Shifts[0]) with { End = "15:30" })).Day!;
+
+        var shift = Assert.Single(saved.Shifts);
+        Assert.Equal(("07:00", "15:30", 480, (string?)null), (shift.Start, shift.End, shift.WorkedMinutes, shift.Issue));
+        var correction = Assert.Single(saved.Corrections);
+        Assert.Equal(("Marta", "Olvidó salir"), (correction.By, correction.Reason));
+        Assert.Equal("1633 Broadway 07:00–19:00 (30 min)", correction.Before);
+        Assert.Equal("1633 Broadway 07:00–15:30 (30 min)", correction.After);
+        // The clock-in was right: it keeps its seconds and is not marked as corrected.
+        var clockIn = _w.Db.ShiftEvents.Single(e => e.EventType == "clockin");
+        Assert.Equal((Utc(1, 5, 7).AddSeconds(20), (string?)null), (clockIn.EventDate, clockIn.EventObject));
+        Assert.Contains("\"note\":\"x\"", _w.Db.ShiftEvents.Single(e => e.EventType == "clockout").EventObject);
+    }
+
+    [Fact]
+    public async Task AMissingClockOut_IsAdded_AndThePersonIsNoLongerAtWork()
+    {
+        AtWork();
+        _w.Punch(5, "clockin", Utc(1, 5, 7), SiteA);
+        var day = await Read();
+
+        var saved = (await Save(day, Same(day.Shifts[0]) with { End = "15:30" })).Day!;
+
+        Assert.Equal((480, SiteA), (saved.Shifts[0].WorkedMinutes, saved.Shifts[0].LocationId));
+        _people.Verify(p => p.UpdatePersonStatusShiftWork(5, "OffShift"), Times.Once);
+    }
+
+    [Fact]
+    public async Task AnOldCorrection_DoesNotTouchWhereThePersonIsNow()
+    {
+        AtWork();
+        _w.Punch(5, "clockin", Utc(1, 5, 7), SiteA);
+        _w.Punch(5, "clockin", Utc(2, 1, 6), SiteA);
+        var day = await Read();
+        await Save(day, Same(day.Shifts[0]) with { End = "15:30", BreakMinutes = null });
+        _people.VerifyNoOtherCalls();
+    }
+
+    private void AtWork() => _w.Db.Persons.Local.Single(p => p.PersonId == 5).StatusShiftWork = "OnShift:OnTime";
+
+    [Fact]
+    public async Task RemovingAnOpenShift_LetsThePersonClockInAgain()
+    {
+        AtWork();
+        _w.Punch(5, "clockin", Utc(1, 5, 7), SiteA);
+        var day = await Read();
+        Assert.Empty((await Save(day)).Day!.Shifts);
+        _people.Verify(p => p.UpdatePersonStatusShiftWork(5, "OffShift"), Times.Once);
+    }
+
+    [Fact]
+    public async Task CorrectingTheStartPastMidnight_LeavesTheEndWhereItWas()
+    {
+        _w.Worked(5, Utc(1, 5, 23, 30), Utc(1, 6, 7), SiteA);
+        var day = await Read();
+
+        Assert.Empty((await Save(day, Same(day.Shifts[0]) with { Start = "00:15" })).Day!.Shifts);
+
+        Assert.Equal(Utc(1, 6, 7), _w.Db.ShiftEvents.Single(e => e.EventType == "clockout").EventDate);
+        var wednesday = await Read(Day(1, 6));
+        Assert.Equal("00:15", Assert.Single(wednesday.Shifts).Start);
+        Assert.Single(wednesday.Corrections);
+    }
+
+    [Fact]
+    public async Task NoBreak_OnAShiftThatWasUnfinished_IsKept()
+    {
+        _w.Punch(5, "clockin", Utc(1, 5, 7), SiteA);
+        var day = await Read();
+        Assert.Null(day.Shifts[0].BreakMinutes);
+        Assert.Equal(480, (await Save(day, Same(day.Shifts[0]) with { End = "15:00", BreakMinutes = 0 })).Day!.Shifts[0].WorkedMinutes);
+    }
+
+    [Fact]
+    public async Task ABreakThatWasSet_CanGoBackToTheRule()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
+        var day = await Read();
+        day = (await Save(day, Same(day.Shifts[0]) with { BreakMinutes = 0 })).Day!;
+        var shift = (await Save(day, Same(day.Shifts[0]) with { BreakMinutes = null })).Day!.Shifts[0];
+        Assert.Equal((450, true), (shift.WorkedMinutes, shift.BreakAutoDeducted));
+    }
+
+    [Fact]
+    public async Task AClockedBreak_StaysTheSame_WhenTheShiftIsCutShort()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
+        _w.Punch(5, "break_start", Utc(1, 5, 11), SiteA);
+        _w.Punch(5, "break_end", Utc(1, 5, 12), SiteA);
+        var day = await Read();
+        Assert.Equal(60, day.Shifts[0].BreakMinutes);
+        Assert.Equal(210, (await Save(day, Same(day.Shifts[0]) with { End = "11:30" })).Day!.Shifts[0].WorkedMinutes);
+    }
+
+    [Fact]
+    public async Task RemovingAShift_RemovesItsBreaks()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
+        _w.Punch(5, "startBreak", Utc(1, 5, 11), SiteA);
+        _w.Punch(5, "endBreak", Utc(1, 5, 12), SiteA);
+        var day = await Read();
+        await Save(day);
+        Assert.Empty(_w.Db.ShiftEvents);
+        Assert.Contains("07:00–15:00", Assert.Single(_w.Db.PunchCorrections).Before);
+    }
+
+    [Fact]
+    public async Task ANightShift_EndsTheNextDay()
+    {
+        var day = await Read();
+        var saved = (await Save(day, new CorrectedShiftDto(null, null, SiteA, "22:00", "06:00", null))).Day!;
+        Assert.Equal(450, Assert.Single(saved.Shifts).WorkedMinutes);
+        Assert.Equal(Utc(1, 6, 6), _w.Db.ShiftEvents.Single(e => e.EventType == "clockout").EventDate);
+    }
+
+    [Fact]
+    public async Task AClockOutWithoutClockIn_CanHaveStartedTheEveningBefore()
+    {
+        _w.Punch(5, "clockout", Utc(1, 5, 6), SiteA);
+        var day = await Read();
+
+        Assert.Empty((await Save(day, Same(day.Shifts[0]) with { Start = "22:00", BreakMinutes = null })).Day!.Shifts);
+
+        var monday = await Read(Day(1, 4));
+        Assert.Equal(450, Assert.Single(monday.Shifts).WorkedMinutes);
+        Assert.Single(monday.Corrections);
+    }
+
+    [Fact]
+    public async Task ABreakNotTaken_IsCountedAsWork()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
+        var day = await Read();
+        Assert.True(day.Shifts[0].BreakAutoDeducted);
+
+        var shift = (await Save(day, Same(day.Shifts[0]) with { BreakMinutes = 0 })).Day!.Shifts[0];
+
+        Assert.Equal((480, 0, false), (shift.WorkedMinutes, shift.BreakMinutes, shift.BreakAutoDeducted));
+    }
+
+    [Fact]
+    public async Task AShiftLeftOut_IsRemoved_AndTheOthersStay()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 11), SiteA);
+        _w.Worked(5, Utc(1, 5, 12), Utc(1, 5, 16), SiteB);
+        var day = await Read();
+
+        var saved = (await Save(day, Same(day.Shifts[1]))).Day!;
+
+        Assert.Equal(SiteB, Assert.Single(saved.Shifts).LocationId);
+        Assert.Equal(2, _w.Db.ShiftEvents.Count());
+    }
+
+    [Fact]
+    public async Task ADifferentSite_MovesTheHours()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
+        var day = await Read();
+        Assert.Equal(SiteB, (await Save(day, Same(day.Shifts[0]) with { LocationId = SiteB })).Day!.Shifts[0].LocationId);
+    }
+
+    [Fact]
+    public async Task TheSecondPassOfAnHour_IsKept_WhenOnlyTheEndChanges()
+    {
+        // Clocks go back on 7 November 2027: 01:30 happens twice.
+        _w.Clock.SetUtcNow(new DateTimeOffset(2027, 11, 20, 0, 0, 0, TimeSpan.Zero));
+        var first = new DateTime(2027, 11, 7, 5, 30, 0, DateTimeKind.Utc);
+        _w.Worked(5, first, first.AddHours(8), SiteA);
+        var day = await Read(Day(11, 7));
+        await Save(day, Same(day.Shifts[0]) with { End = "09:00" });
+        Assert.Equal(first, _w.Db.ShiftEvents.Single(e => e.EventType == "clockin").EventDate);
+    }
+
+    [Theory]
+    [InlineData("times", null, "15:00", SiteA, null)]
+    [InlineData("times", "7", "15:00", SiteA, null)]
+    [InlineData("times", "15:00", "15:00", SiteA, null)]
+    [InlineData("location", "07:00", "15:00", 999, null)]
+    [InlineData("break", "07:00", "08:00", SiteA, 61)]
+    [InlineData("break", "07:00", "08:00", SiteA, -1)]
+    [InlineData("overlap", "05:30", "07:00", SiteA, null)] // the night shift of the day before ends at 06:00
+    public async Task ABadShift_ChangesNothing(string problem, string? start, string? end, int site, int? pause)
+    {
+        _w.Worked(5, Utc(1, 4, 22), Utc(1, 5, 6), SiteA);
+        var day = await Read();
+
+        Assert.Equal(problem, (await Save(day, new CorrectedShiftDto(null, null, site, start, end, pause))).Problem);
+        Assert.Equal(2, _w.Db.ShiftEvents.Count());
+        Assert.Empty(_w.Db.PunchCorrections);
+    }
+
+    [Fact]
+    public async Task HoursNotWorkedYet_AreRefused()
+    {
+        var today = await Read(Day(2, 1)); // it is 07:00 in New York
+        Assert.Equal("future", (await Save(today, new CorrectedShiftDto(null, null, SiteA, "06:00", "08:00", null))).Problem);
+    }
+
+    [Fact]
+    public async Task ARecordedTime_CannotBeBlanked()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
+        var day = await Read();
+        Assert.Equal("times", (await Save(day, Same(day.Shifts[0]) with { End = null })).Problem);
+    }
+
+    [Fact]
+    public async Task TwoPeopleCorrecting_TheSecondIsTold()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
+        var day = await Read();
+        Assert.Null((await Save(day, Same(day.Shifts[0]) with { End = "14:00" })).Problem);
+        Assert.Equal("changed", (await Save(day, Same(day.Shifts[0]) with { End = "16:00" })).Problem);
+    }
+
+    [Fact]
+    public async Task WithoutAReason_OrWithoutAChange_NothingIsSaved()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
+        var day = await Read();
+        Assert.Equal("nothing", (await Save(day, Same(day.Shifts[0]))).Problem);
+        var blank = new CorrectTimesheetDayRequest(day.Version, "  ", new() { Same(day.Shifts[0]) with { End = "14:00" } });
+        Assert.Equal("reason", (await _sut.CorrectAsync(CompanyId, 5, Tuesday, blank, new ActingPerson(9, null))).Problem);
+        Assert.Empty(_w.Db.PunchCorrections);
+    }
+
+    [Fact]
+    public async Task APersonOfAnotherCompany_IsNotFound()
+    {
+        await _w.Db.SaveChangesAsync();
+        Assert.Null(await _sut.GetAsync(CompanyId, 6, Tuesday));
+        Assert.Equal("not_found", (await _sut.CorrectAsync(CompanyId, 6, Tuesday, new CorrectTimesheetDayRequest("", "motivo", new()), new ActingPerson(9, null))).Problem);
+    }
+
+    [Fact]
+    public async Task ACorrectedDay_IsMarkedInTimesheets_AndNeedsApprovalAgain()
+    {
+        _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
+        var day = await Read();
+        await new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock).SetAsync(CompanyId,
+            new UpdateShiftSummaryApprovalRequest { PersonId = 5, Day = new DateTime(2027, 1, 5), Status = "approved" }, new ActingPerson(9, null));
+        await Save(day, Same(day.Shifts[0]) with { BreakMinutes = 0 });
+
+        var row = Assert.Single(await _w.Summaries().GetScheduleShiftSummary(CompanyId, new DateTime(2027, 1, 5), new DateTime(2027, 1, 5), null, null));
+
+        Assert.True(row.Corrected);
+        Assert.True(row.ChangedAfterApproval);
+    }
+}

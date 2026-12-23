@@ -6,12 +6,20 @@ namespace ShiftWork.Api.Services
 {
     public enum WorkedShiftState { Complete, Open, MissingClockOut, MissingClockIn }
 
-    public record Punch(Guid Id, int PersonId, string Type, DateTime AtUtc, int? LocationId, bool AutoClockOut, bool Manual);
+    public record Punch(Guid Id, int PersonId, string Type, DateTime AtUtc, int? LocationId, bool AutoClockOut, bool Manual)
+    {
+        /// <summary>The break of the shift, written on its clock-out by whoever corrected it.</summary>
+        public int? BreakMinutes { get; init; }
+    }
 
     public record WorkedShift(
         int PersonId, DateOnly Day, DateTime? InUtc, DateTime? OutUtc, int? LocationId,
         int WorkedMinutes, int BreakMinutes, bool BreakAutoDeducted, bool AutoClockOut, bool Manual,
-        WorkedShiftState State);
+        WorkedShiftState State)
+    {
+        public Guid? ClockInId { get; init; }
+        public Guid? ClockOutId { get; init; }
+    }
 
     /// <summary>
     /// Turns punches into shifts. Timesheets, daily reports, Procore and analytics all use this,
@@ -72,13 +80,17 @@ namespace ShiftWork.Api.Services
         {
             var elapsed = Minutes(clockOut.AtUtc - clockIn.AtUtc);
             var recorded = RecordedBreak(ordered, clockIn.AtUtc, clockOut.AtUtc);
-            var breakMinutes = Math.Min(elapsed, recorded.HasValue ? Minutes(recorded.Value) : Math.Max(0, autoDeductBreakMinutes));
+            var corrected = clockOut.BreakMinutes;
+            var breakMinutes = Math.Min(elapsed, corrected ?? (recorded.HasValue ? Minutes(recorded.Value) : Math.Max(0, autoDeductBreakMinutes)));
             var locationId = clockIn.LocationId ?? clockOut.LocationId;
 
             return new WorkedShift(
                 clockIn.PersonId, LocalDay(clockIn.AtUtc, zoneForLocation(locationId)), clockIn.AtUtc, clockOut.AtUtc, locationId,
-                elapsed - breakMinutes, breakMinutes, recorded == null && breakMinutes > 0,
-                clockOut.AutoClockOut, clockIn.Manual || clockOut.Manual, WorkedShiftState.Complete);
+                elapsed - breakMinutes, breakMinutes, corrected == null && recorded == null && breakMinutes > 0,
+                clockOut.AutoClockOut, clockIn.Manual || clockOut.Manual, WorkedShiftState.Complete)
+            {
+                ClockInId = clockIn.Id, ClockOutId = clockOut.Id
+            };
         }
 
         private static WorkedShift Unfinished(Punch punch, WorkedShiftState state, Func<int?, TimeZoneInfo> zoneForLocation)
@@ -87,7 +99,10 @@ namespace ShiftWork.Api.Services
             return new WorkedShift(
                 punch.PersonId, LocalDay(punch.AtUtc, zoneForLocation(punch.LocationId)),
                 isOut ? null : punch.AtUtc, isOut ? punch.AtUtc : null, punch.LocationId,
-                0, 0, false, punch.AutoClockOut, punch.Manual, state);
+                0, 0, false, punch.AutoClockOut, punch.Manual, state)
+            {
+                ClockInId = isOut ? null : punch.Id, ClockOutId = isOut ? punch.Id : null
+            };
         }
 
         private static TimeSpan? RecordedBreak(List<Punch> ordered, DateTime from, DateTime to)

@@ -24,6 +24,7 @@ export interface SummaryShift {
   issue?: SummaryShiftIssue | null;
   changedAfterApproval?: boolean;
   approvedWithoutHours?: boolean;
+  corrected?: boolean;
   status?: 'not_shifted' | 'shifted' | 'approved' | 'avoid';
   approvedBy?: number | null;
   approvedAt?: string | null;
@@ -31,6 +32,9 @@ export interface SummaryShift {
 
 /** Days as yyyy-MM-dd, both included. */
 export interface PayPeriod { start: string; end: string; }
+
+/** Hours past a limit are overtime. 0 = no limit. */
+export interface PayPeriods { current: PayPeriod; previous: PayPeriod; weeklyLimitHours: number; dailyLimitHours: number; }
 
 @Injectable({
   providedIn: 'root'
@@ -63,8 +67,8 @@ export class SummaryShiftService {
     return this.http.get<SummaryShift[]>(`${this.apiUrl}/companies/${companyId}/ScheduleShiftSummaries`, { params });
   }
 
-  getPayPeriods(companyId: string): Observable<{ current: PayPeriod; previous: PayPeriod }> {
-    return this.http.get<{ current: PayPeriod; previous: PayPeriod }>(`${this.apiUrl}/companies/${companyId}/ScheduleShiftSummaries/pay-periods`);
+  getPayPeriods(companyId: string): Observable<PayPeriods> {
+    return this.http.get<PayPeriods>(`${this.apiUrl}/companies/${companyId}/ScheduleShiftSummaries/pay-periods`);
   }
 
   upsertApproval(
