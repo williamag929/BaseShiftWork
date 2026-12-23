@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
@@ -401,11 +402,11 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(ScheduleDto), 200)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<ScheduleDto>> VoidSchedule(string companyId, int scheduleId, [FromQuery] string? voidedBy, [FromQuery] bool tell = true)
+        public async Task<ActionResult<ScheduleDto>> VoidSchedule(string companyId, int scheduleId, [FromQuery] bool tell = true)
         {
             try
             {
-                var userIdentifier = voidedBy ?? "system";
+                var userIdentifier = UserClaims.EmailFor(User, companyId) ?? UserClaims.GetUserId(User) ?? "unknown";
                 var shift = await _scheduleService.Get(companyId, scheduleId);
                 if (shift != null && await _seats.MustBeRefilledAsync(companyId, shift))
                 {

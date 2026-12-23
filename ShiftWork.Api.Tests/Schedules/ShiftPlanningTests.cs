@@ -273,7 +273,7 @@ public class ShiftPlanningTests : IDisposable
     {
         var shift = Saved();
 
-        await Api().Controller.VoidSchedule(CompanyId, shift.ScheduleId, "somebody.else@x.com");
+        await Api().Controller.VoidSchedule(CompanyId, shift.ScheduleId);
 
         Assert.Equal("boss@x.com", _w.NewContext().Schedules.AsNoTracking().Single().VoidedBy);
     }
