@@ -95,6 +95,22 @@ public class LastAdminTests : IDisposable
         await Try(way);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DeletingAUser_TakesTheirRolesWithThem(bool rolesAlreadyLoaded)
+    {
+        Member("cu-marta", "marta@x.com", Worker);
+        await _w.Db.SaveChangesAsync();
+        if (!rolesAlreadyLoaded) _w.Db.ChangeTracker.Clear();
+
+        Assert.True(await Users.DeleteAsync("cu-marta"));
+
+        using var after = _w.NewContext();
+        Assert.Empty(after.UserRoles.Where(r => r.CompanyUserId == "cu-marta"));
+        Assert.DoesNotContain(after.CompanyUsers, u => u.CompanyUserId == "cu-marta");
+    }
+
     [Fact]
     public async Task SomebodyElse_CanAlwaysBeChanged()
     {

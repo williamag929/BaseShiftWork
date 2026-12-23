@@ -90,6 +90,7 @@ namespace ShiftWork.Api.Services
             var companyUser = await _context.CompanyUsers.FindAsync(uid);
             if (companyUser == null) return false;
 
+            await LastAdmin.KeepOneAsync(_context, companyUser.CompanyId, u => u.CompanyUserId == companyUser.CompanyUserId);
             _context.CompanyUsers.Remove(companyUser);
             await _context.SaveChangesAsync();
             return true;
