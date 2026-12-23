@@ -38,5 +38,21 @@
   "safety_posted_ack": {
     "title": "Action Required: {{title}}",
     "body": "New {{type}} posted — tap to view"
+  },
+  "clock_in_reminder": {
+    "title": "Did you clock in?",
+    "body": "Your shift started at {{time}}. If you are there, clock in now."
+  },
+  "clock_in_reminder_site": {
+    "title": "Did you clock in?",
+    "body": "Your shift at {{site}} started at {{time}}. If you are there, clock in now."
+  },
+  "clock_out_reminder": {
+    "title": "Did you clock out?",
+    "body": "Your shift ended at {{time}}. If you have left, clock out now."
+  },
+  "clock_out_reminder_unplanned": {
+    "title": "Are you still working?",
+    "body": "You clocked in at {{time}}. If you have left, clock out now."
   }
 }

@@ -73,6 +73,8 @@ public class CompanySettings : BaseEntity
     public bool NotifyOnShiftChanges { get; set; } = true;
     public bool NotifyOnTimeOffApproval { get; set; } = true;
     public bool NotifyOnReplacementRequest { get; set; } = true;
+    /// <summary>Minutes after a planned start or end before someone who didn't clock is reminded. 0 = never.</summary>
+    public int ClockReminderMinutes { get; set; } = 10;
     public int ReminderHoursBeforeShift { get; set; } = 24; // hours
 
     // ==================== System Settings ====================

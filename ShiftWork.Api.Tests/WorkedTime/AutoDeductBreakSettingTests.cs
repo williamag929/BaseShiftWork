@@ -31,6 +31,16 @@ public class AutoDeductBreakSettingTests
     }
 
     [Fact]
+    public void TheReminderMinutes_AreKeptWhenMissing_AndCanBeTurnedOff()
+    {
+        var stored = new CompanySettings { CompanyId = "1", ClockReminderMinutes = 15 };
+        Mapper.Map(new CompanySettingsDto { CompanyId = "1" }, stored);
+        Assert.Equal(15, stored.ClockReminderMinutes);
+        Mapper.Map(new CompanySettingsDto { CompanyId = "1", ClockReminderMinutes = 0 }, stored);
+        Assert.Equal(0, stored.ClockReminderMinutes);
+    }
+
+    [Fact]
     public void ANewCompany_HasAWeeklyLimitAndNoDailyOne()
     {
         var settings = new CompanySettings();

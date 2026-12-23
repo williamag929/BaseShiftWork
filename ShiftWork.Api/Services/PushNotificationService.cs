@@ -16,7 +16,8 @@ public class PushNotificationService
     private readonly ILogger<PushNotificationService> _logger;
     private readonly INotificationService _notificationService;
     private readonly NotificationLocalizer _localizer;
-    private const string ExpoApiUrl = "https://exp.host/--/api/v2/push/send";
+    private static readonly string ExpoApiUrl = Environment.GetEnvironmentVariable("EXPO_PUSH_API_URL") is { Length: > 0 } url
+        ? url : "https://exp.host/--/api/v2/push/send";
     private static readonly Regex ExpoTokenRegex = new(@"^(Expo|Exponent)PushToken\[.+\]$", RegexOptions.Compiled);
     private const int ExpoChunkSize = 100;
 
@@ -230,9 +231,9 @@ public class PushNotificationService
 
                 var resultJson = await response.Content.ReadAsStringAsync();
                 _logger.LogInformation("Push notifications sent successfully: {Result}", resultJson);
-                anySuccess = true;
-
                 var result = JsonSerializer.Deserialize<ExpoPushResponse>(resultJson);
+                // Expo answers 200 even when it refuses every phone; each ticket has the real answer.
+                anySuccess |= result?.Data == null || result.Data.Any(t => t?.Status?.Equals("error", StringComparison.OrdinalIgnoreCase) != true);
                 if (result?.Data == null)
                 {
                     continue;
@@ -327,7 +328,7 @@ public class PushNotificationService
             var body = $"Hi {person.Name},<br/><br/>"
                 + $"Your schedule from <strong>{startDate:MMMM dd, yyyy}</strong> to <strong>{endDate:MMMM dd, yyyy}</strong> "
                 + $"is now published and available for viewing.<br/><br/>"
-                + "Please log in to the ShiftWork app to view your shifts.";
+                + "Please log in to the Loqzen app to view your shifts.";
             await _notificationService.SendEmailAsync(person.Email, subject, body);
         }
     }
@@ -364,7 +365,7 @@ public class PushNotificationService
             var subject = "New Shift Assigned";
             var body = $"Hi {person.Name},<br/><br/>"
                 + $"You have been assigned a new shift on <strong>{startDate:MMMM dd, yyyy 'at' h:mm tt}</strong>.<br/><br/>"
-                + "Please log in to the ShiftWork app to view your schedule.";
+                + "Please log in to the Loqzen app to view your schedule.";
             await _notificationService.SendEmailAsync(person.Email, subject, body);
         }
     }

@@ -488,6 +488,44 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("BulletinReads", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.ClockReminder", b =>
+                {
+                    b.Property<long>("ClockReminderId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ClockReminderId"));
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("Delivered")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("PersonId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ShiftAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ClockReminderId");
+
+                    b.HasIndex("CompanyId", "PersonId", "Kind", "ShiftAt")
+                        .IsUnique();
+
+                    b.ToTable("ClockReminders");
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.Company", b =>
                 {
                     b.Property<string>("CompanyId")
@@ -591,6 +629,11 @@ namespace ShiftWork.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(30);
+
+                    b.Property<int>("ClockReminderMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(10);
 
                     b.Property<string>("CompanyId")
                         .IsRequired()

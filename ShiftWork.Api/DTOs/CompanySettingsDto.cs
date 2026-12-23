@@ -68,6 +68,9 @@ public class CompanySettingsDto
     public bool NotifyOnShiftChanges { get; set; }
     public bool NotifyOnTimeOffApproval { get; set; }
     public bool NotifyOnReplacementRequest { get; set; }
+    /// <summary>Null means "leave it as it is".</summary>
+    [Range(0, 120)]
+    public int? ClockReminderMinutes { get; set; }
     public int ReminderHoursBeforeShift { get; set; }
 
     // ==================== System Settings ====================

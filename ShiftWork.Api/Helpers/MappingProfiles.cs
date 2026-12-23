@@ -70,6 +70,11 @@ namespace ShiftWork.Api.Helpers
                     opt.PreCondition(src => src.AutoDeductBreakMinutes.HasValue);
                     opt.MapFrom(src => src.AutoDeductBreakMinutes!.Value);
                 })
+                .ForMember(dest => dest.ClockReminderMinutes, opt =>
+                {
+                    opt.PreCondition(src => src.ClockReminderMinutes.HasValue);
+                    opt.MapFrom(src => src.ClockReminderMinutes!.Value);
+                })
                 // The mapper keeps the old day when the new value is null, so it could never be cleared.
                 .ForMember(dest => dest.PayPeriodStart, opt => opt.Ignore())
                 .AfterMap((src, dest) => dest.PayPeriodStart = src.PayPeriodStart);

@@ -3,6 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+import { AttendanceNow } from '../models/attendance.model';
 import { ActiveSiteStatus } from '../models/active-site-status.model';
 import { ShiftEvent } from '../models/shift-event.model';
 
@@ -17,6 +18,14 @@ export class ActiveSiteService {
 
   getActiveSiteStatus(companyId: string): Observable<ActiveSiteStatus[]> {
     return this.http.get<ActiveSiteStatus[]>(`${this.apiUrl}/companies/${companyId}/locations/active-status`)
+      .pipe(
+        catchError(this.handleError)
+      );
+  }
+
+  /** Who should have clocked in or out by now and has not. */
+  getAttendanceNow(companyId: string): Observable<AttendanceNow> {
+    return this.http.get<AttendanceNow>(`${this.apiUrl}/companies/${companyId}/attendance/now`)
       .pipe(
         catchError(this.handleError)
       );
