@@ -131,6 +131,42 @@ public class PunchOnceTests
         Assert.Single(await Stored());
     }
 
+    // On the phone's own service, where a refusal is also written down: once, and without failing.
+    [PostgresFact]
+    public async Task ARefusedPhonePunchArrivingManyTimesAtOnce_IsListedOnce()
+    {
+        var id = Guid.NewGuid();
+        var at = DateTime.UtcNow;
+
+        await Together(AtOnce, async _ =>
+        {
+            await using var db = Context(slow: true);
+            var refused = await Assert.ThrowsAsync<PhonePunchRejectedException>(() =>
+                new PhonePunchService(db, ShiftEvents(db), new ConfigurationBuilder().Build()).PunchAsync(Company, Ana,
+                    new PhonePunchRequest { PersonId = Ana, EventType = "clockout", LocationId = Site, EventDate = at, EventLogId = id }));
+            Assert.True(refused.Code is "NOT_ON_SHIFT" or "punch_refused");
+        });
+
+        await using var check = Context();
+        Assert.Single(await check.KioskRefusedPunches.ToListAsync());
+    }
+
+    [PostgresFact]
+    public async Task ARefusedPunchFromAnOlderApp_SentTwiceAtOnce_IsListedOnceWithoutFailing()
+    {
+        var at = DateTime.UtcNow.AddDays(-9);
+
+        await Together(AtOnce, async _ =>
+        {
+            await using var db = Context(slow: true);
+            await ShiftEvents(db).HoldRefusedPhonePunchAsync(
+                new ShiftEventDto { CompanyId = Company, PersonId = Ana, EventType = "clockin", EventDate = at }, "too_old");
+        });
+
+        await using var check = Context();
+        Assert.Single(await check.KioskRefusedPunches.ToListAsync());
+    }
+
     private async Task<NfcPunchResponse> FromTag(DateTime at)
     {
         await using var db = Context(slow: true);

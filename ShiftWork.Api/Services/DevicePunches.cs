@@ -17,6 +17,9 @@ namespace ShiftWork.Api.Services
         /// <summary>In place of a tablet's id on a punch from a phone that is held for the office.</summary>
         public const string PhoneSource = "phone";
 
+        /// <summary>Held rows one person can add in a day, on any route. Past it the device keeps the punch and tries later.</summary>
+        public const int MaxHeldPerDay = 100;
+
         /// <summary>Said in EventObject when the time was moved because the phone's clock was wrong.</summary>
         public static string? ClockNote(TimeSpan correction) =>
             correction == TimeSpan.Zero ? null : $"{{\"clockCorrectedSeconds\":{(long)correction.TotalSeconds}}}";

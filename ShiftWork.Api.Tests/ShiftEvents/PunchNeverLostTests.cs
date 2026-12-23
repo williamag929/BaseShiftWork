@@ -304,4 +304,103 @@ public class PunchNeverLostTests
         Assert.Equal("phone", listed.Source);
         Assert.Equal(5, listed.ArrivedLateHours);
     }
+
+    [Fact]
+    public async Task AKeptPunch_IsNeverMovedByMoreThanItsAge()
+    {
+        var phoneNow = DateTime.UtcNow.AddHours(-5);
+
+        var result = await Phone(Request(at: phoneNow.AddMinutes(-10), sentAt: phoneNow));
+
+        Assert.Equal(phoneNow, result.EventDate, TimeSpan.FromSeconds(30));
+    }
+
+    [Fact]
+    public async Task LateIsToldByThePhonesOwnClock()
+    {
+        var phoneNow = DateTime.UtcNow.AddSeconds(100);
+
+        // Looks a minute old to the server, but the phone kept it for three.
+        await Phone(Request("clockout", phoneNow.AddMinutes(-3), sentAt: phoneNow));
+
+        Assert.Single(await Stored());
+        Assert.Empty(await Held());
+    }
+
+    [Fact]
+    public async Task AnUnknownTagWithAnImpossibleTime_IsHeldToo()
+    {
+        await Assert.ThrowsAsync<NfcPunchRejectedException>(() => Tap(DateTime.UtcNow.AddDays(-10), "no-such-tag"));
+
+        Assert.Single(await Held());
+    }
+
+    private async Task<IActionResult> OlderApp(DateTime at, Guid? id = null, string? photo = null)
+    {
+        await using var db = Context();
+        var api = new ShiftEventsController(ShiftEvents(db), NullLogger<ShiftEventsController>.Instance, _mapper)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("personId", "1") }, "test")) },
+            },
+        };
+        return (await api.CreateShiftEvent(Company, new ShiftEventDto
+        {
+            EventLogId = id ?? Guid.Empty, PersonId = Ana, EventType = "clockin", EventDate = at, LocationId = Site, PhotoUrl = photo,
+        })).Result!;
+    }
+
+    [Fact]
+    public async Task AnOlderAppTryingAgain_IsListedOnce()
+    {
+        var at = DateTime.UtcNow.AddDays(-9);
+
+        await OlderApp(at, photo: "https://example.test/x.jpg");
+        await OlderApp(at.AddSeconds(20));
+        await OlderApp(at, Guid.NewGuid());
+
+        Assert.Null(Assert.Single(await Held()).PhotoUrl);
+    }
+
+    [Fact]
+    public void TheOlderRoute_HasTheSameLimit() =>
+        Assert.True(typeof(ShiftEventsController).GetMethod(nameof(ShiftEventsController.CreateShiftEvent))!
+            .IsDefined(typeof(PhonePunchLimitAttribute), false));
+
+    private async Task FillTheDay()
+    {
+        await using var db = Context();
+        for (var i = 0; i < DevicePunches.MaxHeldPerDay; i++)
+            db.KioskRefusedPunches.Add(new KioskRefusedPunch
+            {
+                CompanyId = Company, PersonId = Ana, EventLogId = Guid.NewGuid(), EventType = "clockin",
+                EventDate = DateTime.UtcNow.AddDays(-30).AddHours(i), Reason = "too_old", RecordedAt = DateTime.UtcNow.AddHours(-1), Tablet = "t",
+            });
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task PastTheDaysLimit_ThePhoneKeepsThePunch()
+    {
+        await FillTheDay();
+
+        var refused = await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Phone(Request(at: DateTime.UtcNow.AddHours(-2), site: Tagged)));
+        var tap = await Assert.ThrowsAsync<NfcPunchRejectedException>(() => Tap(DateTime.UtcNow.AddHours(-2), "no-such-tag"));
+
+        Assert.Equal((429, "punch_try_later", 429), (refused.StatusCode, refused.Code, tap.StatusCode));
+        Assert.Equal(DevicePunches.MaxHeldPerDay, (await Held()).Count);
+    }
+
+    [Fact]
+    public async Task PastTheDaysLimit_TheTabletAndAnOlderAppAreToldToWait()
+    {
+        await FillTheDay();
+
+        var tablet = await Assert.ThrowsAsync<KioskPunchRejectedException>(() => Kiosk("ClockIn", DateTime.UtcNow.AddDays(-9)));
+        var older = await OlderApp(DateTime.UtcNow.AddDays(-9));
+
+        Assert.Equal(429, tablet.StatusCode);
+        Assert.Equal(429, Assert.IsType<ObjectResult>(older).StatusCode);
+    }
 }

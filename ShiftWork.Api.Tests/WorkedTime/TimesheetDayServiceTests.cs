@@ -37,6 +37,19 @@ public class TimesheetDayServiceTests : IDisposable
         _sut.CorrectAsync(CompanyId, 5, day.Day, new CorrectTimesheetDayRequest(day.Version, "Olvidó salir", shifts.ToList()), new ActingPerson(9, null));
 
     [Fact]
+    public async Task APunchThatCameLateOrHadItsTimeMoved_SaysSo()
+    {
+        var clockIn = _w.Punch(5, "clockin", Utc(1, 5, 7), SiteA, "{\"clockCorrectedSeconds\":-10800}");
+        (clockIn.KioskDevice, clockIn.CreatedAt) = ("Pixel 8", Utc(1, 5, 12, 30));
+        var clockOut = _w.Punch(5, "clockout", Utc(1, 5, 15), SiteA);
+        (clockOut.KioskDevice, clockOut.CreatedAt) = ("Pixel 8", Utc(1, 5, 15, 2));
+
+        var note = Assert.Single(Assert.Single((await Read()).Shifts).Notes!);
+
+        Assert.Equal(("clockin", -180, 5), (note.Punch, note.ClockCorrectedMinutes, note.ArrivedLateHours));
+    }
+
+    [Fact]
     public async Task AnAutomaticClockOut_BecomesTheRealTime_AndSaysWhoAndWhy()
     {
         _w.Punch(5, "clockin", Utc(1, 5, 7).AddSeconds(20), SiteA);
