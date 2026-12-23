@@ -43,7 +43,12 @@ namespace ShiftWork.Api.Helpers
 
         // Uploaded photos sit at the top of the bucket. Anything in a folder, such as the photos of a
         // report, belongs to one company and is not opened by a link somebody saved in a profile.
-        private string? OurKey(string? url)
+        private string? OurKey(string? url) => KeyIn(url, _bucket);
+
+        /// <summary>Whether an address is one of the photos uploaded here.</summary>
+        public static bool IsOurs(string? url, string bucket) => KeyIn(url, bucket) != null;
+
+        private static string? KeyIn(string? url, string bucket)
         {
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
                 !uri.Host.EndsWith(".amazonaws.com", StringComparison.OrdinalIgnoreCase)) return null;
@@ -51,10 +56,10 @@ namespace ShiftWork.Api.Helpers
             var path = Uri.UnescapeDataString(uri.AbsolutePath).TrimStart('/');
             if (uri.Host.StartsWith("s3.", StringComparison.OrdinalIgnoreCase))
             {
-                if (!path.StartsWith(_bucket + "/", StringComparison.Ordinal)) return null;
-                path = path[(_bucket.Length + 1)..];
+                if (!path.StartsWith(bucket + "/", StringComparison.Ordinal)) return null;
+                path = path[(bucket.Length + 1)..];
             }
-            else if (!uri.Host.StartsWith(_bucket + ".s3.", StringComparison.OrdinalIgnoreCase)) return null;
+            else if (!uri.Host.StartsWith(bucket + ".s3.", StringComparison.OrdinalIgnoreCase)) return null;
 
             return path.Length > 0 && !path.Contains('/') ? path : null;
         }

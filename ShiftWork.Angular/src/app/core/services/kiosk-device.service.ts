@@ -29,6 +29,9 @@ export interface RefusedPunch {
   localTime?: string | null;
   locationName?: string | null;
   reason: string;
+  source?: 'phone' | 'tablet';
+  /** Whole hours between the tap and its arrival. */
+  arrivedLateHours?: number;
 }
 
 @Injectable({ providedIn: 'root' })

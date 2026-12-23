@@ -15,7 +15,12 @@ namespace ShiftWork.Api.DTOs
 
     public class NfcPunchRequest
     {
+        /// <summary>The phone's clock when it sent this.</summary>
+        public DateTime? SentAt { get; set; }
+
         public string TagKey { get; set; } = string.Empty;
+        /// <summary>Sent by app builds that keep taps for later; must be the signed-in person.</summary>
+        public int? PersonId { get; set; }
         /// <summary>Client-generated id; a retry with the same id returns the original punch.</summary>
         public Guid EventLogId { get; set; }
         /// <summary>Tap time (UTC). Within 7 days back / 5 minutes ahead; defaults to server time.</summary>
@@ -27,6 +32,8 @@ namespace ShiftWork.Api.DTOs
 
     public class NfcPunchResponse
     {
+        public int ClockOffsetSeconds { get; set; }
+
         public Guid EventLogId { get; set; }
         public string EventType { get; set; } = string.Empty;
         public DateTime EventDate { get; set; }

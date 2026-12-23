@@ -56,6 +56,14 @@ describe('QuestionDialogComponent', () => {
     expect(close).toHaveBeenCalledWith();
   });
 
+  it('does not wait for a required question of a type it cannot ask', () => {
+    const data = TestBed.inject(MAT_DIALOG_DATA) as { questions: any[] };
+    data.questions.length = 0;
+    data.questions.push({ questionId: 9, questionText: 'Rate it', questionType: 'rating', isRequired: true });
+
+    expect(TestBed.createComponent(QuestionDialogComponent).componentInstance.form.valid).toBeTrue();
+  });
+
   it('does not wait for a required question that offers nothing to choose', () => {
     const data = TestBed.inject(MAT_DIALOG_DATA) as { questions: any[] };
     data.questions.length = 0;

@@ -1,19 +1,20 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import * as Crypto from 'expo-crypto';
 import * as Device from 'expo-device';
 import * as Haptics from 'expo-haptics';
-import { nfcPunchService } from '@/services/nfc-punch.service';
-import { getQuickLocation, saveActiveClockInAt, clearActiveClockInAt } from '@/utils';
+import { getActiveClockInAt, getQuickLocation } from '@/utils';
 import { rememberPunch } from '@/hooks/punchCache';
-import { usePendingTagStore } from '@/store/pendingTagStore';
+import { shiftEventsKey } from '@/hooks/queries';
+import { outbox, punchNow, sentEvent } from '@/services/punch-outbox';
+import { FINAL_CODES } from '@/services/punch-outbox.service';
 import type { NfcPunchResult, ShiftEventDto } from '@/types/api';
 
-export type NfcPunchErrorKind = 'offline' | 'unknown_tag' | 'signed_out' | 'second_step' | 'rejected' | 'failed';
+export type NfcPunchErrorKind = 'offline' | 'unknown_tag' | 'signed_out' | 'second_step' | 'not_loqzen' | 'review' | 'already_in' | 'not_in' | 'rejected' | 'failed';
 
 export type NfcPunchState =
   | { status: 'idle' }
   | { status: 'sending' }
+  | { status: 'waiting'; eventDate: string }
   | { status: 'success'; result: NfcPunchResult }
   | { status: 'error'; kind: NfcPunchErrorKind; message?: string };
 
@@ -22,6 +23,10 @@ export function classifyNfcPunchError(error: unknown): NfcPunchErrorKind {
   const { statusCode, code } = (error ?? {}) as { statusCode?: number; code?: string };
   if (code === 'second_step_required') return 'second_step';
   if (statusCode === 0) return 'offline';
+  if (code === 'ALREADY_ON_SHIFT') return 'already_in';
+  if (code === 'NOT_ON_SHIFT') return 'not_in';
+  if (code === 'TAG_NOT_FOUND') return 'unknown_tag';
+  if (code && FINAL_CODES.includes(code)) return 'review';
   if (statusCode === 404) return 'unknown_tag';
   if (statusCode === 401) return 'signed_out';
   if (statusCode === 400 || statusCode === 403) return 'rejected';
@@ -31,63 +36,53 @@ export function classifyNfcPunchError(error: unknown): NfcPunchErrorKind {
 export function useNfcPunch(companyId: string | null, personId: number | null) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<NfcPunchState>({ status: 'idle' });
-  // One tap = one id + tap time, kept across "Try again" so a punch the server already saved
-  // (response lost to a timeout) is returned instead of recorded twice.
-  const attempt = useRef<{ eventLogId: string; eventDate: string } | null>(null);
   const inFlight = useRef(false);
 
-  const reset = useCallback(() => {
-    attempt.current = null;
-    setState({ status: 'idle' });
-  }, []);
+  const reset = useCallback(() => setState({ status: 'idle' }), []);
 
   const punch = useCallback(async (tagKey: string) => {
     if (!companyId || !personId || inFlight.current) return;
     inFlight.current = true;
-    // Captured locally: reset() may null the ref while we await the GPS fix.
-    const attemptNow = (attempt.current ??= { eventLogId: Crypto.randomUUID(), eventDate: new Date().toISOString() });
+    const eventDate = new Date().toISOString();
     setState({ status: 'sending' });
 
     try {
       const geoLocation = await getQuickLocation();
-      const result = await nfcPunchService.punch(companyId, {
-        tagKey,
-        eventLogId: attemptNow.eventLogId,
-        eventDate: attemptNow.eventDate,
-        geoLocation: geoLocation ?? undefined,
-        device: Device.modelName ?? 'mobile-device',
+      // In or out is the server's to say. Until it does, the phone expects the opposite of the last punch.
+      const events = queryClient.getQueryData<ShiftEventDto[]>(shiftEventsKey(companyId, personId)) ?? [];
+      const waiting = outbox.getSnapshot().filter((p) => p.status === 'pending' && p.personId === personId);
+      const last = waiting.at(-1)?.eventType ?? events[0]?.eventType ?? (await getActiveClockInAt() ? 'clockin' : 'clockout');
+
+      // Written down first; tapping again within a minute finds the same one.
+      const { entry, outcome } = await punchNow({
+        companyId, personId, kind: 'tag', tagKey, eventDate, eventType: last === 'clockin' ? 'clockout' : 'clockin',
+        geoLocation: geoLocation ?? undefined, device: Device.modelName ?? 'mobile-device',
       });
 
-      if (!result.repeated) {
-        if (result.eventType === 'clockin') {
-          await saveActiveClockInAt(new Date(result.eventDate).toISOString());
-        } else {
-          await clearActiveClockInAt();
+      if (outcome.status === 'sent') {
+        const result = outcome.result as NfcPunchResult;
+        if (!result.repeated) {
+          await rememberPunch(queryClient, companyId, personId, sentEvent(entry, result));
+          queryClient.invalidateQueries({ queryKey: ['dashboard', companyId, personId] });
         }
-        const event = {
-          eventLogId: result.eventLogId,
-          eventDate: new Date(result.eventDate),
-          eventType: result.eventType,
-          companyId,
-          personId,
-          locationId: result.locationId,
-          geofenceStatus: result.geofenceStatus,
-        } as ShiftEventDto;
-        await rememberPunch(queryClient, companyId, personId, event);
-        queryClient.invalidateQueries({ queryKey: ['dashboard', companyId, personId] });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setState({ status: 'success', result });
+        return;
       }
 
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setState({ status: 'success', result });
+      const error = outcome.error;
+      const kind = error ? classifyNfcPunchError(error) : 'offline';
+      // These need the person to do something; anything else just waits.
+      if (outcome.status === 'waiting' && kind !== 'signed_out' && kind !== 'second_step') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setState({ status: 'waiting', eventDate: entry.eventDate });
+        return;
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setState({ status: 'error', kind, message: (error as { message?: string })?.message });
     } catch (error) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const kind = classifyNfcPunchError(error);
-      if (kind === 'signed_out') {
-        // The api-client already signed out and redirected to login; keep the tap so the tabs layout resumes it.
-        usePendingTagStore.getState().setTagKey(tagKey);
-        attempt.current = null;
-      }
-      setState({ status: 'error', kind, message: (error as { message?: string })?.message });
+      setState({ status: 'error', kind: 'failed', message: (error as { message?: string })?.message });
     } finally {
       inFlight.current = false;
     }

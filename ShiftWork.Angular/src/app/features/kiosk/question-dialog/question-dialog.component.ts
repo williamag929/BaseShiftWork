@@ -10,7 +10,8 @@ const answered = (control: AbstractControl): ValidationErrors | null =>
   String(control.value ?? '').trim() ? null : { required: true };
 
 /** A choice question stored without choices offers nothing, so it can't be asked for. */
-const answerable = (q: KioskQuestion): boolean => q.questionType !== 'multiple_choice' || !!q.options?.length;
+const answerable = (q: KioskQuestion): boolean =>
+  q.questionType === 'yes_no' || q.questionType === 'text' || (q.questionType === 'multiple_choice' && !!q.options?.length);
 
 @Component({
   selector: 'app-question-dialog',

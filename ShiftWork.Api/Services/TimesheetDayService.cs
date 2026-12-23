@@ -61,11 +61,35 @@ namespace ShiftWork.Api.Services
                 .Select(c => new TimesheetCorrectionDto(DateTime.SpecifyKind(c.CorrectedAt, DateTimeKind.Utc), c.CorrectedByName, c.Reason, c.Before, c.After))
                 .ToListAsync();
 
+            var ids = shifts.SelectMany(s => new[] { s.Shift.ClockInId, s.Shift.ClockOutId }).OfType<Guid>().ToList();
+            var punches = await _context.ShiftEvents.AsNoTracking()
+                .Where(e => e.CompanyId == companyId && ids.Contains(e.EventLogId))
+                .ToDictionaryAsync(e => e.EventLogId);
+
             return new TimesheetDayDto(personId, name, day, ShiftSummaryApprovalService.Fingerprint(shifts), shifts.Select(s => new TimesheetShiftDto(
                 s.Shift.ClockInId, s.Shift.ClockOutId, s.LocationId,
                 Wall(s.Shift.InUtc, zone(s.Shift.LocationId)), Wall(s.Shift.OutUtc, zone(s.Shift.LocationId)),
-                BreakOf(s), s.Shift.BreakAutoDeducted, s.Shift.WorkedMinutes, ScheduleShiftSummaryService.IssueFor(new[] { s.Shift }))).ToList(), corrections,
+                BreakOf(s), s.Shift.BreakAutoDeducted, s.Shift.WorkedMinutes, ScheduleShiftSummaryService.IssueFor(new[] { s.Shift }),
+                NotesOf(s.Shift, punches))).ToList(), corrections,
                 await AnswersAsync(companyId, shifts, zone));
+        }
+
+        // Only what a device sent and nobody has typed over: a time entered by hand is always "late".
+        private static List<PunchNoteDto> NotesOf(WorkedShift shift, IReadOnlyDictionary<Guid, ShiftEvent> punches)
+        {
+            var notes = new List<PunchNoteDto>();
+            foreach (var (id, type) in new[] { (shift.ClockInId, PunchTypes.ClockIn), (shift.ClockOutId, PunchTypes.ClockOut) })
+            {
+                if (id is not { } key || !punches.TryGetValue(key, out var punch) || punch.KioskDevice == null) continue;
+                var data = Data(punch.EventObject);
+                if (data.Any(p => p.Key.StartsWith("manualClock", StringComparison.OrdinalIgnoreCase))) continue;
+
+                int? moved = data["clockCorrectedSeconds"] is JsonValue value && value.TryGetValue<long>(out var seconds)
+                    ? (int)Math.Round(seconds / 60.0) : null;
+                var hours = punch.CreatedAt is { } arrived ? (int)(arrived - punch.EventDate).TotalHours : 0;
+                if (moved != null || hours >= 1) notes.Add(new PunchNoteDto(type, moved, hours >= 1 ? hours : null));
+            }
+            return notes;
         }
 
         private async Task<List<TimesheetAnswerDto>> AnswersAsync(string companyId, IReadOnlyList<AttributedShift> shifts, Func<int?, TimeZoneInfo> zone)
@@ -182,7 +206,8 @@ namespace ShiftWork.Api.Services
             _context.PunchCorrections.Add(new PunchCorrection
             {
                 PunchCorrectionId = Guid.NewGuid(), CompanyId = companyId, PersonId = held.PersonId, Day = day,
-                Reason = string.IsNullOrWhiteSpace(reason) ? "Accepted tablet punch" : reason.Trim(),
+                Reason = !string.IsNullOrWhiteSpace(reason) ? reason.Trim()
+                    : held.Tablet == DevicePunches.PhoneSource ? "Accepted phone punch" : "Accepted tablet punch",
                 Before = string.Empty, After = type == PunchTypes.ClockIn ? $"{site}{Wall(at, zone)}–?" : $"{site}?–{Wall(at, zone)}",
                 CorrectedAt = Now, CorrectedByName = by,
                 CorrectedByPersonId = actor.PersonId, CorrectedByCompanyUserId = actor.CompanyUserId,

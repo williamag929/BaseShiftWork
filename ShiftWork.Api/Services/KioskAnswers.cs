@@ -4,6 +4,7 @@ using ShiftWork.Api.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace ShiftWork.Api.Services
@@ -39,6 +40,20 @@ namespace ShiftWork.Api.Services
                     QuestionText = answer.QuestionText ?? question?.QuestionText,
                 });
             }
+        }
+
+        /// <summary>
+        /// Answers to keep with a held punch. The question's words are kept now: it can change or go before the
+        /// office accepts the punch.
+        /// </summary>
+        public static async Task<string> ForHoldingAsync(ShiftWorkContext context, string companyId, IEnumerable<GivenAnswer> given)
+        {
+            var answers = given.Where(a => !string.IsNullOrWhiteSpace(a.AnswerText)).DistinctBy(a => a.KioskQuestionId).ToList();
+            var questions = await QuestionsAsync(context, answers.Select(a => a.KioskQuestionId));
+            return JsonSerializer.Serialize(answers
+                .Select(a => (Answer: a, Question: questions.GetValueOrDefault(a.KioskQuestionId)))
+                .Where(a => a.Question == null || SameCompany(a.Question.CompanyId, companyId))
+                .Select(a => new GivenAnswer(a.Answer.KioskQuestionId, Cut(a.Answer.AnswerText), a.Question?.QuestionText)));
         }
 
         public static Task<Dictionary<int, KioskQuestion>> QuestionsAsync(ShiftWorkContext context, IEnumerable<int> ids)

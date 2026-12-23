@@ -58,6 +58,20 @@
               <button lzButton variant="quiet" type="button" (click)="remove($index)" i18n="@@day_correction.remove">Remove</button>
             </div>
           </div>
+          @for (n of s.notes ?? []; track n.punch) {
+            @if (n.clockCorrectedMinutes; as moved) {
+              <p class="m-0 mt-2 text-[13px] text-ink-soft">
+                @if (n.punch === 'clockin') { <ng-container i18n="@@day_correction.start">Clock-in</ng-container> } @else { <ng-container i18n="@@day_correction.end">Clock-out</ng-container> }:
+                <ng-container i18n="@@day_correction.time_corrected">time corrected by {{ abs(moved) }} min</ng-container>
+              </p>
+            }
+            @if (n.arrivedLateHours; as hoursLate) {
+              <p class="m-0 mt-2 text-[13px] text-ink-soft">
+                @if (n.punch === 'clockin') { <ng-container i18n="@@day_correction.start">Clock-in</ng-container> } @else { <ng-container i18n="@@day_correction.end">Clock-out</ng-container> }:
+                <ng-container i18n="@@day_correction.arrived_late">arrived {{ hoursLate }} h later</ng-container>
+              </p>
+            }
+          }
           @if (s.issue === 'auto-clock-out') { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.auto_out">Nobody clocked out. The system set this clock-out, so check the real time.</p> }
           @if (s.breakAutoDeducted) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.auto_break">No break was recorded; the company's rule took it off. Enter 0 if there was none.</p> }
           @if (endsNextDay(s)) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.next_day">This shift runs past midnight.</p> }

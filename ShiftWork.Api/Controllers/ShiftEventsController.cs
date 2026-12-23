@@ -1,8 +1,11 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
 using System;
@@ -19,9 +22,11 @@ namespace ShiftWork.Api.Controllers
         private readonly IShiftEventService _shiftEventService;
         private readonly ILogger<ShiftEventsController> _logger;
         private readonly IMapper _mapper;
+        private readonly string _photoBucket;
 
-        public ShiftEventsController(IShiftEventService shiftEventService, ILogger<ShiftEventsController> logger, IMapper mapper)
+        public ShiftEventsController(IShiftEventService shiftEventService, ILogger<ShiftEventsController> logger, IMapper mapper, IConfiguration? configuration = null)
         {
+            _photoBucket = configuration == null ? PhotoFile.DefaultBucket : PhotoFile.Bucket(configuration);
             _shiftEventService = shiftEventService;
             _logger = logger;
             _mapper = mapper;
@@ -32,8 +37,14 @@ namespace ShiftWork.Api.Controllers
         private bool IsOwnPhonePunch(ShiftEventDto dto) =>
             int.TryParse(User.FindFirstValue("personId"), out var callerPersonId) && callerPersonId == dto.PersonId;
 
+        // What a manager types for a past day is marked as such, and may be old.
+        private static bool IsClockPunch(ShiftEventDto dto) =>
+            PunchTypes.Normalize(dto.EventType) is PunchTypes.ClockIn or PunchTypes.ClockOut
+            && dto.EventObject?.Contains("\"manualClock", StringComparison.Ordinal) != true;
+
         [HttpPost]
         [Authorize(Policy = "shift-events.create")]
+        [PhonePunchLimit]
         [ProducesResponseType(typeof(ShiftEventDto), 201)]
         [ProducesResponseType(400)]
         [ProducesResponseType(409)]
@@ -52,6 +63,27 @@ namespace ShiftWork.Api.Controllers
             {
                 if (IsOwnPhonePunch(shiftEventDto))
                 {
+                    // As on the phone's own route: only a photo uploaded here is kept.
+                    if (!PhotoLinks.IsOurs(shiftEventDto.PhotoUrl, _photoBucket)) shiftEventDto.PhotoUrl = null;
+
+                    // Older app builds punch here. Their clock is trusted no further than a tablet's.
+                    if (IsClockPunch(shiftEventDto) && shiftEventDto.EventDate != default)
+                    {
+                        try
+                        {
+                            PunchTime.Resolve(shiftEventDto.EventDate, DateTime.UtcNow);
+                        }
+                        catch (ArgumentException ex)
+                        {
+                            if (!await _shiftEventService.HoldRefusedPhonePunchAsync(shiftEventDto,
+                                PunchTime.Utc(shiftEventDto.EventDate) > DateTime.UtcNow ? "future" : "too_old"))
+                            {
+                                return StatusCode(429, new { code = "punch_try_later", message = "Too many punches at once. It will be sent again." });
+                            }
+                            return BadRequest(new { code = "EVENT_DATE_INVALID", message = ex.Message });
+                        }
+                    }
+
                     await _shiftEventService.EnsureNfcNotRequiredAsync(shiftEventDto);
                 }
 
@@ -74,6 +106,17 @@ namespace ShiftWork.Api.Controllers
             {
                 _logger.LogWarning(ex, "Idempotency conflict creating shift event for person {PersonId}", shiftEventDto.PersonId);
                 return Conflict(new { message = ex.Message });
+            }
+            catch (DbUpdateException ex)
+            {
+                // The same punch twice at once: the second is told it is in, not that the server failed.
+                var stored = await _shiftEventService.GetShiftEventByIdAsync(companyId, shiftEventDto.EventLogId);
+                if (stored != null && stored.PersonId == shiftEventDto.PersonId)
+                {
+                    return Conflict(new { message = "This punch is already recorded." });
+                }
+                _logger.LogError(ex, "Error creating shift event");
+                return StatusCode(500, "An internal server error occurred.");
             }
             catch (Exception ex)
             {
