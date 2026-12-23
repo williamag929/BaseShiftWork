@@ -28,9 +28,17 @@ it('offers only the days with nothing unusual, and never the hours of who approv
   ], 5);
   expect(found.ready.map((r) => r.personId)).toEqual([7, 8]);
   expect(found.toReview).toBe(2);
+  expect(found.odd.map((r) => [r.personId, r.issue ?? 'changed'])).toEqual([[9, 'missing-clock-out'], [11, 'changed']]);
 });
 
 it('leaves a person with an unusual row in the same day for review', () => {
   const row = (o: object) => ({ day: '2027-01-04T00:00:00', personId: 7, personName: 'Luis', totalHours: 4, status: 'shifted', issue: null, minStartTime: 'x', maxEndTime: 'y', ...o }) as any;
-  expect(hoursToApprove([row({}), row({ locationId: 2, issue: 'auto-clock-out' })], 5)).toEqual({ ready: [], toReview: 1 });
+  expect(hoursToApprove([row({}), row({ locationId: 2, issue: 'auto-clock-out' })], 5)).toMatchObject({ ready: [], toReview: 1, odd: [{ personId: 7, issue: 'auto-clock-out', totalHours: 8 }] });
+});
+
+it('who is still working is neither ready nor odd', () => {
+  const row = (o: object) => ({ day: '2027-01-04T00:00:00', personId: 7, personName: 'Luis', totalHours: 0, status: 'shifted', issue: 'open', ...o }) as any;
+  const found = hoursToApprove([row({})], 5);
+  expect([found.ready, found.odd, found.toReview]).toEqual([[], [], 0]);
+  expect(found.working.map((r) => r.personId)).toEqual([7]);
 });

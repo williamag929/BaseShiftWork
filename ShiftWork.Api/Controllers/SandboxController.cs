@@ -11,7 +11,7 @@ namespace ShiftWork.Api.Controllers
     /// Manages sandbox/demo data for a company during and after onboarding.
     /// </summary>
     [ApiController]
-    [Authorize]
+    [Authorize(Policy = "companies.update")]
     [Route("api/companies/{companyId}/sandbox")]
     public class SandboxController : ControllerBase
     {

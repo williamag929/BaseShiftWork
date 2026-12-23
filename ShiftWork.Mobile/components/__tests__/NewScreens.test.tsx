@@ -25,9 +25,10 @@ jest.mock('@/hooks/queries', () => ({
 }));
 jest.mock('@/hooks/useScheduleData', () => ({ useScheduleData: () => ({ isOnline: true, loading: false, error: null, shifts: mockShifts, refresh: jest.fn() }) }));
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactElement } from 'react';
+import ApprovalsScreen from '@/app/(tabs)/approvals';
 import AskScreen from '@/app/(tabs)/ask';
 import TodayScreen from '@/app/(tabs)/dashboard';
 import ScheduleScreen from '@/app/(tabs)/schedule';
@@ -99,15 +100,19 @@ describe('today', () => {
       { day: '2027-01-04T00:00:00Z', personId: 8, personName: 'Rosa', totalHours: 7.5, status: 'shifted', issue: 'missing-clock-out' },
     ];
     await show(<TodayScreen />);
-    expect(screen.getByText('2 decisiones te esperan')).toBeTruthy(); // their own request is not one of them
+    // Wait for what is on the screen, not for a time: a busy machine takes longer to read.
+    const shown = (text: string | RegExp) => waitFor(() => expect(screen.getByText(text)).toBeTruthy(), { timeout: 5000 });
+    await shown('2 decisiones te esperan'); // their own request is not one of them
     expect(screen.getByText(/^Luis pide tiempo libre, lun 11 ene/)).toBeTruthy();
     expect(screen.getByText('Tiene 1 turno esos días. Habría que cubrirlo.')).toBeTruthy();
     expect(screen.getByText(/1 día tiene algo raro/)).toBeTruthy();
     await press('Rechazar');
     expect(api.patch).toHaveBeenCalledWith('/api/companies/1/timeoff-requests/3/approve', { approved: false });
+    await shown('Ahora no');
     await press('Ahora no');
-    expect(screen.getByText(/Aprobar las horas de 1 persona/)).toBeTruthy();
+    await shown(/Aprobar las horas de 1 persona/);
     await press('Aprobar');
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(api.put).toHaveBeenCalledWith('/api/companies/1/shiftsummaryapprovals', { personId: 7, day: '2027-01-04T00:00:00Z', status: 'approved' });
   });
 
@@ -116,6 +121,73 @@ describe('today', () => {
     await show(<TodayScreen />);
     expect(screen.getByText('Tus decisiones no cargaron')).toBeTruthy();
     expect(screen.queryByText('Nada te espera')).toBeNull();
+  });
+});
+
+describe('days with something unusual', () => {
+  const odd = [{ day: '2027-01-04T00:00:00Z', personId: 8, personName: 'Rosa', totalHours: 7.5, status: 'shifted', issue: 'missing-clock-out' }];
+
+  it('are listed by name for somebody who can correct them, and open', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: [...MANAGER, 'shift-events.update'] };
+    answers.scheduleshiftsummaries = odd;
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText('Falta la salida')).toBeTruthy();
+    await press(/^Rosa, lun 4 ene/);
+    expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/(tabs)/correct-day', params: { personId: '8', day: '2027-01-04', issue: 'missing-clock-out' } });
+  });
+
+  it('are not "nothing needs you" on the first screen', async () => {
+    answers.claims = { permissions: [...MANAGER, 'shift-events.update'] };
+    answers.scheduleshiftsummaries = odd;
+    answers['timeoff-requests'] = [];
+    await show(<TodayScreen />);
+    expect(screen.getByText('1 decisión te espera')).toBeTruthy();
+    expect(screen.queryByText('Nada te espera')).toBeNull();
+  });
+
+  it('the title counts them together with what waits for a decision', async () => {
+    answers.claims = { permissions: [...MANAGER, 'shift-events.update'] };
+    answers.scheduleshiftsummaries = [...odd, { day: '2027-01-04T00:00:00Z', personId: 9, personName: 'Marco', totalHours: 8, status: 'shifted', issue: null }];
+    answers['timeoff-requests'] = [];
+    await show(<TodayScreen />);
+    expect(screen.getByText('2 decisiones te esperan')).toBeTruthy();
+  });
+
+  it('stay a count for somebody who cannot', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: MANAGER };
+    answers.scheduleshiftsummaries = odd;
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText(/1 día tiene algo raro/)).toBeTruthy();
+    expect(screen.queryByText(/^Rosa/)).toBeNull();
+  });
+});
+
+describe('who may correct without being a manager', () => {
+  const foreman = ['shift-events.update', 'schedule-shift-summaries.read'];
+  const rows = [
+    { day: '2027-01-04T00:00:00Z', personId: 8, personName: 'Rosa', totalHours: 7.5, status: 'shifted', issue: 'missing-clock-out' },
+    { day: '2027-01-04T00:00:00Z', personId: 9, personName: 'Marco', totalHours: 0, status: 'shifted', issue: 'open' },
+  ];
+
+  it.each(['assistant', 'hand'] as const)('sees the days to correct on the first screen (%s)', async (mode) => {
+    useModeStore.setState({ mode });
+    answers.claims = { permissions: foreman };
+    answers.scheduleshiftsummaries = rows;
+    await show(<TodayScreen />);
+    if (mode === 'assistant') expect(screen.getByText(/^Rosa, lun 4 ene/)).toBeTruthy();
+    else expect(screen.getByText('Horas por aprobar')).toBeTruthy();
+    expect(screen.queryByText(/^Marco/)).toBeNull();
+  });
+
+  it('is told who is still working, apart from the days with something wrong', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: foreman };
+    answers.scheduleshiftsummaries = rows;
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText(/^Trabajando: Marco, lun 4 ene/)).toBeTruthy();
+    expect(screen.queryByText(/^Marco, lun/)).toBeNull();
   });
 });
 

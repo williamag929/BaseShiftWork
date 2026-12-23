@@ -4,7 +4,7 @@ namespace ShiftWork.Api.Models
     {
         public int KioskQuestionId { get; set; }
         public string QuestionText { get; set; } = string.Empty;
-        public int CompanyId { get; set; }
+        public string CompanyId { get; set; } = string.Empty;
         public bool IsActive { get; set; } = true;
         /// <summary>"text" | "yes_no" | "multiple_choice"</summary>
         public string QuestionType { get; set; } = "yes_no";

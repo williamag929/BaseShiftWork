@@ -67,9 +67,9 @@ export class KioskDeviceService {
     return this.http.post<void>(`${environment.apiUrl}/companies/${companyId}/kiosk-refused-punches/${refusedPunchId}/reviewed`, {});
   }
 
-  acceptRefused(companyId: string, refusedPunchId: number, reason: string): Observable<void> {
+  acceptRefused(companyId: string, refusedPunchId: number, reason: string, confirmed = false): Observable<void> {
     return this.http.post<void>(
-      `${environment.apiUrl}/companies/${companyId}/kiosk-refused-punches/${refusedPunchId}/accept`, { reason });
+      `${environment.apiUrl}/companies/${companyId}/kiosk-refused-punches/${refusedPunchId}/accept`, confirmed ? { reason, confirmed } : { reason });
   }
 
   setRequireKey(companyId: string, required: boolean): Observable<void> {

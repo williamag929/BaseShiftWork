@@ -17,13 +17,19 @@ namespace ShiftWork.Api.DTOs
 
     public record TimesheetCorrectionDto(DateTime At, string By, string Reason, string Before, string After);
 
+    /// <param name="At">Wall time of the punch the answer was given at.</param>
+    /// <param name="Question">Null when the question was deleted.</param>
+    public record TimesheetAnswerDto(string? At, string? Question, string Answer, string? Type = null);
+
     /// <param name="Version">Sent back with a correction, so nobody overwrites times they have not seen.</param>
     public record TimesheetDayDto(int PersonId, string PersonName, DateOnly Day, string Version,
-        IReadOnlyList<TimesheetShiftDto> Shifts, IReadOnlyList<TimesheetCorrectionDto> Corrections);
+        IReadOnlyList<TimesheetShiftDto> Shifts, IReadOnlyList<TimesheetCorrectionDto> Corrections,
+        IReadOnlyList<TimesheetAnswerDto> Answers);
 
     /// <param name="BreakMinutes">Null = leave it to the company's rule.</param>
     public record CorrectedShiftDto(Guid? ClockInId, Guid? ClockOutId, int? LocationId, string? Start, string? End, int? BreakMinutes);
 
     /// <param name="Shifts">Every shift the day should have. One that is left out is removed.</param>
-    public record CorrectTimesheetDayRequest(string Version, [MaxLength(500)] string? Reason, List<CorrectedShiftDto>? Shifts);
+    /// <param name="Confirmed">The person was asked about hours that look wrong and said they are right.</param>
+    public record CorrectTimesheetDayRequest(string Version, [MaxLength(500)] string? Reason, List<CorrectedShiftDto>? Shifts, bool Confirmed = false);
 }

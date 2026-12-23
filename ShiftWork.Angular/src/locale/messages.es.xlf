@@ -3794,6 +3794,18 @@
         <source>For example, the first day of your last payroll. The other periods follow from it.</source>
         <target state="translated">Por ejemplo, el primer día de tu última nómina. Los demás períodos se calculan desde ahí.</target>
       </trans-unit>
+      <trans-unit id="day_correction.confirm_long" datatype="html">
+        <source>A shift is longer than 16 hours. Check the times before saving.</source>
+        <target state="translated">Un turno dura más de 16 horas. Revisa las horas antes de guardar.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_overnight" datatype="html">
+        <source>A shift runs past midnight and the schedule did not plan that. Check the times before saving.</source>
+        <target state="translated">Un turno pasa de la medianoche y el horario no lo tenía. Revisa las horas antes de guardar.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_yes" datatype="html">
+        <source>Yes, the times are right</source>
+        <target state="translated">Sí, las horas están bien</target>
+      </trans-unit>
       <trans-unit id="day_correction.title_add" datatype="html">
         <source>Add hours</source>
         <target state="translated">Agregar horas</target>
@@ -3886,6 +3898,14 @@
         <source>Changes made to this day</source>
         <target state="translated">Cambios hechos a este día</target>
       </trans-unit>
+      <trans-unit id="day_correction.answers" datatype="html">
+        <source>Answers to the questions</source>
+        <target state="translated">Respuestas a las preguntas</target>
+      </trans-unit>
+      <trans-unit id="day_correction.deleted_question" datatype="html">
+        <source>Deleted question</source>
+        <target state="translated">Pregunta borrada</target>
+      </trans-unit>
       <trans-unit id="day_correction.before" datatype="html">
         <source>Before:</source>
         <target state="translated">Antes:</target>
@@ -3894,13 +3914,17 @@
         <source>After:</source>
         <target state="translated">Después:</target>
       </trans-unit>
-      <trans-unit id="day_correction.time_corrected" datatype="html">
-        <source>time corrected by <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</source>
-        <target state="translated">hora corregida en <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</target>
+      <trans-unit id="day_correction.phone_clock" datatype="html">
+        <source>the phone's clock was wrong; the time was corrected by <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</source>
+        <target state="translated">el reloj del teléfono estaba mal; la hora se corrigió <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</target>
       </trans-unit>
-      <trans-unit id="day_correction.arrived_late" datatype="html">
-        <source>arrived <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h later</source>
-        <target state="translated">llegó <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h más tarde</target>
+      <trans-unit id="day_correction.in_received" datatype="html">
+        <source>The clock-in was received <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h after it was made</source>
+        <target state="translated">La marca de entrada se recibió <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h después de hacerla</target>
+      </trans-unit>
+      <trans-unit id="day_correction.out_received" datatype="html">
+        <source>The clock-out was received <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h after it was made</source>
+        <target state="translated">La marca de salida se recibió <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h después de hacerla</target>
       </trans-unit>
       <trans-unit id="day_correction.error_load" datatype="html">
         <source>The day couldn't be loaded. Close this and try again.</source>
@@ -7284,6 +7308,18 @@ What would you like to do?</source>
         <source>Tablets that are not activated can’t send punches until they get a code, and punches older than 7 days are not accepted. Continue?</source>
         <target state="translated">Las tabletas sin activar no pueden enviar fichajes hasta que reciban un código, y los fichajes de más de 7 días no se aceptan. ¿Continuar?</target>
       </trans-unit>
+      <trans-unit id="refused_punches.confirm_long" datatype="html">
+        <source>This punch would make a shift longer than 16 hours. Check it before accepting.</source>
+        <target state="translated">Con este fichaje un turno duraría más de 16 horas. Revísalo antes de aceptarlo.</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.confirm_overnight" datatype="html">
+        <source>This punch would make a shift past midnight that the schedule did not plan. Check it before accepting.</source>
+        <target state="translated">Con este fichaje un turno pasaría de la medianoche y el horario no lo tenía. Revísalo antes de aceptarlo.</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.confirm_no" datatype="html">
+        <source>Not now</source>
+        <target state="translated">Ahora no</target>
+      </trans-unit>
       <trans-unit id="refused_punches.accept" datatype="html">
         <source>Accept</source>
         <target>Aceptar</target>
@@ -7340,9 +7376,9 @@ What would you like to do?</source>
         <source>Tablet</source>
         <target>Tableta</target>
       </trans-unit>
-      <trans-unit id="refused_punches.arrived_late" datatype="html">
-        <source>arrived <x id="INTERPOLATION" equiv-text="{{ punch.arrivedLateHours }}"/> h later</source>
-        <target>llegó <x id="INTERPOLATION" equiv-text="{{ punch.arrivedLateHours }}"/> h después</target>
+      <trans-unit id="refused_punches.received_after" datatype="html">
+        <source>received <x id="INTERPOLATION" equiv-text="{{ punch.arrivedLateHours }}"/> h after it was made</source>
+        <target>se recibió <x id="INTERPOLATION" equiv-text="{{ punch.arrivedLateHours }}"/> h después de hacer la marca</target>
       </trans-unit>
       <trans-unit id="refused_punches.pin_changed" datatype="html">
         <source>Their PIN was changed after this punch</source>
@@ -7395,6 +7431,10 @@ What would you like to do?</source>
       <trans-unit id="refused_punches.too_old" datatype="html">
         <source>Arrived more than 7 days late</source>
         <target>Llegó más de 7 días tarde</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.inactive" datatype="html">
+        <source>The person is not active</source>
+        <target>La persona no está activa</target>
       </trans-unit>
       <trans-unit id="refused_punches.unknown_site" datatype="html">
         <source>The site no longer exists</source>
@@ -8072,6 +8112,46 @@ What would you like to do?</source>
         <source><x id="INTERPOLATION" equiv-text="selecte"/> selected</source>
         <target state="translated"><x id="INTERPOLATION" equiv-text="selecte"/> seleccionados</target>
       </trans-unit>
+      <trans-unit id="kiosk_questions.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Cancelar</target>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_loaded" datatype="html">
+        <source>The questions couldn't be loaded. Clocking out without them.</source>
+        <target state="translated">No se pudieron cargar las preguntas. Se marca la salida sin ellas.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_allowed" datatype="html">
+        <source>The answers weren't saved. Only the employee, or a role that can correct punches, can save them.</source>
+        <target state="translated">Las respuestas no se guardaron. Solo el empleado, o un rol que pueda corregir marcaciones, puede guardarlas.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_saved" datatype="html">
+        <source>The answers weren't saved. Please tell your supervisor.</source>
+        <target state="translated">Las respuestas no se guardaron. Avise a su supervisor.</target>
+      </trans-unit>
+      <trans-unit id="settings.options_ph" datatype="html">
+        <source>Option A
+Option B
+Option C</source>
+        <target state="translated">Opción A
+Opción B
+Opción C</target>
+      </trans-unit>
+      <trans-unit id="settings.edit_question_named" datatype="html">
+        <source>Edit question: <x id="question" equiv-text="q.questionText"/></source>
+        <target state="translated">Editar la pregunta: <x id="question" equiv-text="q.questionText"/></target>
+      </trans-unit>
+      <trans-unit id="settings.delete_question_named" datatype="html">
+        <source>Delete question: <x id="question" equiv-text="q.questionText"/></source>
+        <target state="translated">Eliminar la pregunta: <x id="question" equiv-text="q.questionText"/></target>
+      </trans-unit>
+      <trans-unit id="settings.question_needs_options" datatype="html">
+        <source>Multiple choice needs at least two different options, one per line.</source>
+        <target state="translated">La opción múltiple necesita al menos dos opciones distintas, una por línea.</target>
+      </trans-unit>
+      <trans-unit id="settings.question_needs_type" datatype="html">
+        <source>Choose a question type.</source>
+        <target state="translated">Elija un tipo de pregunta.</target>
+      </trans-unit>
       <trans-unit id="procore.reconnect" datatype="html">
         <source>Procore has to be connected again: enter the client secret and save.</source>
         <target state="translated">Hay que volver a conectar Procore: escribe el secreto del cliente y guarda.</target>
@@ -8079,6 +8159,54 @@ What would you like to do?</source>
       <trans-unit id="procore.secrets_key_missing" datatype="html">
         <source>The server can't keep the secret yet. Its administrator has to set SECRETS_KEY.</source>
         <target state="translated">El servidor todavía no puede guardar el secreto. Su administrador tiene que definir SECRETS_KEY.</target>
+      </trans-unit>
+      <trans-unit id="punch.other_person" datatype="html">
+        <source>You can only record your own times.</source>
+        <target>Solo puede registrar sus propias horas.</target>
+      </trans-unit>
+      <trans-unit id="punch.refused" datatype="html">
+        <source>It was not accepted. The office has it.</source>
+        <target>No se aceptó. La oficina lo tiene.</target>
+      </trans-unit>
+      <trans-unit id="punch.nfc_required" datatype="html">
+        <source>This site requires tapping its NFC tag to clock in or out.</source>
+        <target>Este sitio exige tocar su etiqueta NFC para marcar entrada o salida.</target>
+      </trans-unit>
+      <trans-unit id="punch.time_invalid" datatype="html">
+        <source>Its time is not accepted. The office has it.</source>
+        <target>No se acepta su hora. La oficina lo tiene.</target>
+      </trans-unit>
+      <trans-unit id="punch.try_later" datatype="html">
+        <source>Too many at once. Wait a minute and try again.</source>
+        <target>Demasiados a la vez. Espere un minuto e inténtelo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="punch.conflict" datatype="html">
+        <source>That is already recorded, or does not match the current status.</source>
+        <target>Ya está registrado, o no corresponde al estado actual.</target>
+      </trans-unit>
+      <trans-unit id="punch.save_failed" datatype="html">
+        <source>The time could not be recorded.</source>
+        <target>No se pudo registrar la hora.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.sick_failed" datatype="html">
+        <source>Failed to report sick. Please try again.</source>
+        <target>No se pudo registrar la baja por enfermedad. Inténtelo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_start" datatype="html">
+        <source>Break starts</source>
+        <target>Inicio de descanso</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_end" datatype="html">
+        <source>Break ends</source>
+        <target>Fin de descanso</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_late" datatype="html">
+        <source>Break sent after it was taken</source>
+        <target>Descanso enviado después de tomarlo</target>
+      </trans-unit>
+      <trans-unit id="kiosk.no_permission" datatype="html">
+        <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</source>
+        <target>Esta cuenta no puede registrar las horas de otras personas. Pida a un administrador el permiso "Shift Events - Update", o marque desde su propia aplicación.</target>
       </trans-unit>
     </body>
   </file>

@@ -1,3 +1,6 @@
+using ShiftWork.Api.DTOs;
+using System.Text.Json;
+using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using ShiftWork.Api.Data;
@@ -28,12 +31,16 @@ namespace ShiftWork.Api.Services
         /// One person's punches are recorded one at a time, or requests sent at once would each find nothing and all
         /// be stored. Null when the caller already holds it or the database has no locks; otherwise commit it.
         /// </summary>
-        public static async Task<IDbContextTransaction?> LockAsync(ShiftWorkContext context, string companyId, int personId)
+        public static Task<IDbContextTransaction?> LockAsync(ShiftWorkContext context, string companyId, int personId) =>
+            LockAsync(context, $"punch|{companyId}|{personId}");
+
+        /// <summary>The same for anything else that must be written once.</summary>
+        public static async Task<IDbContextTransaction?> LockAsync(ShiftWorkContext context, string key)
         {
             if (!context.Database.IsNpgsql() || context.Database.CurrentTransaction != null) return null;
             var transaction = await context.Database.BeginTransactionAsync();
             await context.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT pg_advisory_xact_lock(hashtextextended({$"punch|{companyId}|{personId}"}, 0))");
+                $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))");
             return transaction;
         }
 
@@ -55,6 +62,9 @@ namespace ShiftWork.Api.Services
         }
 
         /// <summary>Keeps a punch that is not counted, for the office to look at.</summary>
+        public static Task<bool> IsInactiveAsync(ShiftWorkContext context, string companyId, int personId) =>
+            context.Persons.AnyAsync(p => p.PersonId == personId && p.CompanyId == companyId && p.Status == "Inactive");
+
         public static async Task<bool> HoldForOfficeAsync(ShiftWorkContext context, KioskRefusedPunch punch)
         {
             if (await context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == punch.CompanyId && r.EventLogId == punch.EventLogId)) return true;
@@ -62,6 +72,16 @@ namespace ShiftWork.Api.Services
             context.KioskRefusedPunches.Add(punch);
             await context.SaveChangesAsync();
             return true;
+        }
+
+        /// <summary>
+        /// Answers given after a punch was already held: the phone sends the punch again with them. The first ones stay.
+        /// </summary>
+        public static async Task KeepAnswersAsync(ShiftWorkContext context, KioskRefusedPunch held, int personId, IReadOnlyCollection<KioskAnswerRequest>? answers)
+        {
+            if (answers is not { Count: > 0 } || held.PersonId != personId || held.AnswersJson != null) return;
+            held.AnswersJson = JsonSerializer.Serialize(answers);
+            await context.SaveChangesAsync();
         }
 
         public static async Task<bool> RoomToHoldAsync(ShiftWorkContext context, string companyId, int personId)

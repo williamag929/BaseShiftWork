@@ -70,7 +70,7 @@ it('punches, shows success, and records the clock-in locally', async () => {
   expect(punchMock).toHaveBeenCalledWith('co', expect.objectContaining({
     tagKey: 'KEY', eventLogId: 'uuid-A', geoLocation: '1,2', device: 'Pixel 8',
   }));
-  expect(hook.result.current.state).toEqual({ status: 'success', result: result() });
+  expect(hook.result.current.state).toMatchObject({ status: 'success', result: result(), entry: { kind: 'tag' } });
   expect(saveActiveClockInAt).toHaveBeenCalledWith(new Date('2026-09-30T12:00:00Z').toISOString());
   expect(client.getQueryData<unknown[]>(['shiftEvents', 'co', 1])).toHaveLength(1);
 });

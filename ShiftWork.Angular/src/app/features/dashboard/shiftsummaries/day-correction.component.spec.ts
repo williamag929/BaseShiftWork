@@ -16,7 +16,7 @@ describe('DayCorrectionComponent', () => {
   let closed: boolean[];
 
   const day = (over: Partial<TimesheetDay> = {}): TimesheetDay => ({
-    personId: 5, personName: 'Luis Vega', day: '2027-01-05', version: 'v1', corrections: [],
+    personId: 5, personName: 'Luis Vega', day: '2027-01-05', version: 'v1', corrections: [], answers: [],
     shifts: [{ clockInId: 'a', clockOutId: 'b', locationId: 1, start: '07:00', end: '19:00', breakMinutes: 30, breakAutoDeducted: true, workedMinutes: 690, issue: 'auto-clock-out' }], ...over
   });
   const page = () => fixture.nativeElement as HTMLElement;
@@ -161,6 +161,19 @@ describe('DayCorrectionComponent', () => {
     expect(c.hours({ ...c.shifts[0], end: null })).toBeNull();
   });
 
+  it('shows what the person answered at the punches of the day', async () => {
+    days.get.and.callFake(() => of(day({ answers: [
+      { at: '15:30', question: 'Were you hurt today?', answer: 'No' },
+      { at: '15:30', question: null, answer: 'All good' }
+    ] })));
+    await open();
+    const answers = page().querySelector('[data-answers]')!.textContent!;
+    expect(answers).toContain('Were you hurt today?');
+    expect(answers).toContain('15:30');
+    expect(answers).toContain('Deleted question');
+    expect(answers).toContain('All good');
+  });
+
   it('shows who changed the day, when and why', async () => {
     days.get.and.callFake(() => of(day({ corrections: [{ at: '2027-01-06T15:00:00Z', by: 'Marta Ríos', reason: 'Olvidó salir', before: '07:00–19:00', after: '07:00–15:30' }] })));
     await open();
@@ -175,9 +188,55 @@ describe('DayCorrectionComponent', () => {
     ] }] })));
     await open();
     const text = page().querySelector('fieldset')!.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('Clock-in: time corrected by 180 min');
-    expect(text).toContain('Clock-in: arrived 5 h later');
-    expect(text).toContain('Clock-out: arrived 2 h later');
-    expect(text).not.toContain('Clock-out: time corrected');
+    expect(text).toContain("Clock-in: the phone's clock was wrong; the time was corrected by 180 min");
+    expect(text).toContain('The clock-in was received 5 h after it was made');
+    expect(text).toContain('The clock-out was received 2 h after it was made');
+    expect(text).not.toContain('Clock-out: the phone');
+    const notes = page().querySelectorAll('fieldset [data-test="note"]');
+    expect(notes.length).toBe(3);
+    notes.forEach(n => expect(n.querySelector('mat-icon')!.textContent!.trim()).toBe('info'));
+  });
+
+  for (const [code, says] of [['long', 'longer than 16 hours'], ['overnight', 'past midnight and the schedule did not plan that']]) {
+    it(`takes a second, separate yes when the server doubts the hours (${code})`, async () => {
+      days.correct.and.returnValues(throwError(() => ({ status: 400, error: { code } })), of(day({ version: 'v2' })));
+      await open();
+      await type('end', '15:30');
+      await type('reason', 'Olvidó salir');
+      await c.save(true);
+      fixture.detectChanges();
+
+      expect(page().querySelector('[role=alert]')!.textContent).toContain(says);
+      expect(days.correct.calls.mostRecent().args[6]).toBeFalse();
+      expect(approvals.upsertApproval).not.toHaveBeenCalled();
+
+      button('Yes, the times are right').click();
+      await fixture.whenStable();
+      expect(days.correct.calls.mostRecent().args[6]).toBeTrue();
+      expect(approvals.upsertApproval).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it('drops the question when the day is read again', async () => {
+    days.correct.and.returnValue(throwError(() => ({ status: 400, error: { code: 'long' } })));
+    await open();
+    await type('end', '15:30');
+    await type('reason', 'Olvidó salir');
+    await c.save(false);
+    days.get.and.callFake(() => of(day({ version: 'v2', shifts: [{ ...day().shifts[0], end: '15:30' }] })));
+    c.load();
+    fixture.detectChanges();
+    expect(button('Yes, the times are right')).toBeUndefined();
+  });
+
+  it('asks again when the times change after the question', async () => {
+    days.correct.and.returnValue(throwError(() => ({ status: 400, error: { code: 'long' } })));
+    await open();
+    await type('end', '15:30');
+    await type('reason', 'Olvidó salir');
+    await c.save(false);
+    fixture.detectChanges();
+    await type('end', '16:00');
+    expect(button('Yes, the times are right')).toBeUndefined();
   });
 });

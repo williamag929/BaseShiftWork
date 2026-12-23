@@ -24,29 +24,34 @@ namespace ShiftWork.Api.Controllers
         private readonly IMapper _mapper;
         private readonly string _photoBucket;
 
-        public ShiftEventsController(IShiftEventService shiftEventService, ILogger<ShiftEventsController> logger, IMapper mapper, IConfiguration? configuration = null)
+        private readonly IPunchCallerService _callers;
+
+        public ShiftEventsController(IShiftEventService shiftEventService, ILogger<ShiftEventsController> logger, IMapper mapper,
+            IPunchCallerService callers, IConfiguration? configuration = null)
         {
+            _callers = callers;
             _photoBucket = configuration == null ? PhotoFile.DefaultBucket : PhotoFile.Bucket(configuration);
             _shiftEventService = shiftEventService;
             _logger = logger;
             _mapper = mapper;
         }
 
-        // Only the Mobile app's API JWT carries a personId claim. Angular (Firebase) tokens don't, and
-        // kiosk punches use /api/kiosk, so manager entries and kiosks never reach the NFC rule.
+        // A session that names its person is the employee app's: its clock is not a manager typing.
         private bool IsOwnPhonePunch(ShiftEventDto dto) =>
             int.TryParse(User.FindFirstValue("personId"), out var callerPersonId) && callerPersonId == dto.PersonId;
 
-        // What a manager types for a past day is marked as such, and may be old.
         private static bool IsClockPunch(ShiftEventDto dto) =>
-            PunchTypes.Normalize(dto.EventType) is PunchTypes.ClockIn or PunchTypes.ClockOut
-            && dto.EventObject?.Contains("\"manualClock", StringComparison.Ordinal) != true;
+            PunchTypes.Normalize(dto.EventType) is PunchTypes.ClockIn or PunchTypes.ClockOut;
+
+        private static bool IsBreakPunch(ShiftEventDto dto) =>
+            PunchTypes.Normalize(dto.EventType) is PunchTypes.BreakStart or PunchTypes.BreakEnd;
 
         [HttpPost]
         [Authorize(Policy = "shift-events.create")]
         [PhonePunchLimit]
         [ProducesResponseType(typeof(ShiftEventDto), 201)]
         [ProducesResponseType(400)]
+        [ProducesResponseType(403)]
         [ProducesResponseType(409)]
         [ProducesResponseType(500)]
         public async Task<ActionResult<ShiftEventDto>> CreateShiftEvent(string companyId,[FromBody] ShiftEventDto shiftEventDto)
@@ -61,29 +66,64 @@ namespace ShiftWork.Api.Controllers
 
             try
             {
-                if (IsOwnPhonePunch(shiftEventDto))
+                var caller = await _callers.ResolveAsync(User, companyId);
+                var own = caller.PersonId == shiftEventDto.PersonId;
+                if (!caller.MayCorrect)
                 {
-                    // As on the phone's own route: only a photo uploaded here is kept.
-                    if (!PhotoLinks.IsOurs(shiftEventDto.PhotoUrl, _photoBucket)) shiftEventDto.PhotoUrl = null;
-
-                    // Older app builds punch here. Their clock is trusted no further than a tablet's.
-                    if (IsClockPunch(shiftEventDto) && shiftEventDto.EventDate != default)
+                    if (!own)
                     {
-                        try
-                        {
-                            PunchTime.Resolve(shiftEventDto.EventDate, DateTime.UtcNow);
-                        }
-                        catch (ArgumentException ex)
-                        {
-                            if (!await _shiftEventService.HoldRefusedPhonePunchAsync(shiftEventDto,
-                                PunchTime.Utc(shiftEventDto.EventDate) > DateTime.UtcNow ? "future" : "too_old"))
-                            {
-                                return StatusCode(429, new { code = "punch_try_later", message = "Too many punches at once. It will be sent again." });
-                            }
-                            return BadRequest(new { code = "EVENT_DATE_INVALID", message = ex.Message });
-                        }
+                        return StatusCode(403, new { code = "other_person", message = "You can only record your own times." });
                     }
+                    shiftEventDto.EventObject = PunchMarks.Remove(shiftEventDto.EventObject);
+                    shiftEventDto.GeofenceStatus = null;
+                    shiftEventDto.GeofenceDistanceMeters = null;
+                    shiftEventDto.GeofenceReviewedAt = null;
+                    shiftEventDto.GeofenceReviewedByPersonId = null;
+                }
 
+                // As on the phone's own route: only a photo uploaded here is kept, also with a refused punch.
+                if (own && !PhotoLinks.IsOurs(shiftEventDto.PhotoUrl, _photoBucket)) shiftEventDto.PhotoUrl = null;
+
+                // What somebody who may correct types for a past day is marked as such, and may be old.
+                var correction = caller.MayCorrect && PunchMarks.Read(shiftEventDto.EventObject).Manual;
+                var isClock = IsClockPunch(shiftEventDto);
+                if (!correction && (isClock || IsBreakPunch(shiftEventDto))
+                    && await _shiftEventService.IsInactiveAsync(companyId, shiftEventDto.PersonId))
+                {
+                    return await HoldAsync(shiftEventDto, "inactive",
+                        StatusCode(403, new { code = "punch_refused", message = "This punch was not accepted. The office has it." }));
+                }
+
+                // Older app builds punch here. Their clock is trusted no further than a tablet's.
+                var typedByAManager = caller.MayCorrect && (!IsOwnPhonePunch(shiftEventDto) || correction);
+                // A break counts from the time it says, so one not made just now is for the office to look at.
+                if (!caller.MayCorrect && IsBreakPunch(shiftEventDto) && shiftEventDto.EventDate != default)
+                {
+                    var age = DateTime.UtcNow - PunchTime.Utc(shiftEventDto.EventDate);
+                    if (age.Duration() > PunchTime.KeptAfter)
+                    {
+                        return await HoldAsync(shiftEventDto,
+                            age < TimeSpan.Zero ? "future" : age > PunchTime.MaxPunchAge ? "too_old" : "break_late",
+                            BadRequest(new { code = "EVENT_DATE_INVALID", message = "A break is recorded when it is taken." }));
+                    }
+                }
+
+                if (!typedByAManager && isClock && shiftEventDto.EventDate != default)
+                {
+                    try
+                    {
+                        PunchTime.Resolve(shiftEventDto.EventDate, DateTime.UtcNow);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        return await HoldAsync(shiftEventDto,
+                            PunchTime.Utc(shiftEventDto.EventDate) > DateTime.UtcNow ? "future" : "too_old",
+                            BadRequest(new { code = "EVENT_DATE_INVALID", message = ex.Message }));
+                    }
+                }
+
+                if (own && !correction)
+                {
                     await _shiftEventService.EnsureNfcNotRequiredAsync(shiftEventDto);
                 }
 
@@ -124,6 +164,11 @@ namespace ShiftWork.Api.Controllers
                 return StatusCode(500, "An internal server error occurred.");
             }
         }
+
+        private async Task<ActionResult> HoldAsync(ShiftEventDto punch, string reason, ActionResult answer) =>
+            await _shiftEventService.HoldRefusedPhonePunchAsync(punch, reason)
+                ? answer
+                : StatusCode(429, new { code = "punch_try_later", message = "Too many punches at once. It will be sent again." });
 
         [HttpGet("{eventLogId}")]
         [Authorize(Policy = "shift-events.read")]
@@ -228,6 +273,11 @@ namespace ShiftWork.Api.Controllers
                     return NotFound();
                 }
                 return Ok(_mapper.Map<ShiftEventDto>(updated));
+            }
+            catch (PersonNotInCompanyException ex)
+            {
+                _logger.LogWarning(ex, "Rejected change of shift event {EventLogId} in company {CompanyId}", eventLogId, companyId);
+                return NotFound(new { message = "Person not found in this company." });
             }
             catch (Exception ex)
             {

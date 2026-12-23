@@ -12,30 +12,34 @@ using ShiftWork.Api.Models;
 
 namespace ShiftWork.Api.Services
 {
-    /// <param name="Problem">not_found, changed, reason, times, future, overlap, break, location or nothing; null when saved.</param>
+    /// <param name="Problem">not_found, changed, reason, times, future, overlap, break, location, long, overnight or nothing; null when saved.</param>
     public record TimesheetDayResult(TimesheetDayDto? Day, string? Problem = null);
 
     public interface ITimesheetDayService
     {
         Task<TimesheetDayDto?> GetAsync(string companyId, int personId, DateOnly day);
         Task<TimesheetDayResult> CorrectAsync(string companyId, int personId, DateOnly day, CorrectTimesheetDayRequest request, ActingPerson actor);
-        /// <summary>Turns a held tablet punch into a punch. Null when done, else not_found, done, future or overlap.</summary>
-        Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor);
+        /// <summary>Turns a held tablet punch into a punch. Null when done, else not_found, done, future, overlap, long or overnight.</summary>
+        Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor, bool confirmed = false);
     }
 
     /// <summary>Reads and corrects the clock times of one person's day. Everything is saved together with who did it and why.</summary>
     public class TimesheetDayService : ITimesheetDayService
     {
         private const string TimeFormat = "HH:mm";
+        private static readonly TimeSpan MaxUnconfirmed = TimeSpan.FromHours(16);
 
         private readonly ShiftWorkContext _context;
         private readonly IWorkedTimeService _workedTime;
         private readonly ICompanyTimeZoneService _companyZone;
         private readonly IPeopleService _people;
+        private readonly IPlannedShiftService _planned;
         private readonly TimeProvider _time;
 
-        public TimesheetDayService(ShiftWorkContext context, IWorkedTimeService workedTime, ICompanyTimeZoneService companyZone, IPeopleService people, TimeProvider time)
+        public TimesheetDayService(ShiftWorkContext context, IWorkedTimeService workedTime, ICompanyTimeZoneService companyZone, IPeopleService people,
+            IPlannedShiftService planned, TimeProvider time)
         {
+            _planned = planned;
             _context = context;
             _workedTime = workedTime;
             _companyZone = companyZone;
@@ -70,7 +74,8 @@ namespace ShiftWork.Api.Services
                 s.Shift.ClockInId, s.Shift.ClockOutId, s.LocationId,
                 Wall(s.Shift.InUtc, zone(s.Shift.LocationId)), Wall(s.Shift.OutUtc, zone(s.Shift.LocationId)),
                 BreakOf(s), s.Shift.BreakAutoDeducted, s.Shift.WorkedMinutes, ScheduleShiftSummaryService.IssueFor(new[] { s.Shift }),
-                NotesOf(s.Shift, punches))).ToList(), corrections);
+                NotesOf(s.Shift, punches))).ToList(), corrections,
+                await AnswersAsync(companyId, shifts, zone));
         }
 
         // Only what a device sent and nobody has typed over: a time entered by hand is always "late".
@@ -80,8 +85,8 @@ namespace ShiftWork.Api.Services
             foreach (var (id, type) in new[] { (shift.ClockInId, PunchTypes.ClockIn), (shift.ClockOutId, PunchTypes.ClockOut) })
             {
                 if (id is not { } key || !punches.TryGetValue(key, out var punch) || punch.KioskDevice == null) continue;
+                if (PunchMarks.Read(punch.EventObject).Manual) continue;
                 var data = Data(punch.EventObject);
-                if (data.Any(p => p.Key.StartsWith("manualClock", StringComparison.OrdinalIgnoreCase))) continue;
 
                 int? moved = data["clockCorrectedSeconds"] is JsonValue value && value.TryGetValue<long>(out var seconds)
                     ? (int)Math.Round(seconds / 60.0) : null;
@@ -89,6 +94,24 @@ namespace ShiftWork.Api.Services
                 if (moved != null || hours >= 1) notes.Add(new PunchNoteDto(type, moved, hours >= 1 ? hours : null));
             }
             return notes;
+        }
+
+        private async Task<List<TimesheetAnswerDto>> AnswersAsync(string companyId, IReadOnlyList<AttributedShift> shifts, Func<int?, TimeZoneInfo> zone)
+        {
+            var times = shifts
+                .SelectMany(s => new[] { (Id: s.Shift.ClockInId, Utc: s.Shift.InUtc, Site: s.Shift.LocationId), (Id: s.Shift.ClockOutId, Utc: s.Shift.OutUtc, Site: s.Shift.LocationId) })
+                .Where(p => p.Id != null)
+                .ToDictionary(p => p.Id!.Value, p => (p.Utc, Wall: Wall(p.Utc, zone(p.Site))));
+            var punches = times.Keys.ToList();
+            var answers = await _context.KioskAnswers.AsNoTracking().Where(a => punches.Contains(a.ShiftEventId)).ToListAsync();
+            var questions = await KioskAnswers.QuestionsAsync(_context, answers.Select(a => a.KioskQuestionId));
+            return answers
+                .Select(a => (Answer: a, Question: questions.GetValueOrDefault(a.KioskQuestionId), At: times[a.ShiftEventId]))
+                .Where(a => a.Question == null || KioskAnswers.SameCompany(a.Question.CompanyId, companyId))
+                // By the instant, not the clock reading: a night shift ends at an earlier hour than it starts.
+                .OrderBy(a => a.At.Utc).ThenBy(a => a.Question?.DisplayOrder ?? int.MinValue).ThenBy(a => a.Answer.KioskAnswerId)
+                .Select(a => new TimesheetAnswerDto(a.At.Wall, a.Answer.QuestionText ?? a.Question?.QuestionText, a.Answer.AnswerText, a.Question?.QuestionType))
+                .ToList();
         }
 
         public async Task<TimesheetDayResult> CorrectAsync(string companyId, int personId, DateOnly day, CorrectTimesheetDayRequest request, ActingPerson actor)
@@ -126,6 +149,10 @@ namespace ShiftWork.Api.Services
             }
             if (Overlap(rows.Select(r => (r.In, r.Out)).Concat(near.Where(s => s.Shift.Day != day).Select(s => (s.Shift.InUtc, s.Shift.OutUtc))))) return Refuse("overlap");
 
+            var typed = rows.Where(r => r.In != null && r.Out != null && (r.In != r.Was?.Shift.InUtc || r.Out != r.Was?.Shift.OutUtc))
+                .Select(r => (r.In!.Value, r.Out!.Value, r.Zone)).ToList();
+            if (!request.Confirmed && await DoubtAsync(companyId, personId, typed) is { } doubt) return Refuse(doubt);
+
             if (!await ApplyAsync(companyId, personId, before, rows, actor)) return Refuse("nothing");
 
             string Describe(int? site, DateTime? start, DateTime? end, TimeZoneInfo tz, int? pause) =>
@@ -149,7 +176,22 @@ namespace ShiftWork.Api.Services
             return new TimesheetDayResult(await GetAsync(companyId, personId, day));
         }
 
-        public async Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor)
+        /// <summary>Times set now that are more likely a slip than a shift: they need a second yes.</summary>
+        private async Task<string?> DoubtAsync(string companyId, int personId, IReadOnlyList<(DateTime In, DateTime Out, TimeZoneInfo Zone)> shifts)
+        {
+            if (shifts.Any(s => s.Out - s.In > MaxUnconfirmed)) return "long";
+            foreach (var shift in shifts)
+            {
+                var start = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(shift.In, shift.Zone));
+                if (start == DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(shift.Out, shift.Zone))) continue;
+                var planned = await _planned.GetAsync(companyId, start, start);
+                if (!planned.Any(p => p.PersonId == personId && DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(p.EndUtc, shift.Zone)) > start))
+                    return "overnight";
+            }
+            return null;
+        }
+
+        public async Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor, bool confirmed = false)
         {
             var held = await _context.KioskRefusedPunches
                 .FirstOrDefaultAsync(r => r.KioskRefusedPunchId == refusedPunchId && r.CompanyId == companyId);
@@ -164,13 +206,23 @@ namespace ShiftWork.Api.Services
             var zone = ZoneOf(sites, await _companyZone.GetAsync(companyId))(siteId);
             var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(at, zone));
             var near = await _workedTime.GetAsync(companyId, day.AddDays(-1), day.AddDays(1), held.PersonId);
-            if (near.Any(s => s.Shift.InUtc < at && at < s.Shift.OutUtc)) return "overlap";
-
             var type = PunchTypes.Normalize(held.EventType);
+            // A break is inside its shift by nature; only the two ends of one can double the hours.
+            var isBreak = BreakPunches.Contains(held.EventType);
+            if (!isBreak && near.Any(s => s.Shift.InUtc < at && at < s.Shift.OutUtc)) return "overlap";
+
+            if (isBreak && near.FirstOrDefault(s => s.Shift.InUtc < at && at < s.Shift.OutUtc) is { } around) day = around.Shift.Day;
+            var open = type != PunchTypes.ClockOut ? null : near.LastOrDefault(s => s.Shift.OutUtc == null && s.Shift.InUtc < at &&
+                at - s.Shift.InUtc < WorkedTimeCalculator.MaxShift);
             // A clock-out after midnight belongs to the day its shift started.
-            if (type == PunchTypes.ClockOut && near.LastOrDefault(s => s.Shift.OutUtc == null && s.Shift.InUtc < at &&
-                    at - s.Shift.InUtc < WorkedTimeCalculator.MaxShift) is { } open)
-                day = open.Shift.Day;
+            if (open != null) day = open.Shift.Day;
+
+            var closed = type != PunchTypes.ClockIn ? null : near.FirstOrDefault(s => s.Shift.InUtc == null && s.Shift.OutUtc > at &&
+                s.Shift.OutUtc - at < WorkedTimeCalculator.MaxShift);
+            var completed = open?.Shift.InUtc is { } began ? (In: began, Out: at, Zone: zone)
+                : closed?.Shift.OutUtc is { } ended ? (In: at, Out: ended, Zone: zone)
+                : ((DateTime In, DateTime Out, TimeZoneInfo Zone)?)null;
+            if (!confirmed && completed is { } whole && await DoubtAsync(companyId, held.PersonId, new[] { whole }) is { } doubt) return doubt;
 
             var by = await NameOfAsync(actor);
             _context.ShiftEvents.Add(new ShiftEvent
@@ -178,11 +230,10 @@ namespace ShiftWork.Api.Services
                 EventLogId = held.EventLogId, CompanyId = companyId, PersonId = held.PersonId, EventType = type, EventDate = at,
                 LocationId = siteId, PhotoUrl = held.PhotoUrl, GeoLocation = held.GeoLocation, KioskDevice = held.KioskDevice,
                 CreatedAt = Now, CreatedBy = actor.CompanyUserId ?? actor.PersonId?.ToString(CultureInfo.InvariantCulture),
-                EventObject = Mark(null, type, false, null),
+                EventObject = isBreak ? null : Mark(null, type, false, null),
             });
             if (held.AnswersJson != null)
-                _context.KioskAnswers.AddRange(JsonSerializer.Deserialize<List<KioskAnswerRequest>>(held.AnswersJson)!.Select(a =>
-                    new KioskAnswer { ShiftEventId = held.EventLogId, KioskQuestionId = a.KioskQuestionId, AnswerText = a.AnswerText }));
+                await KioskAnswers.AddAsync(_context, companyId, held.EventLogId, JsonSerializer.Deserialize<List<GivenAnswer>>(held.AnswersJson)!);
 
             var site = siteId is { } found ? sites[found].Name + " " : "";
             _context.PunchCorrections.Add(new PunchCorrection
@@ -190,7 +241,7 @@ namespace ShiftWork.Api.Services
                 PunchCorrectionId = Guid.NewGuid(), CompanyId = companyId, PersonId = held.PersonId, Day = day,
                 Reason = !string.IsNullOrWhiteSpace(reason) ? reason.Trim()
                     : held.Tablet == DevicePunches.PhoneSource ? "Accepted phone punch" : "Accepted tablet punch",
-                Before = string.Empty, After = type == PunchTypes.ClockIn ? $"{site}{Wall(at, zone)}–?" : $"{site}?–{Wall(at, zone)}",
+                Before = string.Empty, After = isBreak ? $"{site}{Wall(at, zone)}" : type == PunchTypes.ClockIn ? $"{site}{Wall(at, zone)}–?" : $"{site}?–{Wall(at, zone)}",
                 CorrectedAt = Now, CorrectedByName = by,
                 CorrectedByPersonId = actor.PersonId, CorrectedByCompanyUserId = actor.CompanyUserId,
             });

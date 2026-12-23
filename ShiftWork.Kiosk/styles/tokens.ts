@@ -1,40 +1,29 @@
 // Design tokens — single source of truth for the kiosk UI.
-// Apple Human Interface Guidelines inspired: OLED-optimized blacks, iOS system colors.
+// Loqzen Patina colors (Docs/brand). Type is sized to be read at arm's length and further.
 
 export const colors = {
-  // Brand — iOS system blue (dark mode accessible #0A84FF)
-  primary: '#0A84FF',
-  primaryDark: '#0062CC',
-  primaryLight: 'rgba(10,132,255,0.15)',
-
-  // Backgrounds — true OLED black palette matching iOS dark mode
-  background: '#000000',
-  surface: '#1C1C1E',       // iOS grouped background
-  surfaceElevated: '#2C2C2E', // iOS secondary fill
-  surfaceBorder: 'rgba(84,84,88,0.65)', // iOS separator
-
-  // Glass — frosted panel effect
-  glass: 'rgba(44,44,46,0.92)',
+  primary: '#8FD0B8',
+  primaryDark: '#5FB396',
+  primaryLight: 'rgba(143,208,184,0.15)',
+  background: '#0C231F',
+  surface: '#15362F',
+  surfaceElevated: '#1D463D',
+  surfaceBorder: '#2C5A4F',
+  glass: 'rgba(29,70,61,0.92)',
   glassBorder: 'rgba(255,255,255,0.08)',
-  separator: 'rgba(84,84,88,0.36)', // hairline divider
-
-  // Text — iOS dark mode label hierarchy
+  separator: 'rgba(146,176,165,0.36)',
   text: '#FFFFFF',
-  textSecondary: 'rgba(235,235,245,0.6)',  // secondary label
-  textMuted: 'rgba(235,235,245,0.3)',      // tertiary label
-  textOnPrimary: '#FFFFFF',
-
-  // Status — Apple system colors (dark mode)
-  success: '#30D158',                      // iOS system green
-  successLight: 'rgba(48,209,88,0.15)',
-  warning: '#FF9F0A',                      // iOS system orange
-  warningLight: 'rgba(255,159,10,0.15)',
-  danger: '#FF453A',                       // iOS system red
-  dangerLight: 'rgba(255,69,58,0.15)',
-
-  clockIn: '#30D158',
-  clockOut: '#FF453A',
-
+  textSecondary: '#C3D9D0',
+  textMuted: '#92B0A5',
+  textOnPrimary: '#0C231F',
+  success: '#8FD0B8',
+  successLight: 'rgba(143,208,184,0.15)',
+  warning: '#F0A377',
+  warningLight: 'rgba(240,163,119,0.15)',
+  danger: '#FF8FA8',
+  dangerLight: 'rgba(255,143,168,0.15)',
+  clockIn: '#8FD0B8',
+  clockOut: '#F0A377',
   overlay: 'rgba(0,0,0,0.72)',
 } as const;
 
@@ -57,17 +46,16 @@ export const radius = {
 } as const;
 
 export const typography = {
-  // Apple type scale with exact letter-spacing values
   display: { fontSize: 56, fontWeight: '700' as const, letterSpacing: -2 },
-  h1:      { fontSize: 34, fontWeight: '700' as const, letterSpacing: 0.37 },  // Large Title
-  h2:      { fontSize: 28, fontWeight: '700' as const, letterSpacing: 0.36 },  // Title 1
-  h3:      { fontSize: 22, fontWeight: '600' as const, letterSpacing: 0.35 },  // Title 2
-  title:   { fontSize: 17, fontWeight: '600' as const, letterSpacing: -0.41 }, // Headline
-  body:    { fontSize: 17, fontWeight: '400' as const, letterSpacing: -0.41 }, // Body
-  callout: { fontSize: 16, fontWeight: '400' as const, letterSpacing: -0.32 }, // Callout
-  label:   { fontSize: 15, fontWeight: '500' as const, letterSpacing: -0.24 }, // Subheadline
-  footnote:{ fontSize: 13, fontWeight: '400' as const, letterSpacing: -0.08 }, // Footnote
-  caption: { fontSize: 12, fontWeight: '400' as const, letterSpacing: 0 },     // Caption 2
+  h1:      { fontSize: 36, fontWeight: '700' as const, letterSpacing: 0.37 },
+  h2:      { fontSize: 30, fontWeight: '700' as const, letterSpacing: 0.36 },
+  h3:      { fontSize: 26, fontWeight: '600' as const, letterSpacing: 0.35 },
+  title:   { fontSize: 22, fontWeight: '600' as const, letterSpacing: -0.41 },
+  body:    { fontSize: 20, fontWeight: '400' as const, letterSpacing: -0.41 },
+  callout: { fontSize: 18, fontWeight: '400' as const, letterSpacing: -0.32 },
+  label:   { fontSize: 18, fontWeight: '500' as const, letterSpacing: -0.24 },
+  footnote:{ fontSize: 16, fontWeight: '400' as const, letterSpacing: -0.08 },
+  caption: { fontSize: 16, fontWeight: '400' as const, letterSpacing: 0 },
 } as const;
 
 export const shadow = {

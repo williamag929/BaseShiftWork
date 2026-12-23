@@ -358,3 +358,7 @@
   margin: 0 0 20px;
   color: var(--lz-ink-muted);
 }
+
+.question-error {
+  color: var(--lz-danger-ink);
+}
