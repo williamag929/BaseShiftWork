@@ -1479,7 +1479,7 @@ export class ScheduleGridComponent implements OnInit {
 
         const schedule: Schedule = {
           scheduleId: 0,
-          name: `Bulk schedule for ${date.toDateString()}`,
+          name: `Bulk schedule for ${this.utcDayLabel(date)}`,
           companyId: this.activeCompany.companyId,
           personId,
           locationId: this.bulkLocationId,
@@ -1525,6 +1525,12 @@ export class ScheduleGridComponent implements OnInit {
       // All shifts created successfully — close the bulk modal
       this.closeAddSchedulePlaceholder();
     }
+  }
+
+  /** "Mon Dec 21 2026" for a day held as UTC midnight; toDateString would give the local day before. */
+  private utcDayLabel(date: Date): string {
+    const [weekday, day, month, year] = date.toUTCString().replace(',', '').split(' ');
+    return `${weekday} ${month} ${day} ${year}`;
   }
 
   private getBulkDateRange(start: Date, end: Date): Date[] {
