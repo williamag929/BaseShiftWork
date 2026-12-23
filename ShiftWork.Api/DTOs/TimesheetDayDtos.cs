@@ -11,7 +11,7 @@ namespace ShiftWork.Api.DTOs
 
     /// <summary>One punch of the shift and its photo, if one was taken. The link is signed as it is sent.</summary>
     /// <param name="Punch">"clockin" or "clockout".</param>
-    public record PunchPhotoDto(string Punch, string? PhotoUrl);
+    public record PunchPhotoDto(string Punch, string? PhotoUrl, string? TakenAt = null);
 
     /// <summary>What happened to a punch from a device on its way in.</summary>
     /// <param name="Punch">"clockin" or "clockout".</param>

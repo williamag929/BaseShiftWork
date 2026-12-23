@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Services;
 
@@ -17,7 +18,8 @@ namespace ShiftWork.Api.Controllers
 
         private readonly IOwnHoursService _ownHours;
 
-        public TimesheetDaysController(ITimesheetDayService days, IActingPersonService actingPerson, IOwnHoursService ownHours)
+        public TimesheetDaysController(ITimesheetDayService days, IActingPersonService actingPerson, IOwnHoursService ownHours,
+            IAuthorizationService authorization, IConfiguration configuration)
         {
             _ownHours = ownHours;
             _days = days;

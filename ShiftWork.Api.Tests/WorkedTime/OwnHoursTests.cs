@@ -25,6 +25,11 @@ public class OwnHoursTests : IDisposable
         _w.Db.Roles.Add(new Role { RoleId = 902, Name = "Approver", Description = "", CompanyId = OtherCompany });
         _w.Db.RolePermissions.Add(new RolePermission { RoleId = 900, PermissionId = 900 });
         _w.Db.RolePermissions.Add(new RolePermission { RoleId = 902, PermissionId = 900 });
+        _w.Db.Permissions.Add(new Permission { PermissionId = 901, Key = "schedule-shift-summaries.read", Name = "Read" });
+        _w.Db.RolePermissions.Add(new RolePermission { RoleId = 900, PermissionId = 901 });
+        _w.Db.RolePermissions.Add(new RolePermission { RoleId = 902, PermissionId = 901 });
+        _w.Db.Roles.Add(new Role { RoleId = 903, Name = "Approves without reading", Description = "", CompanyId = CompanyId });
+        _w.Db.RolePermissions.Add(new RolePermission { RoleId = 903, PermissionId = 900 });
         _w.Person(5, "Ana", email: "ana@x.com");
         _w.Person(9, "Marta", email: "marta@x.com");
         _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
@@ -34,9 +39,9 @@ public class OwnHoursTests : IDisposable
 
     public void Dispose() => _w.Dispose();
 
-    private void Member(string id, string email, int role, bool active = true, string companyId = CompanyId)
+    private void Member(string id, string email, int role, bool active = true, string companyId = CompanyId, string? uid = null, Guid? account = null)
     {
-        _w.Db.CompanyUsers.Add(new CompanyUser { CompanyUserId = id, Uid = "uid-" + id, Email = email, DisplayName = id, CompanyId = companyId, IsActive = active });
+        _w.Db.CompanyUsers.Add(new CompanyUser { CompanyUserId = id, Uid = uid ?? "uid-" + id, Email = email, DisplayName = id, CompanyId = companyId, IsActive = active, AccountId = account });
         _w.Db.UserRoles.Add(new UserRole { CompanyUserId = id, RoleId = role, CompanyId = companyId });
     }
 
@@ -109,5 +114,109 @@ public class OwnHoursTests : IDisposable
         var own = await new OwnHoursService(_w.Db).ForAsync(CompanyId, Ana);
 
         Assert.Equal(("another", null), (own.Approval(5), own.Approval(9)));
+    }
+
+    private void Profile(string companyUserId, int personId) =>
+        _w.Db.CompanyUserProfiles.Add(new CompanyUserProfile { CompanyUserId = companyUserId, CompanyId = CompanyId, RoleId = 901, PersonId = personId });
+
+    private async Task<OwnHours> Own(ActingPerson actor)
+    {
+        await _w.Db.SaveChangesAsync();
+        return await new OwnHoursService(_w.Db).ForAsync(CompanyId, actor);
+    }
+
+    [Theory]
+    [InlineData("temp_0f")]   // Added to the team, never invited.
+    [InlineData("invite_0f")] // Invited, never accepted.
+    public async Task SomebodyWhoNeverSignedIn_CannotBeWaitedFor(string uid)
+    {
+        Member("cu-marta", "marta@x.com", role: 900, uid: uid);
+
+        Assert.Equal("self", (await Own(Ana)).Approval(5));
+    }
+
+    [Fact]
+    public async Task SomebodyWhoCannotReadTheHours_CannotBeWaitedFor()
+    {
+        Member("cu-marta", "marta@x.com", role: 903);
+
+        Assert.Equal("self", (await Own(Ana)).Approval(5));
+    }
+
+    [Fact]
+    public async Task AnAccountWhosePersonIsInactive_CannotSignIn()
+    {
+        var account = Guid.NewGuid();
+        Member("cu-marta", "marta@x.com", role: 900, account: account);
+        _w.Person(12, "Marta left", email: "left@x.com");
+        _w.Db.Persons.Local.Single(p => p.PersonId == 12).AccountId = account;
+        _w.Db.Persons.Local.Single(p => p.PersonId == 12).Status = "Inactive";
+
+        Assert.Equal("self", (await Own(Ana)).Approval(5));
+    }
+
+    [Fact]
+    public async Task ALoginThroughTheNewAccounts_CountsAsSomebodyElse()
+    {
+        Member("cu-new", "new@x.com", role: 900, uid: "account-0f", account: Guid.NewGuid());
+
+        Assert.Equal("another", (await Own(Ana)).Approval(5));
+    }
+
+    [Fact]
+    public async Task TheViewersDay_IsKnownByTheAccount()
+    {
+        var account = Guid.NewGuid();
+        Member("cu-x", "other@x.com", role: 900, account: account);
+        _w.Person(12, "By account", email: "else@x.com");
+        _w.Db.Persons.Local.Single(p => p.PersonId == 12).AccountId = account;
+
+        Assert.NotNull((await Own(new ActingPerson(null, "cu-x"))).Approval(12));
+    }
+
+    [Fact]
+    public async Task TheViewersDay_IsKnownByTheProfileLink()
+    {
+        Member("cu-x", "other@x.com", role: 900);
+        Profile("cu-x", 9);
+
+        Assert.NotNull((await Own(new ActingPerson(null, "cu-x"))).Approval(9));
+    }
+
+    [Fact]
+    public async Task ALoginWithItsOwnPerson_IsNotAlsoWhoeverHasItsEmail()
+    {
+        Member("cu-x", "marta@x.com", role: 900);
+        Profile("cu-x", 5);
+
+        var own = await Own(new ActingPerson(null, "cu-x"));
+
+        Assert.Equal((true, false), (own.Approval(5) != null, own.Approval(9) != null));
+    }
+
+    [Fact]
+    public async Task ASharedEmail_DoesNotMakeAnotherPersonsLoginTheViewers()
+    {
+        Member("cu-marta", "ana@x.com", role: 900);
+        Profile("cu-marta", 9);
+
+        Assert.Equal("another", (await Own(Ana)).Approval(5));
+    }
+
+    [Fact]
+    public async Task AnEmptyEmail_MatchesNobody()
+    {
+        _w.Person(11, "No email", email: "");
+        Member("cu-blank", "", role: 900);
+
+        Assert.Null((await Own(new ActingPerson(null, "cu-blank"))).Approval(11));
+    }
+
+    [Fact]
+    public async Task SpacesAroundTheEmail_DoNotHideTheViewersDay()
+    {
+        Member("cu-x", " Marta@x.com ", role: 900);
+
+        Assert.NotNull((await Own(new ActingPerson(null, "cu-x"))).Approval(9));
     }
 }
