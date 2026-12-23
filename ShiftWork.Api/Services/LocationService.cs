@@ -95,7 +95,8 @@ namespace ShiftWork.Api.Services
             existingLocation.Email = location.Email;
             existingLocation.ExternalCode = location.ExternalCode;
             existingLocation.TimeZone = location.TimeZone;
-            existingLocation.Settings = location.Settings;
+            // The site form does not carry the settings; a save from it must not drop them.
+            existingLocation.Settings = location.Settings ?? existingLocation.Settings;
             existingLocation.Status = location.Status;
             existingLocation.RequirePin = location.RequirePin;
             existingLocation.RequirePhoto = location.RequirePhoto;

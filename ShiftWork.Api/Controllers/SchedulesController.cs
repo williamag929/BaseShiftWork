@@ -52,6 +52,14 @@ namespace ShiftWork.Api.Controllers
             _seats = seats ?? throw new ArgumentNullException(nameof(seats));
         }
 
+        private async Task<bool> LeavesAnEmptySeatAsync(string companyId, Schedule schedule) =>
+            (string.Equals(schedule.Status, "published", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(schedule.Status, "locked", StringComparison.OrdinalIgnoreCase))
+            && await _seats.MustBeRefilledAsync(companyId, schedule);
+
+        private ConflictObjectResult SeatMustBeFilled() =>
+            Conflict(new { code = "seat_must_be_filled", message = "This seat must be filled. Give the shift to somebody else." });
+
         /// <summary>
         /// Retrieves all schedules for a company.
         /// </summary>
@@ -227,7 +235,7 @@ namespace ShiftWork.Api.Controllers
                 schedule.Type = "Shift"; // Default type, can be customized later
 
                 var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId);
-                if (validation.Errors.Any() || validation.Warnings.Any())
+                if (validation.Errors.Any() || (validation.Warnings.Any() && !acceptWarnings))
                 {
                     return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
                 }
@@ -239,6 +247,10 @@ namespace ShiftWork.Api.Controllers
                         schedule.Status = "Published";
                     }
                 }
+                if (await LeavesAnEmptySeatAsync(companyId, schedule))
+                {
+                    return SeatMustBeFilled();
+                }
                 var createdSchedule = await _scheduleService.Add(schedule);
 
                 if (createdSchedule == null)
@@ -246,6 +258,7 @@ namespace ShiftWork.Api.Controllers
                     return BadRequest("Failed to create schedule.");
                 }
 
+                if (!tell) _notices.Drop(companyId, $"schedule:{createdSchedule.ScheduleId}");
                 _memoryCache.Remove($"schedules_{companyId}");
                 var createdScheduleDto = _mapper.Map<ScheduleDto>(createdSchedule);
 
@@ -286,7 +299,7 @@ namespace ShiftWork.Api.Controllers
                 schedule.CompanyId = companyId;
 
                 var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId, scheduleId);
-                if (validation.Errors.Any() || validation.Warnings.Any())
+                if (validation.Errors.Any() || (validation.Warnings.Any() && !acceptWarnings))
                 {
                     return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
                 }
@@ -304,6 +317,10 @@ namespace ShiftWork.Api.Controllers
                         schedule.Status = "Published";
                     }
                 }
+                if (await LeavesAnEmptySeatAsync(companyId, schedule))
+                {
+                    return SeatMustBeFilled();
+                }
                 var updatedSchedule = await _scheduleService.Update(schedule);
 
                 if (updatedSchedule == null)
@@ -311,6 +328,7 @@ namespace ShiftWork.Api.Controllers
                     return NotFound($"Schedule with ID {scheduleId} not found.");
                 }
 
+                if (!tell) _notices.Drop(companyId, $"schedule:{scheduleId}");
                 _mapper.Map(scheduleDto, updatedSchedule);
                 _memoryCache.Remove($"schedules_{companyId}");
                 _memoryCache.Remove($"schedule_{companyId}_{scheduleId}");
@@ -336,12 +354,18 @@ namespace ShiftWork.Api.Controllers
         {
             try
             {
+                var shift = await _scheduleService.Get(companyId, scheduleId);
+                if (shift != null && await _seats.MustBeRefilledAsync(companyId, shift))
+                {
+                    return SeatMustBeFilled();
+                }
                 var isDeleted = await _scheduleService.Delete(companyId, scheduleId);
                 if (!isDeleted)
                 {
                     return NotFound($"Schedule with ID {scheduleId} not found.");
                 }
 
+                if (!tell) _notices.Drop(companyId, $"schedule:{scheduleId}");
                 _memoryCache.Remove($"schedules_{companyId}");
                 _memoryCache.Remove($"schedule_{companyId}_{scheduleId}");
 
@@ -362,11 +386,16 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(ScheduleDto), 200)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<ScheduleDto>> VoidSchedule(string companyId, int scheduleId, [FromQuery] string? voidedBy)
+        public async Task<ActionResult<ScheduleDto>> VoidSchedule(string companyId, int scheduleId, [FromQuery] string? voidedBy, [FromQuery] bool tell = true)
         {
             try
             {
                 var userIdentifier = voidedBy ?? "system";
+                var shift = await _scheduleService.Get(companyId, scheduleId);
+                if (shift != null && await _seats.MustBeRefilledAsync(companyId, shift))
+                {
+                    return SeatMustBeFilled();
+                }
                 var schedule = await _scheduleService.VoidSchedule(companyId, scheduleId, userIdentifier);
                 if (schedule == null)
                 {
@@ -376,6 +405,7 @@ namespace ShiftWork.Api.Controllers
                 _memoryCache.Remove($"schedules_{companyId}");
                 _memoryCache.Remove($"schedule_{companyId}_{scheduleId}");
 
+                if (!tell) _notices.Drop(companyId, $"schedule:{scheduleId}");
                 _logger.LogInformation("Schedule {ScheduleId} voided by {VoidedBy} for company {CompanyId}.", scheduleId, userIdentifier, companyId);
 
                 return Ok(_mapper.Map<ScheduleDto>(schedule));

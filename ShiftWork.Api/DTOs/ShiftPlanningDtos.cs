@@ -14,7 +14,8 @@ namespace ShiftWork.Api.DTOs
     public sealed record ShiftCheckDto(int? ScheduleId, int PersonId, DateTime Start, List<ShiftConflictDto> Conflicts);
 
     /// <param name="TellsPeople">Whether the company notifies people when a published shift changes.</param>
-    public sealed record ShiftCheckResponse(bool TellsPeople, List<ShiftCheckDto> Shifts);
+    /// <param name="PublishesOnSave">Whether a saved shift is published at once, with no draft in between.</param>
+    public sealed record ShiftCheckResponse(bool TellsPeople, bool PublishesOnSave, List<ShiftCheckDto> Shifts);
 
     public sealed record ShiftCandidateDto(int PersonId, string Name, decimal WeekHours, bool WorkedHere, List<ShiftConflictDto> Conflicts);
 

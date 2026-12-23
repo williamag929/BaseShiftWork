@@ -237,6 +237,14 @@ public class ShiftPlanningTests : IDisposable
     }
 
     [Fact]
+    public void AShiftWithoutAnAreaPointsAtNone()
+    {
+        var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
+
+        Assert.Null(mapper.Map<Schedule>(new ScheduleDto { PersonId = Ana, AreaId = 0 }).AreaId);
+    }
+
+    [Fact]
     public async Task AFlexibleSeatMayBeRemoved()
     {
         var shift = Saved();
