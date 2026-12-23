@@ -72,6 +72,7 @@ namespace ShiftWork.Api.Data
         public DbSet<Permission> Permissions { get; set; }
         public DbSet<RolePermission> RolePermissions { get; set; }
         public DbSet<UserRole> UserRoles { get; set; }
+        public DbSet<UserLocationScope> UserLocationScopes { get; set; }
 
         // v2 Content & Communication
         public DbSet<Bulletin> Bulletins { get; set; }
@@ -192,6 +193,14 @@ namespace ShiftWork.Api.Data
 
             modelBuilder.Entity<UserRole>()
                 .HasIndex(ur => new { ur.CompanyId, ur.CompanyUserId });
+
+            modelBuilder.Entity<UserLocationScope>(e =>
+            {
+                e.ToTable("UserLocationScopes");
+                e.HasIndex(s => new { s.CompanyId, s.CompanyUserId, s.LocationId }).IsUnique();
+                e.HasOne<CompanyUser>().WithMany().HasForeignKey(s => s.CompanyUserId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne<Location>().WithMany().HasForeignKey(s => s.LocationId).OnDelete(DeleteBehavior.Cascade);
+            });
 
             // Analytics read paths scan by company + date; these indexes keep aggregation fast.
             modelBuilder.Entity<ShiftEvent>()

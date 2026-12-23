@@ -2982,6 +2982,39 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("TimeOffRequests", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.UserLocationScope", b =>
+                {
+                    b.Property<int>("UserLocationScopeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("UserLocationScopeId"));
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("CompanyUserId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<int>("LocationId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserLocationScopeId");
+
+                    b.HasIndex("CompanyUserId");
+
+                    b.HasIndex("LocationId");
+
+                    b.HasIndex("CompanyId", "CompanyUserId", "LocationId")
+                        .IsUnique();
+
+                    b.ToTable("UserLocationScopes", (string)null);
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.UserRole", b =>
                 {
                     b.Property<string>("CompanyUserId")
@@ -3594,6 +3627,21 @@ namespace ShiftWork.Api.Migrations
                     b.Navigation("Company");
 
                     b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.UserLocationScope", b =>
+                {
+                    b.HasOne("ShiftWork.Api.Models.CompanyUser", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ShiftWork.Api.Models.Location", null)
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ShiftWork.Api.Models.UserRole", b =>
