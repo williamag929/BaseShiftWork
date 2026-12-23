@@ -48,10 +48,10 @@ export default function AskScreen() {
       {answer?.kind === 'hours' && <MyHours />}
       {answer?.kind === 'schedule' && <Panel><Text style={s.answer}>{t('ask.schedule')}</Text><Button label={t('ask.open_schedule')} onPress={() => router.navigate('/(tabs)/schedule' as any)} /></Panel>}
       {answer?.kind === 'add_person' && (can('people.create')
-        ? <Prepared text={t('ask.person')} facts={[answer.name, answer.email, answer.phone]} button={t('ask.check_add')} onPress={() => router.push({ pathname: '/people/new', params: { name: answer.name, email: answer.email, phone: answer.phone } } as any)} />
+        ? <Prepared text={t('ask.person')} facts={[answer.name, answer.email, answer.phone]} missing={[!answer.name && t('staff.name'), !answer.email && t('staff.email')]} button={t('ask.check_add')} onPress={() => router.push({ pathname: '/people/new', params: { name: answer.name, email: answer.email, phone: answer.phone } } as any)} />
         : <Panel><Text style={s.answer}>{t('ask.person_not_allowed')}</Text></Panel>)}
       {answer?.kind === 'add_site' && (can('locations.create')
-        ? <Prepared text={t('ask.site')} facts={[answer.name]} button={t('ask.check_add')} onPress={() => router.push({ pathname: '/sites/new', params: { name: answer.name } } as any)} />
+        ? <Prepared text={t('ask.site')} facts={[answer.name]} missing={[!answer.name && t('sites.name')]} button={t('ask.check_add')} onPress={() => router.push({ pathname: '/sites/new', params: { name: answer.name } } as any)} />
         : <Panel><Text style={s.answer}>{t('ask.site_not_allowed')}</Text></Panel>)}
       {answer?.kind === 'unknown' && <Panel><Text style={s.answer}>{t('ask.unknown')}</Text><Quiet>{t('ask.can')}</Quiet></Panel>}
       <Input label={t(asked ? 'ask.again' : 'ask.yours')} placeholder={t('ask.example')} value={text} onChangeText={setText} onSubmitEditing={() => ask(text)} returnKeyType="send" />
@@ -117,13 +117,17 @@ function TimeOffDraft({ asked, onSent }: { asked: Extract<Asked, { kind: 'time_o
 }
 
 /** A form the assistant filled in. Nothing is saved until the manager reads it and adds it there. */
-function Prepared({ text, facts, button, onPress }: { text: string; facts: string[]; button: string; onPress: () => void }) {
+function Prepared({ text, facts, missing, button, onPress }: {
+  text: string; facts: string[]; missing: (string | false)[]; button: string; onPress: () => void;
+}) {
   const { t } = useTranslation();
+  const needed = missing.filter(Boolean).join(', ');
   return (
     <>
       <Draft>
         <Text style={s.answer}>{text}</Text>
         {facts.filter(Boolean).map((fact) => <Fact key={fact}>{fact}</Fact>)}
+        {!!needed && <Fact bad>{t('ask.missing', { what: needed })}</Fact>}
         <Button label={button} onPress={onPress} />
       </Draft>
       <Quiet>{t('ask.nothing_sent')}</Quiet>

@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { View } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Page } from '@/components/kit';
 import { useAuthStore } from '@/store/authStore';
@@ -9,9 +9,11 @@ import { useAuthStore } from '@/store/authStore';
 export function ManagePage({ back, children }: { back: string; children: ReactNode }) {
   const personId = useAuthStore((s) => s.personId);
   const bottom = useSafeAreaInsets().bottom;
+  const router = useRouter();
   if (!personId) return <Redirect href={'/(auth)/login' as any} />;
+  // Back goes to the screen already under this one, never to a second copy of it.
   return (
-    <Page back={back}>
+    <Page back={back} onBack={() => router.dismissTo(back as any)}>
       {children}
       {bottom > 0 && <View style={{ height: bottom }} />}
     </Page>

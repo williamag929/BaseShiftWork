@@ -1,6 +1,7 @@
 let mockParams: any = {};
-const mockRouter = { navigate: jest.fn(), push: jest.fn(), replace: jest.fn() };
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams, Redirect: () => null }));
+const mockRouter = { navigate: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
+const mockNavigation = { addListener: jest.fn((_event: string, _listener: (e: any) => void) => () => {}), dispatch: jest.fn() };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams, useNavigation: () => mockNavigation, Redirect: () => null }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), notificationAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
@@ -10,6 +11,7 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
   reverseGeocodeAsync: jest.fn(),
+  geocodeAsync: jest.fn(),
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn().mockResolvedValue(null), setItem: jest.fn().mockResolvedValue(undefined) }));
@@ -24,13 +26,14 @@ jest.mock('@/i18n', () => {
 jest.mock('@/store/authStore', () => ({ useAuthStore: (pick?: any) => { const s = { companyId: '1', personId: 5 }; return pick ? pick(s) : s; } }));
 jest.mock('@/services/api-client', () => ({ apiClient: { get: jest.fn(), post: jest.fn() } }));
 jest.mock('@/hooks/useNfcAvailability', () => ({ useNfcAvailability: jest.fn(() => 'ready') }));
-jest.mock('@/services/nfc.service', () => ({ nfcService: { writeTagUrl: jest.fn(), cancel: jest.fn() } }));
+jest.mock('@/services/nfc.service', () => ({ nfcService: { writeTagUrl: jest.fn(), cancel: jest.fn(), cancelled: jest.fn(() => false) } }));
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import * as Location from 'expo-location';
 import { type ReactElement } from 'react';
+import { Alert } from 'react-native';
 import PeopleScreen from '@/app/people';
 import PersonScreen from '@/app/people/[id]';
 import NewPersonScreen from '@/app/people/new';
@@ -52,6 +55,7 @@ const show = async (el: ReactElement) => {
   await settle();
 };
 const press = async (label: string) => { await act(async () => { fireEvent.press(screen.getByText(label)); }); await settle(); };
+const change = async (label: string) => { await act(async () => { fireEvent.press(screen.getByLabelText(label)); }); await settle(); };
 const type = (label: string, text: string) => fireEvent.changeText(screen.getByLabelText(label), text);
 const toasts = () => useToastStore.getState().toasts.map((x: any) => x.message).join(' | ');
 
@@ -63,7 +67,7 @@ beforeEach(() => {
   answers = {
     claims: { permissions: ALL },
     '/people': [{ personId: 7, name: 'Rosa Díaz', email: 'rosa@obra.com', phoneNumber: '305 555 0100', status: 'Active' }],
-    '/roles': [{ roleId: 3, name: 'Empleado' }],
+    '/roles': [{ roleId: 3, name: 'Employee' }],
     '/locations': [{ locationId: 1, name: 'Torre Norte', address: 'Calle 1' }],
     '/locations/nfc-tags': [{ locationId: 2, name: 'Depósito', tagUrl: null }],
   };
@@ -96,7 +100,7 @@ it('adds a person and sends the invitation with the chosen role', async () => {
 
   expect(api.post).toHaveBeenNthCalledWith(1, '/api/companies/1/people', expect.objectContaining({ companyId: '1', name: 'María López', email: 'maria@obra.com', status: 'Active' }));
   expect(api.post).toHaveBeenNthCalledWith(2, '/api/companies/1/people/9/send-invite', { roleIds: [3] });
-  expect(mockRouter.replace).toHaveBeenCalledWith('/people');
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/people');
 });
 
 it('asks for a role before inviting, and sends nothing', async () => {
@@ -108,18 +112,42 @@ it('asks for a role before inviting, and sends nothing', async () => {
   expect(api.post).not.toHaveBeenCalled();
 });
 
-it('does not add somebody whose email or phone is already there', async () => {
+it('refuses an email that is already there', async () => {
   await show(<NewPersonScreen />);
   type('Nombre', 'Otra Rosa');
   type('Correo', 'ROSA@obra.com');
   await press('Empleado');
   await press('Agregar y enviar invitación');
   screen.getByText('Ya hay una persona con ese correo.');
-  type('Correo', 'otra@obra.com');
-  type('Teléfono (opcional)', '+1 305-555-0100');
-  await press('Agregar y enviar invitación');
-  screen.getByText('Ya hay una persona con ese teléfono.');
+  expect(screen.queryByText('Agregar de todos modos')).toBeNull();
   expect(api.post).not.toHaveBeenCalled();
+});
+
+it('warns about a shared phone, naming who has it, and adds anyway when asked', async () => {
+  await show(<NewPersonScreen />);
+  type('Nombre', 'Luis Díaz');
+  type('Correo', 'luis@obra.com');
+  type('Teléfono (opcional)', '+1 305-555-0100');
+  await press('Empleado');
+  await press('Agregar y enviar invitación');
+  screen.getByText('Rosa Díaz ya tiene ese teléfono. ¿Son dos personas distintas?');
+  expect(api.post).not.toHaveBeenCalled();
+  await press('Agregar de todos modos');
+  expect(api.post).toHaveBeenNthCalledWith(1, '/api/companies/1/people', expect.objectContaining({ name: 'Luis Díaz' }), { params: { allowSharedPhone: true } });
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/people');
+});
+
+it('warns without a name when the manager may not see people', async () => {
+  answers.claims = { permissions: ['people.create'] };
+  api.post.mockRejectedValueOnce({ statusCode: 409, code: 'person_phone_taken' });
+  await show(<NewPersonScreen />);
+  type('Nombre', 'Luis Díaz');
+  type('Correo', 'luis@obra.com');
+  type('Teléfono (opcional)', '305-555-0100');
+  await press('Agregar persona');
+  screen.getByText('Otra persona ya tiene ese teléfono. ¿Son dos personas distintas?');
+  await press('Agregar de todos modos');
+  expect(api.post).toHaveBeenLastCalledWith('/api/companies/1/people', expect.anything(), { params: { allowSharedPhone: true } });
 });
 
 it('says what the server refused', async () => {
@@ -166,43 +194,103 @@ it('sends the invitation to somebody who is already there', async () => {
   expect(api.post).toHaveBeenCalledWith('/api/companies/1/people/7/send-invite', { roleIds: [3] });
 });
 
-it('adds a site where the phone is, with its time zone', async () => {
+const located = () => {
   (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'granted' });
   (Location.getCurrentPositionAsync as jest.Mock).mockResolvedValue({ coords: { latitude: 25.7617, longitude: -80.1918 } });
   (Location.reverseGeocodeAsync as jest.Mock).mockResolvedValue([{ streetNumber: '10', street: 'Main St', city: 'Miami', region: 'FL', postalCode: '33101', country: 'United States' }]);
+};
+const posted = (body: Record<string, unknown>) => expect(api.post).toHaveBeenCalledWith('/api/companies/1/locations', expect.objectContaining(body));
+
+it('asks only for a name and a place, then shows what it worked out', async () => {
+  located();
   await show(<NewSiteScreen />);
+  expect(screen.queryByLabelText('Ciudad')).toBeNull();
+  expect(screen.queryByText('Agregar sitio')).toBeNull();
   type('Nombre del sitio', 'Puente Sur');
   await press('Usar donde estoy');
-  await press('America/Chicago');
+  screen.getByText('10 Main St, Miami, FL');
+  screen.getByText('La cuadra · 100 m');
+  screen.getByText(/^Hora de Nueva York, ahora /);
+  expect(screen.queryByText(/America\//)).toBeNull();
+  expect(screen.queryByLabelText('Ciudad')).toBeNull();
   await press('Agregar sitio');
-
-  expect(api.post).toHaveBeenCalledWith('/api/companies/1/locations', expect.objectContaining({
+  posted({
     companyId: '1', name: 'Puente Sur', address: '10 Main St', city: 'Miami', state: 'FL', zipCode: '33101', country: 'United States',
-    geoCoordinates: { latitude: 25.7617, longitude: -80.1918 }, ratioMax: 100, timeZone: 'America/Chicago', requireNfc: false, status: 'Active',
-  }));
+    geoCoordinates: { latitude: 25.7617, longitude: -80.1918 }, ratioMax: 100, timeZone: 'America/New_York', requireNfc: false, status: 'Active',
+  });
   expect(mockRouter.replace).toHaveBeenCalledWith('/sites/2');
 });
 
-it('takes a typed position when the phone does not give one', async () => {
-  (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'denied' });
+it('looks up one address line and takes the zone from there', async () => {
+  (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'granted' });
+  (Location.geocodeAsync as jest.Mock).mockResolvedValue([{ latitude: 4.711, longitude: -74.0721 }]);
+  (Location.reverseGeocodeAsync as jest.Mock).mockResolvedValue([{ city: 'Bogotá', region: 'Cundinamarca', country: 'Colombia' }]);
   await show(<NewSiteScreen />);
   type('Nombre del sitio', 'Puente Sur');
-  type('Dirección', 'Calle 2');
+  type('Dirección del sitio', 'Cra 7 # 10-20, Bogotá');
+  await press('Buscar');
+  screen.getByText(/^Hora de Bogotá, ahora /);
+  await press('Agregar sitio');
+  posted({ address: 'Cra 7 # 10-20', city: 'Bogotá', country: 'Colombia', timeZone: 'America/Bogota' });
+});
+
+it('says when the address is not found and offers the detailed fields', async () => {
+  (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'denied' });
+  (Location.geocodeAsync as jest.Mock).mockResolvedValue([]);
+  await show(<NewSiteScreen />);
+  type('Nombre del sitio', 'Puente Sur');
   await press('Usar donde estoy');
-  screen.getByText('Sin permiso de ubicación. Escribe la posición.');
+  screen.getByText('Sin permiso de ubicación. Escribe la dirección.');
+  type('Dirección del sitio', 'Calle 2');
+  await press('Buscar');
+  screen.getByText('No encontré esa dirección.');
+  await press('Escribir los detalles');
+  screen.getByLabelText('Ciudad');
   await press('Agregar sitio');
   screen.getByText('Escribe la posición como latitud, longitud.');
   expect(api.post).not.toHaveBeenCalled();
   type('Posición (latitud, longitud)', '25.7, -80.2');
+  // Shown as a place first, saved on the next press.
   await press('Agregar sitio');
-  expect(api.post).toHaveBeenCalledWith('/api/companies/1/locations', expect.objectContaining({ geoCoordinates: { latitude: 25.7, longitude: -80.2 } }));
+  screen.getByText(/No pude saber|Ese punto está en/);
+  await press('Agregar sitio');
+  posted({ address: 'Calle 2', geoCoordinates: { latitude: 25.7, longitude: -80.2 } });
+});
+
+it('changes the distance in words and the time zone by searching', async () => {
+  located();
+  await show(<NewSiteScreen />);
+  type('Nombre del sitio', 'Puente Sur');
+  await press('Usar donde estoy');
+  await change('Cambiar distancia');
+  screen.getByText('Dentro del edificio · 50 m');
+  await press('Un patio grande · 250 m');
+  await change('Cambiar hora');
+  type('Buscar una ciudad', 'bogo');
+  await press('Bogotá');
+  await change('Cambiar dirección');
+  screen.getByLabelText('Ciudad');
+  await press('Agregar sitio');
+  posted({ ratioMax: 250, timeZone: 'America/Bogota' });
+});
+
+it('takes another distance in metres', async () => {
+  located();
+  await show(<NewSiteScreen />);
+  type('Nombre del sitio', 'Puente Sur');
+  await press('Usar donde estoy');
+  await change('Cambiar distancia');
+  await press('Otra');
+  type('Metros', '400');
+  await press('Agregar sitio');
+  posted({ ratioMax: 400 });
 });
 
 it('does not add a second site with the same name', async () => {
+  located();
   await show(<NewSiteScreen />);
   type('Nombre del sitio', ' torre norte ');
-  type('Dirección', 'Calle 2');
-  type('Posición (latitud, longitud)', '25.7, -80.2');
+  await press('Usar donde estoy');
   await press('Agregar sitio');
   screen.getByText('Ya hay un sitio con ese nombre.');
   expect(api.post).not.toHaveBeenCalled();
@@ -213,7 +301,7 @@ it('creates the tag link and writes it with the phone', async () => {
   await show(<SiteScreen />);
   answers['/locations/nfc-tags'] = [{ locationId: 2, name: 'Depósito', tagUrl: URL }];
   await press('Crear el enlace de la etiqueta');
-  expect(api.post).toHaveBeenCalledWith('/api/companies/1/locations/2/nfc-tag/regenerate');
+  expect(api.post).toHaveBeenCalledWith('/api/companies/1/locations/2/nfc-tag');
   await press('Escribir la etiqueta');
   expect(nfcService.writeTagUrl).toHaveBeenCalledWith(URL, expect.any(String), false);
 });
@@ -227,4 +315,165 @@ it('copies the link when the phone has no NFC', async () => {
   await press('Copiar el enlace');
   expect(Clipboard.setStringAsync).toHaveBeenCalledWith(URL);
   expect(toasts()).toContain('Enlace copiado.');
+});
+
+const fill = async (name = 'María López', email = 'maria@obra.com') => {
+  await show(<NewPersonScreen />);
+  type('Nombre', name);
+  type('Correo', email);
+  await press('Empleado');
+};
+const site = async () => {
+  await show(<NewSiteScreen />);
+  type('Nombre del sitio', 'Puente Sur');
+  await press('Usar donde estoy');
+};
+
+it('opens an inactive person instead of adding them again', async () => {
+  answers['/people'] = [{ personId: 7, name: 'Rosa Díaz', email: 'rosa@obra.com', status: 'Inactive' }];
+  await fill('Rosa', 'rosa@obra.com');
+  await press('Agregar y enviar invitación');
+  expect(api.post).not.toHaveBeenCalled();
+  expect(mockRouter.replace).toHaveBeenCalledWith('/people/7');
+  expect(toasts()).toContain('persona inactiva');
+});
+
+it('opens the inactive match the server names', async () => {
+  answers.claims = { permissions: ['people.create'] };
+  api.post.mockRejectedValue({ statusCode: 409, code: 'person_email_taken', data: { inactive: true, matchId: 4 } });
+  await show(<NewPersonScreen />);
+  type('Nombre', 'Rosa');
+  type('Correo', 'rosa2@obra.com');
+  await press('Agregar persona');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/people/4');
+});
+
+it('looks again when the answer is lost, and goes to the person to invite them', async () => {
+  api.post.mockImplementationOnce(async () => {
+    answers['/people'] = [{ personId: 9, name: 'María López', email: 'maria@obra.com', status: 'Active' }];
+    throw { statusCode: 0 };
+  });
+  await fill();
+  await press('Agregar y enviar invitación');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/people/9');
+  expect(api.post).toHaveBeenCalledTimes(1);
+});
+
+it('does not offer roles with more access than the manager has, nor blames a role for a refused add', async () => {
+  answers['/roles'] = [{ roleId: 3, name: 'Employee', permissions: [] }, { roleId: 1, name: 'Admin', permissions: ['company.delete'] }];
+  api.post.mockRejectedValue({ statusCode: 403 });
+  await fill();
+  expect(screen.queryByText('Administrador')).toBeNull();
+  await press('Agregar y enviar invitación');
+  screen.getByText('No tienes permiso para agregar personas.');
+});
+
+it('says what to fix next to the button', async () => {
+  await show(<NewPersonScreen />);
+  await press('Agregar y enviar invitación');
+  screen.getByText(/^Revisa arriba: Nombre, Correo/);
+});
+
+it('offers no invitation for an inactive person, and says when the state cannot be read', async () => {
+  mockParams = { id: '7' };
+  answers['/people/7'] = { ...answers['/people'][0], status: 'Inactive' };
+  await show(<PersonScreen />);
+  screen.getByText('Esta persona está inactiva. Reactívala en la web.');
+  screen.getByText('No pude saber si ya tiene la app.');
+  expect(screen.queryByText('Enviar invitación')).toBeNull();
+});
+
+it('asks before leaving with something typed', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await show(<NewPersonScreen />);
+  type('Nombre', 'María');
+  const leave = mockNavigation.addListener.mock.calls.at(-1)![1];
+  const event = { preventDefault: jest.fn(), data: { action: {} } };
+  leave(event);
+  expect(event.preventDefault).toHaveBeenCalled();
+  expect(alert).toHaveBeenCalledWith('¿Salir sin guardar?', expect.any(String), expect.any(Array));
+  alert.mockRestore();
+});
+
+it('refuses a position that is too coarse and leaves the address as the way out', async () => {
+  located();
+  (Location.getCurrentPositionAsync as jest.Mock).mockResolvedValue({ coords: { latitude: 25.7, longitude: -80.2, accuracy: 800 } });
+  await site();
+  screen.getByText(/±800 m/);
+  expect(screen.queryByText('Agregar sitio')).toBeNull();
+  screen.getByLabelText('Dirección del sitio');
+});
+
+it('shows how good the position is', async () => {
+  located();
+  (Location.getCurrentPositionAsync as jest.Mock).mockResolvedValue({ coords: { latitude: 25.7, longitude: -80.2, accuracy: 12.4 } });
+  await site();
+  screen.getByText('Posición con ±12 m.');
+});
+
+it('shows where a typed point is before saving it, and warns when it is not the address', async () => {
+  located();
+  (Location.geocodeAsync as jest.Mock).mockResolvedValue([{ latitude: 25.7617, longitude: -80.1918 }]);
+  await site();
+  await change('Cambiar dirección');
+  type('Posición (latitud, longitud)', '4.7, -74.0');
+  await press('Agregar sitio');
+  screen.getByText('Ese punto está en: Main St, Miami, FL'.replace('Main St', '10 Main St'));
+  screen.getByText('No coincide con la dirección. Revisa una de las dos.');
+  expect(api.post).not.toHaveBeenCalled();
+  await press('Agregar sitio');
+  posted({ geoCoordinates: { latitude: 4.7, longitude: -74 } });
+});
+
+it('keeps the distance between 30 and 5000 metres', async () => {
+  located();
+  await site();
+  await change('Cambiar distancia');
+  await press('Otra');
+  type('Metros', '10');
+  await press('Agregar sitio');
+  screen.getByText('Escribe una distancia de 30 a 5000 metros.');
+  expect(api.post).not.toHaveBeenCalled();
+});
+
+it('goes to the list when the manager may not change sites', async () => {
+  answers.claims = { permissions: ['locations.read', 'locations.create'] };
+  located();
+  await site();
+  await press('Agregar sitio');
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/sites');
+});
+
+it('looks again when the answer about a site is lost', async () => {
+  located();
+  api.post.mockImplementationOnce(async () => {
+    answers['/locations'] = [{ locationId: 2, name: 'Puente Sur' }];
+    throw { statusCode: 0 };
+  });
+  await site();
+  await press('Agregar sitio');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/sites/2');
+});
+
+it('replaces the tag link only after a warning', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  mockParams = { id: '2' };
+  answers['/locations/nfc-tags'] = [{ locationId: 2, name: 'Depósito', tagUrl: URL }];
+  await show(<SiteScreen />);
+  await press('Reemplazar el enlace');
+  expect(api.post).not.toHaveBeenCalled();
+  await act(async () => { alert.mock.calls[0][2]![1].onPress!(); });
+  await settle();
+  expect(api.post).toHaveBeenCalledWith('/api/companies/1/locations/2/nfc-tag/regenerate');
+  alert.mockRestore();
+});
+
+it('says nothing when the person closes the tag write', async () => {
+  (nfcService.cancelled as jest.Mock).mockReturnValueOnce(true);
+  (nfcService.writeTagUrl as jest.Mock).mockRejectedValueOnce(new Error('closed'));
+  mockParams = { id: '2' };
+  answers['/locations/nfc-tags'] = [{ locationId: 2, name: 'Depósito', tagUrl: URL }];
+  await show(<SiteScreen />);
+  await press('Escribir la etiqueta');
+  expect(toasts()).toBe('');
 });

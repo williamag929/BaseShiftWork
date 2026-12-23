@@ -49,6 +49,7 @@ export default function PersonScreen() {
   };
 
   const p = person.data;
+  const inactive = (p as { status?: string } | undefined)?.status === 'Inactive';
   return (
     <ManagePage back="/people">
       {person.isLoading && <ActivityIndicator color={colors.primary} />}
@@ -61,7 +62,9 @@ export default function PersonScreen() {
             <Pair name={t('staff.phone_name')} value={p.phoneNumber || '–'} />
             {!!state && <Pair name={t('staff.app')} value={t(`staff.app_${state.toLowerCase()}`)} />}
           </Panel>
-          {state !== 'Active' && !!state && mayInvite && (p.email ? (
+          {inactive && <Quiet>{t('staff.inactive_person')}</Quiet>}
+          {status.isError && <Quiet>{t('staff.invite_unknown')}</Quiet>}
+          {!inactive && state !== 'Active' && !!state && mayInvite && (p.email ? (
             <>
               <RolePicker chosen={roles} onChange={setRoles} />
               {!!error && <Text style={{ fontSize: 15, color: colors.danger }} accessibilityRole="alert">{error}</Text>}

@@ -24,12 +24,14 @@ export interface PersonRow {
   phoneNumber?: string | null;
   status?: string;
 }
-export interface Role { roleId: number; name: string }
+export interface Role { roleId: number; name: string; permissions?: string[] }
 export type InviteStatus = 'None' | 'Pending' | 'Active';
 
 class PeopleService {
-  async addPerson(companyId: string, person: { name: string; email: string; phoneNumber: string | null }): Promise<PersonRow> {
-    return apiClient.post<PersonRow>(`/api/companies/${companyId}/people`, { ...person, companyId, status: 'Active' });
+  async addPerson(companyId: string, person: { name: string; email: string; phoneNumber: string | null }, sharedPhone = false): Promise<PersonRow> {
+    const url = `/api/companies/${companyId}/people`;
+    const body = { ...person, companyId, status: 'Active' };
+    return sharedPhone ? apiClient.post<PersonRow>(url, body, { params: { allowSharedPhone: true } }) : apiClient.post<PersonRow>(url, body);
   }
 
   async sendInvite(companyId: string, personId: number, roleIds: number[]): Promise<void> {

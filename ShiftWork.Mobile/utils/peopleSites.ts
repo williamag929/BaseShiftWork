@@ -1,16 +1,24 @@
-const digits = (phone?: string | null) => (phone ?? '').replace(/\D/g, '');
 const lower = (text?: string | null) => (text ?? '').trim().toLowerCase();
 
-export const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim());
+const EMAIL = /^[^\s@<>()[\]{},;:"\\]+@[^\s@<>()[\]{},;:"\\]+\.[A-Za-z]{2,}$/;
+export const isEmail = (text: string) => {
+  const email = text.trim();
+  return EMAIL.test(email) && !email.includes('..') && !email.startsWith('.');
+};
 
-/** Same rule as the server: the last ten digits, so a country code doesn't hide a repeat. */
-const phoneKey = (phone?: string | null) => (digits(phone).length < 7 ? '' : digits(phone).slice(-10));
+/** Same rule as the server: no extension, and no 1 in front of a United States number. */
+const phoneKey = (phone?: string | null) => {
+  let digits = (phone ?? '').replace(/\s*(?:ext\.?|extensi[oó]n|x|#)\s*\d+\s*$/i, '').replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('1')) digits = digits.slice(1);
+  return digits.length < 7 ? '' : digits;
+};
 
-export function sameContact(people: { email?: string | null; phoneNumber?: string | null }[], email: string, phone: string): 'email' | 'phone' | null {
-  if (lower(email) && people.some((p) => lower(p.email) === lower(email))) return 'email';
-  if (phoneKey(phone) && people.some((p) => phoneKey(p.phoneNumber) === phoneKey(phone))) return 'phone';
-  return null;
-}
+export const emailOwner = <T extends { email?: string | null }>(people: T[], email: string): T | undefined =>
+  lower(email) ? people.find((p) => lower(p.email) === lower(email)) : undefined;
+
+/** Who already has this phone. Relatives share phones, so it is a warning and not a refusal. */
+export const phoneOwner = <T extends { phoneNumber?: string | null }>(people: T[], phone: string): T | undefined =>
+  phoneKey(phone) ? people.find((p) => phoneKey(p.phoneNumber) === phoneKey(phone)) : undefined;
 
 export const siteNameTaken = (sites: { name: string }[], name: string) => sites.some((s) => lower(s.name) === lower(name));
 
@@ -23,9 +31,3 @@ export function parsePosition(text: string): { latitude: number; longitude: numb
   if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || (!latitude && !longitude)) return null;
   return { latitude, longitude };
 }
-
-const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu', 'America/Puerto_Rico'];
-
-export const phoneTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || ZONES[0];
-/** The phone's own zone first: a site is nearly always where the manager is. */
-export const timeZoneChoices = () => [...new Set([phoneTimeZone(), ...ZONES])];

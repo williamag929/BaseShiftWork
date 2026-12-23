@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams } from 'expo-router';
@@ -9,6 +9,7 @@ import { ManagePage } from '@/components/screens/manage/ManagePage';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { nfcTagLinksKey, useNfcTagLinks } from '@/hooks/queries';
+import { useAccess } from '@/hooks/useAccess';
 import { useNfcAvailability } from '@/hooks/useNfcAvailability';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/i18n';
@@ -26,7 +27,10 @@ export default function SiteScreen() {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const { data, isLoading, error } = useNfcTagLinks(companyId);
   const availability = useNfcAvailability();
+  const { can } = useAccess();
   const [busy, setBusy] = useState(false);
+  // Android reports a cancelled write as a plain failure.
+  const gaveUp = useRef(false);
 
   // Leaving the screen must disarm a pending write, or the next tag touched gets this site's link.
   useEffect(() => () => { nfcService.cancel(); }, []);
@@ -35,24 +39,29 @@ export default function SiteScreen() {
   const url = site?.tagUrl;
   const writes = availability === 'ready' || availability === 'disabled';
 
-  const create = async () => {
+  const link = async (make: 'createTagLink' | 'replaceTagLink') => {
     setBusy(true);
     try {
-      await nfcPunchService.createTagLink(companyId, id);
+      await nfcPunchService[make](companyId, id);
       await client.invalidateQueries({ queryKey: nfcTagLinksKey(companyId) });
     } catch {
       toast.error(t('sites.link_failed'));
     }
     setBusy(false);
   };
+  const replace = () => Alert.alert(t('sites.replace_title'), t('sites.replace_text'), [
+    { text: t('common.cancel'), style: 'cancel' },
+    { text: t('sites.replace'), style: 'destructive', onPress: () => link('replaceTagLink') },
+  ]);
   const write = async () => {
+    gaveUp.current = false;
     setBusy(true);
     try {
       await nfcService.writeTagUrl(url!, t('nfc.write_prompt'), false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.success(t('nfc.write_success', { site: site!.name }));
-    } catch {
-      toast.error(t('nfc.write_failed'));
+    } catch (e) {
+      if (!gaveUp.current && !nfcService.cancelled?.(e)) toast.error(t('nfc.write_failed'));
     }
     setBusy(false);
   };
@@ -65,19 +74,20 @@ export default function SiteScreen() {
     <ManagePage back="/sites">
       {isLoading && <ActivityIndicator color={colors.primary} />}
       {!!error && <Quiet>{(error as any).statusCode === 403 ? t('nfc.write_managers_only') : t('sites.not_read')}</Quiet>}
-      {!!data && !site && <Quiet>{t('sites.not_found')}</Quiet>}
+      {!!data && !site && <Quiet>{t('sites.inactive')}</Quiet>}
       {!!site && (
         <>
           <Title title={site.name} text={t('sites.tag_text')} />
-          {!url && <Button label={t('sites.create_link')} onPress={create} loading={busy} />}
+          {!url && <Button label={t('sites.create_link')} onPress={() => link('createTagLink')} loading={busy} />}
           {!!url && (
             <>
               <Panel><Text selectable style={{ fontSize: 15, color: colors.text }}>{url}</Text></Panel>
               {availability === 'disabled' && <Quiet>{t('nfc.disabled')}</Quiet>}
               {availability === 'unsupported' && <Quiet>{t('sites.no_nfc')}</Quiet>}
               {writes && <Button label={t('sites.write')} onPress={write} loading={busy} disabled={availability !== 'ready'} />}
-              {busy && writes && <Button variant="ghost" label={t('common.cancel')} onPress={() => { nfcService.cancel(); }} />}
+              {busy && writes && <Button variant="ghost" label={t('common.cancel')} onPress={() => { gaveUp.current = true; nfcService.cancel(); }} />}
               <Button variant={writes ? 'secondary' : 'primary'} label={t('sites.copy')} onPress={copy} />
+              {can('locations.update') && <Button variant="ghost" label={t('sites.replace')} onPress={replace} disabled={busy} />}
             </>
           )}
         </>

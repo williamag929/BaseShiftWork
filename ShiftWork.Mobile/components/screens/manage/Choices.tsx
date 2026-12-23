@@ -3,8 +3,8 @@ import { Text } from '@/components/ui/Text';
 import { colors } from '@/styles/tokens';
 
 /** One or several of a few words, each big enough for a finger. */
-export function Choices<T extends string | number>({ label, options, chosen, onPress }: {
-  label: string; options: { value: T; label: string }[]; chosen: T[]; onPress: (value: T) => void;
+export function Choices<T extends string | number>({ label, options, chosen, many = false, onPress }: {
+  label: string; options: { value: T; label: string }[]; chosen: T[]; many?: boolean; onPress: (value: T) => void;
 }) {
   return (
     <View style={s.field}>
@@ -13,7 +13,7 @@ export function Choices<T extends string | number>({ label, options, chosen, onP
         {options.map((o) => {
           const on = chosen.includes(o.value);
           return (
-            <Pressable key={o.value} style={[s.choice, on && s.on]} onPress={() => onPress(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }}>
+            <Pressable key={o.value} style={[s.choice, on && s.on]} onPress={() => onPress(o.value)} accessibilityRole={many ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }}>
               <Text style={[s.text, on && s.textOn]}>{o.label}</Text>
             </Pressable>
           );

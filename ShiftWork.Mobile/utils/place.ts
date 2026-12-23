@@ -1,0 +1,49 @@
+import tzlookup from '@photostructure/tz-lookup';
+import { ZONES } from './zones';
+
+type Point = { latitude: number; longitude: number };
+
+export const phoneTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
+export const zoneOf = (point: Point): string => tzlookup(point.latitude, point.longitude);
+
+const SPANISH: Record<string, string> = {
+  New_York: 'Nueva York', Los_Angeles: 'Los Ángeles', Bogota: 'Bogotá', Mexico_City: 'Ciudad de México', Havana: 'La Habana',
+  Panama: 'Panamá', Cancun: 'Cancún', Merida: 'Mérida', Asuncion: 'Asunción', Sao_Paulo: 'São Paulo', Santo_Domingo: 'Santo Domingo',
+  London: 'Londres', Lisbon: 'Lisboa', Paris: 'París', Rome: 'Roma', Berlin: 'Berlín', Brussels: 'Bruselas',
+};
+
+/** Where Loqzen is used, so these are offered before anything is typed, and found by their country too. */
+const COMMON: Record<string, string> = {
+  'America/Bogota': 'colombia', 'America/New_York': 'estados unidos usa eastern este', 'America/Chicago': 'estados unidos usa central',
+  'America/Denver': 'estados unidos usa mountain', 'America/Phoenix': 'estados unidos usa arizona', 'America/Los_Angeles': 'estados unidos usa pacific pacifico',
+  'America/Anchorage': 'estados unidos usa alaska', 'Pacific/Honolulu': 'estados unidos usa hawaii', 'America/Puerto_Rico': 'puerto rico',
+};
+
+export function placeName(zone: string, locale: string): string {
+  const city = zone.slice(zone.lastIndexOf('/') + 1);
+  return (locale === 'es' && SPANISH[city]) || city.replace(/_/g, ' ');
+}
+
+export function timeThere(zone: string, locale: string, now: Date = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat(locale === 'es' ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(now);
+  } catch {
+    return '';
+  }
+}
+
+const plain = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').trim();
+
+export function searchZones(query: string, locale: string): string[] {
+  const wanted = plain(query);
+  if (!wanted) return Object.keys(COMMON);
+  return ZONES.filter((zone) => plain(`${zone} ${placeName(zone, locale)} ${COMMON[zone] ?? ''}`).includes(wanted)).slice(0, 15);
+}
+
+/** Distance on the ground between two points, close enough for telling a block from a town. */
+export function metersBetween(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+  const rad = Math.PI / 180;
+  const x = (b.longitude - a.longitude) * rad * Math.cos(((a.latitude + b.latitude) / 2) * rad);
+  const y = (b.latitude - a.latitude) * rad;
+  return Math.hypot(x, y) * 6_371_000;
+}

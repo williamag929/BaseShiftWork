@@ -59,20 +59,40 @@ function daysIn(said: string, today: Date): Date[] {
 const ADD = 'agrega(?:r)?|anade|anadir|add|registra(?:r)?|crea(?:r)?|create';
 const NEW = 'nuevo|nueva|new';
 const WORKER = 'persona|empleado|empleada|trabajador|trabajadora|person|employee|worker';
-const ADD_SITE = new RegExp(`\\b(?:(?:${ADD}) (?:(?:un|una|el|la|a|an|the) )?(?:(?:${NEW}) )?|(?:${NEW}) )(?:sitio|obra|job ?site|site)\\b`);
-const ADD_PERSON = new RegExp(`\\b(?:${ADD}|invita(?:r)?|invite)\\b|\\b(?:${NEW}) (?:${WORKER})\\b`);
-const EMAIL = /[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}/i;
-const PHONE = /\+?\d[\d\s().-]{5,}\d/;
+const SITE = 'sitio|obra|job ?site|site';
+const ADD_VERB = `(?:${ADD}|invita(?:r)?|invite)\\b`;
+// After "add" or "registrar" these are the person's own things, not somebody to add.
+const NOT_SOMEBODY = '(?!\\s*(?:(?:a|al|el|la|un|una|an|the|my|mi|mis|new|nuevo|nueva) )*(?:(?:vacacion\\w*|vacation|holidays?|sick|enferm\\w*|pto|permiso|time off|day off|dia libre|libre|off|hoy|today|manana|tomorrow|pasado|horas?|hours?|turnos?|shifts?|horario|schedule|salida|entrada|llegada|jornada|reporte|report|clock|punch|fichaje|marca)\\b|\\d+ ?(?:horas?|hours?|dias?|days?)\\b))';
+const SITE_PHRASE = `(?:${ADD}) (?:(?:un|una|el|la|a|an|the) )?(?:(?:${NEW}) )?(?:${SITE})\\b`;
+const START = '^\\s*(?:(?:por favor|please),? )?';
+
+const STARTS_SITE = new RegExp(`${START}(?:${SITE_PHRASE}|(?:${NEW}) (?:${SITE})\\b)`);
+const STARTS_PERSON = new RegExp(`${START}(?:${ADD_VERB}${NOT_SOMEBODY}|(?:${NEW}) (?:${WORKER})\\b)`);
+const ADD_SITE = new RegExp(`\\b${SITE_PHRASE}`);
+const ADD_PERSON = new RegExp(`\\b${ADD_VERB}${NOT_SOMEBODY}`);
+const EMAIL = /[^\s@,;<>()[\]]+@[^\s@,;<>()[\]]+\.[a-z]{2,}/gi;
+const PHONE = /\+?\d[\d\s().-]{5,}\d/g;
+const EXTENSION = /(?<!\p{L})(?:ext\.?|extensi[oó]n)\s*\d+/giu;
 const FILLER = new RegExp(`^(?:\\s*(?:a|al|an|un|una|the|${NEW}|${WORKER}|llamad[oa]|called|named)(?![\\p{L}]))+`, 'iu');
 const tidy = (text: string) => text.replace(FILLER, '').replace(/^[\s:,-]+|[\s:,.-]+$/g, '').replace(/\s+/g, ' ');
 
+// A wrong name is worse than an empty field: a list of people or the rest of a sentence is not a name.
+const NOT_A_NAME = /(?<![\p{L}])(y|and|to|al|a la|sitio|site|obra|ext|que|who|para|for|por|en|on|at|in|como|as|hoy|today|mañana|tomorrow|desde|from)(?![\p{L}])|[,&/]/iu;
+const nameIn = (text: string) => {
+  const name = tidy(text);
+  const words = name.split(' ');
+  return NOT_A_NAME.test(name) || words.length > 5 || !words.every((w) => /^\p{L}[\p{L}'’.-]*$/u.test(w)) ? '' : name;
+};
+
 /** Who to add, from the words after the verb. It only fills the form in, where the manager reads it. */
 function person(said: string, rest: string): Asked {
-  const email = EMAIL.exec(said)?.[0] ?? '';
-  const without = rest.replace(EMAIL, ' ');
-  const phone = PHONE.exec(without)?.[0] ?? '';
-  const name = tidy(without.replace(PHONE, ' ').replace(/(?<![\p{L}])(con|with|correo|email|telefono|teléfono|phone)(?![\p{L}]).*$/iu, ''));
-  return { kind: 'add_person', name, email, phone };
+  const emails = said.match(EMAIL) ?? [];
+  const without = rest.replace(EMAIL, ' ').replace(/[<>()[\]]/g, (c) => (/\d\)|\(\d/.test(rest) ? c : ' '));
+  const noExtension = without.replace(EXTENSION, ' ');
+  const phones = noExtension.match(PHONE) ?? [];
+  const sure = phones.length === 1 && noExtension === without;
+  const name = nameIn(noExtension.replace(PHONE, ' ').replace(/(?<![\p{L}])(con|with|correo|email|telefono|teléfono|phone)(?![\p{L}]).*$/iu, ''));
+  return { kind: 'add_person', name, email: emails.length === 1 ? emails[0] : '', phone: sure ? phones[0]! : '' };
 }
 
 /**
@@ -83,8 +103,13 @@ export function understand(words: string, now: Date = new Date()): Asked {
   // Composed, so a position found in the plain text is the same one in the original.
   const text = words.normalize('NFC');
   const said = plain(text);
-  const site = ADD_SITE.exec(said);
-  if (site) return { kind: 'add_site', name: tidy(text.slice(site.index + site[0].length)) };
+  const newSite = (m: RegExpExecArray): Asked => ({ kind: 'add_site', name: tidy(text.slice(m.index + m[0].length)) });
+  const newPerson = (m: RegExpExecArray) => person(text, text.slice(m.index + m[0].length));
+  // A sentence that begins with the order is one. Elsewhere, time off, hours and shifts are looked for first.
+  const firstSite = STARTS_SITE.exec(said);
+  if (firstSite) return newSite(firstSite);
+  const firstPerson = STARTS_PERSON.exec(said);
+  if (firstPerson) return newPerson(firstPerson);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const sick = /\b(enferm\w*|sick|ill|medico|doctor)\b/.test(said);
   const vacation = /\b(vacacion\w*|vacation|holiday)\b/.test(said);
@@ -99,7 +124,9 @@ export function understand(words: string, now: Date = new Date()): Asked {
   }
   if (/\b(horas|hours)\b/.test(said)) return { kind: 'hours' };
   if (/\b(horario|turnos?|schedule|shifts?|donde trabajo|cuando trabajo|where do i work|when do i work)\b/.test(said)) return { kind: 'schedule' };
+  const site = ADD_SITE.exec(said);
+  if (site) return newSite(site);
   const add = ADD_PERSON.exec(said);
-  if (add) return person(text, text.slice(add.index + add[0].length));
+  if (add) return newPerson(add);
   return { kind: 'unknown' };
 }

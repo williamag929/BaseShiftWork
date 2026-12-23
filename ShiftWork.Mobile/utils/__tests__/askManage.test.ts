@@ -24,3 +24,26 @@ it('leaves time off, hours and shifts as they were', () => {
   expect(understand('¿Dónde trabajo en la obra nueva?', now).kind).not.toBe('add_site');
   expect(understand('add hours', now).kind).toBe('hours');
 });
+
+it.each([
+  ['No puedo ir a la nueva obra mañana', 'time_off'],
+  ['I am sick tomorrow, cannot go to the new site', 'time_off'],
+  ['No puedo ir al sitio nuevo el lunes', 'time_off'],
+  ['add 2 days off next Friday', 'time_off'],
+  ['horario de la nueva obra', 'schedule'],
+  ['registrar mi salida', 'unknown'],
+  ['registra mi entrada en la obra', 'unknown'],
+])('"%s" adds nobody and no site', (text, kind) => expect(understand(text, now).kind).toBe(kind));
+
+it.each([
+  ['add Holly Day', { name: 'Holly Day' }],
+  ['invite Tom Libre tom@x.com', { name: 'Tom Libre', email: 'tom@x.com' }],
+  ['Agrega a María de la Cruz (maria@obra.com)', { name: 'María de la Cruz', email: 'maria@obra.com' }],
+  ['Add John Smith, 305-555-0101 ext 4', { name: 'John Smith', phone: '' }],
+  ['agrega a Juan juan@a.com juan@b.com', { name: 'Juan', email: '' }],
+  ['agrega a Juan y Pedro', { name: '' }],
+  ['add Juan, Pedro and Ana', { name: '' }],
+  ['add John to the site', { name: '' }],
+  ['agrega a Juan al sitio', { name: '' }],
+  ['add somebody who works weekends at night', { name: '' }],
+])('"%s" fills only what is sure', (text, want) => expect(understand(text, now)).toMatchObject({ kind: 'add_person', ...want }));
