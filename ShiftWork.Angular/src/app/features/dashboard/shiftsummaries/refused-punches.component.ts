@@ -109,6 +109,7 @@ export class RefusedPunchesComponent implements OnChanges {
       case 'pin_changed': return $localize`:@@refused_punches.pin_changed:Their PIN was changed after this punch`;
       case 'unverifiable': return $localize`:@@refused_punches.unverifiable:The PIN could not be checked`;
       case 'future': return $localize`:@@refused_punches.future:Its time is in the future`;
+      case 'break_late': return $localize`:@@refused_punches.break_late:Break sent after it was taken`;
       case 'too_old': return $localize`:@@refused_punches.too_old:Arrived more than 7 days late`;
       case 'unknown_site': return $localize`:@@refused_punches.unknown_site:The site no longer exists`;
       case 'unknown_tag': return $localize`:@@refused_punches.unknown_tag:The tag is not linked to a site`;

@@ -8124,6 +8124,14 @@ What would you like to do?</source>
         <source>Break ends</source>
         <target>Fin de descanso</target>
       </trans-unit>
+      <trans-unit id="refused_punches.break_late" datatype="html">
+        <source>Break sent after it was taken</source>
+        <target>Descanso enviado después de tomarlo</target>
+      </trans-unit>
+      <trans-unit id="kiosk.no_permission" datatype="html">
+        <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</source>
+        <target>Esta cuenta no puede registrar las horas de otras personas. Pida a un administrador el permiso "Shift Events - Update", o marque desde su propia aplicación.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
