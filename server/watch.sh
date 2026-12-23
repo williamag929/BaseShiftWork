@@ -2,7 +2,7 @@
 # Every 5 minutes, the numbers behind the alarms.
 set -uo pipefail
 . /etc/loqzen.env
-[ ! -e /opt/loqzen/.env ] || . <(grep -E '^(API_HOSTS|OLD_APP_HOSTS|TAG_HOST|MCP_HOST)=' /opt/loqzen/.env | sed -E 's/=(.*)$/="\1"/')
+[ ! -e /opt/loqzen/.env ] || . <(grep -E '^(API_HOSTS|OLD_APP_HOSTS|TAG_HOST|MCP_HOST)=' /opt/loqzen/.env | sed -E "s/=[\"']?([^\"']*)[\"']?\$/='\1'/")
 export AWS_REGION
 
 healthy=0

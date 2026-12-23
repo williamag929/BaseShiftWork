@@ -1,0 +1,12 @@
+[Unit]
+Description=Loqzen: only the API, of all the containers, can use the role of the server
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -d 169.254.169.254 ! -s 172.30.0.10 -j DROP 2>/dev/null || iptables -I DOCKER-USER -d 169.254.169.254 ! -s 172.30.0.10 -j DROP'
+
+[Install]
+WantedBy=docker.service multi-user.target

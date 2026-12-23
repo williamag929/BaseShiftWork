@@ -6,12 +6,16 @@ Parameters:
     Type: String
     Description: Who gets the alarms. AWS sends an email to confirm it.
   ImageId:
-    Type: AWS::EC2::Image::Id
-    Description: Ubuntu 24.04. Never change it later, because AWS would replace the server.
+    # Not AWS::EC2::Image::Id: AWS checks those in every update, and refuses it when Ubuntu retires the image.
+    Type: String
+    Description: Ubuntu 24.04. Never change it by hand, because AWS replaces the server.
   VpcId: { Type: "AWS::EC2::VPC::Id" }
   SubnetId: { Type: "AWS::EC2::Subnet::Id", Description: A public subnet. }
   InstanceType: { Type: String, Default: t3.medium }
-  DiskGb: { Type: Number, Default: 40 }
+  DiskGb:
+    Type: Number
+    Default: 40
+    Description: Never change it by hand, because AWS replaces the server. To grow the disk see Docs/SERVER.md.
   DocumentsBucket: { Type: String, Description: The bucket that already holds documents and credentials. }
   PhotosBucket: { Type: String, Description: The bucket that already holds the photos of punches and reports. }
   AppHost: { Type: String, Default: app.loqzen.com }
@@ -48,6 +52,7 @@ Resources:
       LifecycleConfiguration:
         Rules:
           - { Id: daily, Status: Enabled, Prefix: daily/, ExpirationInDays: 35, NoncurrentVersionExpiration: { NoncurrentDays: 35 } }
+          - { Id: old, Status: Enabled, ExpiredObjectDeleteMarker: true, NoncurrentVersionExpiration: { NoncurrentDays: 35 }, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 } }
           - { Id: monthly, Status: Enabled, Prefix: monthly/, ExpirationInDays: 400, NoncurrentVersionExpiration: { NoncurrentDays: 35 } }
 
   ServerRole:
@@ -124,13 +129,14 @@ Resources:
       SubnetId: !Ref SubnetId
       SecurityGroupIds: [!Ref Door]
       IamInstanceProfile: !Ref ServerProfile
-      DisableApiTermination: true
       # 2: the containers are one step further than the server, and the API asks for the role too.
+      # server/systemd/loqzen-role.service closes it for the other containers.
       MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 2 }
       BlockDeviceMappings:
         - DeviceName: /dev/sda1
-          Ebs: { VolumeType: gp3, VolumeSize: !Ref DiskGb, Encrypted: true, DeleteOnTermination: false }
+          Ebs: { VolumeType: gp3, VolumeSize: !Ref DiskGb, Encrypted: true }
       Tags: [{ Key: Name, Value: loqzen }]
+      # It only runs when the server is created.
       UserData:
         Fn::Base64: !Sub |
           #!/bin/bash

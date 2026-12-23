@@ -25,7 +25,7 @@ One Linux server runs everything with Docker: PostgreSQL, the API, the web, ngin
    ```
 
 3. Confirm the email that AWS sends. Without that no alarm arrives. `loqzen-down` and `loqzen-no-backup` ring until Loqzen is running.
-4. The server prepares itself in about 5 minutes. Enter with *EC2, Connect, Session Manager*, then `sudo -i`. `/var/log/cloud-init-output.log` ends with `Ready.` If it stopped with an error, run `bash /root/setup.sh` again.
+4. The server prepares itself in about 5 minutes. Enter with *EC2, Connect, Session Manager*, then `sudo -i`. `/var/log/cloud-init-output.log` ends with `Ready.` If it stopped with an error, run `bash /root/setup.sh` again. If that file is not there, the download failed: in EC2 look at *Monitor and troubleshoot, Get system log*.
 
 There is no port 22 and no key file.
 
@@ -39,7 +39,11 @@ In the DNS of `loqzen.com`, `A` records for `app`, `t` and `mcp` with the addres
 - **Settings that are not secret** are in `/opt/loqzen/.env`. Fill the empty ones: Firebase project, the email server, the Stripe prices.
 - There are no AWS keys anywhere. The server and the API use the role.
 
-In the server use `loqzen` instead of `docker compose`: it is `docker compose` with the keys. After a change in either place, `loqzen up -d`.
+**Do not start anything yet.** Section 4 says in what order.
+
+In the server use `loqzen` instead of `docker compose`: it is `docker compose` with the keys.
+
+Keep a copy of `SECRETS_KEY` outside AWS. Without it, the credentials that Loqzen stores encrypted have to be typed again.
 
 Docker keeps the settings of each container on the disk of the server, which is encrypted and only root can read. That is how everything starts again alone after a restart.
 
@@ -90,29 +94,45 @@ The proxy needs ports 80 and 443. Before the first `loqzen up`, stop the old one
 | To | Do |
 |---|---|
 | Publish a new version | `bash /opt/loqzen/server/publish.sh` |
-| Change a key or a setting | Change it, and `loqzen up -d` |
-| Apply a change of `server/aws.yml` | In CloudShell, `git pull && bash server/aws.sh` |
+| Change a key or a setting | Change it, and `loqzen up -d`. For three of the keys see below |
+| Apply a change of `server/aws.yml` | In CloudShell, in the same region: `cd BaseShiftWork && git pull && bash server/aws.sh` |
 | Read the logs of 30 days | CloudWatch, Logs, `loqzen` |
 | See what is running | `loqzen ps` |
 | Read the logs | `loqzen logs --tail 100 api` |
-| See Grafana | From your computer: `aws ssm start-session --target <instance> --document-name AWS-StartPortForwardingSession --parameters portNumber=3000,localPortNumber=3000`, then `http://localhost:3000` |
+| See Grafana | From your computer: `aws ssm start-session --target <instance> --document-name AWS-StartPortForwardingSession --parameters portNumber=3000,localPortNumber=3000`, then `http://localhost:3000`. The user is `admin` and the password is `GRAFANA_ADMIN_PASSWORD`. Your computer needs the AWS CLI and its Session Manager plugin |
 
 After a restart of the server everything starts again alone.
 
-The Deploy workflow of GitHub enters by SSH, so it does not reach this server. `aws.yml` already has a role for GitHub that can only run `publish.sh`, and only from the published branch. Until the workflow uses it, publish by hand.
+Three keys need more than changing them:
+
+- `POSTGRES_PASSWORD`: the database keeps the one of its first start. First `docker exec -it shiftwork-postgres psql -U loqzen -c '\password'`, then the secret, then `loqzen up -d`.
+- `JWT_SECRET_KEY`: put the old one in `JWT_SECRET_KEY_PREVIOUS`, or everybody has to sign in again.
+- `SECRETS_KEY`: put the old one in `SECRETS_KEY_PREVIOUS`, `loqzen up -d`, and then remove it.
+
+`publish.sh` makes a backup first. If the new version does not answer, it says how to go back.
+
+The Deploy workflow of GitHub enters by SSH, so it does not reach this server. `aws.yml` already has a role for GitHub that can only run `publish.sh`, and only from the published branch. Until the workflow uses it, publish by hand. The job of that workflow needs `permissions: id-token: write` and no `environment:`, because the role only accepts the branch.
 
 ## Backups
 
-Every night at 08:15 UTC, `server/backup.sh` copies the database to S3, downloads that copy and restores it apart. Only then it counts as good. They stay 35 days, and the first one of each month 400 days. The server can add backups and cannot delete them.
+Every night at 08:15 UTC, `server/backup.sh` copies the database to S3, downloads that copy and restores it apart. Only then it counts as good. They stay 35 days, and the first one of each month 400 days. For 35 days more, a deleted or replaced one can be recovered in the S3 console. The server can add backups and cannot delete them. `/opt/loqzen/.env` goes with them.
 
 | To | Do |
 |---|---|
 | Make one now | `systemctl start loqzen-backup; journalctl -u loqzen-backup -n 5` |
-| See them | `. /etc/loqzen.env; aws s3 ls s3://$BACKUP_BUCKET/daily/` |
+| See them | `. /etc/loqzen.env; aws s3 ls --region $AWS_REGION s3://$BACKUP_BUCKET/daily/` |
 | Go back to the last one | `bash /opt/loqzen/server/restore.sh` |
-| Go back to another one | `bash /opt/loqzen/server/restore.sh daily/2026-12-24_0815.dump` |
+| Go back to another one | `bash /opt/loqzen/server/restore.sh daily/2026-12-24_081500.dump` |
 
-A restore keeps the database that was there, with another name, until somebody deletes it.
+A restore keeps the database that was there, with another name, until somebody deletes it. To see them: `docker exec shiftwork-postgres psql -U loqzen -l`.
+
+### If the server was lost
+
+1. In CloudShell: `cd BaseShiftWork && git pull && bash server/aws.sh --new-server`. It makes an empty server with the same address, keys and permissions. The one before is not deleted, if it still exists.
+2. Enter as in section 1. Its settings come back alone: look at `/opt/loqzen/.env`.
+3. `loqzen up -d --build`
+4. See the backups, and choose the last one from **before** the loss. Then `bash /opt/loqzen/server/restore.sh daily/<file>`.
+5. When everything is right, delete the old server and its disk in the EC2 console.
 
 ## Alarms
 
@@ -128,6 +148,8 @@ They arrive by email.
 | `loqzen-recover` | The machine of AWS failed. AWS moves the server alone |
 
 `loqzen-down` looks from inside the server. It does not see a wrong DNS or a closed port 443.
+
+If `loqzen-disk` arrives: `docker system df` says what takes the space. Delete the `before_...` databases that are not needed. To grow the disk: EC2 console, *Volumes, Modify volume*, and then in the server `growpart /dev/nvme0n1 1 && resize2fs /dev/nvme0n1p1`. Not with `DiskGb` of `aws.yml`, because that makes another server.
 
 ## If something is wrong
 

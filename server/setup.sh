@@ -7,10 +7,10 @@ set -euo pipefail
 install_ours() {
   local from=/opt/loqzen/server
   ln -sf $from/loqzen.sh /usr/local/bin/loqzen
-  chmod +x $from/loqzen.sh
   cp $from/systemd/* /etc/systemd/system/
   systemctl daemon-reload
-  systemctl enable --now loqzen-backup.timer loqzen-watch.timer
+  systemctl enable loqzen-backup.timer loqzen-watch.timer loqzen-role.service
+  systemctl restart loqzen-backup.timer loqzen-watch.timer loqzen-role.service
   /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:$from/cloudwatch-agent.json ||
     echo "WARNING: the logs do not reach CloudWatch. Loqzen works without them."
 }
@@ -58,8 +58,8 @@ if [ ! -e /swapfile ]; then
 fi
 
 [ -d /opt/loqzen/.git ] || git clone -b "$BRANCH" "https://github.com/$REPOSITORY.git" /opt/loqzen
-# No keys here: they are in Secrets Manager.
-[ -e /opt/loqzen/.env ] || cat > /opt/loqzen/.env <<END
+# No keys here: they are in Secrets Manager. If a server was lost, its settings are with the backups.
+[ -e /opt/loqzen/.env ] || aws s3 cp --region "$AWS_REGION" --only-show-errors "s3://$BACKUP_BUCKET/settings.env" /opt/loqzen/.env 2>/dev/null || cat > /opt/loqzen/.env <<END
 COMPOSE_FILE=docker-compose.yml:server/docker-compose.yml
 ASPNETCORE_ENVIRONMENT=Production
 APP_HOST=$APP_HOST

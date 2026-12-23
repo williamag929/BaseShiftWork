@@ -15,6 +15,10 @@ x-hosts: &hosts
 services:
 
   api:
+    networks:
+      shiftwork-net:
+        # server/systemd/loqzen-role.service lets only this address use the role of the server.
+        ipv4_address: 172.30.0.10
     environment:
       # The proxy and the web, inside the Docker network. Without this the limits per address do not work.
       TRUSTED_PROXIES: "${TRUSTED_PROXIES:-172.16.0.0/12,192.168.0.0/16}"
@@ -68,6 +72,14 @@ services:
         condition: service_healthy
     networks:
       - shiftwork-net
+
+networks:
+  shiftwork-net:
+    ipam:
+      config:
+        # The others take addresses of ip_range, so none gets the one of the API.
+        - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
 
 volumes:
   certificates:

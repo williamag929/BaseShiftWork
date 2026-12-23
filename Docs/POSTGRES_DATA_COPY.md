@@ -12,13 +12,17 @@ Practice first with a copy of the database, and write down how long it takes.
 
 ## Copy
 
-1. Stop the old system. From here nobody can clock in:
+1. **In the old server**, stop the system. From here nobody can clock in:
 
    ```bash
    docker compose stop api web
    ```
 
-2. Change `.env`. On the server of `Docs/SERVER.md` only `SOURCE_SQLSERVER` is missing: add it to the secret, and use `loqzen` instead of `docker compose`.
+2. Give the tool the address of the old database.
+
+   **On the server of `Docs/SERVER.md`**, add `SOURCE_SQLSERVER` to the secret `loqzen/production`. Nothing else is missing. The old SQL Server must accept connections from this server: in its firewall, or in its security group, open port 1433 only for the address that `aws.sh` printed.
+
+   **On another machine**, change `.env`:
 
    ```
    POSTGRES_PASSWORD=...
@@ -28,14 +32,15 @@ Practice first with a copy of the database, and write down how long it takes.
 
    The tool runs inside a container, where `localhost` is the container itself. For a SQL Server on the same machine use `host.docker.internal`, or the name of its container if it is on the same Docker network.
 
-3. Copy, and start the new system:
+3. Copy, and start the new system. On another machine, `docker compose` instead of `loqzen`:
 
    ```bash
+   cd /opt/loqzen
    # The tool only knows the last SQL Server schema, so it is built from the version of that day.
    git worktree add ../loqzen-copy c4b93e9
    (cd ../loqzen-copy && docker build -f ShiftWork.DataCopy/Dockerfile -t shiftwork/copy:local .)
-   docker compose --profile copy run --rm copy    # starts PostgreSQL too
-   docker compose up -d --build
+   loqzen --profile copy run --rm copy    # starts PostgreSQL too
+   loqzen up -d --build
    ```
 
 The new API brings the copied data to its own version when it starts. Do not start it before the copy. It writes the permissions, and the tool refuses a database that has data.
@@ -48,7 +53,8 @@ The tool ends with `Copied.` and the number of rows. `NOT COPIED` lines name old
 |---|---|
 | The new database already has data | Only if that data is not needed: `docker compose rm -sf api postgres`, `docker volume rm shiftwork_postgres-data`, and copy again |
 | The old database does not have ... | The tool was built from a newer version. Build it from `c4b93e9`, as above |
-| Timeout, or a deadlock | Something still uses the old database. Stop it, and copy again |
+| It cannot connect, or the connection times out | The firewall or the security group of the old SQL Server does not let this server in |
+| A command times out, or a deadlock | Something still uses the old database. Stop it, and copy again |
 | rows point at ... that do not exist | Fix those rows in the old database |
 
 ## After
