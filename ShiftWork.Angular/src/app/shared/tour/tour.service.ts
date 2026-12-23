@@ -16,49 +16,37 @@ export class TourService {
 
   readonly steps: TourStep[] = [
     {
-      title: '👋 Welcome to ShiftWork!',
-      content:
-        "This quick tour walks you through the key features. " +
-        "You can skip it now and replay it anytime with the Help button.",
+      title: $localize`:@@tour.welcome_title:👋 Welcome to Loqzen!`,
+      content: $localize`:@@tour.welcome_text:This quick tour walks you through the key features. You can skip it now and replay it anytime with the Help button.`,
     },
     {
       targetId: 'tour-nav-schedule',
-      title: '📅 Schedule Grid',
-      content:
-        'Your command centre. View all shifts in a weekly/monthly grid, ' +
-        'create new shifts, and assign employees in seconds.',
+      title: $localize`:@@tour.schedule_title:📅 Schedule Grid`,
+      content: $localize`:@@tour.schedule_text:Your command centre. View all shifts in a weekly/monthly grid, create new shifts, and assign employees in seconds.`,
       position: 'right',
     },
     {
       targetId: 'tour-nav-people',
-      title: '👥 People',
-      content:
-        'Manage your workforce. Add employees, assign roles, set kiosk PINs, ' +
-        'and send invite emails directly from here.',
+      title: $localize`:@@tour.people_title:👥 People`,
+      content: $localize`:@@tour.people_text:Manage your workforce. Add employees, assign roles, set kiosk PINs, and send invite emails directly from here.`,
       position: 'right',
     },
     {
       targetId: 'tour-nav-locations',
-      title: '📍 Locations & Areas',
-      content:
-        'Set up the physical sites where your team works. ' +
-        'Schedules and kiosks are each linked to a specific location.',
+      title: $localize`:@@tour.locations_title:📍 Locations & Areas`,
+      content: $localize`:@@tour.locations_text:Set up the physical sites where your team works. Schedules and kiosks are each linked to a specific location.`,
       position: 'right',
     },
     {
       targetId: 'tour-nav-kiosk',
-      title: '📱 Kiosk',
-      content:
-        'Turn any tablet into a clock-in station. ' +
-        'Employees clock in/out, answer questions, and can capture a photo.',
+      title: $localize`:@@tour.kiosk_title:📱 Kiosk`,
+      content: $localize`:@@tour.kiosk_text:Turn any tablet into a clock-in station. Employees clock in/out, answer questions, and can capture a photo.`,
       position: 'right',
     },
     {
       targetId: 'tour-help-btn',
-      title: "✅ You're all set!",
-      content:
-        "Click this button at any time to replay the tour. " +
-        "Explore the app at your own pace — good luck!",
+      title: $localize`:@@tour.done_title:✅ You're all set!`,
+      content: $localize`:@@tour.done_text:Click this button at any time to replay the tour. Explore the app at your own pace — good luck!`,
       position: 'bottom',
     },
   ];

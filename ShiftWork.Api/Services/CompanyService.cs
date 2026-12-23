@@ -92,6 +92,7 @@ namespace ShiftWork.Api.Services
             company.CurrentPeriodEnd = null;
             PlanCatalog.StartTrial(company, DateTime.UtcNow);
             _context.Companies.Add(company);
+            _context.CompanySettings.Add(CompanySettingsService.ForNewCompany(company.CompanyId, company.TimeZone));
             await _context.SaveChangesAsync();
             _logger.LogInformation("Company with ID {CompanyId} created.", company.CompanyId);
         }

@@ -63,7 +63,7 @@
                     </div>
                   </td>
                   <td class="px-4 py-2">
-                    <lz-status-chip [tone]="person.status === 'Active' ? 'success' : 'neutral'">{{ person.status }}</lz-status-chip>
+                    <lz-status-chip [tone]="person.status === 'Active' ? 'success' : 'neutral'">{{ person.status | statusLabel }}</lz-status-chip>
                   </td>
                   <td class="px-4 py-2">
                     @if (getStatusBadgeText(person.personId); as badge) {

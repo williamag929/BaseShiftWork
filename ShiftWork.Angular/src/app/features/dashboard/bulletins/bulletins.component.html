@@ -37,13 +37,13 @@
         <mat-form-field appearance="outline">
           <mat-label i18n="@@bulletins.form_type">Type</mat-label>
           <mat-select formControlName="type">
-            <mat-option *ngFor="let t of types" [value]="t">{{ t }}</mat-option>
+            <mat-option *ngFor="let t of types" [value]="t">{{ t | statusLabel }}</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@bulletins.form_priority">Priority</mat-label>
           <mat-select formControlName="priority">
-            <mat-option *ngFor="let p of priorities" [value]="p">{{ p }}</mat-option>
+            <mat-option *ngFor="let p of priorities" [value]="p">{{ p | statusLabel }}</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
@@ -56,7 +56,7 @@
         <mat-form-field appearance="outline">
           <mat-label i18n="@@bulletins.form_status">Status</mat-label>
           <mat-select formControlName="status">
-            <mat-option *ngFor="let s of statuses" [value]="s">{{ s }}</mat-option>
+            <mat-option *ngFor="let s of statuses" [value]="s">{{ s | statusLabel }}</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
@@ -117,8 +117,8 @@
       <div class="bulletin-body">
         <div class="bulletin-top">
           <div class="bulletin-badges">
-            <span class="type-badge">{{ b.type }}</span>
-            <span class="priority-badge" [ngClass]="'prio-' + b.priority.toLowerCase()">{{ b.priority }}</span>
+            <span class="type-badge">{{ b.type | statusLabel }}</span>
+            <span class="priority-badge" [ngClass]="'prio-' + b.priority.toLowerCase()">{{ b.priority | statusLabel }}</span>
             <span class="unread-dot" *ngIf="!b.isReadByCurrentUser" matTooltip="Unread" i18n-matTooltip="@@bulletins.unread_tooltip"></span>
           </div>
           <div class="bulletin-controls">

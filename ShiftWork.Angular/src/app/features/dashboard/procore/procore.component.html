@@ -93,7 +93,7 @@
             <div class="info-section" *ngIf="connection?.lastSyncAt">
               <p class="info-text">
                 <i class="fa fa-history"></i>
-                Last sync: {{ connection?.lastSyncAt | date:'medium' }} — <strong>{{ connection?.lastSyncStatus }}</strong>
+                Last sync: {{ connection?.lastSyncAt | date:'medium' }} — <strong>{{ connection?.lastSyncStatus | statusLabel }}</strong>
               </p>
             </div>
           </form>

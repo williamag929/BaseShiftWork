@@ -40,6 +40,7 @@ import {
   LzStatusChipComponent,
   LzSummaryStripComponent,
 } from './ui';
+import { StatusLabelPipe } from './pipes/status-label.pipe';
 
 @NgModule({
   imports: [
@@ -90,7 +91,8 @@ import {
     LzPageHeaderComponent,
     LzShiftBlockComponent,
     LzStatusChipComponent,
-    LzSummaryStripComponent
+    LzSummaryStripComponent,
+    StatusLabelPipe
   ],
   exports: [
     CommonModule,
@@ -133,6 +135,7 @@ MatSidenavModule,
     LzShiftBlockComponent,
     LzStatusChipComponent,
     LzSummaryStripComponent,
+    StatusLabelPipe,
   ]
 })
 export class SharedModule { }

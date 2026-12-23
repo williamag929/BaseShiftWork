@@ -41,13 +41,13 @@
         <mat-form-field appearance="outline">
           <mat-label i18n="@@safety.form_type">Type</mat-label>
           <mat-select formControlName="type">
-            <mat-option *ngFor="let t of types" [value]="t">{{ t }}</mat-option>
+            <mat-option *ngFor="let t of types" [value]="t">{{ t | statusLabel }}</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@safety.form_status">Status</mat-label>
           <mat-select formControlName="status">
-            <mat-option *ngFor="let s of statuses" [value]="s">{{ s }}</mat-option>
+            <mat-option *ngFor="let s of statuses" [value]="s">{{ s | statusLabel }}</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
@@ -118,7 +118,7 @@
         <!-- Top Row: badges + archive -->
         <div class="content-top">
           <div class="content-badges">
-            <span class="type-badge">{{ c.type }}</span>
+            <span class="type-badge">{{ c.type | statusLabel }}</span>
             <span class="action-badge" *ngIf="c.isAcknowledgmentRequired && !c.isAcknowledgedByCurrentUser">
               <mat-icon>notification_important</mat-icon>
               <ng-container i18n="@@safety.action_required">Action Required</ng-container>

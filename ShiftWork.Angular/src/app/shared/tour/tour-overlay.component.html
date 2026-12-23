@@ -25,7 +25,9 @@
         class="tour-close-btn"
         (click)="endTour()"
         aria-label="Close tour"
+        i18n-aria-label="@@tour.close"
         title="Close tour"
+        i18n-title="@@tour.close"
       >
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
           <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -47,23 +49,24 @@
 
     <!-- Action row -->
     <div class="tour-actions">
-      <button class="btn-tour-skip" (click)="endTour()">Skip</button>
+      <button class="btn-tour-skip" (click)="endTour()" i18n="@@tour.skip">Skip</button>
       <div class="tour-nav-btns">
         <button
           *ngIf="stepIndex > 0"
           class="btn-tour-back"
           (click)="prev()"
         >
-          ← Back
+          ← <ng-container i18n="@@common.back">Back</ng-container>
         </button>
         <button class="btn-tour-next" (click)="next()">
-          {{ stepIndex === totalSteps - 1 ? 'Finish 🎉' : 'Next →' }}
+          <ng-container *ngIf="stepIndex === totalSteps - 1" i18n="@@tour.finish">Finish 🎉</ng-container>
+          <ng-container *ngIf="stepIndex !== totalSteps - 1" i18n="@@tour.next">Next →</ng-container>
         </button>
       </div>
     </div>
 
     <!-- Step counter label -->
-    <div class="tour-step-label">{{ stepIndex + 1 }} of {{ totalSteps }}</div>
+    <div class="tour-step-label"><ng-container i18n="@@tour.step_of">{{ stepIndex + 1 }} of {{ totalSteps }}</ng-container></div>
   </div>
 
 </ng-container>
