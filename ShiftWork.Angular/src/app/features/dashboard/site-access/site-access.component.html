@@ -29,7 +29,7 @@
 
         <ng-container *ngIf="mode === 'assistant'">
           <ng-container *ngIf="missing(person).length; else nothing">
-            <p><span i18n="@@siteAccess.suggest">They have shifts or punches at:</span> <strong>{{ names(missing(person)) }}</strong></p>
+            <p><span i18n="@@siteAccess.suggest">They have shifts or punches at:</span>&ngsp;<strong>{{ names(missing(person)) }}</strong></p>
             <button lzButton="primary" type="button" class="tall" [disabled]="saving === person.uid" (click)="accept(person)" i18n="@@siteAccess.accept">Give these sites</button>
           </ng-container>
           <ng-template #nothing><p class="muted" i18n="@@siteAccess.noSuggestion">Nothing to propose. Choose by hand if something is missing.</p></ng-template>
@@ -45,7 +45,7 @@
     </ng-container>
 
     <p class="muted" *ngIf="whole.length">
-      <span i18n="@@siteAccess.whole">See every site:</span>
+      <span i18n="@@siteAccess.whole">See every site:</span>&ngsp;
       <ng-container *ngFor="let person of whole; let last = last">{{ person.name }}{{ last ? '' : ', ' }}</ng-container>
     </p>
   </ng-container>
