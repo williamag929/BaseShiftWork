@@ -691,21 +691,7 @@ namespace ShiftWork.Api.Controllers
 
                 if (profileRoles.Count > 0)
                 {
-                    var existingRoles = await _context.UserRoles
-                        .Where(ur => ur.CompanyUserId == updatedUser.CompanyUserId && ur.CompanyId == companyId)
-                        .ToListAsync();
-                    if (existingRoles.Count > 0)
-                        _context.UserRoles.RemoveRange(existingRoles);
-
-                    foreach (var roleId in profileRoles)
-                    {
-                        _context.UserRoles.Add(new UserRole
-                        {
-                            CompanyUserId = updatedUser.CompanyUserId,
-                            RoleId = roleId,
-                            CompanyId = companyId
-                        });
-                    }
+                    await LastAdmin.ApplyInvitedRolesAsync(_context, updatedUser.CompanyUserId, companyId, profileRoles);
                     await _context.SaveChangesAsync();
 
                     _logger.LogInformation("Synced {Count} role(s) to UserRoles for CompanyUser {CUId} in company {CompanyId}",

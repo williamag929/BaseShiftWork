@@ -45,6 +45,19 @@ namespace ShiftWork.Api.Services
             });
         }
 
+        /// <summary>
+        /// The roles of an invitation replace the ones held, except Admin, which accepting it never takes away.
+        /// The caller saves.
+        /// </summary>
+        public static async Task ApplyInvitedRolesAsync(ShiftWorkContext db, string companyUserId, string companyId, IReadOnlyCollection<int> roleIds)
+        {
+            var held = await db.UserRoles.Include(r => r.Role)
+                .Where(r => r.CompanyUserId == companyUserId && r.CompanyId == companyId).ToListAsync();
+            db.UserRoles.RemoveRange(held.Where(r => !roleIds.Contains(r.RoleId) && r.Role.Name != RoleSeedService.AdminRoleName));
+            db.UserRoles.AddRange(roleIds.Distinct().Where(id => held.All(r => r.RoleId != id))
+                .Select(id => new UserRole { CompanyUserId = companyUserId, CompanyId = companyId, RoleId = id }));
+        }
+
         // Somebody only added or invited has never signed in, and an inactive employee can't.
         private static Task<List<CompanyUser>> UsableAsync(ShiftWorkContext db, string companyId) =>
             db.CompanyUsers.AsNoTracking().Where(u => u.CompanyId == companyId && u.IsActive

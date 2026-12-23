@@ -79,6 +79,16 @@ public class AccountServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SignUp_AnOldZoneName_IsKeptAsOneTheServerHas()
+    {
+        Assert.Equal(202, (await _w.Accounts.SignUpAsync(SignUp("olga@x.com") with { TimeZone = "Asia/Calcutta" })).Status);
+        Assert.Equal(204, (await _w.Accounts.VerifyEmailAsync(_w.Mail.Last("verify").Token, Password)).Status);
+
+        var kept = _w.Db.Companies.Single(c => c.Email == "hello@acme.test").TimeZone;
+        Assert.Equal(TimeSpan.FromMinutes(330), TimeZoneInfo.FindSystemTimeZoneById(kept!).BaseUtcOffset);
+    }
+
+    [Fact]
     public async Task SignUp_ATimeZoneNobodyKnows_IsRefused() =>
         Assert.Equal("invalid_time_zone", Code(await _w.Accounts.SignUpAsync(SignUp("olga@x.com") with { TimeZone = "Mars/Olympus" })));
 
