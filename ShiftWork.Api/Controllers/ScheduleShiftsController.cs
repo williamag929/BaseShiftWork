@@ -27,11 +27,14 @@ namespace ShiftWork.Api.Controllers
         private readonly IMemoryCache _memoryCache;
         private readonly ILogger<ScheduleShiftsController> _logger;
 
+        private readonly ICompanyBoundsService _bounds;
+
         /// <summary>
         /// Initializes a new instance of the <see cref="ScheduleShiftsController"/> class.
         /// </summary>
-        public ScheduleShiftsController(IScheduleShiftService scheduleShiftService, ICompanySettingsService settingsService, IScheduleValidationService validationService, IMapper mapper, IMemoryCache memoryCache, ILogger<ScheduleShiftsController> logger)
+        public ScheduleShiftsController(IScheduleShiftService scheduleShiftService, ICompanySettingsService settingsService, IScheduleValidationService validationService, IMapper mapper, IMemoryCache memoryCache, ILogger<ScheduleShiftsController> logger, ICompanyBoundsService bounds)
         {
+            _bounds = bounds ?? throw new ArgumentNullException(nameof(bounds));
             _scheduleShiftService = scheduleShiftService ?? throw new ArgumentNullException(nameof(scheduleShiftService));
             _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
             _validationService = validationService ?? throw new ArgumentNullException(nameof(validationService));
@@ -202,6 +205,12 @@ namespace ShiftWork.Api.Controllers
             {
                 var settings = await _settingsService.GetOrCreateSettings(companyId);
                 var scheduleShift = _mapper.Map<ScheduleShift>(scheduleShiftDto);
+                scheduleShift.CompanyId = companyId;
+
+                if (!await _bounds.HoldsAsync(companyId, scheduleShiftDto.PersonId, scheduleShiftDto.LocationId))
+                {
+                    return BadRequest(new { code = "not_in_company", message = "That person or site is not in this company." });
+                }
 
                 var validation = await _validationService.ValidateScheduleShift(companyId, scheduleShift, scheduleShiftDto.PersonId);
                 if (validation.Errors.Any() || validation.Warnings.Any())
@@ -261,6 +270,11 @@ namespace ShiftWork.Api.Controllers
                 var settings = await _settingsService.GetOrCreateSettings(companyId);
                 var scheduleShift = _mapper.Map<ScheduleShift>(scheduleShiftDto);
                 scheduleShift.CompanyId = companyId;
+
+                if (!await _bounds.HoldsAsync(companyId, scheduleShiftDto.PersonId, scheduleShiftDto.LocationId))
+                {
+                    return BadRequest(new { code = "not_in_company", message = "That person or site is not in this company." });
+                }
 
                 var validation = await _validationService.ValidateScheduleShift(companyId, scheduleShift, scheduleShiftDto.PersonId, shiftId);
                 if (validation.Errors.Any() || validation.Warnings.Any())

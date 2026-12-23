@@ -12,10 +12,12 @@ namespace ShiftWork.Api.Services
 
     public class CompanyBoundsService : ICompanyBoundsService
     {
-        public CompanyBoundsService(ShiftWorkContext context)
-        {
-        }
+        private readonly ShiftWorkContext _context;
 
-        public Task<bool> HoldsAsync(string companyId, int personId, int locationId) => Task.FromResult(true);
+        public CompanyBoundsService(ShiftWorkContext context) => _context = context;
+
+        public async Task<bool> HoldsAsync(string companyId, int personId, int locationId) =>
+            (personId == 0 || await _context.Persons.AnyAsync(p => p.CompanyId == companyId && p.PersonId == personId))
+            && await _context.Locations.AnyAsync(l => l.CompanyId == companyId && l.LocationId == locationId);
     }
 }

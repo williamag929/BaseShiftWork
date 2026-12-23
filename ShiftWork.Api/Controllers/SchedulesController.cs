@@ -59,6 +59,9 @@ namespace ShiftWork.Api.Controllers
                 || string.Equals(schedule.Status, "locked", StringComparison.OrdinalIgnoreCase))
             && await _seats.MustBeRefilledAsync(companyId, schedule);
 
+        private BadRequestObjectResult NotInTheCompany() =>
+            BadRequest(new { code = "not_in_company", message = "That person or site is not in this company." });
+
         private ConflictObjectResult SeatMustBeFilled() =>
             Conflict(new { code = "seat_must_be_filled", message = "This seat must be filled. Give the shift to somebody else." });
 
@@ -236,6 +239,11 @@ namespace ShiftWork.Api.Controllers
                 schedule.TimeZone = location.TimeZone;
                 schedule.Type = "Shift"; // Default type, can be customized later
 
+                if (!await _bounds.HoldsAsync(companyId, scheduleDto.PersonId, scheduleDto.LocationId))
+                {
+                    return NotInTheCompany();
+                }
+
                 var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId);
                 if (validation.Errors.Any() || (validation.Warnings.Any() && !acceptWarnings))
                 {
@@ -299,6 +307,11 @@ namespace ShiftWork.Api.Controllers
                 var settings = await _settingsService.GetOrCreateSettings(companyId);
                 var schedule = _mapper.Map<Schedule>(scheduleDto);
                 schedule.CompanyId = companyId;
+
+                if (!await _bounds.HoldsAsync(companyId, scheduleDto.PersonId, scheduleDto.LocationId))
+                {
+                    return NotInTheCompany();
+                }
 
                 var validation = await _validationService.ValidateSchedule(companyId, schedule, scheduleDto.PersonId, scheduleId);
                 if (validation.Errors.Any() || (validation.Warnings.Any() && !acceptWarnings))
