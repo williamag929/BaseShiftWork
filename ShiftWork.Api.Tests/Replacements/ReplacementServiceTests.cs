@@ -88,6 +88,58 @@ public class ReplacementServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task OnceTheRestIsTaken_NobodyElseIsAskedOrTakesIt()
+    {
+        _w.Person(7, "Rosa");
+        AnaHasStarted();
+        Assert.Equal(200, (await Accept()).StatusCode);
+
+        Assert.Equal((400, (object?)"This shift was already covered."), await Open(_shift.ScheduleId));
+
+        // One that was opened some other way is refused too.
+        _w.Db.ReplacementRequests.Add(new ReplacementRequest { RequestId = 2, CompanyId = CompanyId, ShiftId = _shift.ScheduleId });
+        await _w.Db.SaveChangesAsync();
+        Assert.Equal(409, (await Sut(_w.NewContext()).AcceptAsync(CompanyId, 2, 7, false, Manager)).StatusCode);
+
+        // Who leaves next is on the rest.
+        var rest = _w.NewContext().Schedules.Single(s => s.ScheduleId != _shift.ScheduleId);
+        Assert.Equal(201, (await Open(rest.ScheduleId)).Status);
+    }
+
+    [Fact]
+    public async Task AShiftHandedOverBeforeItWasWorkedMayStillBeLeftHalfWay()
+    {
+        Assert.Equal(200, (await Accept()).StatusCode);
+        _w.Clock.SetUtcNow(Utc(2, 10, 11));
+        _w.Punch(6, "clockin", Utc(2, 10, 7), SiteA);
+        await _w.Db.SaveChangesAsync();
+
+        Assert.Equal(201, (await Open(_shift.ScheduleId)).Status);
+    }
+
+    [Fact]
+    public async Task Accept_PartsAfterWhoeverLeft_GoWithTheRest()
+    {
+        ScheduleShift Part(int from, int to) => new()
+        {
+            ScheduleId = _shift.ScheduleId, CompanyId = CompanyId, PersonId = 5, LocationId = SiteA,
+            StartDate = Wall(2, 10, from), EndDate = Wall(2, 10, to), Status = "published",
+        };
+        _w.Db.ScheduleShifts.AddRange(Part(7, 9), Part(10, 12), Part(13, 15));
+        AnaHasStarted();
+        _w.Punch(5, "clockout", Utc(2, 10, 10, 40), SiteA);
+
+        Assert.Equal(200, (await Accept()).StatusCode);
+
+        await using var db = _w.NewContext();
+        var rest = db.Schedules.Single(s => s.ScheduleId != _shift.ScheduleId).ScheduleId;
+        var parts = db.ScheduleShifts.OrderBy(p => p.StartDate).Select(p => new { p.ScheduleId, p.PersonId, p.EndDate }).ToList();
+        Assert.Equal((_shift.ScheduleId, 5, Wall(2, 10, 9)), (parts[0].ScheduleId, parts[0].PersonId, parts[0].EndDate));
+        Assert.Equal((_shift.ScheduleId, 5, Wall(2, 10, 10, 40)), (parts[1].ScheduleId, parts[1].PersonId, parts[1].EndDate));
+        Assert.Equal((rest, 6, Wall(2, 10, 15)), (parts[2].ScheduleId, parts[2].PersonId, parts[2].EndDate));
+    }
+
+    [Fact]
     public async Task Accept_TellsACandidateNothingMeantForAManager()
     {
         await _w.Db.SaveChangesAsync();

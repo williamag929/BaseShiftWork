@@ -295,4 +295,21 @@ public class ShiftPathsTests : IDisposable
         // The test database does not cascade, so only what a refusal keeps is looked at.
         if (expected == 409) Assert.Single(_w.NewContext().ScheduleShifts.ToList());
     }
+
+    [Theory]
+    [InlineData("published", false)]
+    [InlineData("unpublished", true)]
+    public async Task APublishedShiftDoesNotTakeSomebodyElsesPublishedOrWorkedPartWithIt(string part, bool punched)
+    {
+        _part.PersonId = Ben;
+        _part.Status = part;
+        if (punched)
+        {
+            _w.Clock.SetUtcNow(Utc(3, 8, 9));
+            _w.Punch(Ben, "clockin", Utc(3, 8, 7), SiteA);
+        }
+
+        Assert.Equal(409, Code(await Shifts().DeleteSchedule(CompanyId, _parent.ScheduleId)));
+        Assert.Single(_w.NewContext().ScheduleShifts.ToList());
+    }
 }
