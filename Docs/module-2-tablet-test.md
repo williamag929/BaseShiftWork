@@ -71,17 +71,38 @@ Fecha: ______  Tableta: ______  Android: ______  Teléfono: ______  Versión de 
 | 24 | Teléfono con sesión iniciada: abre Loqzen, **Escanear etiqueta NFC** y acércalo a la etiqueta | **Entrada registrada** en ese sitio | |
 | 25 | Mira la tableta antes de 1 minuto | Esa persona dice **En turno** | |
 | 26 | Espera 1 minuto, con la app cerrada acerca el teléfono a la etiqueta | Se abre Loqzen y dice **Salida registrada**. Solo funciona si `t.loqzen.com` ya está configurado (ver `Docs/nfc-tags-setup.md`); si no, anótalo | |
-| 27 | Ficha con la etiqueta y, antes de 1 minuto, también en la tableta, la misma acción | Cuenta una sola vez. Necesita el cambio del servidor del PR #85 o #88 | |
+| 27 | Ficha con la etiqueta y, antes de 1 minuto, también en la tableta, la misma acción | En la web, la hoja de horas cuenta una sola marcación | |
 
 La tabla completa de casos del teléfono está en `Docs/nfc-tags-setup.md`, sección 4.
+
+## Tableta pequeña (8 pulgadas, acostada) y letra grande
+
+Si tienes una tableta de 8 pulgadas, haz estos pasos en ella. Si no, hazlos en la que tengas.
+
+| # | Qué hacer | Qué se debe ver | Resultado |
+|---|-----------|-----------------|-----------|
+| 28 | Mira la parte de arriba y la de abajo de la pantalla | La barra de Android no tapa la hora ni los botones | |
+| 29 | En la pantalla del PIN escribe un PIN equivocado | El teclado se ve completo y no salta cuando aparece el mensaje | |
+| 30 | Android > Pantalla > tamaño de letra al máximo. Ficha con la persona del nombre más largo | **Deshacer** se ve entero. La hora y los nombres no se cortan. Deja la letra como estaba | |
+
+## Avisos después de la salida
+
+Antes: en la web, publica un boletín urgente y un mensaje de seguridad que exija confirmación.
+
+| # | Qué hacer | Qué se debe ver | Resultado |
+|---|-----------|-----------------|-----------|
+| 31 | Ficha la salida | El boletín, con su botón siempre visible. Si el texto es largo, solo se mueve el texto | |
+| 32 | Toca o desliza el texto varias veces durante más de 30 segundos | No vuelve sola al inicio mientras la tocas | |
+| 33 | Toca **Omitir sin reconocer** | Vuelve al inicio. En la web, la persona sigue como pendiente en ese mensaje de seguridad | |
+| 34 | Ficha entrada y salida otra vez y confirma el mensaje de seguridad | En la web, la persona aparece como confirmada | |
 
 ## Apagar la tableta
 
 | # | Qué hacer | Qué se debe ver | Resultado |
 |---|-----------|-----------------|-----------|
-| 28 | Web: **Tabletas**, **Apagar** y confirma | La web la muestra apagada | |
-| 29 | Espera 1 minuto y toca la tableta | **Esta tableta fue apagada** y pide un código nuevo. No deja fichar | |
-| 30 | Crea otro código y escríbelo en la tableta | Vuelve la lista de empleados | |
+| 35 | Web: **Tabletas**, **Apagar** y confirma | La web la muestra apagada | |
+| 36 | Espera 1 minuto y toca la tableta | **Esta tableta fue apagada** y pide un código nuevo. No deja fichar | |
+| 37 | Crea otro código y escríbelo en la tableta | Vuelve la lista de empleados | |
 
 ## Notas
 

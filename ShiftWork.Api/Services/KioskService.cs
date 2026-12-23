@@ -124,6 +124,7 @@ namespace ShiftWork.Api.Services
                 RequirePhoto = location.RequirePhoto,
                 QuestionsOnClockOutOnly = true,
                 PinPublicKey = (await PinKeyAsync(companyId)).PublicKey,
+                HasNfcTag = !string.IsNullOrEmpty(location.NfcTagKey),
             };
         }
 
