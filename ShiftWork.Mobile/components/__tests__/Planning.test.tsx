@@ -570,7 +570,7 @@ describe('the assistant on Today', () => {
     conflicts = away;
     await show(<TodayScreen />);
     expect(posts('candidates')).toBe(1);
-    expect(screen.getByText('4 cosas por decidir')).toBeTruthy();
+    expect(screen.getByText('4 decisiones te esperan')).toBeTruthy();
     for (let i = 0; i < 3; i++) await press('Ahora no');
     expect(screen.getByText(new RegExp(`^Cubrir a Ben Ode`))).toBeTruthy();
     expect(screen.getByText('Propongo a Cal Diaz: ya trabajó aquí · 8 h esa semana')).toBeTruthy();
@@ -648,7 +648,7 @@ describe('the assistant on Today', () => {
     mockParams = { week: at(0) };
     await show(<PlanWeekScreen />);
     expect(posts('candidates')).toBe(3);
-    expect(screen.getAllByText('Buscar a alguien').length).toBe(5);
+    expect(screen.getAllByText('Buscar reemplazo').length).toBe(5);
   });
 
   it('adds the hours already given in the proposal, and the overtime that comes with them', async () => {

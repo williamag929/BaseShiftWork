@@ -2045,6 +2045,7 @@ export default {
     "discard_leave": "Salir sin guardar"
   },
   "decide": {
+    "part_not_read": "No pude leer todo. Tira hacia abajo para intentarlo otra vez.",
     "own_one": "1 día tuyo lo tiene que aprobar otra persona.",
     "own": "{{count}} días tuyos los tiene que aprobar otra persona.",
     "own_self": "Incluye tus horas. Nadie más puede aprobarlas y quedará registrado.",
@@ -2126,12 +2127,15 @@ export default {
     "put": "Poner a {{name}}",
     "given": "El turno ahora es de {{name}}",
     "changed": "El turno cambió. No se guardó nada: míralo otra vez.",
-    "week": "Preparé la semana que viene: {{count}} turnos",
-    "week_one": "Preparé la semana que viene: 1 turno",
+    "week": "Puedo preparar la próxima semana: {{count}} turnos",
+    "week_one": "Puedo preparar la próxima semana: 1 turno",
     "week_from": "Copiada de esta semana, con las mismas personas y horas",
     "week_trouble": "Con algo en medio: {{names}}",
     "week_nothing": "No se crea ni se envía nada hasta que la revises.",
-    "week_open": "Revisar la semana"
+    "week_open": "Revisar la semana",
+    "week_closed": "No trabajamos esa semana",
+    "cannot": "{{name}} ya no puede: {{why}}. No se guardó nada.",
+    "unread": "No pude buscar a quién proponer."
   },
   "plan": {
     "shift_has_parts": "Este turno tiene partes publicadas o con fichajes y no se borró. Quita antes esas partes o anula el turno.",

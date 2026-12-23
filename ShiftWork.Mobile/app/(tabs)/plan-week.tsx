@@ -15,11 +15,15 @@ import { useModeStore } from '@/store/modeStore';
 import { colors } from '@/styles/tokens';
 import { formatDay, formatWeekday, localDay } from '@/utils/date.utils';
 import { requestDay, startOfWeek } from '@/utils/hours';
-import { copyWeek, draftOf, shiftDay, type PlanShift } from '@/utils/shiftPlan';
+import { copyWeek, draftOf, endsAt, shiftDay, startsAt, type PlanShift } from '@/utils/shiftPlan';
 
 const BACK = '/(tabs)/team';
+/** Held lines somebody is proposed for without being asked. Each search is a heavy call in a large company. */
+const MOST_SUGGESTED = 3;
 /** With one of these a shift starts left out; the person may still take it, unless the server would refuse it. */
 const held = (conflicts: Conflict[]) => conflicts.some((c) => c.blocking || c.code === 'away' || c.code === 'inactive');
+
+const hoursBetween = (p: PlanShift) => (Date.parse(endsAt(p)) - Date.parse(startsAt(p))) / 3_600_000;
 
 /** The same line of the proposal however the list changes around it. */
 const keyOf = (p: PlanShift) => `${p.day}|${p.locationId}|${p.personId}|${p.start}`;
@@ -78,7 +82,7 @@ function Proposal({ week }: { week: string }) {
   const included = (i: number) => !conflicts(i).some((c) => c.blocking) && (chosen[keyOf(proposed[i])] ?? !held(conflicts(i)));
   const picked = shifts.filter((_, i) => included(i));
   const assisted = useModeStore((m) => m.mode) === 'assistant';
-  const troubled = assisted ? shifts.map((p, i) => ({ p, key: keyOf(proposed[i]), i })).filter((x) => !replaced[x.key] && held(conflicts(x.i))) : [];
+  const troubled = assisted ? shifts.map((p, i) => ({ p, key: keyOf(proposed[i]), i })).filter((x) => !replaced[x.key] && held(conflicts(x.i))).slice(0, MOST_SUGGESTED) : [];
   const offers = useQueries({
     queries: troubled.map(({ p }) => ({
       queryKey: ['shift-candidates', companyId, draftOf(p)], gcTime: 0, queryFn: () => planningService.candidates(companyId, p),
@@ -93,6 +97,29 @@ function Proposal({ week }: { week: string }) {
     suggested[key] = free;
     busyOn.add(`${free.personId}|${p.day}`);
   });
+  // The proposal as it would be with the suggestions taken: the server counts its lines against each other.
+  const trial = shifts.map((p, i) => {
+    const key = keyOf(proposed[i]);
+    return { p: suggested[key] ? { ...p, personId: suggested[key].personId } : p, key, i };
+  }).filter((x) => !!suggested[x.key] || included(x.i));
+  const trialCheck = useQuery({
+    queryKey: ['shift-checks', companyId, 'trial', trial.map((x) => draftOf(x.p))],
+    enabled: !!companyId && Object.keys(suggested).length > 0,
+    gcTime: 0,
+    queryFn: () => planningService.check(companyId, trial.map((x) => x.p)),
+  });
+  /** The candidate with what this proposal already gives them, on lines other than this one. */
+  const withProposal = (c: Candidate, key: string): Candidate => {
+    const at = trial.findIndex((x) => x.key === key);
+    // Their own lines count wherever they are; suggestions, the ones before this one.
+    const before = trial.filter((x, n) => x.key !== key && x.p.personId === c.personId && (!suggested[x.key] || at < 0 || n < at));
+    const offered = suggested[key]?.personId === c.personId;
+    return {
+      ...c,
+      weekHours: c.weekHours + before.reduce((sum, x) => sum + hoursBetween(x.p), 0),
+      conflicts: (offered && trialCheck.data?.shifts[at]?.conflicts) || c.conflicts,
+    };
+  };
   const name = (id: number) => names?.[id] ?? t('team.unknown');
   const one = (key: string, count: number) => t(count === 1 ? `${key}_one` : key, { count });
   const dayText = (day: string) => `${formatWeekday(requestDay(day))} ${requestDay(day).getDate()}`;
@@ -165,7 +192,7 @@ function Proposal({ week }: { week: string }) {
                   <Conflicts conflicts={found} />
                   {suggested[key] && (
                     <>
-                      <Fact note>{t('propose.suggest', { name: suggested[key].name, why: candidateText(t, suggested[key]) })}</Fact>
+                      <Fact note>{t('propose.suggest', { name: suggested[key].name, why: candidateText(t, withProposal(suggested[key], key)) })}</Fact>
                       <Choices><Choice label={t('propose.put', { name: suggested[key].name })} on={false} onPress={() => take(suggested[key].personId)} /></Choices>
                     </>
                   )}
@@ -179,7 +206,7 @@ function Proposal({ week }: { week: string }) {
                     <>
                       {candidates.data?.length ? (
                         <Rows>
-                          {candidates.data.map((c) => <Row key={c.personId} title={c.name} text={candidateText(t, c)} onPress={() => take(c.personId)} />)}
+                          {candidates.data.map((c) => <Row key={c.personId} title={c.name} text={candidateText(t, withProposal(c, key))} onPress={() => take(c.personId)} />)}
                         </Rows>
                       ) : candidates.data ? <Quiet>{t('plan.nobody')}</Quiet> : <ActivityIndicator color={colors.primary} />}
                       <PersonSearch people={workers ?? []} onPick={take} />
