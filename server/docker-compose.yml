@@ -1,0 +1,74 @@
+# What a public server adds to ../docker-compose.yml: https and the addresses people use.
+# With COMPOSE_FILE=docker-compose.yml:server/docker-compose.yml in .env, "docker compose up -d" reads both.
+# See Docs/SERVER.md.
+
+x-hosts: &hosts
+  APP_HOST: "${APP_HOST:-app.loqzen.com}"
+  # Addresses that installed phone and kiosk apps were built with.
+  API_HOSTS: "${API_HOSTS:-}"
+  # Older addresses of the web. They send people to APP_HOST.
+  OLD_APP_HOSTS: "${OLD_APP_HOSTS:-}"
+  # The links written in the NFC tags.
+  TAG_HOST: "${TAG_HOST:-}"
+  MCP_HOST: "${MCP_HOST:-}"
+
+services:
+
+  api:
+    environment:
+      # The proxy and the web, inside the Docker network. Without this the limits per address do not work.
+      TRUSTED_PROXIES: "${TRUSTED_PROXIES:-172.16.0.0/12,192.168.0.0/16}"
+      # Lets the links of the NFC tags open the app. See Docs/nfc-tags-setup.md.
+      NfcTags__AppleTeamId: "${NFC_APPLE_TEAM_ID:-}"
+      NfcTags__AndroidCertFingerprints__0: "${NFC_ANDROID_FINGERPRINT:-}"
+      NfcTags__AndroidCertFingerprints__1: "${NFC_ANDROID_FINGERPRINT_2:-}"
+      NfcTags__AppStoreUrl: "${NFC_APP_STORE_URL:-}"
+      NfcTags__PlayStoreUrl: "${NFC_PLAY_STORE_URL:-}"
+
+  # ── The door: the only service that the internet reaches ─────────────────────
+  proxy:
+    image: nginx:stable-alpine
+    container_name: shiftwork-proxy
+    restart: unless-stopped
+    command: ["/bin/sh", "-c", ". /render.sh && exec nginx -g 'daemon off;'"]
+    environment: *hosts
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./server/nginx/render.sh:/render.sh:ro
+      - certificates:/etc/letsencrypt:ro
+      - acme:/var/www/acme:ro
+    networks:
+      - shiftwork-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── Certificates: asks for them, and renews them alone ───────────────────────
+  certbot:
+    image: certbot/certbot:v5.12.1
+    container_name: shiftwork-certbot
+    restart: unless-stopped
+    environment:
+      <<: *hosts
+      # The contact of the account in Let's Encrypt. It does not write when a certificate is about to expire.
+      CERT_EMAIL: "${CERT_EMAIL:?Set CERT_EMAIL in .env}"
+      # --staging to practice without spending the weekly limit of Let's Encrypt.
+      CERTBOT_ARGS: "${CERTBOT_ARGS:-}"
+    entrypoint: ["/bin/sh", "/certbot.sh"]
+    volumes:
+      - ./server/certbot.sh:/certbot.sh:ro
+      - certificates:/etc/letsencrypt
+      - acme:/var/www/acme
+    depends_on:
+      proxy:
+        condition: service_healthy
+    networks:
+      - shiftwork-net
+
+volumes:
+  certificates:
+  acme:
