@@ -10,7 +10,7 @@ detection signal, and which runbook it validates.
 
 ## Drill 1 — Database unreachable
 
-**Inject:** point `DB_CONNECTION_STRING` at an unreachable host, or firewall off the SQL Server
+**Inject:** point `DB_CONNECTION_STRING` at an unreachable host, or firewall off the PostgreSQL server
 port from the API container, then restart the `api` service.
 
 **Expect:**

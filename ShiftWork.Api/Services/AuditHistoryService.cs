@@ -59,7 +59,7 @@ namespace ShiftWork.Api.Services
 
             // Get paginated results
             var auditRecords = await query
-                .OrderByDescending(a => a.ActionDate)
+                .OrderByDescending(a => a.ActionDate).ThenBy(a => a.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(a => new AuditHistoryDto

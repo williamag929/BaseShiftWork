@@ -15,7 +15,7 @@ public sealed class WorkedTimeWorld : IDisposable
     public static readonly TimeZoneInfo Ny = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
 
     private readonly DbContextOptions<ShiftWorkContext> _options = new DbContextOptionsBuilder<ShiftWorkContext>()
-        .UseInMemoryDatabase(Guid.NewGuid().ToString())
+        .UseTestDatabase(Guid.NewGuid().ToString())
         .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
         .Options;
 

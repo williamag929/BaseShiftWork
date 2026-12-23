@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -27,7 +28,7 @@ public class BillingServiceTests : IDisposable
     public BillingServiceTests()
     {
         _ctx = new ShiftWorkContext(new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+            .UseTestDatabase(Guid.NewGuid().ToString()).Options);
         _ctx.Companies.Add(new Company { CompanyId = "c1", Name = "Acme", Email = "a@acme.com", Address = "",
             PhoneNumber = "", TimeZone = "UTC", Plan = "Free", TrialEndsAt = Now.UtcDateTime.AddDays(10) });
         _ctx.Persons.Add(new Person { Name = "p", Email = "p@t.com", CompanyId = "c1", Status = "Active" });

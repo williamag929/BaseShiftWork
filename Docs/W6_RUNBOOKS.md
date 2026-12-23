@@ -22,7 +22,7 @@ or `/health` failing.
 2. **Database unreachable.** Check `DB_CONNECTION_STRING` target is reachable from the host
    (`Program.cs` throws at startup if this env var is unset, so a missing/wrong value would have
    already failed the whole deploy — this scenario is a runtime DB outage, not misconfiguration).
-   Check the SQL Server instance's own status/logs. There's no read-replica or fallback DB
+   Check the PostgreSQL server's own status/logs. There's no read-replica or fallback DB
    configured — if the primary is down, the API is fully down for anything touching data (which is
    everything except `/health`).
 3. **Elevated errors, DB is reachable.** Check application logs for the specific `LogError` calls

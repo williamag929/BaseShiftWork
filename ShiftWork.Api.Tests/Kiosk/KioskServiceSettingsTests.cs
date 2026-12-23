@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using ShiftWork.Api.Data;
@@ -16,7 +17,7 @@ public class KioskServiceSettingsTests : IDisposable
     public KioskServiceSettingsTests()
     {
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .Options;
         _context = new ShiftWorkContext(options);
         _sut = new KioskService(_context, new Mock<IShiftEventService>().Object);

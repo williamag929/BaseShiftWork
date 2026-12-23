@@ -54,6 +54,7 @@ namespace ShiftWork.Api.Controllers
                     _logger.LogInformation("Cache miss for crews in company {CompanyId}", companyId);
                     var crews = await _context.Crews
                         .Where(c => c.CompanyId == companyId)
+                        .OrderBy(c => c.CrewId)
                         .Skip((pageNumber - 1) * pageSize)
                         .Take(pageSize)
                         .ToListAsync();

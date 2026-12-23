@@ -21,7 +21,7 @@ public class BulletinServiceTests : IDisposable
     public BulletinServiceTests()
     {
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
 

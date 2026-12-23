@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using System.Security.Claims;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
@@ -27,7 +28,7 @@ namespace ShiftWork.Api.Tests.Authorization;
 
 public class SessionIdentityTests : IDisposable
 {
-    private readonly ShiftWorkContext _db = new(new DbContextOptionsBuilder<ShiftWorkContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private readonly ShiftWorkContext _db = new(new DbContextOptionsBuilder<ShiftWorkContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options);
     private readonly LoginAttempts _attempts = new(new MemoryCache(new MemoryCacheOptions()));
     private readonly IMapper _mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
 

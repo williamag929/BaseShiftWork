@@ -167,10 +167,8 @@ public class ScheduleValidationService : IScheduleValidationService
             query = query.Where(s => s.ScheduleShiftId != ignoreScheduleShiftId.Value);
         }
 
-        var existingMinutes = await query
-            .SumAsync(s => EF.Functions.DateDiffMinute(s.StartDate, s.EndDate));
-
-        var existingHours = existingMinutes / 60m;
+        var existing = await query.Select(s => new { s.StartDate, s.EndDate }).ToListAsync();
+        var existingHours = existing.Sum(s => (decimal)(s.EndDate - s.StartDate).TotalMinutes) / 60m;
 
         return (existingHours + hoursToAdd) <= maxDailyHours.Value;
     }
@@ -201,10 +199,8 @@ public class ScheduleValidationService : IScheduleValidationService
             query = query.Where(s => s.ScheduleShiftId != ignoreScheduleShiftId.Value);
         }
 
-        var existingMinutes = await query
-            .SumAsync(s => EF.Functions.DateDiffMinute(s.StartDate, s.EndDate));
-
-        var existingHours = existingMinutes / 60m;
+        var existing = await query.Select(s => new { s.StartDate, s.EndDate }).ToListAsync();
+        var existingHours = existing.Sum(s => (decimal)(s.EndDate - s.StartDate).TotalMinutes) / 60m;
 
         return (existingHours + hoursToAdd) <= maxWeeklyHours.Value;
     }
@@ -312,10 +308,8 @@ public class ScheduleValidationService : IScheduleValidationService
             query = query.Where(s => s.ScheduleId != ignoreScheduleId.Value);
         }
 
-        var existingMinutes = await query
-            .SumAsync(s => EF.Functions.DateDiffMinute(s.StartDate, s.EndDate));
-
-        var existingHours = existingMinutes / 60m;
+        var existing = await query.Select(s => new { s.StartDate, s.EndDate }).ToListAsync();
+        var existingHours = existing.Sum(s => (decimal)(s.EndDate - s.StartDate).TotalMinutes) / 60m;
 
         return (existingHours + hoursToAdd) <= maxDailyHours.Value;
     }
@@ -344,10 +338,8 @@ public class ScheduleValidationService : IScheduleValidationService
             query = query.Where(s => s.ScheduleId != ignoreScheduleId.Value);
         }
 
-        var existingMinutes = await query
-            .SumAsync(s => EF.Functions.DateDiffMinute(s.StartDate, s.EndDate));
-
-        var existingHours = existingMinutes / 60m;
+        var existing = await query.Select(s => new { s.StartDate, s.EndDate }).ToListAsync();
+        var existingHours = existing.Sum(s => (decimal)(s.EndDate - s.StartDate).TotalMinutes) / 60m;
 
         return (existingHours + hoursToAdd) <= maxWeeklyHours.Value;
     }

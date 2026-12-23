@@ -14,7 +14,7 @@ Three client surfaces share one API:
 | `ShiftWork.Angular` | Angular 19 + NgRx + Material | Managers / Admins (web) |
 | `ShiftWork.Mobile` | React Native + Expo + Zustand | Employees (phone) |
 | `ShiftWork.Kiosk` | React Native + Expo | Clock-in terminal (tablet) |
-| `ShiftWork.Api` | .NET 10 + EF Core 10 + SQL Server | Backend (REST) |
+| `ShiftWork.Api` | .NET 10 + EF Core 10 + PostgreSQL 18 | Backend (REST) |
 
 ---
 
@@ -28,7 +28,7 @@ Three client surfaces share one API:
               REST API (.NET 10)
                       │
            ┌──────────┼──────────┐
-        SQL Server   AWS S3   Expo Push
+        PostgreSQL   AWS S3   Expo Push
 ```
 
 **Multi-tenancy:** Every resource is scoped by `CompanyId`. Always include it in queries and DTOs.
@@ -142,7 +142,7 @@ Three client surfaces share one API:
 
 | Variable | Used By | Purpose |
 |---|---|---|
-| `DB_CONNECTION_STRING` | API | SQL Server connection |
+| `DB_CONNECTION_STRING` | API | PostgreSQL connection (`Host=...;Database=...;Username=...;Password=...`) |
 | `FIREBASE_PROJECT_ID` | API | Older logins, until every app has moved |
 | `AWS_REGION` | API | S3 bucket region |
 | `Smtp:Host/Port/Username/From` | API | Email notifications |

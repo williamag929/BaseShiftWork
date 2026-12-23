@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using System.Security.Claims;
 using AutoMapper;
 using Microsoft.AspNetCore.Http;
@@ -44,7 +45,7 @@ public class ClockInOutIntegrationTests : IDisposable
     public ClockInOutIntegrationTests()
     {
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .Options;
         _context = new ShiftWorkContext(options);
         _mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfiles>()).CreateMapper();

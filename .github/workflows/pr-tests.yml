@@ -11,6 +11,21 @@ jobs:
   api-tests:
     name: .NET API Tests
     runs-on: ubuntu-latest
+    # The tests run on a real PostgreSQL. Without TEST_POSTGRES they run in memory.
+    services:
+      postgres:
+        image: postgres:18-trixie
+        env:
+          POSTGRES_PASSWORD: tests
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_POSTGRES: Host=localhost;Username=postgres;Password=tests
 
     steps:
       - uses: actions/checkout@v4

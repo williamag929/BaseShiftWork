@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -21,7 +22,7 @@ public class RegistrationIntegrationTests : IDisposable
     public RegistrationIntegrationTests()
     {
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()) // fresh DB per test
+            .UseTestDatabase(Guid.NewGuid().ToString()) // fresh DB per test
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
         _context = new ShiftWorkContext(options);

@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShiftWork.Api.Data;
@@ -12,7 +13,7 @@ public class ScheduleUpdateTrackingTests
     private const string CompanyId = "c1";
 
     private static ShiftWorkContext NewContext() =>
-        new(new DbContextOptionsBuilder<ShiftWorkContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        new(new DbContextOptionsBuilder<ShiftWorkContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options);
 
     private static Schedule NewSchedule(int id, string name) => new()
     {

@@ -100,9 +100,9 @@ namespace ShiftWork.Api.Data
             modelBuilder.Entity<Person>().HasIndex(p => p.CompanyId);
             modelBuilder.Entity<CompanyUser>().HasIndex(u => u.CompanyId);
             modelBuilder.Entity<Person>().HasOne<Account>().WithMany().HasForeignKey(p => p.AccountId).OnDelete(DeleteBehavior.ClientSetNull);
-            modelBuilder.Entity<Person>().HasIndex(p => new { p.CompanyId, p.AccountId }).IsUnique().HasFilter("[AccountId] IS NOT NULL");
+            modelBuilder.Entity<Person>().HasIndex(p => new { p.CompanyId, p.AccountId }).IsUnique().HasFilter("\"AccountId\" IS NOT NULL");
             modelBuilder.Entity<CompanyUser>().HasOne<Account>().WithMany().HasForeignKey(u => u.AccountId).OnDelete(DeleteBehavior.ClientSetNull);
-            modelBuilder.Entity<CompanyUser>().HasIndex(u => new { u.CompanyId, u.AccountId }).IsUnique().HasFilter("[AccountId] IS NOT NULL");
+            modelBuilder.Entity<CompanyUser>().HasIndex(u => new { u.CompanyId, u.AccountId }).IsUnique().HasFilter("\"AccountId\" IS NOT NULL");
         }
     }
 }

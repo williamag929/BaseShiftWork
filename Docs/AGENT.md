@@ -15,7 +15,7 @@ ShiftWork is a full-stack application to manage workforce scheduling and time tr
 - API: `ShiftWork.Api` (.NET 8 style Program.cs)
   - Auth via Firebase JWT (see notes in “Gaps & Recommendations”).
   - Services for Companies, People, Schedules, ScheduleShifts, TaskShifts, Roles, etc.
-  - Persistence via `ShiftWorkContext` (EF Core, SQL Server).
+  - Persistence via `ShiftWorkContext` (EF Core, PostgreSQL).
   - Caching: in-memory cache for read endpoints.
   - File storage: AWS S3 client registered.
 
@@ -190,7 +190,7 @@ REST client
 Backend (.NET API)
 
 Environment variables expected (Program.cs):
-- `DB_CONNECTION_STRING` (SQL Server connection string)
+- `DB_CONNECTION_STRING` (PostgreSQL connection string)
 - `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_API_KEY` (see notes below)
 - `WEBHOOK_URL` (optional; webhook endpoint URL for integration with external systems like Zapier, n8n, Make, or custom clients)
 - `WEBHOOK_SECRET_KEY` (optional; secret key for HMAC SHA256 signature; defaults to "default-secret-key")

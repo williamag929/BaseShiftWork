@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ public class DeviceTokenTests
     [Fact]
     public async Task APhone_NotifiesOnlyWhoeverUsedItLast()
     {
-        await using var db = new ShiftWorkContext(new DbContextOptionsBuilder<ShiftWorkContext>().UseInMemoryDatabase(nameof(APhone_NotifiesOnlyWhoeverUsedItLast)).Options);
+        await using var db = new ShiftWorkContext(new DbContextOptionsBuilder<ShiftWorkContext>().UseTestDatabase(nameof(APhone_NotifiesOnlyWhoeverUsedItLast)).Options);
         var controller = new DeviceTokensController(db);
         Task Register(string company, int person, string token) =>
             controller.RegisterDeviceToken(company, person, new DeviceTokenDto { DeviceToken = token, Platform = "android" });

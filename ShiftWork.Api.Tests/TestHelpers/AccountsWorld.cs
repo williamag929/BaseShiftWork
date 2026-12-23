@@ -50,7 +50,7 @@ public sealed class AccountsWorld : IDisposable
         var name = Guid.NewGuid().ToString();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddDbContext<ShiftWorkContext>(o => o.UseInMemoryDatabase(name).ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
+        services.AddDbContext<ShiftWorkContext>(o => o.UseTestDatabase(name).ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
         services.AddLoqzenAccounts();
         services.AddSingleton<TimeProvider>(Clock).AddSingleton(Cache).AddSingleton(Keys).AddSingleton<IAccountEmails>(Mail);
         services.AddScoped<IRoleSeedService, RoleSeedService>().AddScoped<IRoleGrantRule, RoleGrantRule>().AddScoped<IUserRoleService, UserRoleService>();

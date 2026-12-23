@@ -48,7 +48,7 @@ namespace ShiftWork.Api.Services
 
         public async Task<IEnumerable<Location>> GetAll(string companyId)
         {
-            return await _context.Locations.Where(l => l.CompanyId == companyId).ToListAsync();
+            return await _context.Locations.Where(l => l.CompanyId == companyId).OrderBy(l => l.LocationId).ToListAsync();
         }
 
         public async Task<Location> Get(string companyId, int locationId)

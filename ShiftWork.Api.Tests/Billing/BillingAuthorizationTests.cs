@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using System.Reflection;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
@@ -34,7 +35,7 @@ public class BillingAuthorizationTests
     public async Task BillingPermission_OnlyAppliesToOwnCompany(string routeCompanyId, bool expected)
     {
         var ctx = new ShiftWorkContext(new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+            .UseTestDatabase(Guid.NewGuid().ToString()).Options);
         var perm = new Permission { Key = "companies.billing", Name = "Companies - Billing" };
         var role = new Role { Name = "Admin", Description = "", CompanyId = "company-a" };
         ctx.AddRange(perm, role);

@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -19,7 +20,7 @@ public class ShiftEventServiceTimingStatusTests : IDisposable
     public ShiftEventServiceTimingStatusTests()
     {
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .Options;
 
         _context = new ShiftWorkContext(options);

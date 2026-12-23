@@ -25,6 +25,7 @@ namespace ShiftWork.Api.Services
         {
             return await _context.CompanyUsers.
                 Where(user => user.CompanyId == companyId)
+                .OrderBy(user => user.CompanyUserId)
                 .ToListAsync();
         }
 
