@@ -76,8 +76,20 @@ namespace ShiftWork.Api.Services
 
         public async Task PostAnswersAsync(List<KioskAnswer> answers)
         {
-            _context.KioskAnswers.AddRange(answers);
+            var punches = answers.Select(a => a.ShiftEventId).Distinct().OrderBy(id => id).ToList();
+            if (punches.Count == 0) return;
+            await using var only = await DevicePunches.LockAsync(_context, $"answers|{punches[0]}");
+
+            // A phone that lost the reply sends the same answers again.
+            var kept = (await _context.KioskAnswers.AsNoTracking()
+                .Where(a => punches.Contains(a.ShiftEventId))
+                .Select(a => new { a.ShiftEventId, a.KioskQuestionId })
+                .ToListAsync())
+                .Select(a => (a.ShiftEventId, a.KioskQuestionId))
+                .ToHashSet();
+            _context.KioskAnswers.AddRange(answers.Where(a => kept.Add((a.ShiftEventId, a.KioskQuestionId))));
             await _context.SaveChangesAsync();
+            if (only != null) await only.CommitAsync();
         }
 
         public async Task<List<KioskEmployeeDto>> GetKioskEmployeesAsync(string companyId)

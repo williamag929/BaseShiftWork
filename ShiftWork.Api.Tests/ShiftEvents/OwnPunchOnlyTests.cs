@@ -107,7 +107,6 @@ public class OwnPunchOnlyTests
     {
         var result = await Post(PhoneOfAna, Punch(Ana, at: DateTime.UtcNow.AddDays(-20), eventObject: """{"manualClockIn":true}"""));
 
-        Assert.Equal(400, Status(result) ?? 400);
         Assert.IsType<BadRequestObjectResult>(result.Result);
         Assert.Empty(await Stored());
     }

@@ -197,7 +197,7 @@ namespace ShiftWork.Api.Services
             foreach (var group in punches.Values.GroupBy(p => p.CompanyId))
             {
                 if (!await IsMemberAsync(user, group.Key)) return false;
-                var (personId, isManager) = await CallerAsync(user, group.Key);
+                var (personId, isManager) = await new PunchCallerService(_context).ResolveAsync(user, group.Key);
                 if (!isManager && group.Any(p => p.PersonId != personId)) return false;
             }
 
@@ -208,29 +208,6 @@ namespace ShiftWork.Api.Services
                 .ToDictionaryAsync(q => q.KioskQuestionId, q => q.CompanyId.ToString());
 
             return answers.All(a => questions.TryGetValue(a.KioskQuestionId, out var owner) && owner == punches[a.ShiftEventId].CompanyId);
-        }
-
-        /// <summary>Who the caller is inside a company, and whether they may touch other people's punches.</summary>
-        private async Task<(int? PersonId, bool IsManager)> CallerAsync(ClaimsPrincipal user, string companyId)
-        {
-            int? personId;
-            string? companyUserId;
-            if (UserClaims.AccountId(user) is { } accountId)
-            {
-                personId = await _context.Persons.Where(p => p.CompanyId == companyId && p.AccountId == accountId)
-                    .Select(p => (int?)p.PersonId).FirstOrDefaultAsync();
-                companyUserId = await _context.CompanyUsers.Where(u => u.CompanyId == companyId && u.AccountId == accountId)
-                    .Select(u => u.CompanyUserId).FirstOrDefaultAsync();
-            }
-            else
-            {
-                (personId, companyUserId) = await new ActingPersonService(_context).ResolveAsync(user, companyId);
-            }
-
-            var isManager = companyUserId != null && await _context.UserRoles
-                .Where(r => r.CompanyUserId == companyUserId && r.CompanyId == companyId && r.CompanyUser.IsActive)
-                .AnyAsync(r => _context.RolePermissions.Any(p => p.RoleId == r.RoleId && p.Permission.Key == "shift-events.update"));
-            return (personId, isManager);
         }
 
         public Task<string?> CompanyOfPersonAsync(int personId) =>

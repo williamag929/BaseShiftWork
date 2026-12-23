@@ -18,12 +18,16 @@ namespace ShiftWork.Api.Services
         /// One person's punches are recorded one at a time, or requests sent at once would each find nothing and all
         /// be stored. Null when the caller already holds it or the database has no locks; otherwise commit it.
         /// </summary>
-        public static async Task<IDbContextTransaction?> LockAsync(ShiftWorkContext context, string companyId, int personId)
+        public static Task<IDbContextTransaction?> LockAsync(ShiftWorkContext context, string companyId, int personId) =>
+            LockAsync(context, $"punch|{companyId}|{personId}");
+
+        /// <summary>The same for anything else that must be written once.</summary>
+        public static async Task<IDbContextTransaction?> LockAsync(ShiftWorkContext context, string key)
         {
             if (!context.Database.IsNpgsql() || context.Database.CurrentTransaction != null) return null;
             var transaction = await context.Database.BeginTransactionAsync();
             await context.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT pg_advisory_xact_lock(hashtextextended({$"punch|{companyId}|{personId}"}, 0))");
+                $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))");
             return transaction;
         }
 
