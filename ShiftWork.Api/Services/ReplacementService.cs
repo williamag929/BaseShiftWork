@@ -64,7 +64,8 @@ namespace ShiftWork.Api.Services
             if (schedule == null) return Refused(404, "Shift not found.");
             if (string.Equals(schedule.Status, "void", StringComparison.OrdinalIgnoreCase)) return Refused(400, Cancelled);
             var zone = ZoneOf(schedule, await _companyZone.GetAsync(companyId));
-            return HasEnded(schedule, zone) ? Refused(400, "This shift has already ended, so a replacement can't be asked for.") : null;
+            if (HasEnded(schedule, zone)) return Refused(400, "This shift has already ended, so a replacement can't be asked for.");
+            return await RestIsTakenAsync(companyId, schedule, zone) ? Refused(400, AlreadyCovered) : null;
         }
 
         // ShiftId holds a Schedule id: that is what the web sends when it opens a request.
@@ -76,6 +77,30 @@ namespace ShiftWork.Api.Services
 
         private bool HasEnded(Schedule schedule, TimeZoneInfo zone) =>
             LineupTime.WallToInstantUtc(WorkSpan.Of(schedule.StartDate, schedule.EndDate).End, zone) <= _time.GetUtcNow().UtcDateTime;
+
+        /// <summary>
+        /// Whether somebody was already given the rest of this shift: a request accepted once its person had clocked in.
+        /// One accepted before that handed the whole shift over, and its new person may leave half way too.
+        /// </summary>
+        private async Task<bool> RestIsTakenAsync(string companyId, Schedule shift, TimeZoneInfo zone)
+        {
+            var accepted = await _context.ReplacementRequests.AsNoTracking()
+                .Where(r => r.CompanyId == companyId && r.ShiftId == shift.ScheduleId && r.Status == "Accepted" && r.AcceptedAt != null)
+                .Select(r => r.AcceptedAt!.Value).ToListAsync();
+            if (accepted.Count == 0 || await _locks.RecordAsync(companyId, shift) != ShiftRecord.Punched) return false;
+
+            var span = WorkSpan.Of(shift.StartDate, shift.EndDate);
+            // Well before the start, as far as the lock itself looks for a clock-in.
+            var from = LineupTime.WallToInstantUtc(span.Start, zone).AddHours(-12);
+            var until = LineupTime.WallToInstantUtc(span.End, zone);
+            var personId = int.Parse(shift.PersonId);
+            var punches = await _context.ShiftEvents.AsNoTracking()
+                .Where(e => e.CompanyId == companyId && e.PersonId == personId && e.EventDate >= from && e.EventDate <= until
+                    && PunchTypes.StoredVariants.Contains(e.EventType))
+                .OrderBy(e => e.EventDate).Select(e => new { e.EventType, e.EventDate }).ToListAsync();
+            var clockedIn = punches.LastOrDefault(p => PunchTypes.Normalize(p.EventType) == PunchTypes.ClockIn);
+            return clockedIn != null && accepted.Any(at => at >= clockedIn.EventDate);
+        }
 
         public async Task<ReplacementResult> AcceptAsync(string companyId, int requestId, int personId, bool acceptWarnings, ActingPerson actor)
         {
@@ -91,6 +116,7 @@ namespace ShiftWork.Api.Services
             var companyZone = await _companyZone.GetAsync(companyId);
             var zone = ZoneOf(schedule, companyZone);
             if (HasEnded(schedule, zone)) return Refused(409, "This shift has already ended.");
+            if (await RestIsTakenAsync(companyId, schedule, zone)) return Refused(409, AlreadyCovered);
 
             var person = await _context.Persons.AsNoTracking().FirstOrDefaultAsync(p => p.CompanyId == companyId && p.PersonId == personId);
             if (person == null) return Refused(404, "Person not found.");
@@ -138,7 +164,7 @@ namespace ShiftWork.Api.Services
             else
             {
                 _context.Schedules.Add(rest);
-                await EndAtClockOutAsync(companyId, schedule, previousPersonId, zone, actor);
+                await EndAtClockOutAsync(companyId, schedule, rest, previousPersonId, zone, actor);
             }
             request.Status = "Accepted";
             request.AcceptedBy = personId;
@@ -186,7 +212,7 @@ namespace ShiftWork.Api.Services
         }
 
         /// <summary>Whoever left has a clock-out; without one the end is the manager's to say.</summary>
-        private async Task EndAtClockOutAsync(string companyId, Schedule shift, int? personId, TimeZoneInfo zone, ActingPerson actor)
+        private async Task EndAtClockOutAsync(string companyId, Schedule shift, Schedule rest, int? personId, TimeZoneInfo zone, ActingPerson actor)
         {
             var span = WorkSpan.Of(shift.StartDate, shift.EndDate);
             var from = LineupTime.WallToInstantUtc(span.Start, zone);
@@ -207,9 +233,15 @@ namespace ShiftWork.Api.Services
             shift.UpdatedAt = now;
             shift.UpdatedBy = actor.PersonId?.ToString() ?? actor.CompanyUserId;
             foreach (var part in await _context.ScheduleShifts
-                .Where(s => s.CompanyId == companyId && s.ScheduleId == shift.ScheduleId && s.StartDate < end && s.EndDate > end).ToListAsync())
+                .Where(s => s.CompanyId == companyId && s.ScheduleId == shift.ScheduleId && s.EndDate > end).ToListAsync())
             {
-                part.EndDate = end;
+                // One that begins after they left was never theirs to do: it goes with the rest.
+                if (part.StartDate < end) part.EndDate = end;
+                else if (part.PersonId == personId)
+                {
+                    part.Schedule = rest;
+                    part.PersonId = int.Parse(rest.PersonId);
+                }
                 part.UpdatedAt = now;
             }
         }

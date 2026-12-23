@@ -44,10 +44,9 @@ namespace ShiftWork.Api.Services
             return await LeavesAnEmptySeatAsync(seats, companyId, stored, incoming) ? SeatMustBeFilled : null;
         }
 
-        /// <summary>Deleting a shift takes its parts along; what a draft holds may already be in people's hands.</summary>
-        public static async Task<bool> WouldTakeWorkAlongAsync(IShiftLockService locks, string companyId, Schedule shift, IEnumerable<ScheduleShift> parts)
+        /// <summary>Deleting a shift takes its parts along, and a part may be in somebody's hands whatever its shift says.</summary>
+        public static async Task<bool> WouldTakeWorkAlongAsync(IShiftLockService locks, string companyId, IEnumerable<ScheduleShift> parts)
         {
-            if (ShiftSnapshot.IsVisible(shift.Status)) return false;
             foreach (var part in parts)
             {
                 if (ShiftSnapshot.IsVisible(part.Status)) return true;

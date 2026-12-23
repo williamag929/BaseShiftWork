@@ -427,7 +427,7 @@ namespace ShiftWork.Api.Controllers
                 {
                     return Refused(refusal);
                 }
-                if (shift != null && await ShiftChangeRules.WouldTakeWorkAlongAsync(_locks, companyId, shift, await _scheduleService.PartsOf(companyId, scheduleId)))
+                if (shift != null && await ShiftChangeRules.WouldTakeWorkAlongAsync(_locks, companyId, await _scheduleService.PartsOf(companyId, scheduleId)))
                 {
                     return Refused(ShiftChangeRules.ShiftHasParts);
                 }
