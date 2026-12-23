@@ -69,6 +69,9 @@ export const outbox = new PunchOutbox({
     if (!result.repeated) await dbService.upsertShiftEvents([sentEvent(entry, result)]).catch(() => { /* the next reading keeps it */ });
     for (const listener of listeners) await listener(entry, result);
   },
+  onRefused: async (entry) => {
+    if (entry.eventType === 'clockin') await clearActiveClockInAt();
+  },
   discardPhoto: async (uri) => {
     if (Paths.document && uri.startsWith(Paths.document.uri)) new File(uri).delete();
   },

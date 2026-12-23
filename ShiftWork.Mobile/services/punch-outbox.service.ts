@@ -45,6 +45,7 @@ export interface OutboxDeps {
   send(entry: PunchEntry): Promise<SentPunch>;
   sendAnswers(eventLogId: string, answers: PunchAnswer[]): Promise<unknown>;
   onSent(entry: PunchEntry, result: SentPunch): Promise<void>;
+  onRefused(entry: PunchEntry): Promise<void>;
   discardPhoto(uri: string): Promise<void>;
   now(): number;
   newId(): string;
@@ -173,6 +174,8 @@ export class PunchOutbox {
     } catch (error) {
       if (!isRefusal(error)) return this.later(current, error);
       this.outcomes.set(current.eventLogId, { status: 'refused', error });
+      // Before the screens look again, so nothing still counts it.
+      await this.deps.onRefused(current).catch(() => undefined);
       await this.patch(current, { status: 'failed', errorCode: (error as { code?: string }).code });
       return true;
     }

@@ -29,6 +29,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode } from 'react';
 import { shiftEventService } from '@/services';
+import { clearActiveClockInAt, saveActiveClockInAt } from '@/utils';
 import { phonePunchService } from '@/services/phone-punch.service';
 import { outbox } from '@/services/punch-outbox';
 import { useClockMutation, useShiftEvents } from '@/hooks/queries';
@@ -83,4 +84,20 @@ it('a punch refused while the person is looking is told at once and not left in 
   const app = open();
   await expect(act(() => app.result.current.clock.mutateAsync({ companyId: 'c', personId: 1, isClockedIn: false }))).rejects.toMatchObject({ code: 'NFC_REQUIRED' });
   expect(outbox.getSnapshot()).toEqual([]);
+});
+
+it('a clock-in refused later no longer counts as being on the clock', async () => {
+  const send = phonePunchService.punch as jest.Mock;
+  send.mockReset().mockRejectedValue({ statusCode: 0 });
+  read.mockResolvedValue([]);
+  const app = open();
+  await act(async () => { await app.result.current.clock.mutateAsync({ companyId: 'c', personId: 1, isClockedIn: false }); });
+  expect(saveActiveClockInAt).toHaveBeenCalled();
+  (clearActiveClockInAt as jest.Mock).mockClear();
+
+  send.mockRejectedValue({ statusCode: 403, code: 'punch_refused' });
+  await act(() => outbox.retryNow());
+
+  expect(clearActiveClockInAt).toHaveBeenCalled();
+  await waitFor(() => expect(app.result.current.events.data).toEqual([]));
 });

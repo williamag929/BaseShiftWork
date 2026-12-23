@@ -15,6 +15,7 @@ function world(over: Partial<OutboxDeps> = {}) {
     sendAnswers: jest.fn(async () => {}),
     onSent: jest.fn(async () => {}),
     discardPhoto: jest.fn(async () => {}),
+    onRefused: jest.fn(async () => {}),
     now: () => now,
     newId: () => `id-${++ids}`,
     ...over,
