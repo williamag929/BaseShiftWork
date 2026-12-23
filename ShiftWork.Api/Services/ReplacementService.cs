@@ -26,6 +26,7 @@ namespace ShiftWork.Api.Services
         private const string AlreadyCovered = "This shift was already covered.";
 
         private readonly ShiftWorkContext _context;
+        private readonly ShiftNotices _notices;
         private readonly IScheduleValidationService _rules;
         private readonly ICompanyTimeZoneService _companyZone;
         private readonly PushNotificationService _push;
@@ -35,9 +36,10 @@ namespace ShiftWork.Api.Services
 
         public ReplacementService(
             ShiftWorkContext context, IScheduleValidationService rules, ICompanyTimeZoneService companyZone,
-            PushNotificationService push, IMemoryCache cache, TimeProvider time, ILogger<ReplacementService> logger)
+            PushNotificationService push, IMemoryCache cache, TimeProvider time, ILogger<ReplacementService> logger, ShiftNotices notices)
         {
             _context = context;
+            _notices = notices;
             _rules = rules;
             _companyZone = companyZone;
             _push = push;
@@ -108,6 +110,7 @@ namespace ShiftWork.Api.Services
 
             _cache.Remove($"schedules_{companyId}");
             _cache.Remove($"schedule_{companyId}_{schedule.ScheduleId}");
+            _notices.Drop(companyId, $"schedule:{schedule.ScheduleId}");
             await TellPeopleAsync(companyId, schedule, personId, person.Name, previousPersonId);
             return new ReplacementResult(request, 200, Array.Empty<string>(), check.Warnings);
         }

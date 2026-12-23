@@ -19,7 +19,7 @@ namespace ShiftWork.Api.Services
         Task<(IEnumerable<ScheduleShift> Items, int TotalCount)> GetPaged(string companyId, int? personId, int? locationId, int? areaId, DateTime? startDate, DateTime? endDate, int page, int pageSize);
         Task<ScheduleShift> Add(ScheduleShift scheduleShift);
         Task<ScheduleShift> Update(ScheduleShift scheduleShift);
-        Task<bool> Delete(int shiftId);
+        Task<bool> Delete(string companyId, int shiftId);
         Task<IEnumerable<Person>> GetReplacementCandidatesForShift(string companyId, int shiftId);
         Task<IEnumerable<Person>> GetReplacementCandidatesByWindow(string companyId, DateTime startUtc, DateTime endUtc, int? locationId, int? areaId, int? excludePersonId);
     }
@@ -31,14 +31,16 @@ namespace ShiftWork.Api.Services
     {
         private readonly ShiftWorkContext _context;
         private readonly ILogger<ScheduleShiftService> _logger;
+        private readonly ShiftNotices _notices;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ScheduleShiftService"/> class.
         /// </summary>
-        public ScheduleShiftService(ShiftWorkContext context, ILogger<ScheduleShiftService> logger)
+        public ScheduleShiftService(ShiftWorkContext context, ILogger<ScheduleShiftService> logger, ShiftNotices notices)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _notices = notices ?? throw new ArgumentNullException(nameof(notices));
         }
 
         public async Task<IEnumerable<ScheduleShift>> GetAll(string companyId)
@@ -94,6 +96,7 @@ namespace ShiftWork.Api.Services
         {
             _context.ScheduleShifts.Add(scheduleShift);
             await _context.SaveChangesAsync();
+            _notices.Track(scheduleShift.CompanyId, $"shift:{scheduleShift.ScheduleShiftId}", null, ShiftSnapshot.Of(scheduleShift));
             _logger.LogInformation("Schedule shift with ID {ShiftId} created.", scheduleShift.ScheduleShiftId);
             return scheduleShift;
         }
@@ -108,15 +111,17 @@ namespace ShiftWork.Api.Services
                 return null;
             }
 
+            var before = ShiftSnapshot.Of(existing);
             _context.Entry(existing).CurrentValues.SetValues(scheduleShift);
             await _context.SaveChangesAsync();
+            _notices.Track(existing.CompanyId, $"shift:{existing.ScheduleShiftId}", before, ShiftSnapshot.Of(existing));
             _logger.LogInformation("Schedule shift with ID {ShiftId} updated.", scheduleShift.ScheduleShiftId);
             return existing;
         }
 
-        public async Task<bool> Delete(int shiftId)
+        public async Task<bool> Delete(string companyId, int shiftId)
         {
-            var scheduleShift = await _context.ScheduleShifts.FindAsync(shiftId);
+            var scheduleShift = await Get(companyId, shiftId);
             if (scheduleShift == null)
             {
                 return false;
@@ -124,6 +129,7 @@ namespace ShiftWork.Api.Services
 
             _context.ScheduleShifts.Remove(scheduleShift);
             await _context.SaveChangesAsync();
+            _notices.Track(scheduleShift.CompanyId, $"shift:{scheduleShift.ScheduleShiftId}", ShiftSnapshot.Of(scheduleShift), null);
                         _logger.LogInformation("Schedule shift with ID {ShiftId} deleted.", shiftId);
             return true;
         }

@@ -15,12 +15,12 @@ namespace ShiftWork.Api.Tests.TestHelpers;
 internal static class FakePush
 {
     /// <param name="sent">Receives the body of every request, to see what was sent.</param>
-    public static PushNotificationService Create(ShiftWorkContext context, List<string>? sent = null)
+    public static PushNotificationService Create(ShiftWorkContext context, List<string>? sent = null, INotificationService? mail = null)
     {
         var handler = new NullHttpMessageHandler(sent);
         var factory = new SingletonHttpClientFactory(handler);
         var config = new ConfigurationBuilder().Build();
-        var notificationService = new NotificationService(config, NullLogger<NotificationService>.Instance);
+        var notificationService = mail ?? new NotificationService(config, NullLogger<NotificationService>.Instance);
         var localizer = new NotificationLocalizer(new TestHostEnvironment(), NullLogger<NotificationLocalizer>.Instance);
         return new PushNotificationService(factory, context, NullLogger<PushNotificationService>.Instance, notificationService, localizer);
     }

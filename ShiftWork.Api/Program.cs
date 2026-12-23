@@ -153,6 +153,10 @@ builder.Services.AddScoped<IScheduleValidationService, ScheduleValidationService
 builder.Services.AddScoped<ICompanyTimeZoneService, CompanyTimeZoneService>();
 builder.Services.AddScoped<IWorkedTimeService, WorkedTimeService>();
 builder.Services.AddScoped<IActingPersonService, ActingPersonService>();
+builder.Services.AddScoped<IPlannedShiftService, PlannedShiftService>();
+builder.Services.AddScoped<IOvertimeOutlookService, OvertimeOutlookService>();
+builder.Services.AddSingleton<ShiftNotices>();
+builder.Services.AddHostedService<ShiftNoticesHostedService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddHostedService<ClockReminderHostedService>();
 builder.Services.AddScoped<ITimesheetDayService, TimesheetDayService>();

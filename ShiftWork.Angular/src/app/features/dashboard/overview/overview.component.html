@@ -1,177 +1,76 @@
 <section class="overview-page">
-  <header class="overview-hero">
+  <header class="overview-header">
     <div>
       <h1 i18n="@@overview.title">Overview</h1>
-      <p class="hero-subtitle"><ng-container i18n="@@overview.subtitle">Attendance and lineup for every job site</ng-container></p>
+      <p i18n="@@overview.what">What is waiting for you, and what is happening now</p>
     </div>
-
-    <div class="hero-actions">
-      <button mat-stroked-button class="refresh-button" (click)="refreshCurrentData()" [disabled]="!activeCompanyId || loading">
-        <mat-icon>autorenew</mat-icon>
-        <ng-container i18n="@@overview.live_sync">Live Sync</ng-container>
-      </button>
-
-      <div class="time-pill">
-        <mat-icon>schedule</mat-icon>
-        <span>{{ now | date:'EEE, MMM d • h:mm a' }}</span>
-      </div>
-
-      <span class="loading-chip" *ngIf="loading">
-        <mat-icon>hourglass_top</mat-icon>
-        <ng-container i18n="@@overview.refreshing">Refreshing data...</ng-container>
-      </span>
-
-      <div class="range-switcher" role="tablist" aria-label="Data range selector">
-        <button type="button" [class.active]="activeRange === '24h'" (click)="setRange('24h')">24h</button>
-        <button type="button" [class.active]="activeRange === '7d'" (click)="setRange('7d')">7d</button>
-        <button type="button" [class.active]="activeRange === '30d'" (click)="setRange('30d')">30d</button>
-      </div>
+    <div class="overview-actions">
+      <span *ngIf="updatedAt" i18n="@@overview.updated">Updated {{ updatedAt | date:'shortTime' }}</span>
+      <button type="button" class="refresh" (click)="refresh()" [disabled]="loading" i18n="@@overview.refresh">Refresh</button>
     </div>
   </header>
 
-  <section class="kpi-grid" aria-label="Key metrics">
-    <article class="kpi-card" *ngFor="let metric of kpis">
-      <div class="kpi-header">
-        <div class="kpi-icon">
-          <mat-icon>{{ metric.icon }}</mat-icon>
-        </div>
-        <span class="kpi-trend" [class.up]="metric.trendUp" [class.down]="!metric.trendUp">{{ metric.trend }}</span>
+  <p class="note" *ngIf="!updatedAt && loading" i18n="@@overview.loading">Loading…</p>
+  <p class="note" *ngIf="updatedAt && !hasAccess" i18n="@@overview.no_access">Your role doesn't include this summary. Use the menu to go to your work.</p>
+
+  <ng-container *ngIf="updatedAt && hasAccess">
+    <p class="problem" role="alert" *ngIf="failed" i18n="@@overview.failed">Part of this couldn't be loaded, so something may be missing here. Try Refresh.</p>
+
+    <section aria-labelledby="overview-waiting">
+      <h2 id="overview-waiting" i18n="@@overview.waiting">Waiting for you</h2>
+      <p class="note" *ngIf="!tasks.length && !failed" i18n="@@overview.nothing">Nothing is waiting for you.</p>
+      <ul class="tasks" *ngIf="tasks.length">
+        <li *ngFor="let task of tasks">
+          <a [routerLink]="task.route"><span>{{ task.label }}</span><strong>{{ task.count }}</strong></a>
+        </li>
+      </ul>
+    </section>
+
+    <section *ngIf="working" aria-labelledby="overview-working">
+      <h2 id="overview-working" i18n="@@overview.working">Working now ({{ workingCount }})</h2>
+      <p class="note" *ngIf="!working.length" i18n="@@overview.nobody">Nobody is clocked in.</p>
+      <ul class="tasks" *ngIf="working.length">
+        <li *ngFor="let site of working">
+          <a routerLink="/dashboard/active-sites">
+            <span *ngIf="site.locationId !== -1; else noSite">{{ site.name }}</span>
+            <ng-template #noSite><span i18n="@@active_sites.unassigned">No job site</span></ng-template>
+            <strong>{{ site.onShiftCount }}</strong>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section *ngIf="outlook" aria-labelledby="overview-overtime">
+      <h2 id="overview-overtime" i18n="@@overview.overtime">Overtime this week</h2>
+      <p class="note">
+        <ng-container *ngIf="outlook.weeklyLimitHours" i18n="@@overview.weekly_limit">After {{ outlook.weeklyLimitHours }} h a week.</ng-container>
+        <ng-container *ngIf="outlook.dailyLimitHours" i18n="@@overview.daily_limit"> After {{ outlook.dailyLimitHours }} h a day.</ng-container>
+        <ng-container *ngIf="!outlook.weeklyLimitHours && !outlook.dailyLimitHours" i18n="@@overview.no_limit">No limit is set in Settings, so nothing counts as overtime.</ng-container>
+        <ng-container *ngIf="!outlook.people.length && (outlook.weeklyLimitHours || outlook.dailyLimitHours)" i18n="@@overview.no_overtime"> With the shifts planned, nobody goes over.</ng-container>
+      </p>
+      <div class="table-scroll" *ngIf="outlook.people.length">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@overview.col_person">Person</th>
+              <th scope="col" i18n="@@overview.col_worked">Worked</th>
+              <th scope="col" i18n="@@overview.col_planned">Still planned</th>
+              <th scope="col" i18n="@@overview.col_overtime">Overtime now</th>
+              <th scope="col" i18n="@@overview.col_expected">Overtime expected</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of outlook.people">
+              <th scope="row">{{ p.name }}</th>
+              <td>{{ p.workedHours | number:'1.0-1' }} h</td>
+              <td>{{ p.plannedHours | number:'1.0-1' }} h</td>
+              <td>{{ p.overtimeHours | number:'1.0-1' }} h</td>
+              <td><strong>{{ p.expectedOvertimeHours | number:'1.0-1' }} h</strong></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <h3>{{ metric.value }}</h3>
-      <p class="kpi-label">{{ metric.label }}</p>
-      <p class="kpi-description">{{ metric.description }}</p>
-    </article>
-  </section>
-
-  <section class="insight-layout">
-    <article class="panel">
-      <div class="panel-header">
-        <div>
-          <h2 i18n="@@overview.clock_activity">Clock-in Activity</h2>
-        </div>
-        <button mat-stroked-button color="primary" routerLink="/dashboard/shiftsummaries" i18n="@@overview.open_summaries">
-          Open Shift Summaries
-        </button>
-      </div>
-
-      <div class="activity-chart" role="img" aria-label="Hourly clock-in activity chart">
-        <div class="activity-bar-wrap" *ngFor="let point of hourlyActivity">
-          <div
-            class="activity-bar"
-            [style.height.%]="getActivityHeight(point)"
-            [attr.aria-label]="point.hour + ': ' + point.count + ' check-ins'"
-          ></div>
-          <span class="activity-count">{{ point.count }}</span>
-          <span class="activity-hour">{{ point.hour }}</span>
-        </div>
-      </div>
-
-      <div class="activity-footer">
-        <span><strong i18n="@@overview.peak_label">Peak:</strong> {{ maxActivityCount }} <ng-container i18n="@@overview.checkins_hour">check-ins/hour</ng-container></span>
-        <span><strong i18n="@@overview.trend_label">Trend:</strong> {{ lateArrivalsTrend }}</span>
-      </div>
-    </article>
-
-    <article class="panel notifications-panel">
-      <div class="panel-header">
-        <div>
-          <h2 i18n="@@overview.alerts_title">Operational Alerts</h2>
-        </div>
-        <span class="notification-count">{{ notifications.length }} <ng-container i18n="@@overview.notifications_open">open</ng-container></span>
-      </div>
-
-      <div class="notification-list">
-        <article class="notification-item" *ngFor="let item of notifications" [ngClass]="getLevelClass(item.level)">
-          <div class="notification-icon">
-            <mat-icon>{{ item.icon }}</mat-icon>
-          </div>
-          <div class="notification-content">
-            <h3>{{ item.title }}</h3>
-            <p>{{ item.description }}</p>
-            <span>{{ item.ago }}</span>
-          </div>
-        </article>
-      </div>
-
-      <button mat-flat-button color="primary" routerLink="/dashboard/people-management" i18n="@@overview.review_team">
-        Review Team Impact
-      </button>
-    </article>
-  </section>
-
-  <section class="location-layout" aria-label="Location health and GPS compliance">
-    <article class="panel location-panel">
-      <div class="panel-header">
-        <div>
-          <h2 i18n="@@overview.gps_compliance">GPS and Attendance Compliance</h2>
-        </div>
-        <button mat-stroked-button color="primary" routerLink="/dashboard/locations" i18n="@@overview.manage_locations">
-          Manage Locations
-        </button>
-      </div>
-
-      <div class="location-list">
-        <article class="location-row" *ngFor="let location of locations" [ngClass]="getGpsRiskClass(location)">
-          <div class="location-main">
-            <h3>{{ location.name }}</h3>
-            <div class="location-stats">
-              <span><mat-icon>badge</mat-icon> {{ location.onShift }} <ng-container i18n="@@overview.on_shift">on shift</ng-container></span>
-              <span><mat-icon>alarm</mat-icon> {{ location.late }} <ng-container i18n="@@overview.late_label">late</ng-container></span>
-              <span><mat-icon>gps_off</mat-icon> {{ location.geofenceBreaches }} <ng-container i18n="@@overview.no_gps">missing GPS</ng-container></span>
-            </div>
-          </div>
-
-          <div class="gps-ring" [style.background]="getComplianceBackground(location.gpsCompliance)">
-            <span>{{ location.gpsCompliance }}%</span>
-            <small i18n="@@overview.gps_ring">GPS</small>
-          </div>
-        </article>
-
-        <p class="empty-state" *ngIf="!locations.length" i18n="@@overview.no_locations">
-          {{ loading ? 'Loading location health…' : 'No locations configured yet.' }}
-        </p>
-      </div>
-    </article>
-
-    <article class="panel quick-actions-panel">
-      <div class="panel-header">
-        <div>
-          <h2 i18n="@@overview.recommended_actions">Recommended Actions</h2>
-        </div>
-      </div>
-
-      <div class="actions-list">
-        <a class="action-link" *ngFor="let action of recommendedActions" [routerLink]="action.routerLink">
-          <mat-icon>{{ action.icon }}</mat-icon>
-          <div>
-            <h3>{{ action.title }}</h3>
-            <p>{{ action.description }}</p>
-          </div>
-        </a>
-      </div>
-    </article>
-  </section>
-
-  <section class="next-version-panel panel" aria-label="Recommended features for next dashboard version">
-    <div class="panel-header">
-      <div>
-        <h2 i18n="@@overview.next_features">Recommended Features For Next Version</h2>
-      </div>
-    </div>
-
-    <div class="next-version-grid">
-      <article class="next-feature-card" *ngFor="let feature of upcomingFeatures">
-        <div class="next-feature-head">
-          <div class="next-feature-icon">
-            <mat-icon>{{ feature.icon }}</mat-icon>
-          </div>
-          <span class="next-feature-eta">{{ feature.eta }}</span>
-        </div>
-
-        <h3>{{ feature.title }}</h3>
-        <p class="next-feature-summary">{{ feature.summary }}</p>
-        <p class="next-feature-impact"><strong i18n="@@overview.expected_impact">Expected impact:</strong> {{ feature.impact }}</p>
-      </article>
-    </div>
-  </section>
+      <a class="link" routerLink="/dashboard/schedule-grid" *ngIf="outlook.people.length" i18n="@@overview.open_schedule">Change the schedule</a>
+    </section>
+  </ng-container>
 </section>

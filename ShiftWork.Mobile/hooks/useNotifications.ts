@@ -115,6 +115,10 @@ export function useNotifications(): UseNotificationsReturn {
         
         case 'shift_assigned':
         case 'shift_changed':
+        case 'shift_cancelled':
+        case 'shift_covered':
+        case 'shift_open':
+        case 'schedule_updated':
           // Navigate to schedule
           router.push('/(tabs)/schedule' as any);
           break;

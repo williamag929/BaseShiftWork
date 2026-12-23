@@ -48,11 +48,12 @@ public class PushNotificationService
         Func<string, Dictionary<string, string>>? varsByLang = null,
         Dictionary<string, object>? data = null)
     {
-        var companyDefault = NotificationLocalizer.Normalize(
-            await _context.CompanySettings
-                .Where(cs => cs.CompanyId == companyId)
-                .Select(cs => cs.DefaultLanguage)
-                .FirstOrDefaultAsync());
+        var settings = await _context.CompanySettings.AsNoTracking()
+            .Where(cs => cs.CompanyId == companyId)
+            .Select(cs => new { cs.DefaultLanguage, cs.PushNotificationsEnabled })
+            .FirstOrDefaultAsync();
+        if (settings is { PushNotificationsEnabled: false }) return false;
+        var companyDefault = NotificationLocalizer.Normalize(settings?.DefaultLanguage);
 
         var recipients = await _context.DeviceTokens
             .Where(dt => dt.CompanyId == companyId && personIds.Contains(dt.PersonId))
@@ -191,6 +192,7 @@ public class PushNotificationService
         try
         {
             var httpClient = _httpClientFactory.CreateClient();
+            httpClient.Timeout = TimeSpan.FromSeconds(15);
             var cleanedTokens = expoPushTokens
                 .Where(t => !string.IsNullOrWhiteSpace(t) && ExpoTokenRegex.IsMatch(t))
                 .Distinct()
@@ -285,141 +287,82 @@ public class PushNotificationService
         }
     }
 
-    /// <summary>
-    /// Notify when a schedule is published — sends push notification and email to all assigned employees.
-    /// </summary>
-    public async Task NotifySchedulePublishedAsync(string companyId, int scheduleId, DateTime startDate, DateTime endDate)
+    private static string Day(DateTime wall, string lang) => wall.ToString(lang == "es" ? "d MMM" : "MMM d", CultureFor(lang));
+
+    private static string DayAndTime(DateTime wall, string lang) => wall.ToString(lang == "es" ? "d MMM, h:mm tt" : "MMM d, h:mm tt", CultureFor(lang));
+
+    private static Dictionary<string, string> Range(DateTime first, DateTime last, string lang) => new() { { "start", Day(first, lang) }, { "end", Day(last, lang) } };
+
+    /// <summary>One person, on their phone; by email when the phone can't be reached and the company allows email.</summary>
+    private async Task TellPersonAsync(string companyId, int personId, string templateKey, Func<string, Dictionary<string, string>> vars, string type)
     {
-        var personIds = await _context.ScheduleShifts
-            .Where(ss => ss.ScheduleId == scheduleId)
-            .Select(ss => ss.PersonId)
-            .Distinct()
-            .ToListAsync();
+        var data = new Dictionary<string, object> { { "type", type } };
+        if (await SendLocalizedNotificationAsync(companyId, new List<int> { personId }, templateKey, vars, data)) return;
 
-        if (!personIds.Any()) return;
+        var settings = await SettingsAsync(companyId);
+        if (settings is { EmailNotificationsEnabled: false }) return;
+        var person = await _context.Persons.AsNoTracking().Where(p => p.CompanyId == companyId && p.PersonId == personId)
+            .Select(p => new { p.Email, p.PreferredLanguage }).FirstOrDefaultAsync();
+        if (string.IsNullOrWhiteSpace(person?.Email)) return;
 
-        var data = new Dictionary<string, object>
+        var lang = NotificationLocalizer.Normalize(string.IsNullOrWhiteSpace(person.PreferredLanguage) ? settings?.DefaultLanguage : person.PreferredLanguage);
+        var (title, body) = _localizer.Get(lang, templateKey, vars(lang));
+        await _notificationService.SendEmailAsync(person.Email, title, System.Net.WebUtility.HtmlEncode(body));
+    }
+
+    private Task<Models.CompanySettings?> SettingsAsync(string companyId) =>
+        _context.CompanySettings.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == companyId);
+
+    /// <summary>Tells each person once what changed in their published shifts. Shifts already over are left out.</summary>
+    public async Task NotifyShiftChangesAsync(string companyId, IReadOnlyList<ShiftChange> changes)
+    {
+        var settings = await SettingsAsync(companyId);
+        var aboutNew = settings?.NotifyOnShiftAssignment != false;
+        var aboutChanges = settings?.NotifyOnShiftChanges != false;
+        var now = DateTime.UtcNow;
+        var companyZone = LineupTime.Resolve(settings?.DefaultTimeZone);
+        var zones = (await _context.Locations.AsNoTracking().Where(l => l.CompanyId == companyId).Select(l => new { l.LocationId, l.TimeZone }).ToListAsync())
+            .ToDictionary(l => l.LocationId, l => LineupTime.TryResolve(l.TimeZone, out var zone) ? zone : companyZone);
+        bool IsOver(ShiftSnapshot s)
         {
-            { "type", "schedule_published" },
-            { "scheduleId", scheduleId },
-            { "startDate", startDate.ToString("o") },
-            { "endDate", endDate.ToString("o") }
-        };
+            // The web grid saves a night shift with both times on the same date.
+            var end = s.End <= s.Start ? s.End.AddDays(1) : s.End;
+            return LineupTime.WallToInstantUtc(end, s.LocationId is { } id && zones.TryGetValue(id, out var zone) ? zone : companyZone) <= now;
+        }
 
-        await SendLocalizedNotificationAsync(
-            companyId,
-            personIds,
-            "schedule_published",
-            lang => new Dictionary<string, string>
+        var added = changes.Where(c => c.After != null && c.After.PersonId != c.Before?.PersonId).Select(c => c.After!);
+        var removed = changes.Where(c => c.Before != null && c.Before.PersonId != c.After?.PersonId).Select(c => c.Before!);
+        var moved = changes.Where(c => c.Before != null && c.After != null && c.Before.PersonId == c.After.PersonId).Select(c => c.After!);
+
+        var news = (aboutNew ? added.Select(s => (Shift: s, Kind: "shift_assigned")) : Enumerable.Empty<(ShiftSnapshot Shift, string Kind)>())
+            .Concat(aboutChanges ? moved.Select(s => (Shift: s, Kind: "shift_changed")).Concat(removed.Select(s => (Shift: s, Kind: "shift_cancelled"))) : Enumerable.Empty<(ShiftSnapshot Shift, string Kind)>())
+            .Where(x => !IsOver(x.Shift));
+
+        foreach (var person in news.GroupBy(x => x.Shift.PersonId))
+        {
+            var items = person.ToList();
+            var first = items.Min(x => x.Shift.Start);
+            var last = items.Max(x => x.Shift.Start);
+            var template = items.Count == 1 ? items[0].Kind : items.All(x => x.Kind == "shift_assigned") ? "schedule_published" : "schedule_updated";
+            try
             {
-                { "start", startDate.ToString("MMM dd", CultureFor(lang)) },
-                { "end", endDate.ToString("MMM dd", CultureFor(lang)) }
-            },
-            data);
-
-        var persons = await _context.Persons
-            .Where(p => p.CompanyId == companyId && personIds.Contains(p.PersonId))
-            .Select(p => new { p.Email, p.Name })
-            .ToListAsync();
-
-        foreach (var person in persons)
-        {
-            var subject = "Your Schedule Has Been Published";
-            var body = $"Hi {person.Name},<br/><br/>"
-                + $"Your schedule from <strong>{startDate:MMMM dd, yyyy}</strong> to <strong>{endDate:MMMM dd, yyyy}</strong> "
-                + $"is now published and available for viewing.<br/><br/>"
-                + "Please log in to the Loqzen app to view your shifts.";
-            await _notificationService.SendEmailAsync(person.Email, subject, body);
+                await TellPersonAsync(companyId, person.Key, template,
+                    lang => items.Count == 1 ? new() { { "date", DayAndTime(first, lang) } } : Range(first, last, lang), template);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Person {PersonId} was not told about their shifts.", person.Key);
+            }
         }
     }
 
     /// <summary>
-    /// Notify when a shift is assigned to a person — sends push notification and email.
+    /// Notify when a shift is assigned to a person.
     /// </summary>
     public async Task NotifyShiftAssignedAsync(string companyId, int personId, int shiftId, DateTime startDate)
     {
-        var data = new Dictionary<string, object>
-        {
-            { "type", "shift_assigned" },
-            { "shiftId", shiftId },
-            { "startDate", startDate.ToString("o") }
-        };
-
-        await SendLocalizedNotificationAsync(
-            companyId,
-            new List<int> { personId },
-            "shift_assigned",
-            lang => new Dictionary<string, string>
-            {
-                { "date", startDate.ToString("MMM dd, h:mm tt", CultureFor(lang)) }
-            },
-            data);
-
-        var person = await _context.Persons
-            .Where(p => p.CompanyId == companyId && p.PersonId == personId)
-            .Select(p => new { p.Email, p.Name })
-            .FirstOrDefaultAsync();
-
-        if (person != null)
-        {
-            var subject = "New Shift Assigned";
-            var body = $"Hi {person.Name},<br/><br/>"
-                + $"You have been assigned a new shift on <strong>{startDate:MMMM dd, yyyy 'at' h:mm tt}</strong>.<br/><br/>"
-                + "Please log in to the Loqzen app to view your schedule.";
-            await _notificationService.SendEmailAsync(person.Email, subject, body);
-        }
-    }
-
-    /// <summary>
-    /// Notify when time off request is approved
-    /// </summary>
-    public async Task NotifyTimeOffApprovedAsync(string companyId, int personId, DateTime startDate, DateTime endDate, string type)
-    {
-        var data = new Dictionary<string, object>
-        {
-            { "type", "time_off_approved" },
-            { "startDate", startDate.ToString("o") },
-            { "endDate", endDate.ToString("o") }
-        };
-
-        await SendLocalizedNotificationAsync(
-            companyId,
-            new List<int> { personId },
-            "time_off_approved",
-            lang => new Dictionary<string, string>
-            {
-                { "type", type },
-                { "start", startDate.ToString("MMM dd", CultureFor(lang)) },
-                { "end", endDate.ToString("MMM dd", CultureFor(lang)) }
-            },
-            data
-        );
-    }
-
-    /// <summary>
-    /// Notify when time off request is denied
-    /// </summary>
-    public async Task NotifyTimeOffDeniedAsync(string companyId, int personId, DateTime startDate, DateTime endDate, string type)
-    {
-        var data = new Dictionary<string, object>
-        {
-            { "type", "time_off_denied" },
-            { "startDate", startDate.ToString("o") },
-            { "endDate", endDate.ToString("o") }
-        };
-
-        await SendLocalizedNotificationAsync(
-            companyId,
-            new List<int> { personId },
-            "time_off_denied",
-            lang => new Dictionary<string, string>
-            {
-                { "type", type },
-                { "start", startDate.ToString("MMM dd", CultureFor(lang)) },
-                { "end", endDate.ToString("MMM dd", CultureFor(lang)) }
-            },
-            data
-        );
+        if ((await SettingsAsync(companyId))?.NotifyOnShiftAssignment == false) return;
+        await TellPersonAsync(companyId, personId, "shift_assigned", lang => new() { { "date", DayAndTime(startDate, lang) } }, "shift_assigned");
     }
 
     /// <summary>
@@ -427,48 +370,27 @@ public class PushNotificationService
     /// </summary>
     public async Task NotifyShiftCoveredAsync(string companyId, int personId, int shiftId, DateTime startDate, string coveredBy)
     {
-        await SendLocalizedNotificationAsync(
-            companyId,
-            new List<int> { personId },
-            "shift_covered",
-            lang => new Dictionary<string, string>
-            {
-                { "date", startDate.ToString("MMM dd, h:mm tt", CultureFor(lang)) },
-                { "name", coveredBy }
-            },
-            new Dictionary<string, object>
-            {
-                { "type", "shift_covered" },
-                { "shiftId", shiftId },
-                { "startDate", startDate.ToString("o") }
-            });
+        if ((await SettingsAsync(companyId))?.NotifyOnShiftChanges == false) return;
+        await TellPersonAsync(companyId, personId, "shift_covered",
+            lang => new() { { "date", DayAndTime(startDate, lang) }, { "name", coveredBy } }, "shift_covered");
     }
 
     /// <summary>
-    /// Notify when a shift is changed
+    /// Tell the person whether their time off was approved. The days are calendar days.
     /// </summary>
-    public async Task NotifyShiftChangedAsync(string companyId, int personId, int shiftId, DateTime startDate, string changeDescription)
+    public async Task NotifyTimeOffDecidedAsync(string companyId, int personId, DateTime firstDay, DateTime lastDay, bool approved)
     {
-        var data = new Dictionary<string, object>
-        {
-            { "type", "shift_changed" },
-            { "shiftId", shiftId },
-            { "startDate", startDate.ToString("o") },
-            { "change", changeDescription }
-        };
-
-        await SendLocalizedNotificationAsync(
-            companyId,
-            new List<int> { personId },
-            "shift_changed",
-            lang => new Dictionary<string, string>
-            {
-                { "date", startDate.ToString("MMM dd", CultureFor(lang)) },
-                { "change", changeDescription }
-            },
-            data
-        );
+        if ((await SettingsAsync(companyId))?.NotifyOnTimeOffApproval == false) return;
+        var template = approved ? "time_off_approved" : "time_off_denied";
+        await TellPersonAsync(companyId, personId, template, lang => Range(firstDay, lastDay, lang), template);
     }
+
+    /// <summary>
+    /// Offer an open shift to someone. False when it didn't reach their phone.
+    /// </summary>
+    public Task<bool> OfferShiftAsync(string companyId, int personId, DateTime start) =>
+        SendLocalizedNotificationAsync(companyId, new List<int> { personId }, "shift_open",
+            lang => new() { { "date", DayAndTime(start, lang) } }, new Dictionary<string, object> { { "type", "shift_open" } });
 }
 
 /// <summary>

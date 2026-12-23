@@ -9,19 +9,19 @@
   },
   "shift_changed": {
     "title": "Turno actualizado",
-    "body": "Tu turno del {{date}} ha sido actualizado: {{change}}"
+    "body": "Tu turno cambió. Ahora es el {{date}}"
   },
   "shift_covered": {
     "title": "Turno cubierto",
     "body": "{{name}} ahora tiene tu turno del {{date}}"
   },
   "time_off_approved": {
-    "title": "Tiempo libre aprobado",
-    "body": "Tu solicitud de {{type}} del {{start}} al {{end}} ha sido aprobada"
+    "title": "Ausencia aprobada",
+    "body": "Tu ausencia del {{start}} al {{end}} fue aprobada"
   },
   "time_off_denied": {
-    "title": "Actualización de solicitud de tiempo libre",
-    "body": "Tu solicitud de {{type}} del {{start}} al {{end}} ha sido revisada"
+    "title": "Ausencia no aprobada",
+    "body": "Tu ausencia del {{start}} al {{end}} no fue aprobada"
   },
   "bulletin_posted": {
     "title": "{{title}}",
@@ -54,5 +54,17 @@
   "clock_out_reminder_unplanned": {
     "title": "¿Sigues trabajando?",
     "body": "Tu entrada sigue abierta ({{time}}). Si ya te fuiste, marca tu salida ahora."
+  },
+  "shift_cancelled": {
+    "title": "Turno cancelado",
+    "body": "Ya no tienes el turno del {{date}}"
+  },
+  "schedule_updated": {
+    "title": "Horario actualizado",
+    "body": "Tu horario cambió. Revisa tus días del {{start}} al {{end}}"
+  },
+  "shift_open": {
+    "title": "Turno disponible",
+    "body": "Hay un turno por cubrir el {{date}}. Si puedes tomarlo, avisa a tu encargado"
   }
 }

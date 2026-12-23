@@ -19,7 +19,7 @@ public class AttendanceServiceTests : IDisposable
     {
         _w.Person(5, "Luis");
         _w.Db.DeviceTokens.Add(new DeviceToken { CompanyId = CompanyId, PersonId = 5, Token = "ExpoPushToken[luis]", Platform = "android" });
-        _sut = new AttendanceService(_w.Db, _w.Service(), new CompanySettingsService(_w.Db), new CompanyTimeZoneService(_w.Db),
+        _sut = new AttendanceService(_w.Db, _w.Service(), _w.Planned(), new CompanySettingsService(_w.Db), new CompanyTimeZoneService(_w.Db),
             FakePush.Create(_w.Db, _sent), _w.Clock, NullLogger<AttendanceService>.Instance);
     }
 
@@ -132,6 +132,20 @@ public class AttendanceServiceTests : IDisposable
         // 5 January at 8:30 PM in New York, saved as an instant.
         _w.Db.TimeOffRequests.Add(new TimeOffRequest { CompanyId = CompanyId, PersonId = 5, Status = "Approved", StartDate = Utc(1, 5, 20, 30), EndDate = Utc(1, 5, 20, 30) });
         Assert.Equal(0, await RemindAt(7, 10));
+    }
+
+    [Fact]
+    public async Task AnApprovedRequest_CountsOnlyItsHours_EvenWithTheEventItLeaves()
+    {
+        Planned();
+        var request = new TimeOffRequest
+        {
+            CompanyId = CompanyId, PersonId = 5, Status = "Approved", StartDate = new DateTime(2027, 1, 5), EndDate = new DateTime(2027, 1, 5),
+            IsPartialDay = true, PartialStartTime = new TimeSpan(13, 0, 0), PartialEndTime = new TimeSpan(15, 0, 0),
+        };
+        _w.Db.TimeOffRequests.Add(request);
+        _w.Punch(5, "timeoff", Utc(1, 4, 9), eventObject: "{\"start\":\"2027-01-05T00:00:00\",\"end\":\"2027-01-05T00:00:00\",\"timeOffRequestId\":1}");
+        Assert.Equal(1, await RemindAt(7, 10));
     }
 
     [Fact]

@@ -1,0 +1,58 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideMockStore } from '@ngrx/store/testing';
+import { of } from 'rxjs';
+import { CompanySettingsComponent } from './company-settings.component';
+import { CompanySettingsService } from 'src/app/core/services/company-settings.service';
+import { SettingsHelperService } from 'src/app/core/services/settings-helper.service';
+import { KioskService } from '../kiosk/core/services/kiosk.service';
+import { selectActiveCompany } from 'src/app/store/company/company.selectors';
+
+// Each of these is read by the API or by a screen. Add a field here only together with the code that uses it.
+const WORKING = [
+  'defaultTimeZone', 'defaultLanguage', 'firstDayOfWeek',
+  'weeklyOvertimeThreshold', 'dailyOvertimeThreshold', 'payrollPeriod', 'payPeriodStart',
+  'autoApproveShifts', 'allowEmployeeShiftSwaps', 'maximumConsecutiveWorkDays', 'minimumHoursBetweenShifts', 'maximumDailyHours', 'maximumWeeklyHours', 'allowOverlappingShifts',
+  'gracePeriodLateClockIn', 'autoClockOutAfter', 'autoDeductBreakMinutes',
+  'pushNotificationsEnabled', 'emailNotificationsEnabled', 'notifyOnShiftAssignment', 'notifyOnShiftChanges', 'notifyOnTimeOffApproval', 'clockReminderMinutes',
+  'kioskPinLength', 'showEmployeePhotosOnKiosk', 'kioskTimeout', 'kioskAdminPassword',
+];
+
+describe('CompanySettingsComponent', () => {
+  let fixture: ComponentFixture<CompanySettingsComponent>;
+  let api: jasmine.SpyObj<CompanySettingsService>;
+  let helper: jasmine.SpyObj<SettingsHelperService>;
+
+  beforeEach(() => {
+    api = jasmine.createSpyObj('CompanySettingsService', ['getSettings', 'updateSettings']);
+    api.getSettings.and.returnValue(of({ companyId: 'c1', defaultLanguage: 'fr', payrollPeriod: 'BiWeekly', minimumHourlyRate: 17 } as any));
+    api.updateSettings.and.returnValue(of({} as any));
+    helper = jasmine.createSpyObj('SettingsHelperService', ['clearCache']);
+    TestBed.configureTestingModule({
+      imports: [CompanySettingsComponent],
+      providers: [
+        provideMockStore({ selectors: [{ selector: selectActiveCompany, value: { companyId: 'c1' } }] }),
+        { provide: CompanySettingsService, useValue: api },
+        { provide: SettingsHelperService, useValue: helper },
+        { provide: KioskService, useValue: { getManagementQuestions: () => of([]) } },
+      ],
+    });
+    fixture = TestBed.createComponent(CompanySettingsComponent);
+    fixture.detectChanges();
+  });
+
+  it('shows only settings that do something', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const shown = Array.from(el.querySelectorAll<HTMLButtonElement>('.tab')).flatMap(tab => {
+      tab.click();
+      fixture.detectChanges();
+      return Array.from(el.querySelectorAll('.settings-section input[id], .settings-section select[id]')).map(i => i.id);
+    });
+    expect(shown.sort()).toEqual([...WORKING].sort());
+  });
+
+  it('keeps the stored values it no longer shows, and other screens read the new ones', () => {
+    fixture.componentInstance.saveSettings();
+    expect(api.updateSettings).toHaveBeenCalledWith('c1', jasmine.objectContaining({ minimumHourlyRate: 17, defaultLanguage: 'en' }));
+    expect(helper.clearCache).toHaveBeenCalled();
+  });
+});

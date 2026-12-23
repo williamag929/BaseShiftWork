@@ -31,7 +31,7 @@ namespace ShiftWork.Api.Services
             var settings = await _settings.GetOrCreateSettings(companyId);
             var today = day ?? DateOnly.FromDateTime(
                 TimeZoneInfo.ConvertTimeFromUtc(_time.GetUtcNow().UtcDateTime, await _companyZone.GetAsync(companyId)));
-            var first = FirstDay(settings.FirstDayOfWeek);
+            var first = OvertimeRule.FirstDayOf(settings.FirstDayOfWeek);
 
             var current = PayPeriod.Containing(today, settings.PayrollPeriod, first, settings.PayPeriodStart);
             return new PayPeriodsDto(current, current.Previous(settings.PayrollPeriod, first, settings.PayPeriodStart),
@@ -45,8 +45,7 @@ namespace ShiftWork.Api.Services
             var to = DateOnly.FromDateTime(endDate);
 
             var settings = await _settings.GetOrCreateSettings(companyId);
-            var rule = new OvertimeRule(FirstDay(settings.FirstDayOfWeek),
-                Minutes(settings.DailyOvertimeThreshold), Minutes(settings.WeeklyOvertimeThreshold));
+            var rule = OvertimeRule.For(settings);
             var weekStart = rule.WeekStart(from);
 
             var week = await _workedTime.GetAsync(companyId, weekStart, to, personId);
@@ -133,10 +132,6 @@ namespace ShiftWork.Api.Services
                 .OrderBy(r => r.Day).ThenBy(r => r.PersonName).ThenBy(r => r.LocationName)
                 .ToList();
         }
-
-        private static DayOfWeek FirstDay(string? name) => name == "Monday" ? DayOfWeek.Monday : DayOfWeek.Sunday;
-
-        private static int Minutes(decimal hours) => (int)Math.Round(hours * 60);
 
         internal static string? IssueFor(IEnumerable<WorkedShift> shifts)
         {

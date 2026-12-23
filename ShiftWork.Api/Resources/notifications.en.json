@@ -9,7 +9,7 @@
   },
   "shift_changed": {
     "title": "Shift Updated",
-    "body": "Your shift on {{date}} has been updated: {{change}}"
+    "body": "Your shift changed. It is now on {{date}}"
   },
   "shift_covered": {
     "title": "Shift Covered",
@@ -17,11 +17,11 @@
   },
   "time_off_approved": {
     "title": "Time Off Approved",
-    "body": "Your {{type}} request for {{start}} - {{end}} has been approved"
+    "body": "Your time off from {{start}} to {{end}} was approved"
   },
   "time_off_denied": {
-    "title": "Time Off Request Update",
-    "body": "Your {{type}} request for {{start}} - {{end}} has been reviewed"
+    "title": "Time Off Not Approved",
+    "body": "Your time off from {{start}} to {{end}} was not approved"
   },
   "bulletin_posted": {
     "title": "{{title}}",
@@ -54,5 +54,17 @@
   "clock_out_reminder_unplanned": {
     "title": "Are you still working?",
     "body": "You clocked in at {{time}}. If you have left, clock out now."
+  },
+  "shift_cancelled": {
+    "title": "Shift Cancelled",
+    "body": "You no longer have the shift on {{date}}"
+  },
+  "schedule_updated": {
+    "title": "Schedule Updated",
+    "body": "Your schedule changed. Check your days from {{start}} to {{end}}"
+  },
+  "shift_open": {
+    "title": "Open Shift",
+    "body": "There is a shift to cover on {{date}}. If you can take it, tell your manager"
   }
 }

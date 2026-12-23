@@ -20,8 +20,8 @@ namespace ShiftWork.Api.Services
         Task<(IEnumerable<Schedule> Items, int TotalCount)> GetSchedulesPaged(string companyId, int? personId, int? locationId, DateTime? startDate, DateTime? endDate, string searchQuery, int page, int pageSize, bool includeVoided = false);
         Task<Schedule> Add(Schedule schedule);
         Task<Schedule> Update(Schedule schedule);
-        Task<bool> Delete(int scheduleId);
-        Task<Schedule> VoidSchedule(int scheduleId, string voidedBy);
+        Task<bool> Delete(string companyId, int scheduleId);
+        Task<Schedule> VoidSchedule(string companyId, int scheduleId, string voidedBy);
     }
 
     /// <summary>
@@ -31,14 +31,16 @@ namespace ShiftWork.Api.Services
     {
         private readonly ShiftWorkContext _context;
         private readonly ILogger<ScheduleService> _logger;
+        private readonly ShiftNotices _notices;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ScheduleService"/> class.
         /// </summary>
-        public ScheduleService(ShiftWorkContext context, ILogger<ScheduleService> logger)
+        public ScheduleService(ShiftWorkContext context, ILogger<ScheduleService> logger, ShiftNotices notices)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _notices = notices ?? throw new ArgumentNullException(nameof(notices));
         }
 
         public async Task<IEnumerable<Schedule>> GetAll(string companyId)
@@ -138,6 +140,7 @@ namespace ShiftWork.Api.Services
         {
             _context.Schedules.Add(schedule);
             await _context.SaveChangesAsync();
+            _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", null, ShiftSnapshot.Of(schedule));
             _logger.LogInformation("Schedule with ID {ScheduleId} created.", schedule.ScheduleId);
             return schedule;
         }
@@ -152,15 +155,17 @@ namespace ShiftWork.Api.Services
                 return null;
             }
 
+            var before = ShiftSnapshot.Of(existing);
             _context.Entry(existing).CurrentValues.SetValues(schedule);
             await _context.SaveChangesAsync();
+            _notices.Track(existing.CompanyId, $"schedule:{existing.ScheduleId}", before, ShiftSnapshot.Of(existing));
             _logger.LogInformation("Schedule with ID {ScheduleId} updated.", schedule.ScheduleId);
             return existing;
         }
 
-        public async Task<bool> Delete(int scheduleId)
+        public async Task<bool> Delete(string companyId, int scheduleId)
         {
-            var schedule = await _context.Schedules.FindAsync(scheduleId);
+            var schedule = await Get(companyId, scheduleId);
             if (schedule == null)
             {
                 return false;
@@ -168,18 +173,20 @@ namespace ShiftWork.Api.Services
 
             _context.Schedules.Remove(schedule);
             await _context.SaveChangesAsync();
+            _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", ShiftSnapshot.Of(schedule), null);
             _logger.LogInformation("Schedule with ID {ScheduleId} deleted.", scheduleId);
             return true;
         }
 
-        public async Task<Schedule> VoidSchedule(int scheduleId, string voidedBy)
+        public async Task<Schedule> VoidSchedule(string companyId, int scheduleId, string voidedBy)
         {
-            var schedule = await _context.Schedules.FindAsync(scheduleId);
+            var schedule = await Get(companyId, scheduleId);
             if (schedule == null)
             {
                 return null;
             }
 
+            var before = ShiftSnapshot.Of(schedule);
             schedule.Status = "void";
             schedule.VoidedBy = voidedBy;
             schedule.VoidedAt = DateTime.UtcNow;
@@ -187,6 +194,7 @@ namespace ShiftWork.Api.Services
             schedule.UpdatedBy = voidedBy;
 
             await _context.SaveChangesAsync();
+            _notices.Track(schedule.CompanyId, $"schedule:{schedule.ScheduleId}", before, null);
             _logger.LogInformation("Schedule with ID {ScheduleId} voided by {VoidedBy}.", scheduleId, voidedBy);
             return schedule;
         }
