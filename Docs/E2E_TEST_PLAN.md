@@ -147,7 +147,7 @@ Code: Kiosk `app/(setup)/index.tsx` (admin email or company ID → choose locati
 | 7.7 | P1 | Kiosk | Turn Wi-Fi off, punch, turn it back on. | Punch queued and sent with original `EventDate` and same `EventLogId`; exactly one event server-side. | | |
 | 7.8 | P1 | API | Send `POST /api/kiosk/{companyId}/clock` with `EventType: "Break"`. | 400 "EventType must be 'ClockIn' or 'ClockOut'." | | |
 | 7.9 | P1 | API | With `EnforcePinOnClock` on, POST clock without `Pin`. | Rejected (`KioskPunchRejectedException` status code), no event created. | | |
-| 7.10 | P1 | Kiosk | Open admin mode and enter the admin password. | `verify-admin-password` gates admin screen; wrong password denied. | | |
+| 7.10 | P1 | Kiosk | On an activated tablet, open admin mode and enter the password the company set in the web. | The menu opens; a wrong password is denied; a company without one is told to set it. | | |
 | 7.11 | P2 | Kiosk | Leave the kiosk idle mid-flow. | Times out back to the employee list; no session data kept (kiosk is stateless). | | |
 | 7.12 | P1 | Kiosk | Switch kiosk language to Spanish. | All kiosk strings in Spanish (`GET /api/kiosk/{companyId}/language`). | | |
 

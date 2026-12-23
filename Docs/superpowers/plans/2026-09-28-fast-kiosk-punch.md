@@ -1001,7 +1001,6 @@ In `ShiftWork.Api/appsettings.json`, replace:
 
 ```json
   "KioskSettings": {
-    "AdminPassword": "admin123"
   },
 ```
 
@@ -1009,7 +1008,6 @@ with:
 
 ```json
   "KioskSettings": {
-    "AdminPassword": "admin123",
     "EnforcePinOnClock": false,
     "PhotoBucket": "shiftwork-photos"
   },

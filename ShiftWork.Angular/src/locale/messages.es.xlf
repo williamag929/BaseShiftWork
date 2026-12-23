@@ -1938,10 +1938,6 @@
         <source>Leave blank to keep current password</source>
         <target state="translated">Deja en blanco para mantener la contraseña actual</target>
       </trans-unit>
-      <trans-unit id="settings.kiosk_admin_hint" datatype="html">
-        <source>This password is required to change the kiosk device location. Leave blank to keep the current password unchanged.</source>
-        <target state="translated">Esta contraseña es necesaria para cambiar la ubicación del dispositivo kiosco. Déjala en blanco para mantener la contraseña actual.</target>
-      </trans-unit>
       <trans-unit id="settings.survey_questions" datatype="html">
         <source>Clock-Out Survey Questions</source>
         <target state="translated">Preguntas de encuesta de salida</target>
@@ -7331,6 +7327,38 @@ What would you like to do?</source>
       <trans-unit id="tablets.status.off" datatype="html">
         <source>Switched off</source>
         <target state="translated">Apagada</target>
+      </trans-unit>
+      <trans-unit id="settings.kiosk_admin_missing" datatype="html">
+        <source>No password is set yet. The admin menu of your tablets cannot be opened until you set one.</source>
+        <target>Todavía no hay contraseña. El menú de administrador de tus tabletas no se puede abrir hasta que definas una.</target>
+      </trans-unit>
+      <trans-unit id="settings.kiosk_admin_menu_hint" datatype="html">
+        <source>Opens the admin menu on a tablet, where its site can be changed. At least 6 characters. Leave blank to keep the current one.</source>
+        <target>Abre el menú de administrador en una tableta, donde se puede cambiar su sitio. Al menos 6 caracteres. Déjala en blanco para conservar la actual.</target>
+      </trans-unit>
+      <trans-unit id="settings.kiosk_admin_weak" datatype="html">
+        <source>Use at least 6 characters for the kiosk password, and not a common one.</source>
+        <target>Usa al menos 6 caracteres para la contraseña del kiosco, y que no sea una común.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_admin_pwd.required" datatype="html">
+        <source>Enter the password.</source>
+        <target>Escribe la contraseña.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_admin_pwd.not_set" datatype="html">
+        <source>No password is set yet. Set one in Company Settings, Kiosk tab.</source>
+        <target>Todavía no hay contraseña. Defínela en Configuración de la empresa, pestaña Kiosco.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_admin_pwd.too_many" datatype="html">
+        <source>Too many wrong passwords. Wait 15 minutes and try again.</source>
+        <target>Demasiadas contraseñas incorrectas. Espera 15 minutos e inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_admin_pwd.failed" datatype="html">
+        <source>The password could not be checked. Try again.</source>
+        <target>No se pudo revisar la contraseña. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_admin_pwd.wrong" datatype="html">
+        <source>Incorrect password.</source>
+        <target>Contraseña incorrecta.</target>
       </trans-unit>
       <trans-unit id="billing.title" datatype="html">
         <source>Plan &amp; Billing</source>

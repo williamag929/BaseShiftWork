@@ -191,7 +191,10 @@ const styles = StyleSheet.create({
   langText: { ...typography.label, color: colors.textMuted },
   langTextActive: { color: colors.textOnPrimary },
   adminBtn: {
-    padding: spacing.sm,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   adminBtnPressed: { opacity: 0.4 },
   content: { flex: 1 },

@@ -19,11 +19,14 @@ public class KioskAccessFilterTests
     private readonly Mock<IKioskDeviceService> _devices = new();
     private HttpContext? _lastRequest;
 
-    private async Task<IActionResult?> Run(KioskAccess answer, string? key = "k", string? authorization = null)
+    private Task<IActionResult?> Run(KioskAccess answer, string[] keys) => Run(answer, "k", null, keys);
+
+    private async Task<IActionResult?> Run(KioskAccess answer, string? key = "k", string? authorization = null, string[]? headers = null)
     {
         _devices.Setup(d => d.CheckAsync("company-a", key, It.IsAny<System.Security.Claims.ClaimsPrincipal>(), 3)).ReturnsAsync(answer);
+        _devices.Setup(d => d.IdOfKeyAsync("k")).ReturnsAsync(5);
         var http = _lastRequest = new DefaultHttpContext();
-        if (key != null) http.Request.Headers[KioskKeyFilter.Header] = key;
+        if (key != null) http.Request.Headers[KioskKeyFilter.Header] = headers ?? new[] { key };
         if (authorization != null) http.Request.Headers.Authorization = authorization;
         http.Request.QueryString = new QueryString("?locationId=3");
         var route = new RouteData();
@@ -57,7 +60,15 @@ public class KioskAccessFilterTests
     {
         await Run(KioskAccess.Allowed, key);
 
-        Assert.Equal(expected, _lastRequest!.Items.ContainsKey(KioskKeyFilter.ActivatedTablet));
+        Assert.Equal(expected ? (object)5 : null, _lastRequest!.Items[KioskKeyFilter.ActivatedTablet]);
+    }
+
+    [Fact]
+    public async Task ARequestWithTwoKeyHeaders_IsRefused()
+    {
+        _devices.Setup(d => d.CheckAsync("company-a", It.IsAny<string>(), It.IsAny<System.Security.Claims.ClaimsPrincipal>(), 3)).ReturnsAsync(KioskAccess.Allowed);
+
+        Assert.Equal(401, Assert.IsType<ObjectResult>(await Run(KioskAccess.Allowed, new[] { "k", "other" })).StatusCode);
     }
 
     [Fact]

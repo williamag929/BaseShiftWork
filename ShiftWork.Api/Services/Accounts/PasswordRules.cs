@@ -13,13 +13,15 @@ namespace ShiftWork.Api.Services.Accounts
         private static readonly Lazy<HashSet<string>> Common = new(() =>
             new HashSet<string>(File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Resources", "common-passwords.txt")), StringComparer.OrdinalIgnoreCase));
 
+        public static bool IsCommon(string password) => Common.Value.Contains(password.Trim());
+
         /// <summary>A code the clients translate, or null when the password is fine.</summary>
         public static string? Problem(string? password, string email)
         {
             if (password == null || password.Length < MinimumLength) return "too_short";
             if (password.Length > MaximumLength) return "too_long";
             if (string.Equals(password.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase)) return "same_as_email";
-            return Common.Value.Contains(password.Trim()) ? "too_common" : null;
+            return IsCommon(password) ? "too_common" : null;
         }
     }
 }

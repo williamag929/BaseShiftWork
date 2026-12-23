@@ -88,6 +88,15 @@ describe('Outbox.drain', () => {
     expect(outbox.getSnapshot().entries).toHaveLength(0);
   });
 
+  it('sends each punch with the site where it was made, also after the tablet changed site', async () => {
+    const { outbox, punch, deps, advance } = setup();
+    await outbox.enqueue(punch({ personId: 1, locationId: 3 }));
+    await outbox.enqueue(punch({ personId: 2, locationId: 9 }));
+    advance(UNDO_HOLD_MS + 100);
+    await outbox.drain();
+    expect(deps.clock.mock.calls.map((c) => c[1].locationId)).toEqual([3, 9]);
+  });
+
   it('a person told to wait does not hold up the others, and their own punches stay in order', async () => {
     const { outbox, punch, deps, advance } = setup();
     await outbox.enqueue(punch({ personId: 1 }));

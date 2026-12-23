@@ -12,8 +12,6 @@ using ShiftWork.Api.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using System.Linq;
 using System.Threading.Tasks;
 using BCrypt.Net;
@@ -190,11 +188,10 @@ namespace ShiftWork.Api.Controllers
                 (request.EventType != "ClockIn" && request.EventType != "ClockOut"))
                 return BadRequest(new { message = "EventType must be 'ClockIn' or 'ClockOut'." });
 
-            request.FromActivatedTablet = HttpContext?.Items.ContainsKey(KioskKeyFilter.ActivatedTablet) == true;
+            var tablet = HttpContext?.Items[KioskKeyFilter.ActivatedTablet] as int?;
+            request.FromActivatedTablet = tablet != null;
             // Only a tablet's own key tells tablets apart; a name in the body could be changed at every try.
-            request.TabletId = request.FromActivatedTablet
-                ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(HttpContext!.Request.Headers[KioskKeyFilter.Header].ToString())))
-                : null;
+            request.TabletId = tablet?.ToString(CultureInfo.InvariantCulture);
 
             try
             {
@@ -327,41 +324,41 @@ namespace ShiftWork.Api.Controllers
         }
 
         /// <summary>
-        /// Verifies the admin password for kiosk location changes.
-        /// First checks company settings, falls back to appsettings if not configured.
+        /// Opens the admin menu of a tablet: only an activated tablet may ask, with its own key, and only the
+        /// password the company set in the web opens it.
         /// </summary>
-        /// <param name="companyId">The company ID to check settings for.</param>
-        /// <param name="request">The password verification request.</param>
-        /// <returns>True if password is correct, false otherwise.</returns>
+        [HttpPost("{companyId}/tablet-admin")]
+        [AllowAnonymous]
+        [RequireKioskKey]
+        public async Task<IActionResult> OpenTabletAdmin(string companyId, [FromBody] AdminPasswordVerificationRequest request,
+            [FromServices] IKioskAdminPasswordService passwords)
+        {
+            if (HttpContext.Items[KioskKeyFilter.ActivatedTablet] is not int tablet)
+                return StatusCode(403, new { code = "kiosk_admin_needs_activation", message = "Activate this tablet first." });
+            if (string.IsNullOrWhiteSpace(request?.Password))
+                return BadRequest(new { message = "Password is required." });
+
+            return AdminAnswer(await passwords.CheckAsync(companyId, request.Password, $"tablet:{tablet}"));
+        }
+
+        /// <summary>The same password, asked by the web's kiosk screen for a signed-in administrator.</summary>
         [HttpPost("{companyId}/verify-admin-password")]
         [Authorize(Policy = "kiosk.admin")]
-        [ProducesResponseType(typeof(object), 200)]
-        [ProducesResponseType(400)]
-        public async Task<IActionResult> VerifyAdminPassword(string companyId, [FromBody] AdminPasswordVerificationRequest request)
+        public async Task<IActionResult> VerifyAdminPassword(string companyId, [FromBody] AdminPasswordVerificationRequest request,
+            [FromServices] IKioskAdminPasswordService passwords)
         {
-            if (request == null || string.IsNullOrWhiteSpace(request.Password))
-            {
+            if (string.IsNullOrWhiteSpace(request?.Password))
                 return BadRequest(new { verified = false, message = "Password is required." });
-            }
 
-            // Try to get company settings first
-            var companySettings = await _companySettingsService.GetSettingsByCompanyId(companyId);
-            
-            bool verified = false;
-            
-            if (companySettings != null && !string.IsNullOrWhiteSpace(companySettings.KioskAdminPasswordHash))
-            {
-                // Verify against hashed password in database
-                verified = BCrypt.Net.BCrypt.Verify(request.Password, companySettings.KioskAdminPasswordHash);
-            }
-            else
-            {
-                // Fallback to appsettings if not configured in database
-                var configuredPassword = _configuration["KioskSettings:AdminPassword"] ?? "admin123";
-                verified = request.Password == configuredPassword;
-            }
-
-            return Ok(new { verified });
+            return AdminAnswer(await passwords.CheckAsync(companyId, request.Password, UserClaims.GetUserId(User) ?? string.Empty));
         }
+
+        private IActionResult AdminAnswer(KioskAdminCheck check) => check switch
+        {
+            KioskAdminCheck.Ok => Ok(new AdminPasswordResultDto(true, null)),
+            KioskAdminCheck.NotSet => Ok(new AdminPasswordResultDto(false, "not_set")),
+            KioskAdminCheck.TooMany => StatusCode(429, new AdminPasswordResultDto(false, "too_many")),
+            _ => Ok(new AdminPasswordResultDto(false, "wrong")),
+        };
     }
 }

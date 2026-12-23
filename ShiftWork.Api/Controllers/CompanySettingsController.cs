@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Services;
-using BCrypt.Net;
 
 namespace ShiftWork.Api.Controllers;
 
@@ -13,11 +12,13 @@ public class CompanySettingsController : ControllerBase
 {
     private readonly ICompanySettingsService _settingsService;
     private readonly IMapper _mapper;
+    private readonly IKioskAdminPasswordService _passwords;
 
-    public CompanySettingsController(ICompanySettingsService settingsService, IMapper mapper)
+    public CompanySettingsController(ICompanySettingsService settingsService, IMapper mapper, IKioskAdminPasswordService passwords)
     {
         _settingsService = settingsService;
         _mapper = mapper;
+        _passwords = passwords;
     }
 
     /// <summary>
@@ -28,7 +29,7 @@ public class CompanySettingsController : ControllerBase
     public async Task<ActionResult<CompanySettingsDto>> GetSettings(string companyId)
     {
         var settings = await _settingsService.GetOrCreateSettings(companyId);
-        return Ok(_mapper.Map<CompanySettingsDto>(settings));
+        return Ok(Show(settings));
     }
 
     /// <summary>
@@ -55,7 +56,9 @@ public class CompanySettingsController : ControllerBase
         // Hash the kiosk admin password if provided
         if (!string.IsNullOrWhiteSpace(settingsDto.KioskAdminPassword))
         {
-            existingSettings.KioskAdminPasswordHash = BCrypt.Net.BCrypt.HashPassword(settingsDto.KioskAdminPassword);
+            if (!_passwords.IsAcceptable(settingsDto.KioskAdminPassword))
+                return BadRequest(new { code = "kiosk_admin_password_weak", message = "Choose a password of at least 6 characters that is not a common one." });
+            existingSettings.KioskAdminPasswordHash = _passwords.Hash(settingsDto.KioskAdminPassword);
         }
 
         // Map DTO to entity, preserving SettingsId and password hash
@@ -63,10 +66,15 @@ public class CompanySettingsController : ControllerBase
         
         var result = await _settingsService.UpdateSettings(updatedSettings);
         
-        // Don't return the password in response
-        var responseDto = _mapper.Map<CompanySettingsDto>(result);
-        responseDto.KioskAdminPassword = null;
-        
-        return Ok(responseDto);
+        return Ok(Show(result));
+    }
+
+    // The password is never returned, only whether there is one.
+    private CompanySettingsDto Show(Models.CompanySettings settings)
+    {
+        var dto = _mapper.Map<CompanySettingsDto>(settings);
+        dto.KioskAdminPassword = null;
+        dto.KioskAdminPasswordSet = _passwords.IsSet(settings.KioskAdminPasswordHash);
+        return dto;
     }
 }
