@@ -121,6 +121,11 @@ namespace ShiftWork.Api.Services
                         where role.CompanyId == companyId && permission.Permission.Key == SiteScope.AllSites
                         select role.CompanyUserId).ToListAsync()).ToHashSet()
                 : others.ToHashSet();
+            whole.UnionWith(await (
+                    from link in _context.UserRoles.AsNoTracking()
+                    join role in _context.Roles.AsNoTracking() on link.RoleId equals role.RoleId
+                    where link.CompanyId == companyId && role.CompanyId == companyId && role.Name == RoleSeedService.AdminRoleName
+                    select link.CompanyUserId).ToListAsync());
             if (others.Any(whole.Contains)) return new OwnHours(people, true);
 
             var limited = new List<SiteScope>();

@@ -44,6 +44,8 @@ namespace ShiftWork.Api.Services
             // Before the permission is seeded there is nothing anybody could be lacking.
             if (!await _db.Permissions.AnyAsync(p => p.Key == SiteScope.AllSites)
                 || !await roles.AnyAsync()
+                // Admin is given every permission again at each start, and it is who gives out the sites.
+                || await _db.Roles.AnyAsync(r => r.CompanyId == companyId && r.Name == RoleSeedService.AdminRoleName && roles.Contains(r.RoleId))
                 || await _db.RolePermissions.AnyAsync(r => roles.Contains(r.RoleId) && r.Permission.Key == SiteScope.AllSites))
             {
                 return SiteScope.Everything;
@@ -132,6 +134,7 @@ namespace ShiftWork.Api.Services
             var whole = (await _db.RolePermissions.AsNoTracking()
                 .Where(r => roleIds.Contains(r.RoleId) && r.Permission.Key == SiteScope.AllSites)
                 .Select(r => r.RoleId).ToListAsync()).ToHashSet();
+            whole.UnionWith(roles.Where(r => r.Name == RoleSeedService.AdminRoleName).Select(r => r.RoleId));
             var assigned = (await _db.UserLocationScopes.AsNoTracking()
                     .Where(s => s.CompanyId == companyId).ToListAsync())
                 .ToLookup(s => s.CompanyUserId, s => s.LocationId);
