@@ -14,7 +14,7 @@ All in the server's `.env`.
 | `APP_BASE_URL` | Yes | Address of the web. Every link in an email starts with it |
 | `SMTP_*` | Yes | Without email nobody can confirm an address, accept an invitation or reset a password |
 | `JWT_SECRET_KEY_PREVIOUS` | Only when changing the key | The key before the current one |
-| `TRUSTED_PROXIES` | Recommended | Addresses or ranges of our proxies: the nginx of the server and the network of the containers, because the web passes `/api` on. Without it, limits per address are off; the lock per account always works |
+| `TRUSTED_PROXIES` | Only without `server/docker-compose.yml`, which sets it | Addresses or ranges of our proxies: the nginx of the server and the network of the containers, because the web passes `/api` on. Without it, limits per address are off; the lock per account always works |
 
 ## One address for the web
 
@@ -24,20 +24,7 @@ API. The web container passes `/api` on to the API. The session of a browser is 
 - `APP_BASE_URL` must be exactly the address people type. At any other, signing in on the web
   answers that Loqzen has another address.
 - The address needs https. Browsers don't keep the cookie without it, except on `localhost`.
-- In front of the containers, nginx only needs one site for the web, with the original protocol:
-
-      # In the http block: links in emails and invitations carry one-time tokens, which don't belong in a log.
-      map $request_uri $loqzen_log { default 1; ~[?&]token= 0; ~^/api/auth/invitations/ 0; }
-
-      # In the server block:
-      access_log /var/log/nginx/access.log combined if=$loqzen_log;
-      location / {
-          proxy_pass http://127.0.0.1:4200;
-          proxy_set_header Host $host;
-          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-          proxy_set_header X-Forwarded-Proto $scheme;
-          client_max_body_size 30m;
-      }
+- `server/docker-compose.yml` puts nginx and the certificates in front of the containers. See `Docs/SERVER.md`.
 
 Installed phone apps keep using the address of the API they were built with, so that one stays open until they update.
 

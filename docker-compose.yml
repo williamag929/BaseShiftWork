@@ -75,8 +75,9 @@ services:
       APP_BASE_URL: "${APP_BASE_URL:-https://app.loqzen.com}"
       # Observability — must match prometheus's copy of the same var below, or every scrape 401s.
       METRICS_SCRAPE_TOKEN: "${METRICS_SCRAPE_TOKEN}"
+    # Every port here is only for this machine. The internet comes in through server/docker-compose.yml.
     ports:
-      - "5000:80"
+      - "127.0.0.1:5000:80"
     depends_on:
       postgres:
         condition: service_healthy
@@ -115,8 +116,9 @@ services:
       dockerfile: Dockerfile
     image: shiftwork/web:local
     container_name: shiftwork-web
+    restart: unless-stopped
     ports:
-      - "4200:80"
+      - "127.0.0.1:4200:80"
     depends_on:
       api:
         condition: service_healthy
@@ -136,11 +138,12 @@ services:
       dockerfile: Dockerfile
     image: shiftwork/mcp:local
     container_name: shiftwork-mcp
+    restart: unless-stopped
     environment:
       API_BASE_URL: "http://api:80"
       API_AUTH_TOKEN: "${API_AUTH_TOKEN}"
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       api:
         condition: service_healthy
@@ -154,6 +157,7 @@ services:
   prometheus:
     image: prom/prometheus:v3.0.1
     container_name: shiftwork-prometheus
+    restart: unless-stopped
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -165,7 +169,7 @@ services:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     depends_on:
       api:
         condition: service_healthy
@@ -176,6 +180,7 @@ services:
   grafana:
     image: grafana/grafana:11.3.1
     container_name: shiftwork-grafana
+    restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-change-me}"
       GF_SMTP_ENABLED: "${SMTP_HOST:+true}"
@@ -189,7 +194,7 @@ services:
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - prometheus
     networks:
