@@ -217,6 +217,24 @@ public class PhonePunchTests
     }
 
     [Fact]
+    public async Task AnswersSentAfterThePunchWasHeld_AreKeptWithIt_OnceAndOnlyByItsOwner()
+    {
+        var request = Request("clockout", at: DateTime.UtcNow.AddDays(-9));
+        await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(request));
+
+        request.Answers = [new KioskAnswerRequest { KioskQuestionId = 1, AnswerText = "No" }];
+        var again = await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(request));
+        Assert.Equal("punch_refused", again.Code);
+        request.Answers = [new KioskAnswerRequest { KioskQuestionId = 1, AnswerText = "changed" }];
+        await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(request));
+
+        await using var db = Context();
+        var held = await db.KioskRefusedPunches.SingleAsync();
+        Assert.Contains("\"No\"", held.AnswersJson);
+        Assert.DoesNotContain("changed", held.AnswersJson);
+    }
+
+    [Fact]
     public async Task ASiteThatAsksForItsTag_RefusesTheButton()
     {
         var refused = await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(Request(site: Tagged)));

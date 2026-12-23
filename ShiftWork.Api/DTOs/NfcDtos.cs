@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 
 namespace ShiftWork.Api.DTOs
@@ -28,6 +29,8 @@ namespace ShiftWork.Api.DTOs
         /// <summary>"lat,lng"; missing means the punch is flagged GeofenceStatus = Unknown.</summary>
         public string? GeoLocation { get; set; }
         public string? Device { get; set; }
+        /// <summary>Kept with a tap that is not accepted, for when the office accepts it.</summary>
+        public List<KioskAnswerRequest>? Answers { get; set; }
     }
 
     public class NfcPunchResponse

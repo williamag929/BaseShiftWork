@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthStore } from '@/store/authStore';
-import { kioskService } from '@/services/kiosk.service';
+import { useClockOutQuestions } from '@/hooks/useClockOutQuestions';
+import { missingAnswer, toAnswers } from '@/utils/clockOutQuestions';
 import { scheduleService } from '@/services/schedule.service';
 import { peopleService } from '@/services/people.service';
 import { getActiveClockInAt } from '@/utils';
@@ -33,7 +34,10 @@ export interface ClockActionData {
   todayShift: ScheduleShiftDto | null;
   shiftLoading: boolean;
   shiftFailed: boolean;
-  safetyQuestions: KioskQuestionDto[];
+  /** The questions being asked before this clock-out; null when nothing is asked. */
+  safetyQuestions: KioskQuestionDto[] | null;
+  missingQuestion: string | null;
+  cancelClock: () => void;
   shiftLocationName: string | null;
   isClockedIn: boolean;
   siteRequiresNfc: boolean;
@@ -56,6 +60,10 @@ export const useClockAction = (): ClockActionData => {
   const [activeClockInAt, setActiveClockInAt] = useState<Date | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [answers, setAnswers] = useState<QuestionAnswers>({});
+  const [asking, setAsking] = useState<KioskQuestionDto[] | null>(null);
+  const [missingQuestion, setMissingQuestion] = useState<string | null>(null);
+  const finding = useRef(false);
+  const [lookingUp, setLookingUp] = useState(false);
 
   // ── Shift events via React Query (replaces loadEvents useEffect chain) ──
   const {
@@ -100,16 +108,10 @@ export const useClockAction = (): ClockActionData => {
   const siteRequiresNfc = !!shiftLocation?.requireNfc;
   const siteHasNfcTag = !!shiftLocation?.nfcTagKey;
 
-  // ── Safety questions query ──
-  const { data: safetyQuestions = [] } = useQuery({
-    queryKey: ['kioskQuestions', companyId],
-    queryFn: async (): Promise<KioskQuestionDto[]> => {
-      const questions = await kioskService.getKioskQuestions(companyId!);
-      return questions.filter((q) => q.isActive);
-    },
-    enabled: !!companyId,
-    staleTime: 10 * 60_000,
-  });
+  const questions = useClockOutQuestions(companyId);
+  const cancelClock = () => { setAsking(null); setAnswers({}); setMissingQuestion(null); };
+  // Clocked out some other way, by a tag or the tablet: there is nothing left to ask.
+  useEffect(() => { if (!isClockedIn) cancelClock(); }, [isClockedIn]);
 
   // ── Hydrate person name if missing ──
   useEffect(() => {
@@ -172,14 +174,25 @@ export const useClockAction = (): ClockActionData => {
   const handleClock = async () => {
     if (!companyId) { toast.error(t('clock.please_login')); return; }
     if (!personId) { toast.error(t('clock.please_login')); return; }
+    if (isClockedIn && !asking) {
+      if (finding.current) return;
+      finding.current = true;
+      setLookingUp(true);
+      const found = await questions.ready();
+      finding.current = false;
+      setLookingUp(false);
+      if (found.length) { setAsking(found); return; }
+    }
+    const open = asking ? missingAnswer(asking, answers) : undefined;
+    if (open) { setMissingQuestion(open.questionText); return; }
     try {
       // The answers travel with the punch, so they arrive even when it is sent later.
       const result = await clockMutation.mutateAsync({
         companyId, personId, isClockedIn, photoUri, locationId: todayShift?.locationId,
-        answers: Object.entries(answers).map(([questionId, answerText]) => ({ kioskQuestionId: Number(questionId), answerText })),
+        answers: asking ? toAnswers(asking, answers) : [],
       });
 
-      setAnswers({});
+      cancelClock();
       setPhotoUri(null);
 
       if (result?.status === 'waiting') toast.info(t('punch.saved'));
@@ -192,7 +205,7 @@ export const useClockAction = (): ClockActionData => {
 
   return {
     events,
-    loading: clockMutation.isPending,
+    loading: clockMutation.isPending || lookingUp,
     initializing,
     error: isError ? ((eventsError as Error)?.message ?? t('errors.load_failed')) : fromPhone ? t('today.offline') : null,
     photoUri,
@@ -202,7 +215,9 @@ export const useClockAction = (): ClockActionData => {
     todayShift,
     shiftLoading,
     shiftFailed,
-    safetyQuestions,
+    safetyQuestions: asking,
+    missingQuestion,
+    cancelClock,
     shiftLocationName,
     isClockedIn,
     siteRequiresNfc,
@@ -210,7 +225,7 @@ export const useClockAction = (): ClockActionData => {
     answers,
     setPhotoUri,
     setCameraOpen,
-    setAnswers,
+    setAnswers: (next: QuestionAnswers) => { setAnswers(next); setMissingQuestion(null); },
     handleClock,
   };
 };
