@@ -20,6 +20,9 @@ export interface TimesheetShift {
 
 export interface TimesheetCorrection { at: string; by: string; reason: string; before: string; after: string; }
 
+/** What the person answered at one of the day's punches. The question is null when it was deleted. */
+export interface TimesheetAnswer { at: string | null; question: string | null; answer: string; }
+
 export interface TimesheetDay {
   personId: number;
   personName: string;
@@ -27,6 +30,7 @@ export interface TimesheetDay {
   version: string;
   shifts: TimesheetShift[];
   corrections: TimesheetCorrection[];
+  answers: TimesheetAnswer[];
 }
 
 @Injectable({ providedIn: 'root' })

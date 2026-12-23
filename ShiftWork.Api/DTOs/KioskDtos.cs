@@ -11,7 +11,7 @@ namespace ShiftWork.Api.DTOs
     public class KioskQuestionDto
     {
         public int QuestionId { get; set; }
-        public int CompanyId { get; set; }
+        public string CompanyId { get; set; } = string.Empty;
         public string QuestionText { get; set; } = string.Empty;
         /// <summary>"text" | "yes_no" | "multiple_choice"</summary>
         public string QuestionType { get; set; } = "yes_no";

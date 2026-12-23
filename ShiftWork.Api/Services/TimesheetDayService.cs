@@ -64,7 +64,27 @@ namespace ShiftWork.Api.Services
             return new TimesheetDayDto(personId, name, day, ShiftSummaryApprovalService.Fingerprint(shifts), shifts.Select(s => new TimesheetShiftDto(
                 s.Shift.ClockInId, s.Shift.ClockOutId, s.LocationId,
                 Wall(s.Shift.InUtc, zone(s.Shift.LocationId)), Wall(s.Shift.OutUtc, zone(s.Shift.LocationId)),
-                BreakOf(s), s.Shift.BreakAutoDeducted, s.Shift.WorkedMinutes, ScheduleShiftSummaryService.IssueFor(new[] { s.Shift }))).ToList(), corrections);
+                BreakOf(s), s.Shift.BreakAutoDeducted, s.Shift.WorkedMinutes, ScheduleShiftSummaryService.IssueFor(new[] { s.Shift }))).ToList(), corrections,
+                await AnswersAsync(companyId, shifts, zone));
+        }
+
+        private async Task<List<TimesheetAnswerDto>> AnswersAsync(string companyId, IReadOnlyList<AttributedShift> shifts, Func<int?, TimeZoneInfo> zone)
+        {
+            var times = shifts
+                .SelectMany(s => new[] { (Id: s.Shift.ClockInId, Utc: s.Shift.InUtc, Site: s.Shift.LocationId), (Id: s.Shift.ClockOutId, Utc: s.Shift.OutUtc, Site: s.Shift.LocationId) })
+                .Where(p => p.Id != null)
+                .ToDictionary(p => p.Id!.Value, p => Wall(p.Utc, zone(p.Site)));
+            var punches = times.Keys.ToList();
+            var answers = await _context.KioskAnswers.AsNoTracking().Where(a => punches.Contains(a.ShiftEventId)).ToListAsync();
+            var asked = answers.Select(a => a.KioskQuestionId).Distinct().ToList();
+            var questions = await _context.KioskQuestions.AsNoTracking()
+                .Where(q => q.CompanyId == companyId && asked.Contains(q.KioskQuestionId))
+                .ToDictionaryAsync(q => q.KioskQuestionId);
+            return answers
+                .Select(a => (Answer: a, Question: questions.GetValueOrDefault(a.KioskQuestionId), At: times[a.ShiftEventId]))
+                .OrderBy(a => a.At, StringComparer.Ordinal).ThenBy(a => a.Question?.DisplayOrder ?? int.MinValue).ThenBy(a => a.Answer.KioskAnswerId)
+                .Select(a => new TimesheetAnswerDto(a.At, a.Question?.QuestionText, a.Answer.AnswerText))
+                .ToList();
         }
 
         public async Task<TimesheetDayResult> CorrectAsync(string companyId, int personId, DateOnly day, CorrectTimesheetDayRequest request, ActingPerson actor)

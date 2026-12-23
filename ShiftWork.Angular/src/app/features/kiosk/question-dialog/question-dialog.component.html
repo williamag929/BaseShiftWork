@@ -2,11 +2,23 @@
 <div mat-dialog-content>
   <form [formGroup]="form" (ngSubmit)="onSubmit()">
     <div *ngFor="let question of questions">
-      <p>{{ question.questionText }}</p>
-      <mat-radio-group [formControlName]="question.kioskQuestionId">
-        <mat-radio-button value="Yes" i18n="@@kiosk_questions.yes">Yes</mat-radio-button>
-        <mat-radio-button value="No" i18n="@@kiosk_questions.no">No</mat-radio-button>
-      </mat-radio-group>
+      <p [id]="'question-' + question.questionId">{{ question.questionText }}</p>
+      @switch (question.questionType) {
+        @case ('text') {
+          <textarea [formControlName]="question.questionId" [attr.aria-labelledby]="'question-' + question.questionId" rows="2" maxlength="500"></textarea>
+        }
+        @case ('multiple_choice') {
+          <mat-radio-group [formControlName]="question.questionId" [attr.aria-labelledby]="'question-' + question.questionId">
+            @for (option of question.options; track option) { <mat-radio-button [value]="option">{{ option }}</mat-radio-button> }
+          </mat-radio-group>
+        }
+        @default {
+          <mat-radio-group [formControlName]="question.questionId" [attr.aria-labelledby]="'question-' + question.questionId">
+            <mat-radio-button value="Yes" i18n="@@kiosk_questions.yes">Yes</mat-radio-button>
+            <mat-radio-button value="No" i18n="@@kiosk_questions.no">No</mat-radio-button>
+          </mat-radio-group>
+        }
+      }
     </div>
   </form>
 </div>

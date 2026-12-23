@@ -205,7 +205,7 @@ namespace ShiftWork.Api.Services
             var questions = await _context.KioskQuestions.AsNoTracking()
                 .Where(q => questionIds.Contains(q.KioskQuestionId))
                 .Select(q => new { q.KioskQuestionId, q.CompanyId })
-                .ToDictionaryAsync(q => q.KioskQuestionId, q => q.CompanyId.ToString());
+                .ToDictionaryAsync(q => q.KioskQuestionId, q => q.CompanyId);
 
             return answers.All(a => questions.TryGetValue(a.KioskQuestionId, out var owner) && owner == punches[a.ShiftEventId].CompanyId);
         }

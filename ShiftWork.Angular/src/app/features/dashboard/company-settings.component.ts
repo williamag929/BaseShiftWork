@@ -201,9 +201,9 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
     this.savingQuestion = true;
 
     if (this.editingQuestion) {
-      this.kioskService.updateQuestion(this.companyId, this.editingQuestion.kioskQuestionId, this.questionForm).subscribe({
+      this.kioskService.updateQuestion(this.companyId, this.editingQuestion.questionId, this.questionForm).subscribe({
         next: (updated) => {
-          const idx = this.kioskQuestions.findIndex(q => q.kioskQuestionId === updated.kioskQuestionId);
+          const idx = this.kioskQuestions.findIndex(q => q.questionId === updated.questionId);
           if (idx !== -1) this.kioskQuestions[idx] = updated;
           this.showQuestionForm = false;
           this.savingQuestion = false;
@@ -234,9 +234,9 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
     if (!this.companyId) return;
     if (!confirm($localize`:@@settings.confirm_delete_question:Delete "${q.questionText}:question:"?`)) return;
 
-    this.kioskService.deleteQuestion(this.companyId, q.kioskQuestionId).subscribe({
+    this.kioskService.deleteQuestion(this.companyId, q.questionId).subscribe({
       next: () => {
-        this.kioskQuestions = this.kioskQuestions.filter(x => x.kioskQuestionId !== q.kioskQuestionId);
+        this.kioskQuestions = this.kioskQuestions.filter(x => x.questionId !== q.questionId);
         this.snackBar.open($localize`:@@settings.question_deleted:Question deleted`, $localize`:@@settings.close:Close`, { duration: 2000 });
       },
       error: () => this.snackBar.open($localize`:@@settings.error_question_delete:The question wasn't deleted. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 })

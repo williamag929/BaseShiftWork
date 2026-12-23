@@ -65,7 +65,7 @@ namespace ShiftWork.Api.Services
 
         // ── Public endpoints ─────────────────────────────────────────────────────
 
-        public async Task<List<KioskQuestionDto>> GetActiveQuestionsAsync(int companyId)
+        public async Task<List<KioskQuestionDto>> GetActiveQuestionsAsync(string companyId)
         {
             var questions = await _context.KioskQuestions
                 .Where(q => q.CompanyId == companyId && q.IsActive)
@@ -437,7 +437,7 @@ namespace ShiftWork.Api.Services
 
         // ── Management CRUD ───────────────────────────────────────────────────────
 
-        public async Task<List<KioskQuestionDto>> GetAllQuestionsAsync(int companyId)
+        public async Task<List<KioskQuestionDto>> GetAllQuestionsAsync(string companyId)
         {
             var questions = await _context.KioskQuestions
                 .Where(q => q.CompanyId == companyId)
@@ -446,7 +446,7 @@ namespace ShiftWork.Api.Services
             return questions.Select(ToDto).ToList();
         }
 
-        public async Task<KioskQuestionDto> GetQuestionAsync(int companyId, int questionId)
+        public async Task<KioskQuestionDto> GetQuestionAsync(string companyId, int questionId)
         {
             var q = await _context.KioskQuestions
                 .FirstOrDefaultAsync(q => q.KioskQuestionId == questionId && q.CompanyId == companyId)
@@ -454,7 +454,7 @@ namespace ShiftWork.Api.Services
             return ToDto(q);
         }
 
-        public async Task<KioskQuestionDto> CreateQuestionAsync(int companyId, CreateKioskQuestionDto dto)
+        public async Task<KioskQuestionDto> CreateQuestionAsync(string companyId, CreateKioskQuestionDto dto)
         {
             var question = new KioskQuestion
             {
@@ -471,7 +471,7 @@ namespace ShiftWork.Api.Services
             return ToDto(question);
         }
 
-        public async Task<KioskQuestionDto> UpdateQuestionAsync(int companyId, int questionId, UpdateKioskQuestionDto dto)
+        public async Task<KioskQuestionDto> UpdateQuestionAsync(string companyId, int questionId, UpdateKioskQuestionDto dto)
         {
             var question = await _context.KioskQuestions
                 .FirstOrDefaultAsync(q => q.KioskQuestionId == questionId && q.CompanyId == companyId)
@@ -488,7 +488,7 @@ namespace ShiftWork.Api.Services
             return ToDto(question);
         }
 
-        public async Task DeleteQuestionAsync(int companyId, int questionId)
+        public async Task DeleteQuestionAsync(string companyId, int questionId)
         {
             var question = await _context.KioskQuestions
                 .FirstOrDefaultAsync(q => q.KioskQuestionId == questionId && q.CompanyId == companyId)

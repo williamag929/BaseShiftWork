@@ -31,14 +31,15 @@ export class QuestionDialogComponent {
     this.questions = data.questions;
     const group: any = {};
     this.questions.forEach(q => {
-      group[q.kioskQuestionId] = ['', Validators.required];
+      group[q.questionId] = ['', q.isRequired ? Validators.required : null];
     });
     this.form = this.fb.group(group);
   }
 
   onSubmit(): void {
     if (this.form.valid) {
-      this.dialogRef.close(this.form.value);
+      const answered = Object.entries<string>(this.form.value).filter(([, answer]) => answer?.trim());
+      this.dialogRef.close(Object.fromEntries(answered));
     }
   }
 }

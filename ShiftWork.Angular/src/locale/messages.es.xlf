@@ -3834,6 +3834,14 @@
         <source>Changes made to this day</source>
         <target state="translated">Cambios hechos a este día</target>
       </trans-unit>
+      <trans-unit id="day_correction.answers" datatype="html">
+        <source>Answers to the questions</source>
+        <target state="translated">Respuestas a las preguntas</target>
+      </trans-unit>
+      <trans-unit id="day_correction.deleted_question" datatype="html">
+        <source>Deleted question</source>
+        <target state="translated">Pregunta borrada</target>
+      </trans-unit>
       <trans-unit id="day_correction.before" datatype="html">
         <source>Before:</source>
         <target state="translated">Antes:</target>

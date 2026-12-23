@@ -68,7 +68,7 @@ namespace ShiftWork.Api.Controllers
         [HttpGet("{companyId}/questions")]
         [AllowAnonymous]
         [RequireKioskKey]
-        public async Task<ActionResult<IEnumerable<KioskQuestionDto>>> GetKioskQuestions(int companyId)
+        public async Task<ActionResult<IEnumerable<KioskQuestionDto>>> GetKioskQuestions(string companyId)
         {
             var questions = await _kioskService.GetActiveQuestionsAsync(companyId);
             return Ok(questions);
