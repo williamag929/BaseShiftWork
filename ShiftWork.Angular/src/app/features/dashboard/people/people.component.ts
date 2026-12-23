@@ -14,6 +14,8 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { Role } from 'src/app/core/models/role.model';
 import { RoleService } from 'src/app/core/services/role.service';
 import { InviteStatusResponse } from 'src/app/core/models/invite.model';
+import { PermissionService } from 'src/app/core/services/permission.service';
+import { filter, take } from 'rxjs/operators';
 import { PlanLimitPromptService } from 'src/app/core/services/plan-limit-prompt.service';
 
 const INVITE_STATUS_CONCURRENCY = 6;
@@ -49,7 +51,8 @@ export class PeopleComponent implements OnInit {
     private fb: FormBuilder,
     private toastr: ToastrService,
     private store: Store<AppState>,
-    private planLimitPrompt: PlanLimitPromptService
+    private planLimitPrompt: PlanLimitPromptService,
+    private permissions: PermissionService
   ) {
     this.activeCompany$ = this.store.select(selectActiveCompany);
 
@@ -80,17 +83,11 @@ export class PeopleComponent implements OnInit {
             this.loading = false;
           }
         );
-        this.loading = true;
-        this.roleService.getRoles(company.companyId).subscribe(
-          roles => {
-            this.roles = roles;
-            this.loading = false;
-          },
-          error => {
-            this.error = error;
-            this.loading = false;
-          }
-        );
+        // Roles are only for inviting; wait for the claims before asking for them.
+        this.permissions.permissions$.pipe(filter(Boolean), take(1), filter(() => !this.permissions.limited)).subscribe(() =>
+          this.roleService.getRoles(company.companyId).subscribe(
+            roles => this.roles = roles,
+            error => this.error = error));
       }
     });
 
@@ -118,6 +115,11 @@ export class PeopleComponent implements OnInit {
 
   editLabel(person: People): string {
     return $localize`:@@people.edit_person:Edit ${person.name}:name:`;
+  }
+
+  startNew(): void {
+    this.cancelEdit();
+    document.getElementById('name')?.focus();
   }
 
   editPerson(person: People): void {

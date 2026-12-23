@@ -170,7 +170,7 @@
         </div>
 
         <!-- Compliance Toggle -->
-        <div class="compliance-toggle">
+        <div class="compliance-toggle" *appEverySite>
           <button mat-stroked-button class="compliance-btn" (click)="toggleCompliance(c)">
             <mat-icon>{{ expandedId === c.safetyContentId ? 'expand_less' : 'bar_chart' }}</mat-icon>
             <ng-container *ngIf="expandedId === c.safetyContentId" i18n="@@safety.hide_compliance">Hide Compliance</ng-container>

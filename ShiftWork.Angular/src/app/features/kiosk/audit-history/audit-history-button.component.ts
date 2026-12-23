@@ -1,3 +1,4 @@
+import { EverySiteDirective } from 'src/app/core/directives/every-site.directive';
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,9 +15,10 @@ import { AuditHistoryDialogComponent, AuditHistoryDialogData } from './audit-his
 @Component({
   selector: 'app-audit-history-button',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule, EverySiteDirective],
   template: `
     <button
+      *appEverySite
       mat-icon-button
       (click)="openAuditHistory()"
       matTooltip="View audit history for this {{ entityType }}"

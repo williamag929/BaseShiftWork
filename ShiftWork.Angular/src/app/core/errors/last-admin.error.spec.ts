@@ -44,7 +44,7 @@ describe('the last administrator', () => {
 
   it('people: says why the person was not made inactive', () => {
     const store: any = { select: () => of({ companyId: 'c1' }) };
-    const component = new PeopleComponent(TestBed.inject(PeopleService), {} as any, {} as any, new FormBuilder(), toastr, store, { handle: () => false } as any);
+    const component = new PeopleComponent(TestBed.inject(PeopleService), {} as any, {} as any, new FormBuilder(), toastr, store, { handle: () => false } as any, {} as any);
     component.selectedPerson = { personId: 5, companyId: 'c1', name: 'Ana', email: 'ana@x.com', status: 'Active' } as any;
     component.personForm = new FormBuilder().group({ status: 'Inactive' });
     component.savePerson();

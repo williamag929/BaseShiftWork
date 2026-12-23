@@ -5628,6 +5628,9 @@ Option C</source>
       <trans-unit id="roles.assign_sites" datatype="html">
         <source>Choose sites</source>
       </trans-unit>
+      <trans-unit id="errors.site_limited" datatype="html">
+        <source>Your role works with some sites only. Somebody with access to every site has to do this.</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -25,7 +25,7 @@ describe('AuthInterceptor and an answer for a limited member', () => {
 
     expect(toastr.warning).toHaveBeenCalledTimes(1);
     const said = toastr.warning.calls.mostRecent().args[0];
-    expect(said).toContain('every site');
+    expect(said).toContain('access to every site');
     expect(message).toBe(said);
   }));
 });

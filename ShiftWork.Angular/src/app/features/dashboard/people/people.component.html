@@ -2,7 +2,7 @@
 
   <lz-page-header title="People" i18n-title="@@people.page_title" subtitle="Everyone who can be scheduled or clock in at your job sites." i18n-subtitle="@@people.page_subtitle">
     <ng-container lzHeaderActions>
-      <button lzButton variant="primary" type="button" (click)="cancelEdit(); nameInput.focus()">
+      <button *appEverySite lzButton variant="primary" type="button" (click)="startNew()">
         <mat-icon aria-hidden="true">person_add</mat-icon>
         <ng-container i18n="@@people.add_person">Add person</ng-container>
       </button>
@@ -24,7 +24,7 @@
 
   <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
 
-    <section class="min-w-0">
+    <section class="min-w-0 xl:only:col-span-2">
       @if (loading) {
         <p class="p-4 text-ink-soft" role="status" i18n="@@people.loading">Loading people...</p>
       }
@@ -80,7 +80,7 @@
                     }
                   </td>
                   <td class="px-4 py-2">
-                    <div class="flex justify-end gap-1">
+                    <div class="flex justify-end gap-1" *appEverySite>
                       @if (person.email) {
                         <button lzButton variant="quiet" iconOnly type="button" [attr.aria-label]="getInviteIconTooltip(person.personId)" [title]="getInviteIconTooltip(person.personId)" (click)="openInviteDialog(person)">
                           <mat-icon aria-hidden="true">{{ getInviteStatus(person.personId)?.status === 'Active' ? 'key' : 'mail' }}</mat-icon>
@@ -109,7 +109,7 @@
       }
     </section>
 
-    <section class="rounded-panel border border-line bg-paper p-4">
+    <section *appEverySite class="rounded-panel border border-line bg-paper p-4">
       <div class="mb-4 flex items-center justify-between gap-2">
         <h2 class="font-display text-[18px] font-semibold">
           @if (selectedPerson) {
@@ -140,7 +140,7 @@
           <legend class="mb-2 font-medium text-ink" i18n="@@people.section_personal">Personal information</legend>
           <div class="sm:col-span-2">
             <label for="name" class="mb-1 block text-[13px] font-medium text-ink-soft"><ng-container i18n="@@people.full_name">Full name</ng-container> <span aria-hidden="true">*</span></label>
-            <input #nameInput type="text" id="name" class="min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" [class.border-danger]="personForm.get('name')?.touched && personForm.get('name')?.invalid" formControlName="name" placeholder="Enter full name" i18n-placeholder="@@people.name_placeholder">
+            <input type="text" id="name" class="min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" [class.border-danger]="personForm.get('name')?.touched && personForm.get('name')?.invalid" formControlName="name" placeholder="Enter full name" i18n-placeholder="@@people.name_placeholder">
             @if (personForm.get('name')?.touched && personForm.get('name')?.errors?.['required']) {
               <p class="mt-1 text-[13px] text-danger-ink" role="alert" i18n="@@people.name_required">Name is required</p>
             }

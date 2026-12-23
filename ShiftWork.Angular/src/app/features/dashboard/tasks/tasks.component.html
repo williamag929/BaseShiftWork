@@ -69,7 +69,7 @@
                   {{ (task.status || 'Active') | statusLabel }}
                 </span>
               </div>
-              <button class="edit-btn" (click)="editTask(task); $event.stopPropagation()">
+              <button *appEverySite class="edit-btn" (click)="editTask(task); $event.stopPropagation()">
                 <i class="fa fa-pencil"></i>
               </button>
             </div>
@@ -86,7 +86,7 @@
     </div>
 
     <!-- Right Panel - Form -->
-    <div class="form-panel">
+    <div class="form-panel" *appEverySite>
       <div class="panel-card">
         <div class="card-header">
           <h3 class="card-title">

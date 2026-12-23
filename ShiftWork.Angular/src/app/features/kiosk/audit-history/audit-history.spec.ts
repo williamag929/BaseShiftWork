@@ -14,6 +14,7 @@ import { AuditHistoryTimelineComponent } from './audit-history-timeline.componen
 import { AuditHistoryFiltersComponent } from './audit-history-filters.component';
 import { AuditHistoryDialogComponent } from './audit-history-dialog.component';
 import { AuditHistoryButtonComponent } from './audit-history-button.component';
+import { PermissionService } from '../../../core/services/permission.service';
 import { AuditHistoryService } from '../../../core/services/audit-history.service';
 import {
   AuditHistoryDto,
@@ -316,7 +317,7 @@ describe('AuditHistoryButtonComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [AuditHistoryButtonComponent],
-      providers: [{ provide: MatDialog, useValue: dialogSpy }]
+      providers: [{ provide: MatDialog, useValue: dialogSpy }, { provide: PermissionService, useValue: { limited: false, permissions$: of(null) } }]
     }).compileComponents();
 
     dialog = TestBed.inject(MatDialog) as jasmine.SpyObj<MatDialog>;

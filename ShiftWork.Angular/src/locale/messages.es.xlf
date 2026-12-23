@@ -8412,6 +8412,10 @@ Opción C</target>
         <source>Choose sites</source>
         <target state="translated">Elegir sitios</target>
       </trans-unit>
+      <trans-unit id="errors.site_limited" datatype="html">
+        <source>Your role works with some sites only. Somebody with access to every site has to do this.</source>
+        <target>Tu acceso está limitado a algunos sitios. Esto lo tiene que hacer alguien con acceso a todos los sitios.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
