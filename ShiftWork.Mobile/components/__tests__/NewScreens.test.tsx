@@ -323,6 +323,15 @@ describe('access limited to some sites', () => {
     expect(screen.getByText('RELOJ')).toBeTruthy();
   });
 
+  it('by hand, does not offer what only somebody with every site may do', async () => {
+    useModeStore.setState({ mode: 'hand' });
+    answers.claims = { permissions: ['people.create', 'people.update', 'locations.create', 'locations.update'] };
+    answers['users/me/sites'] = { ...noSites, siteIds: [9] };
+    await show(<TodayScreen />);
+    expect(screen.queryByText('Personas')).toBeNull();
+    expect(screen.getByText('Sitios')).toBeTruthy(); // the tags of their own sites
+  });
+
   it('says nothing to an employee, who only has their own to see', async () => {
     answers['users/me/sites'] = noSites;
     await show(<TodayScreen />);

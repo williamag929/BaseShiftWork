@@ -52,6 +52,48 @@ public class OwnHoursTests : IDisposable
             new UpdateShiftSummaryApprovalRequest { PersonId = person, Day = new DateTime(2027, 1, 5), Status = status }, actor);
     }
 
+    /// <summary>Marta approves hours, but her role is limited to the sites given to her.</summary>
+    private void MartaOnlyAt(params int[] sites)
+    {
+        _w.Db.Permissions.Add(new Permission { PermissionId = 902, Key = SiteScope.AllSites, Name = "All sites" });
+        Member("cu-marta", "marta@x.com", role: 900);
+        foreach (var site in sites)
+        {
+            _w.Db.UserLocationScopes.Add(new UserLocationScope { CompanyId = CompanyId, CompanyUserId = "cu-marta", LocationId = site });
+        }
+    }
+
+    [Fact]
+    public async Task AnApproverLimitedToOtherSites_DoesNotBlockTheDay()
+    {
+        MartaOnlyAt(SiteB);
+
+        var result = await Set(Ana);
+
+        Assert.Equal(200, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnApproverWhoHasOnlyPartOfTheDaysSites_DoesNotBlockIt()
+    {
+        _w.Worked(5, Utc(1, 5, 16), Utc(1, 5, 18), SiteB);
+        MartaOnlyAt(SiteA);
+
+        var result = await Set(Ana);
+
+        Assert.Equal(200, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnApproverWhoHasTheDaysSite_StillHasToDoIt()
+    {
+        MartaOnlyAt(SiteA);
+
+        var result = await Set(Ana);
+
+        Assert.Equal("own_hours", result.Code);
+    }
+
     [Fact]
     public async Task OwnDay_WhenSomebodyElseCanApprove_IsRefused()
     {
