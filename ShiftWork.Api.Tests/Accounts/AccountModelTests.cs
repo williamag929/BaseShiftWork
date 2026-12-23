@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -11,14 +12,21 @@ namespace ShiftWork.Api.Tests.Accounts;
 
 public class AccountModelTests
 {
-    private const string Sql = "Server=none;Database=none";
+    private const string Sql = "Host=none;Database=none";
+
+    private static DbContextOptions<ShiftWorkContext> Options()
+    {
+        var options = new DbContextOptionsBuilder<ShiftWorkContext>();
+        options.UseLoqzenDatabase(Sql);
+        return options.Options;
+    }
 
     private static string[] Tables(ShiftWorkContext db) => db.Model.GetEntityTypes().Select(e => e.GetTableName()!).Distinct().Order().ToArray();
 
     [Fact]
     public void Model_HasNoIdentityRoleTables_AndNoDefaultNames()
     {
-        using var db = new ShiftWorkContext(new DbContextOptionsBuilder<ShiftWorkContext>().UseSqlServer(Sql).Options);
+        using var db = new ShiftWorkContext(Options());
         var tables = Tables(db);
         Assert.DoesNotContain(tables, t => t.StartsWith("AspNet"));
         Assert.Contains("Accounts", tables);
@@ -28,9 +36,9 @@ public class AccountModelTests
     [Fact]
     public void Model_IsTheSameInToolsAndServer()
     {
-        using var tools = new ShiftWorkContext(new DbContextOptionsBuilder<ShiftWorkContext>().UseSqlServer(Sql).Options);
+        using var tools = new ShiftWorkContext(Options());
         var services = new ServiceCollection();
-        services.AddDbContext<ShiftWorkContext>(o => o.UseSqlServer(Sql));
+        services.AddDbContext<ShiftWorkContext>(o => o.UseLoqzenDatabase(Sql));
         services.AddLoqzenAccounts();
         using var server = services.BuildServiceProvider();
         var there = server.GetRequiredService<ShiftWorkContext>();
@@ -43,14 +51,14 @@ public class AccountModelTests
     [InlineData(typeof(CompanyUser))]
     public void SearchingByCompany_KeepsItsIndex(Type type)
     {
-        using var db = new ShiftWorkContext(new DbContextOptionsBuilder<ShiftWorkContext>().UseSqlServer(Sql).Options);
+        using var db = new ShiftWorkContext(Options());
         Assert.Contains(db.Model.FindEntityType(type)!.GetIndexes(), i => i.Properties.Count == 1 && i.Properties[0].Name == "CompanyId");
     }
 
     [Fact]
     public async Task Audit_NeverStoresAHash()
     {
-        var options = new DbContextOptionsBuilder<ShiftWorkContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).AddInterceptors(new AuditInterceptor(new HttpContextAccessor())).Options;
+        var options = new DbContextOptionsBuilder<ShiftWorkContext>().UseTestDatabase(Guid.NewGuid().ToString()).AddInterceptors(new AuditInterceptor(new HttpContextAccessor())).Options;
         await using var db = new ShiftWorkContext(options);
         db.Invitations.Add(new Invitation { InvitationId = Guid.NewGuid(), CompanyId = "A", PersonId = 1, Email = "ana@x.com", Hash = "SECRET-HASH" });
         await db.SaveChangesAsync();

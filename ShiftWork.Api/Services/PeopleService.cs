@@ -55,7 +55,7 @@ namespace ShiftWork.Api.Services
                 query = query.Where(p => p.Name.Contains(searchQuery));
             }
 
-            return await query.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync();
+            return await query.OrderBy(p => p.PersonId).Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync();
         }
 
         public async Task<Person?> Get(string companyId, int personId)

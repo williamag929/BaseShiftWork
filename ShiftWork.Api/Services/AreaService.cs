@@ -119,7 +119,7 @@ namespace ShiftWork.Api.Services
                     query = query.Where(a => areaIds.Contains(a.AreaId));
                 }
 
-                var result = await query.ToListAsync();
+                var result = await query.OrderBy(a => a.AreaId).ToListAsync();
                 return result ?? new List<Area>();
             }
             catch (Exception ex)

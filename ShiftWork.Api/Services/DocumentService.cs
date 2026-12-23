@@ -89,10 +89,10 @@ namespace ShiftWork.Api.Services
             var presignedUrl = GeneratePresignedGetUrl(doc.FileUrl);
 
             // Log read (one entry per person per document per day — lightweight)
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = DateTime.UtcNow.Date;
             var alreadyLogged = await _context.DocumentReadLogs
                 .AnyAsync(l => l.DocumentId == documentId && l.PersonId == requestingPersonId
-                    && l.ReadAt.Date == DateTime.UtcNow.Date);
+                    && l.ReadAt >= today);
 
             if (!alreadyLogged)
             {

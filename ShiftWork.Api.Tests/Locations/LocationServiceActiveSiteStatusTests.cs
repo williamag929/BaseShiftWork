@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShiftWork.Api.Data;
@@ -16,7 +17,7 @@ public class LocationServiceActiveSiteStatusTests : IDisposable
     public LocationServiceActiveSiteStatusTests()
     {
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .Options;
         _context = new ShiftWorkContext(options);
         _service = new LocationService(_context, NullLogger<LocationService>.Instance);

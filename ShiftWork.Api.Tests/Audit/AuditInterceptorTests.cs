@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -17,7 +18,7 @@ public class AuditInterceptorTests : IDisposable
         var interceptor = new AuditInterceptor(new HttpContextAccessor());
 
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .AddInterceptors(interceptor)
             .Options;

@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,7 @@ namespace ShiftWork.Api.Tests.People;
 
 public class PatchPersonTests
 {
-    private readonly ShiftWorkContext _db = new(new DbContextOptionsBuilder<ShiftWorkContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private readonly ShiftWorkContext _db = new(new DbContextOptionsBuilder<ShiftWorkContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options);
     private readonly PeopleController _sut;
 
     public PatchPersonTests()

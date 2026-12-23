@@ -1,0 +1,7 @@
+*
+!ShiftWork.Api
+!ShiftWork.DataCopy
+**/bin
+**/obj
+**/.env
+**/.vs

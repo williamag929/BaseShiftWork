@@ -61,9 +61,18 @@ namespace ShiftWork.Api.Data
         public DbSet<Credential> Credentials { get; set; }
         public DbSet<StripeProcessedEvent> StripeProcessedEvents { get; set; }
 
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            configurationBuilder.Properties<string>().UseCollation(LoqzenDatabase.IgnoreCase);
+            configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
+        }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            // The database gives the ids. A client that sends one is refused, instead of taking an id another company will need.
+            modelBuilder.UseIdentityAlwaysColumns();
+            modelBuilder.HasCollation(LoqzenDatabase.IgnoreCase, locale: "und-u-ks-level2", provider: "icu", deterministic: false);
             AccountModelConfiguration.Apply(modelBuilder);
 
             modelBuilder.Entity<ShiftEvent>().ToTable("ShiftEvents");
@@ -71,7 +80,7 @@ namespace ShiftWork.Api.Data
             modelBuilder.Entity<Company>()
                 .HasIndex(c => c.StripeCustomerId)
                 .IsUnique()
-                .HasFilter("[StripeCustomerId] IS NOT NULL");
+                .HasFilter("\"StripeCustomerId\" IS NOT NULL");
 
             modelBuilder.Entity<StripeProcessedEvent>(e =>
             {

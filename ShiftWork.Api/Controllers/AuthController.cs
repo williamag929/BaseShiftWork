@@ -117,7 +117,7 @@ namespace ShiftWork.Api.Controllers
 
             try
             {
-                var person = await _context.Persons.FirstOrDefaultAsync(c => c.Email == id);
+                var person = await _context.Persons.OrderBy(p => p.PersonId).FirstOrDefaultAsync(p => p.Email == id.Trim());
 
                 if (person == null)
                 {
@@ -186,7 +186,7 @@ namespace ShiftWork.Api.Controllers
                     : null;
             }
             var email = UserClaims.EmailFor(User, companyId: null);
-            return email == null ? null : await _context.Persons.FirstOrDefaultAsync(p => p.Email == email);
+            return email == null ? null : await _context.Persons.OrderBy(p => p.PersonId).FirstOrDefaultAsync(p => p.Email == email);
         }
 
         /// <summary>
@@ -271,6 +271,7 @@ namespace ShiftWork.Api.Controllers
         {
             if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
                 return BadRequest("Email and password are required.");
+            request = request with { Email = request.Email.Trim() };
 
             var attempts = HttpContext.RequestServices.GetRequiredService<LoginAttempts>();
             if (attempts.IsBlocked(request.Email))
@@ -388,7 +389,7 @@ namespace ShiftWork.Api.Controllers
             if (email == null)
                 return StatusCode(403, new { message = "Verify your email address first." });
 
-            var person = await _context.Persons.FirstOrDefaultAsync(p => p.Email == email);
+            var person = await _context.Persons.OrderBy(p => p.PersonId).FirstOrDefaultAsync(p => p.Email == email);
             if (person == null)
                 return NotFound(new { message = "No person record found for this account." });
 

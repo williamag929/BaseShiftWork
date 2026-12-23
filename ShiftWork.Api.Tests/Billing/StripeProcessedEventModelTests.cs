@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.Models;
@@ -11,7 +12,7 @@ public class StripeProcessedEventModelTests
     public async Task ProcessedEvent_IsKeyedByEventId()
     {
         var ctx = new ShiftWorkContext(new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+            .UseTestDatabase(Guid.NewGuid().ToString()).Options);
         ctx.StripeProcessedEvents.Add(new StripeProcessedEvent { EventId = "evt_1", Type = "x", ProcessedAt = DateTime.UtcNow });
         await ctx.SaveChangesAsync();
 

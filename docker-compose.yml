@@ -2,22 +2,24 @@ name: shiftwork
 
 services:
 
-  # ── SQL Server ──────────────────────────────────────────────────────────────
-  mssql:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: shiftwork-mssql
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  # No "ports": only the other containers reach it.
+  postgres:
+    # The Debian version is fixed on purpose: the text order comes from it, and changing it needs a REINDEX.
+    image: postgres:18-trixie
+    container_name: shiftwork-postgres
+    restart: unless-stopped
     environment:
-      ACCEPT_EULA: "Y"
-      SA_PASSWORD: "${SA_PASSWORD:-Your_password123}"
-      MSSQL_PID: "Developer"
-    ports:
-      - "1433:1433"
+      POSTGRES_DB: loqzen
+      POSTGRES_USER: loqzen
+      # ":?" stops the deploy when it is missing, instead of starting with a known password.
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
     volumes:
-      - mssql-data:/var/opt/mssql
+      - postgres-data:/var/lib/postgresql
     networks:
       - shiftwork-net
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$SA_PASSWORD\" -Q 'SELECT 1' -No || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U loqzen -d loqzen"]
       interval: 15s
       timeout: 5s
       retries: 10
@@ -30,6 +32,7 @@ services:
       dockerfile: Dockerfile
     image: shiftwork/api:local
     container_name: shiftwork-api
+    restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Production}"
       ASPNETCORE_URLS: "http://0.0.0.0:80"
@@ -75,7 +78,7 @@ services:
     ports:
       - "5000:80"
     depends_on:
-      mssql:
+      postgres:
         condition: service_healthy
     networks:
       - shiftwork-net
@@ -85,6 +88,25 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  # ── Copy of the SQL Server data, once. See Docs/POSTGRES_DATA_COPY.md ────────
+  # Only runs when asked: docker compose --profile copy run --rm copy
+  copy:
+    profiles: ["copy"]
+    build:
+      context: .
+      dockerfile: ShiftWork.DataCopy/Dockerfile
+    image: shiftwork/copy:local
+    environment:
+      SOURCE_SQLSERVER: "${SOURCE_SQLSERVER:-}"
+      DB_CONNECTION_STRING: "${DB_CONNECTION_STRING}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shiftwork-net
 
   # ── Angular web (nginx) ─────────────────────────────────────────────────────
   web:
@@ -174,7 +196,7 @@ services:
       - shiftwork-net
 
 volumes:
-  mssql-data:
+  postgres-data:
   prometheus-data:
   grafana-data:
 

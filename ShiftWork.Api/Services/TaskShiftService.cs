@@ -40,7 +40,7 @@ namespace ShiftWork.Api.Services
 
         public async Task<IEnumerable<TaskShift>> GetAll(string companyId)
         {
-            return await _context.TaskShifts.Where(t => t.CompanyId == companyId).ToListAsync();
+            return await _context.TaskShifts.Where(t => t.CompanyId == companyId).OrderBy(t => t.TaskShiftId).ToListAsync();
         }
 
         public async Task<TaskShift> Get(string companyId, int id)

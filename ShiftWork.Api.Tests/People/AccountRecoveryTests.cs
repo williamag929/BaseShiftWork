@@ -26,7 +26,7 @@ public class AccountRecoveryTests : IDisposable
     private const int Admin = 1, Supervisor = 2, Employee = 3, OtherCompany = 4;
     private const int Boss = 10, Sam = 11, Ana = 12;
 
-    private readonly ShiftWorkContext _db = new(new DbContextOptionsBuilder<ShiftWorkContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private readonly ShiftWorkContext _db = new(new DbContextOptionsBuilder<ShiftWorkContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options);
     private readonly IMapper _mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
     private readonly Mock<INotificationService> _email = new();
     private readonly FakeAccountEmails _emails = new();

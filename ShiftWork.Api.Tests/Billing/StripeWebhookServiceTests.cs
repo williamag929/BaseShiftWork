@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -21,7 +22,7 @@ public class StripeWebhookServiceTests : IDisposable
     public StripeWebhookServiceTests()
     {
         _ctx = new ShiftWorkContext(new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+            .UseTestDatabase(Guid.NewGuid().ToString()).Options);
         _ctx.Companies.Add(new Company { CompanyId = "c1", Name = "Acme", Email = "owner@acme.com", Address = "",
             PhoneNumber = "", TimeZone = "UTC", Plan = "Free", StripeCustomerId = "cus_1" });
         _ctx.SaveChanges();

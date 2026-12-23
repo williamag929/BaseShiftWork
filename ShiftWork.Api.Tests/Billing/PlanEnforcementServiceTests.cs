@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -19,7 +20,7 @@ public class PlanEnforcementServiceTests : IDisposable
     public PlanEnforcementServiceTests()
     {
         _ctx = new ShiftWorkContext(new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+            .UseTestDatabase(Guid.NewGuid().ToString()).Options);
         var plans = new PlanService(_ctx, NullLogger<PlanService>.Instance, new FakeTimeProvider(Now));
         _sut = new PlanEnforcementService(_ctx, plans);
         _people = new PeopleService(_ctx, NullLogger<PeopleService>.Instance, _sut);

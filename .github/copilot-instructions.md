@@ -11,7 +11,7 @@
   - **ShiftWork.Mobile** - React Native/Expo mobile app
   - **python_client** - Python MCP server for agent utilities
 - **Core workflow:** Clock in/out and kiosk answers flow through the API. Kiosk UI calls `GET /api/kiosk/{companyId}/questions` and `POST /api/kiosk/answers`, then creates ShiftEvent records via `POST /api/companies/{companyId}/shiftevents` (see [AGENT.md](../AGENT.md)).
-- **Data Layer:** API uses Entity Framework Core with SQL Server, DTOs for API contracts, and AutoMapper for object mapping; controllers in ShiftWork.Api/Controllers call services in ShiftWork.Api/Services (see [README.md](../README.md)).
+- **Data Layer:** API uses Entity Framework Core with PostgreSQL, DTOs for API contracts, and AutoMapper for object mapping; controllers in ShiftWork.Api/Controllers call services in ShiftWork.Api/Services (see [README.md](../README.md)).
 - **Storage & Auth:** Photo uploads use AWS S3; authentication via Firebase JWT (API validates Firebase tokens; see [AGENT.md](../AGENT.md)).
 
 ## Developer workflows (Windows/macOS/Linux)

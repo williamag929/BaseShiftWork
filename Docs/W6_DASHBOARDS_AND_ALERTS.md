@@ -13,7 +13,7 @@ Before this sprint, the API had:
 - No dashboards, alerts, or on-call tooling connected to this repo.
 
 **Update:** this is now actually stood up — self-hosted Prometheus + Grafana, added to the root
-`docker-compose.yml` alongside `mssql`/`api`/`web`/`mcp` (the same compose file
+`docker-compose.yml` alongside `postgres`/`api`/`web`/`mcp` (the same compose file
 `.github/workflows/deploy.yml` already deploys to the real host). No SaaS OAuth grant was needed for
 this: the queries/thresholds below are implemented directly against ASP.NET Core's built-in
 `http.server.request.duration` metric (via `OpenTelemetry.Instrumentation.AspNetCore`, added to
@@ -23,7 +23,7 @@ naturally HTTP-request-shaped (§4, §5).
 ### Running it
 
 ```
-docker compose up -d --build api prometheus grafana   # (plus mssql if not already running)
+docker compose up -d --build api prometheus grafana   # (plus postgres if not already running)
 ```
 - Grafana: `http://localhost:3000` (or your deploy host's port 3000) — login `admin` /
   `$GRAFANA_ADMIN_PASSWORD`. All 3 dashboards below and all 5 alert rules are pre-provisioned on

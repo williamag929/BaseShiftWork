@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -21,7 +22,7 @@ public class ShiftEventServiceNfcRequiredTests : IDisposable
     public ShiftEventServiceNfcRequiredTests()
     {
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .Options;
         _context = new ShiftWorkContext(options);
         AddLocation(NfcSiteId, requireNfc: true);

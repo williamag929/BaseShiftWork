@@ -45,7 +45,7 @@ namespace ShiftWork.Api.Services
 
         public async Task<IEnumerable<ScheduleShift>> GetAll(string companyId)
         {
-            return await _context.ScheduleShifts.Where(s => s.CompanyId == companyId).ToListAsync();
+            return await _context.ScheduleShifts.Where(s => s.CompanyId == companyId).OrderBy(s => s.ScheduleShiftId).ToListAsync();
         }
 
         public async Task<ScheduleShift> Get(string companyId, int shiftId)
@@ -84,7 +84,7 @@ namespace ShiftWork.Api.Services
 
             var totalCount = await query.CountAsync();
             var items = await query
-                .OrderBy(s => s.StartDate)
+                .OrderBy(s => s.StartDate).ThenBy(s => s.ScheduleShiftId)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();

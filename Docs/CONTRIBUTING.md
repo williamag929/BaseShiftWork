@@ -46,7 +46,7 @@ Before you begin, ensure you have:
 - **Git** installed and configured
 - **GitHub account** with SSH or HTTPS authentication
 - Development environment for your area of contribution:
-  - **Backend (.NET):** .NET 8 SDK, SQL Server or PostgreSQL
+  - **Backend (.NET):** .NET 8 SDK, PostgreSQL 18
   - **Frontend (Angular):** Node.js 18+, npm
   - **Mobile (React Native):** Node.js 18+, npm, Expo CLI
   - **MCP (Python):** Python 3.11+, pip

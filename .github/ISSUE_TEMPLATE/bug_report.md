@@ -24,7 +24,7 @@ What actually happens
 - **OS:** (e.g., Windows 11, macOS 14, Ubuntu 22.04)
 - **Browser/App Version:** (e.g., Chrome 120, Mobile App 1.5.0)
 - **API Version:** (e.g., 2.1.0)
-- **Database:** (e.g., SQL Server 2022, PostgreSQL 15)
+- **Database:** (e.g., PostgreSQL 18)
 
 ## Screenshots
 If applicable, add screenshots to help explain the problem

@@ -13,6 +13,7 @@ public class SecondStepTests : IDisposable
 {
     private readonly AccountsWorld _w = new();
     private readonly Account _ana;
+    private readonly long _step = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30;
     private string _secret = "";
     private IReadOnlyList<string> _recovery = Array.Empty<string>();
     private ISecondStepService Sut => _w.Get<ISecondStepService>();
@@ -20,13 +21,13 @@ public class SecondStepTests : IDisposable
     public SecondStepTests() => _ana = _w.Account("ana@x.com");
     public void Dispose() => _w.Dispose();
 
-    /// <summary>What an authenticator app shows. Identity reads the real clock, so this does too.</summary>
+    /// <summary>What an authenticator app shows. Identity reads the real clock. Here it stays at the start of the test, so a slow run does not move to the next code.</summary>
     private string App(int stepsAway = 0)
     {
         const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
         var bits = string.Concat(_secret.Select(c => Convert.ToString(alphabet.IndexOf(c), 2).PadLeft(5, '0')));
         var key = Enumerable.Range(0, bits.Length / 8).Select(i => Convert.ToByte(bits.Substring(i * 8, 8), 2)).ToArray();
-        var step = BitConverter.GetBytes(DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30 + stepsAway).Reverse().ToArray();
+        var step = BitConverter.GetBytes(_step + stepsAway).Reverse().ToArray();
         var hash = HMACSHA1.HashData(key, step);
         var o = hash[^1] & 15;
         var number = ((hash[o] & 127) << 24) | (hash[o + 1] << 16) | (hash[o + 2] << 8) | hash[o + 3];

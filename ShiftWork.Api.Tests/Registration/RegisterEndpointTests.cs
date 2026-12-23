@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using System.Security.Claims;
 using AutoMapper;
 using Microsoft.AspNetCore.Http;
@@ -33,7 +34,7 @@ public class RegisterEndpointTests : IDisposable
     public RegisterEndpointTests()
     {
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
         _context = new ShiftWorkContext(options);

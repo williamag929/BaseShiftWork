@@ -63,7 +63,7 @@ if (string.IsNullOrEmpty(connectionString))
 
 builder.Services.AddDbContext<ShiftWorkContext>((sp, options) =>
 {
-    options.UseSqlServer(connectionString);
+    options.UseLoqzenDatabase(connectionString);
     options.AddInterceptors(sp.GetRequiredService<AuditInterceptor>());
 });
 
@@ -341,6 +341,7 @@ builder.Services.AddControllers(options => options.Filters.Add<RouteCompanyFilte
         // This prevents timezone drift when clients parse and re-serialize dates.
         options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
         options.JsonSerializerOptions.Converters.Add(new UtcNullableDateTimeJsonConverter());
+        options.JsonSerializerOptions.Converters.Add(new CleanTextJsonConverter());
     });
 
 // Add AWS S3 client. Requires the AWSSDK.Extensions.NETCore.Setup package.
@@ -502,20 +503,6 @@ using (var scope = app.Services.CreateScope())
     {
         Console.WriteLine($"⚠ Database migration failed: {ex.Message}");
         throw;
-    }
-
-    try
-    {
-        db.Database.ExecuteSqlRaw(@"
-            IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Schedules') AND name = 'VoidedBy')
-                ALTER TABLE [Schedules] ADD [VoidedBy] nvarchar(max) NULL;
-            IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Schedules') AND name = 'VoidedAt')
-                ALTER TABLE [Schedules] ADD [VoidedAt] datetime2 NULL;
-        ");
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"⚠ VoidedBy/VoidedAt migration check failed: {ex.Message}");
     }
 
     try

@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -19,7 +20,7 @@ namespace ShiftWork.Api.Tests.Billing;
 public class FinalReviewFixesTests
 {
     private static DbContextOptions<ShiftWorkContext> NewDb() =>
-        new DbContextOptionsBuilder<ShiftWorkContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        new DbContextOptionsBuilder<ShiftWorkContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options;
 
     private static Company Seed(ShiftWorkContext ctx, string plan = "Pro")
     {

@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Moq;
@@ -18,7 +19,7 @@ public class KioskServiceClockTests : IDisposable
     public KioskServiceClockTests()
     {
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .Options;
         _context = new ShiftWorkContext(options);
 
@@ -76,7 +77,7 @@ public class KioskServiceClockTests : IDisposable
 
         Assert.Equal(id, first.EventLogId);
         Assert.Equal(id, second.EventLogId);
-        Assert.Equal(first.EventDate, second.EventDate);
+        Assert.Equal(first.EventDate, second.EventDate, TimeSpan.FromMilliseconds(1)); // PostgreSQL keeps microseconds
         Assert.Equal(1, await _context.ShiftEvents.CountAsync(e => e.EventLogId == id));
     }
 

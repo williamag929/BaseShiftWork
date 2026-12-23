@@ -82,14 +82,14 @@ namespace ShiftWork.Api.Services
 
         internal static int TotalMinutes(IEnumerable<AttributedShift> day) => day.Sum(s => s.Shift.WorkedMinutes);
 
-        internal static string Fingerprint(IEnumerable<AttributedShift> day)
+        public static string Fingerprint(IEnumerable<AttributedShift> day)
         {
             var text = string.Join(";", day.OrderBy(s => s.Shift.InUtc ?? s.Shift.OutUtc)
                 .Select(s => $"{s.Shift.InUtc?.Ticks}|{s.Shift.OutUtc?.Ticks}|{s.Shift.WorkedMinutes}|{s.LocationId}"));
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
         }
 
-        internal static bool Matches(ShiftSummaryApproval approval, IReadOnlyCollection<AttributedShift> day) => approval.ApprovedFingerprint != null
+        public static bool Matches(ShiftSummaryApproval approval, IReadOnlyCollection<AttributedShift> day) => approval.ApprovedFingerprint != null
             ? approval.ApprovedFingerprint == Fingerprint(day)
             : approval.ApprovedMinutes == null || approval.ApprovedMinutes == TotalMinutes(day);
     }

@@ -45,7 +45,7 @@ namespace ShiftWork.Api.Services
 
         public async Task<IEnumerable<Schedule>> GetAll(string companyId)
         {
-            return await _context.Schedules.Where(s => s.CompanyId == companyId && s.Status != "void").ToListAsync();
+            return await _context.Schedules.Where(s => s.CompanyId == companyId && s.Status != "void").OrderBy(s => s.ScheduleId).ToListAsync();
         }
 
         public async Task<Schedule> Get(string companyId, int scheduleId)
@@ -85,7 +85,7 @@ namespace ShiftWork.Api.Services
                 query = query.Where(s => s.Name.Contains(searchQuery) || s.Description.Contains(searchQuery));
             }
 
-            var result = await query.ToListAsync();
+            var result = await query.OrderBy(s => s.ScheduleId).ToListAsync();
             return (IEnumerable<Schedule>)result;
         }
 
@@ -128,7 +128,7 @@ namespace ShiftWork.Api.Services
 
             var totalCount = await query.CountAsync();
             var items = await query
-                .OrderBy(s => s.StartDate)
+                .OrderBy(s => s.StartDate).ThenBy(s => s.ScheduleId)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();

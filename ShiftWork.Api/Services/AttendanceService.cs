@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
@@ -100,7 +100,7 @@ namespace ShiftWork.Api.Services
                 var reminder = new ClockReminder { CompanyId = companyId, PersonId = gap.PersonId, Kind = gap.Kind, ShiftAt = gap.Key, SentAt = Now };
                 _context.ClockReminders.Add(reminder);
                 try { await _context.SaveChangesAsync(); }
-                catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+                catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
                 {
                     // Another copy of the API got here first.
                     _context.Entry(reminder).State = EntityState.Detached;

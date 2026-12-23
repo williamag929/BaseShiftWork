@@ -1,3 +1,4 @@
+using ShiftWork.Api.Tests.TestHelpers;
 using System.Net;
 using System.Reflection;
 using AutoMapper;
@@ -37,7 +38,7 @@ public class PinVerificationTests : IDisposable
     public PinVerificationTests()
     {
         var options = new DbContextOptionsBuilder<ShiftWorkContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .Options;
         _context = new ShiftWorkContext(options);
         var hash = BCrypt.Net.BCrypt.HashPassword(Pin);
