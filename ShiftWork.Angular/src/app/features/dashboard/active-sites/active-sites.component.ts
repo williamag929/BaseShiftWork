@@ -1,7 +1,8 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { Subject } from 'rxjs';
+import { Subject, combineLatest } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { interval } from 'rxjs';
 
@@ -10,6 +11,7 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { ActiveSiteService } from 'src/app/core/services/active-site.service';
 import { PermissionService } from 'src/app/core/services/permission.service';
 import { AuthService } from 'src/app/core/services/auth.service';
+import { AttendanceNow } from 'src/app/core/models/attendance.model';
 import { ActiveSiteStatus, ActiveSiteRosterEntry } from 'src/app/core/models/active-site-status.model';
 
 const AUTO_REFRESH_MS = 60_000;
@@ -19,10 +21,12 @@ const AUTO_REFRESH_MS = 60_000;
   templateUrl: './active-sites.component.html',
   styleUrls: ['./active-sites.component.css'],
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule],
 })
 export class ActiveSitesComponent implements OnInit, OnDestroy {
   sites: ActiveSiteStatus[] = [];
+  attendance: AttendanceNow | null = null;
+  attendanceFailed = false;
   loading = false;
   error: string | null = null;
   lastRefreshedAt: Date | null = null;
@@ -51,7 +55,8 @@ export class ActiveSitesComponent implements OnInit, OnDestroy {
       this.currentPersonId = p?.personId ?? undefined;
     });
 
-    this.store.select(selectActiveCompany).pipe(takeUntil(this.destroy$)).subscribe((company: { companyId: string } | null) => {
+    // On a direct visit the permissions arrive after the company.
+    combineLatest([this.store.select(selectActiveCompany), this.permissionService.permissions$]).pipe(takeUntil(this.destroy$)).subscribe(([company]: [{ companyId: string } | null, unknown]) => {
       if (!company) {
         return;
       }
@@ -73,6 +78,16 @@ export class ActiveSitesComponent implements OnInit, OnDestroy {
     }
     this.loading = true;
     this.error = null;
+    this.activeSiteService.getAttendanceNow(this.activeCompanyId).subscribe({
+      next: (attendance) => {
+        this.attendance = attendance;
+        this.attendanceFailed = false;
+      },
+      error: () => {
+        this.attendance = null;
+        this.attendanceFailed = true;
+      },
+    });
     this.activeSiteService.getActiveSiteStatus(this.activeCompanyId).subscribe({
       next: (sites) => {
         this.sites = sites;
@@ -80,7 +95,7 @@ export class ActiveSitesComponent implements OnInit, OnDestroy {
         this.loading = false;
       },
       error: () => {
-        this.error = 'Failed to load active site status.';
+        this.error = $localize`:@@active_sites.error_load:The job sites couldn't be loaded. Try again.`;
         this.loading = false;
       },
     });
@@ -109,6 +124,23 @@ export class ActiveSitesComponent implements OnInit, OnDestroy {
     }
   }
 
+  timingLabel(status: string): string {
+    switch (status) {
+      case 'Late': return $localize`:@@active_sites.late:Late`;
+      case 'Early': return $localize`:@@active_sites.early:Early`;
+      case 'NoSchedule': return $localize`:@@active_sites.no_schedule:No planned shift`;
+      default: return $localize`:@@active_sites.on_time:On time`;
+    }
+  }
+
+  geofenceLabel(status: string): string {
+    switch (status) {
+      case 'Inside': return $localize`:@@active_sites.inside:At the site`;
+      case 'Outside': return $localize`:@@active_sites.outside:Away from the site`;
+      default: return $localize`:@@active_sites.unknown:Unknown`;
+    }
+  }
+
   markReviewed(site: ActiveSiteStatus, entry: ActiveSiteRosterEntry): void {
     if (!this.activeCompanyId || !this.canReview) {
       return;
@@ -118,7 +150,7 @@ export class ActiveSitesComponent implements OnInit, OnDestroy {
         entry.geofenceReviewed = true;
       },
       error: () => {
-        this.error = 'Failed to mark flag as reviewed.';
+        this.error = $localize`:@@active_sites.error_review:It couldn't be marked as reviewed. Try again.`;
       },
     });
   }

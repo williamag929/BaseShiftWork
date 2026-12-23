@@ -7140,6 +7140,162 @@ What would you like to do?</source>
         <source>Loqzen has another address. Open the one in our emails and sign in there.</source>
         <target state="translated">Loqzen tiene otra dirección. Abre la de nuestros correos y entra ahí.</target>
       </trans-unit>
+      <trans-unit id="active_sites.title" datatype="html">
+        <source>Active sites</source>
+        <target state="translated">Obras activas</target>
+      </trans-unit>
+      <trans-unit id="active_sites.subtitle" datatype="html">
+        <source>Who is working right now, and who is missing</source>
+        <target state="translated">Quién está trabajando ahora y quién falta</target>
+      </trans-unit>
+      <trans-unit id="active_sites.updated" datatype="html">
+        <source> Updated <x id="INTERPOLATION" equiv-text="{{ lastRefreshedAt | date:&apos;shortTime&apos; }}"/> </source>
+        <target state="translated"> Actualizado: <x id="INTERPOLATION" equiv-text="{{ lastRefreshedAt | date:&apos;shortTime&apos; }}"/> </target>
+      </trans-unit>
+      <trans-unit id="active_sites.refresh" datatype="html">
+        <source>Refresh</source>
+        <target state="translated">Actualizar</target>
+      </trans-unit>
+      <trans-unit id="active_sites.loading" datatype="html">
+        <source>Loading job sites…</source>
+        <target state="translated">Cargando obras…</target>
+      </trans-unit>
+      <trans-unit id="active_sites.empty" datatype="html">
+        <source>There are no active job sites.</source>
+        <target state="translated">No hay obras activas.</target>
+      </trans-unit>
+      <trans-unit id="active_sites.missing_failed" datatype="html">
+        <source>We couldn&apos;t check who is missing. Try Refresh.</source>
+        <target state="translated">No pudimos revisar quién falta. Toca Actualizar.</target>
+      </trans-unit>
+      <trans-unit id="active_sites.nobody_missing" datatype="html">
+        <source>Nobody is missing a clock-in or a clock-out right now.</source>
+        <target state="translated">Ahora mismo no falta ninguna entrada ni salida.</target>
+      </trans-unit>
+      <trans-unit id="active_sites.not_arrived" datatype="html">
+        <source>Haven&apos;t clocked in (<x id="INTERPOLATION" equiv-text="{{ attendance.notArrived.length }}"/>)</source>
+        <target state="translated">No han marcado entrada (<x id="INTERPOLATION" equiv-text="{{ attendance.notArrived.length }}"/>)</target>
+      </trans-unit>
+      <trans-unit id="active_sites.started_at" datatype="html">
+        <source>Shift started at <x id="INTERPOLATION" equiv-text="{{ p.since | date:&apos;shortTime&apos; }}"/></source>
+        <target state="translated">Inicio del turno: <x id="INTERPOLATION" equiv-text="{{ p.since | date:&apos;shortTime&apos; }}"/></target>
+      </trans-unit>
+      <trans-unit id="active_sites.reminded" datatype="html">
+        <source>Reminded at <x id="INTERPOLATION" equiv-text="{{ p.remindedAt | date:&apos;shortTime&apos; }}"/></source>
+        <target state="translated">Aviso enviado: <x id="INTERPOLATION" equiv-text="{{ p.remindedAt | date:&apos;shortTime&apos; }}"/></target>
+      </trans-unit>
+      <trans-unit id="active_sites.no_app" datatype="html">
+        <source>Doesn&apos;t get reminders: no phone with the app</source>
+        <target state="translated">No recibe avisos: no tiene teléfono con la app</target>
+      </trans-unit>
+      <trans-unit id="active_sites.call" datatype="html">
+        <source>Call <x id="INTERPOLATION" equiv-text="{{ p.phoneNumber }}"/></source>
+        <target state="translated">Llamar al <x id="INTERPOLATION" equiv-text="{{ p.phoneNumber }}"/></target>
+      </trans-unit>
+      <trans-unit id="active_sites.not_out" datatype="html">
+        <source>Haven&apos;t clocked out (<x id="INTERPOLATION" equiv-text="{{ attendance.notOut.length }}"/>)</source>
+        <target state="translated">No han marcado salida (<x id="INTERPOLATION" equiv-text="{{ attendance.notOut.length }}"/>)</target>
+      </trans-unit>
+      <trans-unit id="active_sites.ended_at" datatype="html">
+        <source>Shift ended at <x id="INTERPOLATION" equiv-text="{{ p.since | date:&apos;shortTime&apos; }}"/></source>
+        <target state="translated">Fin del turno: <x id="INTERPOLATION" equiv-text="{{ p.since | date:&apos;shortTime&apos; }}"/></target>
+      </trans-unit>
+      <trans-unit id="active_sites.in_since" datatype="html">
+        <source>Clocked in at <x id="INTERPOLATION" equiv-text="{{ p.since | date:&apos;shortTime&apos; }}"/>, no planned shift</source>
+        <target state="translated">Entrada: <x id="INTERPOLATION" equiv-text="{{ p.since | date:&apos;shortTime&apos; }}"/>, sin turno planeado</target>
+      </trans-unit>
+      <trans-unit id="active_sites.fix_times" datatype="html">
+        <source>Correct times in Timesheets</source>
+        <target state="translated">Corregir horas en Hojas de horas</target>
+      </trans-unit>
+      <trans-unit id="active_sites.unassigned" datatype="html">
+        <source>No job site</source>
+        <target state="translated">Sin obra</target>
+      </trans-unit>
+      <trans-unit id="active_sites.count" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ site.onShiftCount }}"/> on shift</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ site.onShiftCount }}"/> trabajando</target>
+      </trans-unit>
+      <trans-unit id="active_sites.col_name" datatype="html">
+        <source>Name</source>
+        <target state="translated">Nombre</target>
+      </trans-unit>
+      <trans-unit id="active_sites.col_role" datatype="html">
+        <source>Role</source>
+        <target state="translated">Puesto</target>
+      </trans-unit>
+      <trans-unit id="active_sites.col_in" datatype="html">
+        <source>Clocked in</source>
+        <target state="translated">Entrada</target>
+      </trans-unit>
+      <trans-unit id="active_sites.col_timing" datatype="html">
+        <source>Arrival</source>
+        <target state="translated">Llegada</target>
+      </trans-unit>
+      <trans-unit id="active_sites.col_geofence" datatype="html">
+        <source>Location</source>
+        <target state="translated">Ubicación</target>
+      </trans-unit>
+      <trans-unit id="active_sites.review" datatype="html">
+        <source> Mark reviewed </source>
+        <target state="translated"> Marcar como revisado </target>
+      </trans-unit>
+      <trans-unit id="active_sites.no_roster" datatype="html">
+        <source>No one currently clocked in here.</source>
+        <target state="translated">Nadie ha marcado entrada aquí.</target>
+      </trans-unit>
+      <trans-unit id="active_sites.no_access" datatype="html">
+        <source>You don&apos;t have permission to view this page.</source>
+        <target state="translated">No tienes permiso para ver esta página.</target>
+      </trans-unit>
+      <trans-unit id="active_sites.error_load" datatype="html">
+        <source>The job sites couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar las obras. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="active_sites.late" datatype="html">
+        <source>Late</source>
+        <target state="translated">Tarde</target>
+      </trans-unit>
+      <trans-unit id="active_sites.early" datatype="html">
+        <source>Early</source>
+        <target state="translated">Temprano</target>
+      </trans-unit>
+      <trans-unit id="active_sites.no_schedule" datatype="html">
+        <source>No planned shift</source>
+        <target state="translated">Sin turno planeado</target>
+      </trans-unit>
+      <trans-unit id="active_sites.on_time" datatype="html">
+        <source>On time</source>
+        <target state="translated">A tiempo</target>
+      </trans-unit>
+      <trans-unit id="active_sites.inside" datatype="html">
+        <source>At the site</source>
+        <target state="translated">En la obra</target>
+      </trans-unit>
+      <trans-unit id="active_sites.outside" datatype="html">
+        <source>Away from the site</source>
+        <target state="translated">Lejos de la obra</target>
+      </trans-unit>
+      <trans-unit id="active_sites.unknown" datatype="html">
+        <source>Unknown</source>
+        <target state="translated">Desconocida</target>
+      </trans-unit>
+      <trans-unit id="active_sites.error_review" datatype="html">
+        <source>It couldn&apos;t be marked as reviewed. Try again.</source>
+        <target state="translated">No se pudo marcar como revisado. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="settings.clock_reminder" datatype="html">
+        <source>Minutes before reminding who didn&apos;t clock in or out</source>
+        <target state="translated">Minutos antes de avisar a quien no marcó entrada o salida</target>
+      </trans-unit>
+      <trans-unit id="settings.clock_reminder_hint" datatype="html">
+        <source>Counted from the planned start or end of the shift. The reminder goes to the phone once. 0 turns it off.</source>
+        <target state="translated">Se cuentan desde el inicio o el fin planeado del turno. El aviso llega una sola vez al teléfono. Con 0 se apaga.</target>
+      </trans-unit>
+      <trans-unit id="active_sites.reminders_off" datatype="html">
+        <source>Reminders are off in Settings, so nobody is being told.</source>
+        <target state="translated">Los avisos están apagados en Configuración, así que nadie los está recibiendo.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

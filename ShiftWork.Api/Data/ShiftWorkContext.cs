@@ -42,6 +42,7 @@ namespace ShiftWork.Api.Data
         public DbSet<CompanySettings> CompanySettings { get; set; }
         public DbSet<DeviceToken> DeviceTokens { get; set; }
         public DbSet<ShiftSummaryApproval> ShiftSummaryApprovals { get; set; }
+        public DbSet<ClockReminder> ClockReminders { get; set; }
         public DbSet<PunchCorrection> PunchCorrections { get; set; }
         public DbSet<AuditHistory> AuditHistories { get; set; }
         public DbSet<Permission> Permissions { get; set; }
@@ -92,6 +93,7 @@ namespace ShiftWork.Api.Data
             modelBuilder.Entity<ScheduleShift>().ToTable("ScheduleShifts");
             // The sentinel keeps an explicit 0 ("take nothing off") from being replaced by the database default.
             modelBuilder.Entity<CompanySettings>().Property(s => s.AutoDeductBreakMinutes).HasDefaultValue(30).HasSentinel(30);
+            modelBuilder.Entity<CompanySettings>().Property(s => s.ClockReminderMinutes).HasDefaultValue(10).HasSentinel(10);
             modelBuilder.Entity<TaskShift>().ToTable("TaskShifts");
             modelBuilder.Entity<Crew>().ToTable("Crews");
             modelBuilder.Entity<CompanyUser>().ToTable("CompanyUsers");
@@ -307,6 +309,10 @@ namespace ShiftWork.Api.Data
             // Approval unique key (CompanyId, PersonId, Day)
             modelBuilder.Entity<ShiftSummaryApproval>()
                 .HasIndex(a => new { a.CompanyId, a.PersonId, a.Day })
+                .IsUnique();
+
+            modelBuilder.Entity<ClockReminder>()
+                .HasIndex(r => new { r.CompanyId, r.PersonId, r.Kind, r.ShiftAt })
                 .IsUnique();
 
             modelBuilder.Entity<PunchCorrection>()

@@ -1,6 +1,7 @@
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { provideMockStore } from '@ngrx/store/testing';
 
 import { ActiveSitesComponent } from './active-sites.component';
@@ -36,13 +37,17 @@ describe('ActiveSitesComponent', () => {
   let component: ActiveSitesComponent;
   let fixture: ComponentFixture<ActiveSitesComponent>;
   let activeSiteSvc: jasmine.SpyObj<ActiveSiteService>;
+  let claims$: BehaviorSubject<any>;
   let permSvc: jasmine.SpyObj<PermissionService>;
 
   beforeEach(async () => {
-    activeSiteSvc = jasmine.createSpyObj('ActiveSiteService', ['getActiveSiteStatus', 'reviewGeofenceFlag']);
+    activeSiteSvc = jasmine.createSpyObj('ActiveSiteService', ['getActiveSiteStatus', 'getAttendanceNow', 'reviewGeofenceFlag']);
     activeSiteSvc.getActiveSiteStatus.and.returnValue(of([buildSite()]));
 
-    permSvc = jasmine.createSpyObj('PermissionService', ['hasPermission']);
+    activeSiteSvc.getAttendanceNow.and.returnValue(of({ notArrived: [], notOut: [], remindersOn: true }));
+
+    claims$ = new BehaviorSubject<any>(null);
+    permSvc = jasmine.createSpyObj('PermissionService', ['hasPermission'], { permissions$: claims$ });
     permSvc.hasPermission.and.returnValue(true);
 
     const authServiceStub = { user$: of({ personId: 42 }) };
@@ -50,6 +55,7 @@ describe('ActiveSitesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ActiveSitesComponent],
       providers: [
+        provideRouter([]),
         { provide: ActiveSiteService, useValue: activeSiteSvc },
         { provide: PermissionService, useValue: permSvc },
         { provide: AuthService, useValue: authServiceStub },
@@ -72,6 +78,16 @@ describe('ActiveSitesComponent', () => {
     expect(activeSiteSvc.getActiveSiteStatus).toHaveBeenCalledWith('test');
     expect(component.sites.length).toBe(1);
     expect(component.loading).toBeFalse();
+  });
+
+  it('loads as soon as the permissions arrive after the company', () => {
+    permSvc.hasPermission.and.returnValue(false);
+    fixture.detectChanges();
+    expect(activeSiteSvc.getActiveSiteStatus).not.toHaveBeenCalled();
+    permSvc.hasPermission.and.returnValue(true);
+    claims$.next({});
+    expect(activeSiteSvc.getActiveSiteStatus).toHaveBeenCalledTimes(1);
+    expect(activeSiteSvc.getAttendanceNow).toHaveBeenCalledTimes(1);
   });
 
   it('sets an error and stops loading on failure', () => {
@@ -107,6 +123,30 @@ describe('ActiveSitesComponent', () => {
 
     expect(activeSiteSvc.reviewGeofenceFlag).toHaveBeenCalledWith('test', 'evt-1', 42);
     expect(entry.geofenceReviewed).toBeTrue();
+  });
+
+  it('names who is missing and whether they were reminded', () => {
+    activeSiteSvc.getAttendanceNow.and.returnValue(of({
+      notArrived: [{ personId: 5, name: 'Luis', phoneNumber: '555-0101', locationName: 'Main Site', since: '2026-01-01T12:00:00Z', planned: true, hasPhone: true, remindedAt: '2026-01-01T12:10:00Z' }],
+      notOut: [{ personId: 6, name: 'Bea', since: '2026-01-01T12:00:00Z', planned: false, hasPhone: false }],
+      remindersOn: true,
+    }));
+    fixture.detectChanges();
+    const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.missing-row'));
+    expect(rows.map(r => r.querySelector('strong')?.textContent)).toEqual(['Luis', 'Bea']);
+    expect(rows[0].textContent).toContain('Reminded at');
+    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('tel:555-0101');
+    expect(rows[1].textContent).toContain('no planned shift');
+    expect(rows[1].textContent).toContain('no phone with the app');
+  });
+
+  it('never says nobody is missing when it could not check', () => {
+    activeSiteSvc.getAttendanceNow.and.returnValue(throwError(() => new Error('fail')));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.missing-none')).toBeNull();
+    expect(el.querySelector('.missing-error')).not.toBeNull();
+    expect(component.sites.length).toBe(1);
   });
 
   it('canView and canReview reflect the permission service', () => {

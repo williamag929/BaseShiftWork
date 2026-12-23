@@ -59,6 +59,8 @@ export interface CompanySettings {
   notifyOnShiftChanges: boolean;
   notifyOnTimeOffApproval: boolean;
   notifyOnReplacementRequest: boolean;
+  /** Minutes after a planned start or end before reminding who didn't clock. 0 = never. */
+  clockReminderMinutes?: number;
   reminderHoursBeforeShift: number;
 
   // ==================== System Settings ====================

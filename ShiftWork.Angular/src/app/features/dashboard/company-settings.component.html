@@ -357,6 +357,12 @@
       </div>
 
       <div class="form-group">
+        <label for="clockReminderMinutes" i18n="@@settings.clock_reminder">Minutes before reminding who didn't clock in or out</label>
+        <input type="number" id="clockReminderMinutes" [(ngModel)]="settings.clockReminderMinutes" min="0" max="120" step="1" aria-describedby="clockReminderHint">
+        <small id="clockReminderHint" i18n="@@settings.clock_reminder_hint">Counted from the planned start or end of the shift. The reminder goes to the phone once. 0 turns it off.</small>
+      </div>
+
+      <div class="form-group">
         <label for="reminderHoursBeforeShift" i18n="@@settings.reminder_hours">Reminder Hours Before Shift</label>
         <input type="number" id="reminderHoursBeforeShift" [(ngModel)]="settings.reminderHoursBeforeShift" min="0" step="1">
       </div>

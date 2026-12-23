@@ -38,5 +38,21 @@
   "safety_posted_ack": {
     "title": "Acción requerida: {{title}}",
     "body": "Nuevo {{type}} publicado — toca para ver"
+  },
+  "clock_in_reminder": {
+    "title": "¿Marcaste tu entrada?",
+    "body": "Tu turno ya empezó ({{time}}). Si ya llegaste, márcala ahora."
+  },
+  "clock_in_reminder_site": {
+    "title": "¿Marcaste tu entrada?",
+    "body": "Tu turno en {{site}} ya empezó ({{time}}). Si ya llegaste, márcala ahora."
+  },
+  "clock_out_reminder": {
+    "title": "¿Marcaste tu salida?",
+    "body": "Tu turno ya terminó ({{time}}). Si ya te fuiste, márcala ahora."
+  },
+  "clock_out_reminder_unplanned": {
+    "title": "¿Sigues trabajando?",
+    "body": "Tu entrada sigue abierta ({{time}}). Si ya te fuiste, marca tu salida ahora."
   }
 }

@@ -5397,6 +5397,123 @@ What would you like to do?</source>
       <trans-unit id="account.problem.other_address" datatype="html">
         <source>Loqzen has another address. Open the one in our emails and sign in there.</source>
       </trans-unit>
+      <trans-unit id="active_sites.title" datatype="html">
+        <source>Active sites</source>
+      </trans-unit>
+      <trans-unit id="active_sites.subtitle" datatype="html">
+        <source>Who is working right now, and who is missing</source>
+      </trans-unit>
+      <trans-unit id="active_sites.updated" datatype="html">
+        <source> Updated <x id="INTERPOLATION" equiv-text="{{ lastRefreshedAt | date:&apos;shortTime&apos; }}"/> </source>
+      </trans-unit>
+      <trans-unit id="active_sites.refresh" datatype="html">
+        <source>Refresh</source>
+      </trans-unit>
+      <trans-unit id="active_sites.loading" datatype="html">
+        <source>Loading job sites…</source>
+      </trans-unit>
+      <trans-unit id="active_sites.empty" datatype="html">
+        <source>There are no active job sites.</source>
+      </trans-unit>
+      <trans-unit id="active_sites.missing_failed" datatype="html">
+        <source>We couldn&apos;t check who is missing. Try Refresh.</source>
+      </trans-unit>
+      <trans-unit id="active_sites.nobody_missing" datatype="html">
+        <source>Nobody is missing a clock-in or a clock-out right now.</source>
+      </trans-unit>
+      <trans-unit id="active_sites.not_arrived" datatype="html">
+        <source>Haven&apos;t clocked in (<x id="INTERPOLATION" equiv-text="{{ attendance.notArrived.length }}"/>)</source>
+      </trans-unit>
+      <trans-unit id="active_sites.started_at" datatype="html">
+        <source>Shift started at <x id="INTERPOLATION" equiv-text="{{ p.since | date:&apos;shortTime&apos; }}"/></source>
+      </trans-unit>
+      <trans-unit id="active_sites.reminded" datatype="html">
+        <source>Reminded at <x id="INTERPOLATION" equiv-text="{{ p.remindedAt | date:&apos;shortTime&apos; }}"/></source>
+      </trans-unit>
+      <trans-unit id="active_sites.no_app" datatype="html">
+        <source>Doesn&apos;t get reminders: no phone with the app</source>
+      </trans-unit>
+      <trans-unit id="active_sites.call" datatype="html">
+        <source>Call <x id="INTERPOLATION" equiv-text="{{ p.phoneNumber }}"/></source>
+      </trans-unit>
+      <trans-unit id="active_sites.not_out" datatype="html">
+        <source>Haven&apos;t clocked out (<x id="INTERPOLATION" equiv-text="{{ attendance.notOut.length }}"/>)</source>
+      </trans-unit>
+      <trans-unit id="active_sites.ended_at" datatype="html">
+        <source>Shift ended at <x id="INTERPOLATION" equiv-text="{{ p.since | date:&apos;shortTime&apos; }}"/></source>
+      </trans-unit>
+      <trans-unit id="active_sites.in_since" datatype="html">
+        <source>Clocked in at <x id="INTERPOLATION" equiv-text="{{ p.since | date:&apos;shortTime&apos; }}"/>, no planned shift</source>
+      </trans-unit>
+      <trans-unit id="active_sites.fix_times" datatype="html">
+        <source>Correct times in Timesheets</source>
+      </trans-unit>
+      <trans-unit id="active_sites.unassigned" datatype="html">
+        <source>No job site</source>
+      </trans-unit>
+      <trans-unit id="active_sites.count" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ site.onShiftCount }}"/> on shift</source>
+      </trans-unit>
+      <trans-unit id="active_sites.col_name" datatype="html">
+        <source>Name</source>
+      </trans-unit>
+      <trans-unit id="active_sites.col_role" datatype="html">
+        <source>Role</source>
+      </trans-unit>
+      <trans-unit id="active_sites.col_in" datatype="html">
+        <source>Clocked in</source>
+      </trans-unit>
+      <trans-unit id="active_sites.col_timing" datatype="html">
+        <source>Arrival</source>
+      </trans-unit>
+      <trans-unit id="active_sites.col_geofence" datatype="html">
+        <source>Location</source>
+      </trans-unit>
+      <trans-unit id="active_sites.review" datatype="html">
+        <source> Mark reviewed </source>
+      </trans-unit>
+      <trans-unit id="active_sites.no_roster" datatype="html">
+        <source>No one currently clocked in here.</source>
+      </trans-unit>
+      <trans-unit id="active_sites.no_access" datatype="html">
+        <source>You don&apos;t have permission to view this page.</source>
+      </trans-unit>
+      <trans-unit id="active_sites.error_load" datatype="html">
+        <source>The job sites couldn&apos;t be loaded. Try again.</source>
+      </trans-unit>
+      <trans-unit id="active_sites.late" datatype="html">
+        <source>Late</source>
+      </trans-unit>
+      <trans-unit id="active_sites.early" datatype="html">
+        <source>Early</source>
+      </trans-unit>
+      <trans-unit id="active_sites.no_schedule" datatype="html">
+        <source>No planned shift</source>
+      </trans-unit>
+      <trans-unit id="active_sites.on_time" datatype="html">
+        <source>On time</source>
+      </trans-unit>
+      <trans-unit id="active_sites.inside" datatype="html">
+        <source>At the site</source>
+      </trans-unit>
+      <trans-unit id="active_sites.outside" datatype="html">
+        <source>Away from the site</source>
+      </trans-unit>
+      <trans-unit id="active_sites.unknown" datatype="html">
+        <source>Unknown</source>
+      </trans-unit>
+      <trans-unit id="active_sites.error_review" datatype="html">
+        <source>It couldn&apos;t be marked as reviewed. Try again.</source>
+      </trans-unit>
+      <trans-unit id="settings.clock_reminder" datatype="html">
+        <source>Minutes before reminding who didn&apos;t clock in or out</source>
+      </trans-unit>
+      <trans-unit id="settings.clock_reminder_hint" datatype="html">
+        <source>Counted from the planned start or end of the shift. The reminder goes to the phone once. 0 turns it off.</source>
+      </trans-unit>
+      <trans-unit id="active_sites.reminders_off" datatype="html">
+        <source>Reminders are off in Settings, so nobody is being told.</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

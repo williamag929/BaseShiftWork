@@ -14,9 +14,10 @@ namespace ShiftWork.Api.Tests.TestHelpers;
 /// </summary>
 internal static class FakePush
 {
-    public static PushNotificationService Create(ShiftWorkContext context)
+    /// <param name="sent">Receives the body of every request, to see what was sent.</param>
+    public static PushNotificationService Create(ShiftWorkContext context, List<string>? sent = null)
     {
-        var handler = new NullHttpMessageHandler();
+        var handler = new NullHttpMessageHandler(sent);
         var factory = new SingletonHttpClientFactory(handler);
         var config = new ConfigurationBuilder().Build();
         var notificationService = new NotificationService(config, NullLogger<NotificationService>.Instance);
@@ -35,8 +36,16 @@ internal static class FakePush
 
     private sealed class NullHttpMessageHandler : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-            => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") });
+        private readonly List<string>? _sent;
+        public NullHttpMessageHandler(List<string>? sent) => _sent = sent;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content == null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
+            _sent?.Add(body);
+            var answer = body.Contains("[refused]") ? "{\"data\":[{\"status\":\"error\",\"details\":{\"error\":\"DeviceNotRegistered\"}}]}" : "{}";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(answer) };
+        }
     }
 
     private sealed class SingletonHttpClientFactory : IHttpClientFactory
