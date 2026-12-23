@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Moq;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -396,6 +398,38 @@ public sealed class SiteScopeTests : IDisposable
         var taken = await Send(As("kim"), "POST", "replacement-requests/1/accept", new { personId = Cleaner, acceptWarnings = true });
         Assert.DoesNotContain("site_limited", await taken.Content.ReadAsStringAsync());
         Assert.NotEqual(HttpStatusCode.NotFound, taken.StatusCode);
+    }
+
+    [Fact]
+    public async Task TheAdminRoleIsNeverLimited_EvenWithTheBoxUnticked()
+    {
+        using (var scope = _api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ShiftWorkContext>();
+            Member(db, "ada", RoleSeedService.AdminRoleName, db.Permissions.Where(p => p.Key != "locations.all").ToList());
+            db.SaveChanges();
+        }
+
+        await Read("ada", "schedules/200");
+        await Read("ada", "site-access");
+    }
+
+    [Fact]
+    public async Task WhoeverCreatesACompanyFromThePhone_IsNotLimited()
+    {
+        using var scope = _api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ShiftWorkContext>();
+        var account = Guid.NewGuid();
+        var registration = new CompanyRegistrationService(db, new Mock<ISandboxService>().Object, new RoleSeedService(db));
+
+        var (company, owner) = await registration.CreateAsync(
+            new NewCompany("New Roofing", "new@example.test", null, "UTC", OwnerIsEmployee: true),
+            new NewOwner("new-uid", "new@example.test", "Nora", EmailVerified: true, AccountId: account));
+        var session = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, owner.Uid) }, "test"));
+        var seen = await scope.ServiceProvider.GetRequiredService<ISiteAccessService>().ScopeAsync(company.CompanyId, session);
+
+        Assert.False(seen.Limited);
+        Assert.Contains(db.Persons, p => p.CompanyId == company.CompanyId && p.AccountId == account);
     }
 
     [Fact]
