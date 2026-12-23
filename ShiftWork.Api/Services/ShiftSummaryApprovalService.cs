@@ -50,8 +50,6 @@ namespace ShiftWork.Api.Services
             int? minutes = null;
             string? fingerprint = null;
             var approver = actor.PersonId;
-            if ((await _own.ForAsync(companyId, actor)).Approval(request.PersonId) == OwnHours.Another)
-                return new ApprovalResult(403, "Someone else has to approve your own hours.", "own_hours");
             if (request.Status == Approved)
             {
                 var own = (await _own.ForAsync(companyId, actor)).Approval(request.PersonId);

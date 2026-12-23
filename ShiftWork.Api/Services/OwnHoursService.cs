@@ -68,7 +68,8 @@ namespace ShiftWork.Api.Services
                     select new { user.CompanyUserId, user.Email, user.AccountId })
                 .ToListAsync();
 
-            return new OwnHours(people, approvers.Any(a => a.CompanyUserId != actor.CompanyUserId));
+            return new OwnHours(people, approvers.Any(a => !logins.Contains(a.CompanyUserId)
+                && !emails.Contains(a.Email?.ToLowerInvariant()) && !accounts.Contains(a.AccountId)));
         }
     }
 }
