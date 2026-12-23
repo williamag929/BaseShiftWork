@@ -10,7 +10,7 @@ import { useTranslation } from '@/i18n';
 import { useModeStore } from '@/store/modeStore';
 import { colors } from '@/styles/tokens';
 import { complete, endsNextDay, spanOf, toRequest, type DayShift, type TimesheetDay } from '@/utils/correction';
-import { formatDay, formatScheduleTime } from '@/utils/date.utils';
+import { formatDay, formatTime } from '@/utils/date.utils';
 import { requestDay } from '@/utils/hours';
 
 type Correction = ReturnType<typeof useDayCorrection>;
@@ -87,7 +87,8 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
   dirty.current = reason !== initial.reason || JSON.stringify(toRequest(shifts)) !== JSON.stringify(toRequest(initial.shifts));
   // What was asked about is no longer what is on the screen.
   const touched = <T,>(change: (value: T) => void) => (value: T) => { c.dropDoubt(); change(value); };
-  const time = (hm: string) => formatScheduleTime(`${found.day}T${hm}:00Z`);
+  // A wall time of the site, written the way the rest of the app writes a time in this language.
+  const time = (hm: string) => formatTime(new Date(2000, 0, 1, Number(hm.slice(0, 2)), Number(hm.slice(3, 5))));
   const edit = touched(setShifts);
   const set = (index: number, change: Partial<DayShift>) => edit((all) => all.map((x, i) => (i === index ? { ...x, ...change } : x)));
 
@@ -156,7 +157,7 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
 
   return (
     <>
-      {mode === 'assistant' && !proposed && <Quiet>{t('correct.no_proposal')}</Quiet>}
+      {mode === 'assistant' && !proposed && !found.shifts.some((x) => x.issue === 'open') && <Quiet>{t('correct.no_proposal')}</Quiet>}
       {notes.map((n) => <Fact key={n} bad>{n}</Fact>)}
       {shifts.map((shift, index) => (
         <Panel key={`${shift.clockInId}|${shift.clockOutId}|${index}`}>

@@ -26,7 +26,7 @@ import CorrectDayScreen from '@/app/(tabs)/correct-day';
 import { apiClient } from '@/services/api-client';
 import { useModeStore } from '@/store/modeStore';
 import { useToastStore } from '@/hooks/useToast';
-import { setDateLocale } from '@/utils/date.utils';
+import { formatTime, setDateLocale } from '@/utils/date.utils';
 
 const api = apiClient as unknown as Record<'get' | 'put', jest.Mock>;
 const FULL = ['shift-events.update', 'schedule-shift-summaries.read', 'shift-summary-approvals.update'];
@@ -48,6 +48,8 @@ const show = async () => {
   await settle();
 };
 const press = async (label: string | RegExp) => { await act(async () => { fireEvent.press(screen.getByText(label)); }); await settle(); };
+// As the rest of the app writes a time in the person's language.
+const clock = (h: number, m: number) => formatTime(new Date(2027, 0, 4, h, m)).replace(/\s+/g, ' ');
 const reason = () => screen.getByLabelText('¿Por qué la cambias?');
 
 beforeEach(() => {
@@ -79,7 +81,7 @@ const sent = (end: string) => ({ clockInId: 'a', clockOutId: null, locationId: 1
 it('the assistant proposes the scheduled clock-out, and the person saves and approves it', async () => {
   await show();
   expect(screen.getByText('Luis Vega')).toBeTruthy();
-  expect(screen.getByText('Salida 3:30 PM, como estaba en el horario')).toBeTruthy();
+  expect(screen.getByText(`Salida ${clock(15, 30)}, como estaba en el horario`)).toBeTruthy();
   expect(screen.getByText('Entrada: llegó 5 h más tarde')).toBeTruthy();
   expect(api.put).not.toHaveBeenCalled();
 
@@ -111,7 +113,7 @@ it('by hand nothing is filled in, and it needs a time, a change and a reason', a
 it('lets the person change what was proposed', async () => {
   await show();
   await press('Cambiarlo');
-  expect(screen.getByText('Salida: 3:30 PM')).toBeTruthy();
+  expect(screen.getByText(`Salida: ${clock(15, 30)}`)).toBeTruthy();
   expect(reason().props.value).toBe('No marcó la salida. Se usó la hora del horario.');
 });
 
@@ -181,8 +183,8 @@ it('shows every shift, recorded beside proposed, with hours, break and the day t
   await show();
   expect(screen.getByText('Turno 1, Broadway')).toBeTruthy();
   expect(screen.getByText('Turno 2, Broadway')).toBeTruthy();
-  expect(screen.getByLabelText('Entrada: marcado 5:00 AM, propuesto 5:00 AM')).toBeTruthy();
-  expect(screen.getByLabelText('Salida: marcado sin marca, propuesto 3:30 PM')).toBeTruthy();
+  expect(screen.getByLabelText(`Entrada: marcado ${clock(5, 0)}, propuesto ${clock(5, 0)}`)).toBeTruthy();
+  expect(screen.getByLabelText(`Salida: marcado sin marca, propuesto ${clock(15, 30)}`)).toBeTruthy();
   expect(screen.getByText('Horas: 1 h 30 min. Descanso: 0 min')).toBeTruthy();
   expect(screen.getByText('Horas: 8 h 28 min. Descanso: según la regla de la empresa')).toBeTruthy();
   expect(screen.getByText('Total del día: 9 h 58 min, antes del descanso que falte por quitar')).toBeTruthy();
@@ -200,6 +202,7 @@ it('proposes nothing for who is still working, and says so', async () => {
   await show();
   expect(screen.queryByText(/como estaba en el horario/)).toBeNull();
   expect(screen.getByText('Trabajando')).toBeTruthy();
+  expect(screen.queryByText(/No hay un horario/)).toBeNull();
 });
 
 it('a day changed after its approval can be approved again as it is', async () => {
@@ -237,7 +240,7 @@ it('after saving, the screen holds what the server answered', async () => {
   api.put.mockResolvedValueOnce({ ...day, version: 'v2', shifts: [full({ end: '15:30' })] });
   await show();
   await press('Guardar');
-  expect(screen.getByText('Salida: 3:30 PM')).toBeTruthy();
+  expect(screen.getByText(`Salida: ${clock(15, 30)}`)).toBeTruthy();
   await act(async () => { fireEvent.changeText(screen.getByDisplayValue('30'), '15'); });
   fireEvent.changeText(reason(), 'Descanso corto');
   await press('Guardar');
@@ -290,5 +293,5 @@ it('writes the times of earlier changes as the rest of the screen does', async (
   day.corrections = [{ at: '2027-01-05T10:00:00Z', by: 'Marta', reason: 'x', before: 'Broadway 07:00–19:00 (30 min)', after: 'Broadway 07:00–15:30' }];
   useModeStore.setState({ mode: 'hand' });
   await show();
-  expect(screen.getByText(/Broadway 7:00 AM–7:00 PM \(30 min\) → Broadway 7:00 AM–3:30 PM/)).toBeTruthy();
+  expect(screen.getByText(new RegExp(`Broadway ${clock(7, 0)}–${clock(19, 0)} \\(30 min\\) → Broadway ${clock(7, 0)}–${clock(15, 30)}`))).toBeTruthy();
 });
