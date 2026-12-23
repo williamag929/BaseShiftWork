@@ -11,8 +11,10 @@ namespace ShiftWork.Api.Helpers
     /// <summary>What counts as a photo, and where photos are kept. The client decides neither.</summary>
     public static class PhotoFile
     {
+        public const string DefaultBucket = "shiftwork-photos";
+
         public static string Bucket(IConfiguration configuration) =>
-            configuration["KioskSettings:PhotoBucket"] is { Length: > 0 } name ? name : "shiftwork-photos";
+            configuration["KioskSettings:PhotoBucket"] is { Length: > 0 } name ? name : DefaultBucket;
 
         /// <summary>The image type written in the file itself, or null when it is not a photo.</summary>
         public static async Task<string?> DetectTypeAsync(IFormFile file)

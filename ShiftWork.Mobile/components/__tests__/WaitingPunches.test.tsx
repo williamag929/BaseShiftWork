@@ -11,10 +11,12 @@ jest.mock('@/store/authStore', () => ({ useAuthStore: (pick?: any) => { const s 
 let mockKept: any[] = [];
 jest.mock('@/hooks/useWaitingPunches', () => ({ useWaitingPunches: () => mockKept }));
 let mockUnreadable: string[] = [];
+let mockNew = true;
 const mockShared = jest.fn(async () => {});
 jest.mock('@/services/punch-outbox', () => ({
   outbox: { retryNow: jest.fn(async () => {}), dismiss: jest.fn(async () => {}) },
   unreadablePunches: async () => mockUnreadable,
+  unreadableIsNew: async () => mockNew,
   unreadablePunchesShared: () => mockShared(),
 }));
 
@@ -25,7 +27,7 @@ import { outbox } from '@/services/punch-outbox';
 
 const kept = (over: object = {}) => ({ eventLogId: 'a', status: 'pending', kind: 'button', eventType: 'clockin', eventDate: new Date().toISOString(), ...over });
 
-beforeEach(() => { jest.clearAllMocks(); mockKept = []; mockUnreadable = []; });
+beforeEach(() => { jest.clearAllMocks(); mockKept = []; mockUnreadable = []; mockNew = true; });
 
 it('shows nothing when nothing is waiting', () => {
   render(<WaitingPunches />);
@@ -65,4 +67,19 @@ it('offers to send the office what cannot be read', async () => {
   await act(async () => { fireEvent.press(screen.getByText('Enviar a la oficina')); });
   expect(Share.share).toHaveBeenCalledWith({ message: '[{broken' });
   expect(mockShared).toHaveBeenCalled();
+});
+
+it('keeps what was sent within reach', async () => {
+  mockUnreadable = ['[{broken'];
+  mockNew = false;
+  render(<WaitingPunches />);
+  await act(async () => {});
+  expect(screen.getByText('Enviar otra vez')).toBeTruthy();
+});
+
+it('says the office has to look when the server keeps failing', () => {
+  mockKept = [kept({ failures: 5 })];
+  render(<WaitingPunches />);
+  expect(screen.getByText(/Tu oficina tiene que revisarlo/)).toBeTruthy();
+  expect(screen.queryByText(/Loqzen sigue intentando/)).toBeNull();
 });

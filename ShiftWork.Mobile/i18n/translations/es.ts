@@ -1694,6 +1694,12 @@ export default {
     "status_unscheduled": "Sin programar"
   },
   "punch": {
+    "office_look": "El servidor no la está recibiendo. Tu oficina tiene que revisarlo.",
+    "unreadable_again": "Enviar otra vez",
+    "tag_review": "No se aceptó la marca: la oficina la revisará.",
+    "tag_already_in": "No se aceptó la marca: ya tenías la entrada marcada. La oficina la revisará.",
+    "tag_not_in": "No se aceptó la marca: no tenías una entrada marcada. La oficina la revisará.",
+    "tag_unknown": "No se aceptó la marca: esta etiqueta no está vinculada a un sitio de tu empresa.",
     "saved": "Guardado en este teléfono. Se enviará cuando haya señal. Abre Loqzen más tarde para confirmarlo.",
     "waiting_one": "1 marca por enviar",
     "waiting": "{{count}} marcas por enviar",
@@ -1730,7 +1736,6 @@ export default {
     "already_recorded": "Ya se registró hace un momento",
     "outside_site": "Parece que no estás en el sitio. Tu gerente revisará esta marca.",
     "error_offline": "Sin conexión. Revisa tu señal e inténtalo de nuevo.",
-    "error_unknown_tag": "Esta etiqueta no está vinculada a un sitio de tu empresa.",
     "error_not_loqzen": "Esta no es una etiqueta de Loqzen.",
     "error_second_step": "Todavía no quedó registrado. Activa tu segundo paso y prueba otra vez.",
     "error_failed": "No se pudo registrar tu marca. Inténtalo de nuevo.",

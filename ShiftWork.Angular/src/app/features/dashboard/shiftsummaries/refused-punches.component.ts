@@ -111,6 +111,7 @@ export class RefusedPunchesComponent implements OnChanges {
       case 'unknown_tag': return $localize`:@@refused_punches.unknown_tag:The tag is not linked to a site`;
       case 'nfc_required': return $localize`:@@refused_punches.nfc_required:The site asks for its NFC tag`;
       case 'no_permission': return $localize`:@@refused_punches.no_permission:No permission to clock in or out`;
+      case 'inactive': return $localize`:@@refused_punches.inactive:The person is not active`;
       case 'already_in': return $localize`:@@refused_punches.already_in:Was already clocked in`;
       case 'not_in': return $localize`:@@refused_punches.not_in:Was not clocked in`;
       default: return reason;

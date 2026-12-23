@@ -244,16 +244,69 @@ it.each(['NFC_REQUIRED', 'TAG_NOT_FOUND', 'SITE_NOT_FOUND', 'EVENT_DATE_INVALID'
   expect(w.disk.entries).toMatchObject([{ status: 'failed', errorCode: code }]);
 });
 
-it('a punch the server keeps failing on lets the later ones go, and stays', async () => {
+const failingFirst = (w: ReturnType<typeof world>, statusCode: number) => send(w).mockImplementation(async (e: PunchEntry) => {
+  if (e.eventLogId === 'id-1') throw { statusCode };
+  return { eventLogId: e.eventLogId, eventType: e.eventType, eventDate: e.eventDate };
+});
+const rounds = async (w: ReturnType<typeof world>, n = 12, every = 120_000) => { for (let i = 0; i < n; i++) { await w.outbox.drain(); w.pass(every); } };
+const out = () => punch({ eventType: 'clockout', eventDate: '2026-12-23T21:00:00.000Z' });
+
+it('a punch the server keeps turning down lets the later ones go, and stays', async () => {
   const w = world();
-  send(w).mockImplementation(async (e: PunchEntry) => {
-    if (e.eventLogId === 'id-1') throw { statusCode: 500 };
-    return { eventLogId: e.eventLogId, eventType: e.eventType, eventDate: e.eventDate };
-  });
+  failingFirst(w, 403);
   await w.outbox.add(punch());
-  await w.outbox.add(punch({ eventType: 'clockout', eventDate: '2026-12-23T21:00:00.000Z' }));
-  for (let i = 0; i < 12; i++) { await w.outbox.drain(); w.pass(120_000); }
+  await w.outbox.add(out());
+  await rounds(w);
   expect(w.disk.entries).toMatchObject([{ eventLogId: 'id-1', status: 'pending' }]);
+});
+
+it('a server that is failing holds the order', async () => {
+  const w = world();
+  failingFirst(w, 500);
+  await w.outbox.add(punch());
+  await w.outbox.add(out());
+  await rounds(w);
+  expect(w.disk.entries).toHaveLength(2);
+  expect(w.disk.entries[0].failures).toBeGreaterThanOrEqual(5);
+});
+
+it('a tag tap never passes an older punch still waiting', async () => {
+  const w = world();
+  failingFirst(w, 403);
+  await w.outbox.add(punch());
+  await w.outbox.add({ ...out(), kind: 'tag', tagKey: 'K' });
+  await rounds(w);
+  expect(w.disk.entries).toHaveLength(2);
+});
+
+it('starts counting again after being without signal', async () => {
+  const w = world();
+  send(w).mockRejectedValue({ statusCode: 403 });
+  await w.outbox.add(punch());
+  await rounds(w, 4);
+  send(w).mockRejectedValue(offline);
+  await rounds(w, 1);
+  expect(w.disk.entries[0]).toMatchObject({ refusals: 0, failures: 0 });
+});
+
+it('without a connection the photo loses no patience', async () => {
+  const w = world({ uploadPhoto: noNetwork(), online: jest.fn(async () => false) });
+  await w.outbox.add(punch({ photoUri: 'punch-x.jpg' }));
+  await rounds(w, 50);
+  expect(w.deps.send).not.toHaveBeenCalled();
+  expect(w.disk.entries[0].photoFailures ?? 0).toBe(0);
+});
+
+it('hours without signal do not use up the patience for the photo', async () => {
+  const up = noNetwork();
+  const w = world({ uploadPhoto: up });
+  send(w).mockRejectedValue(offline);
+  await w.outbox.add(punch({ photoUri: 'punch-a.jpg' }));
+  await rounds(w, 8, 1_200_000);
+  up.mockImplementationOnce(async () => { throw new Error('Failed to upload photo: Upload failed: 503 - busy'); });
+  send(w).mockImplementation(async (e: PunchEntry) => ({ ...e }));
+  await w.outbox.drain();
+  expect(w.deps.discardPhoto).not.toHaveBeenCalled();
 });
 
 it('does not look at who is signed in when nothing waits', async () => {

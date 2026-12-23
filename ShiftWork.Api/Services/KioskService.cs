@@ -397,6 +397,7 @@ namespace ShiftWork.Api.Services
 
         private async Task KeepRefusedAsync(string companyId, KioskClockRequest request, Guid eventId, DateTime tapped, DateTime now, string reason)
         {
+            if (!await DevicePunches.RoomToHoldAsync(_context, companyId, request.PersonId)) throw Wait(TimeSpan.FromHours(1));
             var row = new KioskRefusedPunch
             {
                 CompanyId = companyId,

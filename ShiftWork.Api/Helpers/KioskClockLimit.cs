@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.DTOs;
 
 namespace ShiftWork.Api.Helpers
@@ -26,9 +27,11 @@ namespace ShiftWork.Api.Helpers
                 AutoReplenishment = true,
             }));
 
-        public bool TryAcquire(string companyId, int personId)
+        public bool TryAcquire(string companyId, int personId) => TryAcquire(companyId, personId.ToString());
+
+        public bool TryAcquire(string companyId, string who)
         {
-            using var lease = _limiter.AttemptAcquire($"{companyId.ToLowerInvariant()}|{personId}");
+            using var lease = _limiter.AttemptAcquire($"{companyId.ToLowerInvariant()}|{who}");
             return lease.IsAcquired;
         }
 
@@ -59,8 +62,15 @@ namespace ShiftWork.Api.Helpers
         {
             var limiter = context.HttpContext.RequestServices.GetRequiredService<KioskClockLimiter>();
             var companyId = context.RouteData.Values["companyId"]?.ToString() ?? string.Empty;
-            if (int.TryParse(context.HttpContext.User.FindFirst("personId")?.Value, out var personId)
-                && !limiter.TryAcquire($"phone|{companyId}", personId))
+            // The older route also takes what a manager types for others, which is not limited here.
+            var other = context.ActionArguments.Values.OfType<ShiftEventDto>().FirstOrDefault()?.PersonId;
+            // An account that gets no claims for the company is limited by itself.
+            var user = context.HttpContext.User;
+            var caller = int.TryParse(user.FindFirst("personId")?.Value, out var personId)
+                ? (other == null || other == personId ? personId.ToString() : null)
+                : other == null ? UserClaims.AccountId(user)?.ToString() : null;
+            if (caller != null
+                && !limiter.TryAcquire($"phone|{companyId}", caller))
             {
                 context.HttpContext.Response.Headers.RetryAfter = "60";
                 context.Result = new ObjectResult(new { code = "punch_try_later", message = "Too many punches at once. It will be sent again." }) { StatusCode = 429 };

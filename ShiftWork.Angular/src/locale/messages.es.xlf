@@ -3842,6 +3842,14 @@
         <source>After:</source>
         <target state="translated">Después:</target>
       </trans-unit>
+      <trans-unit id="day_correction.time_corrected" datatype="html">
+        <source>time corrected by <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</source>
+        <target state="translated">hora corregida en <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</target>
+      </trans-unit>
+      <trans-unit id="day_correction.arrived_late" datatype="html">
+        <source>arrived <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h later</source>
+        <target state="translated">llegó <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h más tarde</target>
+      </trans-unit>
       <trans-unit id="day_correction.error_load" datatype="html">
         <source>The day couldn't be loaded. Close this and try again.</source>
         <target state="translated">No se pudo cargar el día. Cierra esto e inténtalo de nuevo.</target>
@@ -7335,6 +7343,10 @@ What would you like to do?</source>
       <trans-unit id="refused_punches.too_old" datatype="html">
         <source>Arrived more than 7 days late</source>
         <target>Llegó más de 7 días tarde</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.inactive" datatype="html">
+        <source>The person is not active</source>
+        <target>La persona no está activa</target>
       </trans-unit>
       <trans-unit id="refused_punches.unknown_site" datatype="html">
         <source>The site no longer exists</source>

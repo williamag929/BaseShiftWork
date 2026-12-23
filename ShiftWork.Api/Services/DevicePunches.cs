@@ -17,6 +17,9 @@ namespace ShiftWork.Api.Services
         /// <summary>In place of a tablet's id on a punch from a phone that is held for the office.</summary>
         public const string PhoneSource = "phone";
 
+        /// <summary>Held rows one person can add in a day, on any route. Past it the device keeps the punch and tries later.</summary>
+        public const int MaxHeldPerDay = 100;
+
         /// <summary>Said in EventObject when the time was moved because the phone's clock was wrong.</summary>
         public static string? ClockNote(TimeSpan correction) =>
             correction == TimeSpan.Zero ? null : $"{{\"clockCorrectedSeconds\":{(long)correction.TotalSeconds}}}";
@@ -56,11 +59,23 @@ namespace ShiftWork.Api.Services
         }
 
         /// <summary>Keeps a punch that is not counted, for the office to look at.</summary>
-        public static async Task HoldForOfficeAsync(ShiftWorkContext context, KioskRefusedPunch punch)
+        public static Task<bool> IsInactiveAsync(ShiftWorkContext context, string companyId, int personId) =>
+            context.Persons.AnyAsync(p => p.PersonId == personId && p.CompanyId == companyId && p.Status == "Inactive");
+
+        public static async Task<bool> HoldForOfficeAsync(ShiftWorkContext context, KioskRefusedPunch punch)
         {
-            if (await context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == punch.CompanyId && r.EventLogId == punch.EventLogId)) return;
+            if (await context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == punch.CompanyId && r.EventLogId == punch.EventLogId)) return true;
+            if (!await RoomToHoldAsync(context, punch.CompanyId, punch.PersonId)) return false;
             context.KioskRefusedPunches.Add(punch);
             await context.SaveChangesAsync();
+            return true;
+        }
+
+        public static async Task<bool> RoomToHoldAsync(ShiftWorkContext context, string companyId, int personId)
+        {
+            var since = DateTime.UtcNow.AddDays(-1);
+            return await context.KioskRefusedPunches.CountAsync(r =>
+                r.CompanyId == companyId && r.PersonId == personId && r.RecordedAt > since) < MaxHeldPerDay;
         }
 
         public static string? Cut(string? text, int length) => text?.Length > length ? text[..length] : text;

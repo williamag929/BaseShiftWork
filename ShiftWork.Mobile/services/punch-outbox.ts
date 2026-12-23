@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { File, Paths } from 'expo-file-system';
+import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
 import { dbService } from './db';
 import { kioskService } from './kiosk.service';
@@ -8,7 +9,7 @@ import { nfcPunchService } from './nfc-punch.service';
 import { phonePunchService } from './phone-punch.service';
 import { punchReminders } from './punch-reminders';
 import { PunchOutbox, type NewPunch, type PunchEntry, type PunchOutcome, type SentPunch } from './punch-outbox.service';
-import { hasSession } from './session';
+import { getAccessToken, hasSession } from './session';
 import { uploadService } from './upload.service';
 import { clearActiveClockInAt, getActiveClockInAt, saveActiveClockInAt } from '@/utils';
 import { getCompanyId, getUserData } from '@/utils/storage.utils';
@@ -59,7 +60,8 @@ async function setAside(text: string): Promise<void> {
   if (!list.includes(text)) await AsyncStorage.setItem(UNREADABLE, JSON.stringify([...list, text]));
 }
 
-export const unreadablePunches = (): Promise<string[]> => listOf(UNREADABLE);
+export const unreadablePunches = async (): Promise<string[]> => [...(await listOf(SHARED)), ...(await listOf(UNREADABLE))];
+export const unreadableIsNew = async (): Promise<boolean> => (await listOf(UNREADABLE)).length > 0;
 
 export async function unreadablePunchesShared(): Promise<void> {
   const [kept, shared] = [await listOf(UNREADABLE), await listOf(SHARED)];
@@ -114,9 +116,19 @@ export const outbox = new PunchOutbox({
     return signedIn && user?.personId && companyId ? { companyId, personId: Number(user.personId) } : null;
   },
   findPhoto,
+  online: async () => {
+    try {
+      const state = await Network.getNetworkStateAsync();
+      return state.isConnected !== false && state.isInternetReachable !== false;
+    } catch {
+      return true;
+    }
+  },
   uploadPhoto: (uri) => uploadService.uploadPhoto(uri),
-  send: (entry) => {
+  send: async (entry) => {
     const { companyId, personId, eventLogId, eventDate, geoLocation, device } = entry;
+    // Renewing the sign-in can take long, and must not look like a wrong clock: it is done before reading it.
+    await getAccessToken().catch(() => null);
     // What the phone says the time is now: the server can tell a wrong clock from a late punch.
     const sentAt = new Date().toISOString();
     return entry.kind === 'tag'

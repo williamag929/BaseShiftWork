@@ -31,18 +31,29 @@ namespace ShiftWork.Api.Services
 
         public Task<ShiftEvent> RecordKeptPunchAsync(ShiftEventDto shiftEventDto) => CreateAsync(shiftEventDto, checkTransition: false);
 
-        public async Task HoldRefusedPhonePunchAsync(ShiftEventDto dto, string reason)
+        public async Task<bool> HoldRefusedPhonePunchAsync(ShiftEventDto dto, string reason)
         {
-            if (!await _context.Persons.AnyAsync(p => p.PersonId == dto.PersonId && p.CompanyId == dto.CompanyId)) return;
-            await DevicePunches.HoldForOfficeAsync(_context, new KioskRefusedPunch
+            if (!await _context.Persons.AnyAsync(p => p.PersonId == dto.PersonId && p.CompanyId == dto.CompanyId)) return true;
+            var type = PunchTypes.Normalize(dto.EventType)!;
+            var at = PunchTime.Utc(dto.EventDate);
+
+            await using var only = await DevicePunches.LockAsync(_context, dto.CompanyId!, dto.PersonId);
+            // Older apps send no id, or a new one each try: the same tap is known by its time.
+            var from = at - DevicePunches.SameTap;
+            var to = at + DevicePunches.SameTap;
+            var listed = await _context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == dto.CompanyId && r.PersonId == dto.PersonId
+                && r.EventType == type && r.EventDate > from && r.EventDate < to);
+            var held = listed || await DevicePunches.HoldForOfficeAsync(_context, new KioskRefusedPunch
             {
                 CompanyId = dto.CompanyId!, PersonId = dto.PersonId,
                 EventLogId = dto.EventLogId == Guid.Empty ? Guid.NewGuid() : dto.EventLogId,
-                EventType = PunchTypes.Normalize(dto.EventType)!, EventDate = PunchTime.Utc(dto.EventDate),
+                EventType = type, EventDate = at,
                 LocationId = dto.LocationId, KioskDevice = DevicePunches.Cut(dto.KioskDevice, 200),
                 PhotoUrl = DevicePunches.Cut(dto.PhotoUrl, 2048), GeoLocation = DevicePunches.Cut(dto.GeoLocation, 200),
                 Tablet = DevicePunches.PhoneSource, Reason = reason, RecordedAt = DateTime.UtcNow,
             });
+            if (only != null) await only.CommitAsync();
+            return held;
         }
 
         private async Task<ShiftEvent> CreateAsync(ShiftEventDto shiftEventDto, bool checkTransition)

@@ -8,12 +8,13 @@ import type { NfcPunchErrorKind, NfcPunchState } from '@/hooks/useNfcPunch';
 
 const ERROR_TEXT: Record<NfcPunchErrorKind, string> = {
   offline: 'nfc.error_offline',
-  unknown_tag: 'nfc.error_unknown_tag',
+  unknown_tag: 'punch.tag_unknown',
+  not_loqzen: 'nfc.error_not_loqzen',
   signed_out: 'nfc.sign_in_first',
   second_step: 'nfc.error_second_step',
-  review: 'punch.refused_text',
-  already_in: 'punch.already_in',
-  not_in: 'punch.not_in',
+  review: 'punch.tag_review',
+  already_in: 'punch.tag_already_in',
+  not_in: 'punch.tag_not_in',
   rejected: 'nfc.error_failed',
   failed: 'nfc.error_failed',
 };

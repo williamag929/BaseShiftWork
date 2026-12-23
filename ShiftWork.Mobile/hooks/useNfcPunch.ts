@@ -9,7 +9,7 @@ import { outbox, punchNow, sentEvent } from '@/services/punch-outbox';
 import { FINAL_CODES } from '@/services/punch-outbox.service';
 import type { NfcPunchResult, ShiftEventDto } from '@/types/api';
 
-export type NfcPunchErrorKind = 'offline' | 'unknown_tag' | 'signed_out' | 'second_step' | 'review' | 'already_in' | 'not_in' | 'rejected' | 'failed';
+export type NfcPunchErrorKind = 'offline' | 'unknown_tag' | 'signed_out' | 'second_step' | 'not_loqzen' | 'review' | 'already_in' | 'not_in' | 'rejected' | 'failed';
 
 export type NfcPunchState =
   | { status: 'idle' }
