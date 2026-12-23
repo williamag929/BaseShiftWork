@@ -59,6 +59,7 @@ import {
   LzSummaryStripComponent,
   toLzShiftStatus
 } from 'src/app/shared/ui';
+import { punchProblem } from '../../../shared/punch-problem';
 
 @Component({
   selector: 'app-schedule-grid',
@@ -282,7 +283,7 @@ export class ScheduleGridComponent implements OnInit {
       },
       error: (err) => {
         console.error('Failed to report sick', err);
-        alert('Failed to report sick. Please try again.');
+        alert(punchProblem(err, $localize`:@@schedule_grid.sick_failed:Failed to report sick. Please try again.`));
       }
     });
   }

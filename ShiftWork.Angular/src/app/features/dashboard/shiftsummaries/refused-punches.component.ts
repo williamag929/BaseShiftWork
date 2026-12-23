@@ -93,9 +93,12 @@ export class RefusedPunchesComponent implements OnChanges {
   }
 
   typeLabel(type: string): string {
-    return type.toLowerCase() === 'clockin'
-      ? $localize`:@@refused_punches.in:Clock in`
-      : $localize`:@@refused_punches.out:Clock out`;
+    switch (type.toLowerCase()) {
+      case 'clockin': return $localize`:@@refused_punches.in:Clock in`;
+      case 'break_start': return $localize`:@@refused_punches.break_start:Break starts`;
+      case 'break_end': return $localize`:@@refused_punches.break_end:Break ends`;
+      default: return $localize`:@@refused_punches.out:Clock out`;
+    }
   }
 
   reasonLabel(reason: string): string {

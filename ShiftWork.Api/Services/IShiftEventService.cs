@@ -16,6 +16,7 @@ namespace ShiftWork.Api.Services
         /// so the phone should try again later.
         /// </summary>
         Task<bool> HoldRefusedPhonePunchAsync(ShiftEventDto shiftEventDto, string reason);
+        Task<bool> IsInactiveAsync(string companyId, int personId);
 
         /// <summary>
         /// Throws <see cref="NfcRequiredException"/> when a clock-in/out would land on a site with

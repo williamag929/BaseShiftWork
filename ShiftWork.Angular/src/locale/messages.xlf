@@ -5395,6 +5395,36 @@ What would you like to do?</source>
       <trans-unit id="schedule.offer_not_sent" datatype="html">
         <source>It didn't reach them. They may not have the app, or notifications are off in Settings. Call them instead.</source>
       </trans-unit>
+      <trans-unit id="punch.other_person" datatype="html">
+        <source>You can only record your own times.</source>
+      </trans-unit>
+      <trans-unit id="punch.refused" datatype="html">
+        <source>It was not accepted. The office has it.</source>
+      </trans-unit>
+      <trans-unit id="punch.nfc_required" datatype="html">
+        <source>This site requires tapping its NFC tag to clock in or out.</source>
+      </trans-unit>
+      <trans-unit id="punch.time_invalid" datatype="html">
+        <source>Its time is not accepted. The office has it.</source>
+      </trans-unit>
+      <trans-unit id="punch.try_later" datatype="html">
+        <source>Too many at once. Wait a minute and try again.</source>
+      </trans-unit>
+      <trans-unit id="punch.conflict" datatype="html">
+        <source>That is already recorded, or does not match the current status.</source>
+      </trans-unit>
+      <trans-unit id="punch.save_failed" datatype="html">
+        <source>The time could not be recorded.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.sick_failed" datatype="html">
+        <source>Failed to report sick. Please try again.</source>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_start" datatype="html">
+        <source>Break starts</source>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_end" datatype="html">
+        <source>Break ends</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>
