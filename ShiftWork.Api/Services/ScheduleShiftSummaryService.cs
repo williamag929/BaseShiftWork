@@ -127,7 +127,7 @@ namespace ShiftWork.Api.Services
                         ApprovedWithoutHours = !changed && approval is { Status: ShiftSummaryApprovalService.Approved, ApprovedMinutes: null },
                         ApprovedBy = approval?.ApprovedBy,
                         ApprovedAt = approval?.ApprovedAt,
-                        ApprovedByThemselves = false && !changed && approval is { Status: ShiftSummaryApprovalService.Approved } && approval.ApprovedBy == person,
+                        ApprovedByThemselves = !changed && approval is { Status: ShiftSummaryApprovalService.Approved } && approval.ApprovedBy == person,
                     };
                 })
                 .OrderBy(r => r.Day).ThenBy(r => r.PersonName).ThenBy(r => r.LocationName)

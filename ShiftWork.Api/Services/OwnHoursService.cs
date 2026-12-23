@@ -13,7 +13,7 @@ namespace ShiftWork.Api.Services
         public const string Self = "self";
 
         /// <summary>Null for somebody else's day.</summary>
-        public string? Approval(int personId) => null;
+        public string? Approval(int personId) => !People.Contains(personId) ? null : SomebodyElseCanApprove ? Another : Self;
     }
 
     public interface IOwnHoursService

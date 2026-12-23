@@ -74,7 +74,7 @@ namespace ShiftWork.Api.Services
                 s.Shift.ClockInId, s.Shift.ClockOutId, s.LocationId,
                 Wall(s.Shift.InUtc, zone(s.Shift.LocationId)), Wall(s.Shift.OutUtc, zone(s.Shift.LocationId)),
                 BreakOf(s), s.Shift.BreakAutoDeducted, s.Shift.WorkedMinutes, ScheduleShiftSummaryService.IssueFor(new[] { s.Shift }),
-                NotesOf(s.Shift, punches), new List<PunchPhotoDto>())).ToList(), corrections,
+                NotesOf(s.Shift, punches), PhotosOf(s.Shift, punches))).ToList(), corrections,
                 await AnswersAsync(companyId, shifts, zone));
         }
 
