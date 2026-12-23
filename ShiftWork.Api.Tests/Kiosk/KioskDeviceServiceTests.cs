@@ -216,6 +216,8 @@ public class KioskDeviceServiceTests
         Assert.False(await _sut.AnswersBelongToCallerAsync(Answer(theirs, 2), PhoneSession("1")));
         Assert.False(await _sut.AnswersBelongToCallerAsync(Answer(mine, 2), PhoneSession("1")));
         Assert.False(await _sut.AnswersBelongToCallerAsync(Answer(Guid.NewGuid(), 1), PhoneSession("1")));
+        // A question deleted while the answer was on its way: the answer is kept.
+        Assert.True(await _sut.AnswersBelongToCallerAsync(Answer(mine, 999_999), PhoneSession("1")));
     }
 
     [Fact]
@@ -240,6 +242,25 @@ public class KioskDeviceServiceTests
         await _context.SaveChangesAsync();
 
         Assert.True(await _sut.AnswersBelongToCallerAsync(answers, PhoneSession("1")));
+    }
+
+    [Theory]
+    [InlineData("shift-events.create", true)]
+    [InlineData("shift-events.read", false)]
+    public async Task Answers_ForSomebodyElse_NeedARoleThatMayPunchThere(string permission, bool allowed)
+    {
+        var theirs = Guid.NewGuid();
+        _context.ShiftEvents.Add(new ShiftEvent { EventLogId = theirs, CompanyId = "1", PersonId = 8, EventType = "clockout", EventDate = _now });
+        _context.KioskQuestions.Add(new KioskQuestion { KioskQuestionId = 1, CompanyId = "1", QuestionText = "Q", QuestionType = "yes_no" });
+        _context.CompanyUsers.Add(new CompanyUser { CompanyUserId = "cu-7", Uid = "7", Email = "desk@x.com", DisplayName = "Desk", CompanyId = "1" });
+        _context.Roles.Add(new Role { RoleId = 91, Name = "Desk", Description = "", CompanyId = "1" });
+        _context.Permissions.Add(new Permission { PermissionId = 91, Key = permission, Name = permission });
+        _context.RolePermissions.Add(new RolePermission { RoleId = 91, PermissionId = 91 });
+        _context.UserRoles.Add(new UserRole { CompanyUserId = "cu-7", RoleId = 91, CompanyId = "1" });
+        await _context.SaveChangesAsync();
+
+        Assert.Equal(allowed, await _sut.AnswersBelongToCallerAsync(
+            new List<KioskAnswer> { new() { ShiftEventId = theirs, KioskQuestionId = 1, AnswerText = "yes" } }, PhoneSession("1")));
     }
 
     [Fact]

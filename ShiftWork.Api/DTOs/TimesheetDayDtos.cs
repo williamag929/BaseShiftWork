@@ -13,7 +13,7 @@ namespace ShiftWork.Api.DTOs
 
     /// <param name="At">Wall time of the punch the answer was given at.</param>
     /// <param name="Question">Null when the question was deleted.</param>
-    public record TimesheetAnswerDto(string? At, string? Question, string Answer);
+    public record TimesheetAnswerDto(string? At, string? Question, string Answer, string? Type = null);
 
     /// <param name="Version">Sent back with a correction, so nobody overwrites times they have not seen.</param>
     public record TimesheetDayDto(int PersonId, string PersonName, DateOnly Day, string Version,

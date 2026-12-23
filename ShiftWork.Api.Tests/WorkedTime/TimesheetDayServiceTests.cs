@@ -57,9 +57,44 @@ public class TimesheetDayServiceTests : IDisposable
 
         var day = await Read();
 
-        // In the order the questions are asked. The text of another company's question, or of a deleted one, is not shown.
-        Assert.Equal(new (string?, string?, string)[] { ("15:30", null, "x"), ("15:30", "Did you take your break?", "Yes"), ("15:30", "Were you hurt today?", "No") },
+        // In the order the questions are asked. An answer to another company's question is not shown.
+        Assert.Equal(new (string?, string?, string)[] { ("15:30", "Did you take your break?", "Yes"), ("15:30", "Were you hurt today?", "No") },
             day.Answers.Select(a => (a.At, a.Question, a.Answer)));
+    }
+
+    [Fact]
+    public async Task AnAnswer_ShowsTheQuestionAsItWasAsked()
+    {
+        _w.Punch(5, "clockin", Utc(1, 5, 7), SiteA);
+        _w.Punch(5, "clockout", Utc(1, 5, 15, 30), SiteA);
+        await _w.Db.SaveChangesAsync();
+        var punch = _w.Db.ShiftEvents.Single(e => e.EventType == "clockout").EventLogId;
+        _w.Db.KioskQuestions.Add(new KioskQuestion { KioskQuestionId = 1, CompanyId = CompanyId, QuestionText = "New wording", QuestionType = "yes_no" });
+        _w.Db.KioskAnswers.AddRange(
+            new KioskAnswer { ShiftEventId = punch, KioskQuestionId = 1, AnswerText = "No", QuestionText = "Old wording" },
+            new KioskAnswer { ShiftEventId = punch, KioskQuestionId = 2, AnswerText = "Yes", QuestionText = "Since deleted" },
+            new KioskAnswer { ShiftEventId = punch, KioskQuestionId = 3, AnswerText = "older row" });
+
+        var day = await Read();
+
+        Assert.Equal(new (string?, string?)[] { ("Since deleted", null), (null, null), ("Old wording", "yes_no") },
+            day.Answers.Select(a => (a.Question, a.Type)));
+    }
+
+    [Fact]
+    public async Task AnswersOfANightShift_AreInTheOrderTheyWereGiven()
+    {
+        _w.Punch(5, "clockin", Utc(1, 6, 3), SiteA);
+        _w.Punch(5, "clockout", Utc(1, 6, 11), SiteA);
+        await _w.Db.SaveChangesAsync();
+        Guid Id(string type) => _w.Db.ShiftEvents.Single(e => e.EventType == type).EventLogId;
+        _w.Db.KioskAnswers.AddRange(
+            new KioskAnswer { ShiftEventId = Id("clockout"), KioskQuestionId = 1, AnswerText = "morning" },
+            new KioskAnswer { ShiftEventId = Id("clockin"), KioskQuestionId = 1, AnswerText = "evening" });
+
+        var day = await Read();
+
+        Assert.Equal(new (string?, string)[] { ("22:00", "evening"), ("06:00", "morning") }, day.Answers.Select(a => (a.At, a.Answer)));
     }
 
     [Fact]

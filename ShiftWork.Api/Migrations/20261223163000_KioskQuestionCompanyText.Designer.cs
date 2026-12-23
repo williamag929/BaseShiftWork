@@ -1422,10 +1422,16 @@ namespace ShiftWork.Api.Migrations
                     b.Property<int>("KioskQuestionId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("QuestionText")
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
                     b.Property<Guid>("ShiftEventId")
                         .HasColumnType("uuid");
 
                     b.HasKey("KioskAnswerId");
+
+                    b.HasIndex("ShiftEventId");
 
                     b.ToTable("KioskAnswers", (string)null);
                 });
