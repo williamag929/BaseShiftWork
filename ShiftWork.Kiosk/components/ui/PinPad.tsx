@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing, radius } from '@/styles/tokens';
+import { MAX_FONT_SCALE, PAD } from '@/services/look';
 import { Ionicons } from '@expo/vector-icons';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -20,6 +21,7 @@ interface PinPadProps {
   style?: ViewStyle;
   error?: boolean;
   keySize?: number;
+  keyGap?: number;
   deleteLabel: string;
 }
 
@@ -79,7 +81,7 @@ function AnimatedKey({
         {isDel ? (
           <Ionicons name="backspace-outline" size={32} color={colors.text} />
         ) : (
-          <Text style={styles.keyDigit}>{keyValue}</Text>
+          <Text style={styles.keyDigit} maxFontSizeMultiplier={MAX_FONT_SCALE}>{keyValue}</Text>
         )}
       </Pressable>
     </Animated.View>
@@ -95,6 +97,7 @@ export function PinPad({
   style,
   error = false,
   keySize = 82,
+  keyGap = spacing.md,
   deleteLabel,
 }: PinPadProps) {
   const shakeX = useRef(new Animated.Value(0)).current;
@@ -146,7 +149,7 @@ export function PinPad({
       </Animated.View>
 
       {/* Key grid */}
-      <View style={[styles.grid, { width: keySize * 3 + spacing.md * 2 }]}>
+      <View style={[styles.grid, { width: keySize * 3 + keyGap * 2, gap: keyGap }]}>
         {KEYS.map((key, idx) => {
           if (key === '') return <View key={idx} style={{ width: keySize, height: keySize }} />;
           return (
@@ -160,13 +163,13 @@ export function PinPad({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', gap: spacing.md },
+  container: { alignItems: 'center', gap: PAD.gap },
   dotsRow: {
     flexDirection: 'row',
     gap: spacing.xl,
-    marginBottom: spacing.sm,
+    marginBottom: PAD.dotsMargin,
   },
-  dot: { width: 20, height: 20, borderRadius: radius.full, borderWidth: 2, borderColor: colors.textSecondary, backgroundColor: 'transparent' },
+  dot: { width: PAD.dot, height: PAD.dot, borderRadius: radius.full, borderWidth: 2, borderColor: colors.textSecondary, backgroundColor: 'transparent' },
   dotFilled: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
@@ -175,7 +178,7 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
     backgroundColor: colors.danger,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   key: { borderRadius: radius.full, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.surfaceBorder, justifyContent: 'center', alignItems: 'center' },
   keyPressed: { backgroundColor: colors.surfaceBorder },
   keyDel: { backgroundColor: 'transparent', borderColor: 'transparent' },

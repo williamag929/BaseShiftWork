@@ -18,6 +18,8 @@ import { ActivationCodeForm } from '@/components/ActivationCodeForm';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { logger } from '@/utils/logger';
 import { useTranslation } from '@/i18n';
+import { Ionicons } from '@expo/vector-icons';
+import { CONTROL_BORDER } from '@/services/look';
 import type { KioskActivation, KioskLocation } from '@/types';
 
 type Step = 'code' | 'location';
@@ -131,8 +133,13 @@ export default function SetupScreen() {
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selectedLocation?.locationId === loc.locationId }}
                 >
-                  <Text style={styles.locationName}>{loc.name}</Text>
-                  {loc.address && <Text style={styles.locationAddress}>{loc.address}</Text>}
+                  <View style={styles.locationText}>
+                    <Text style={styles.locationName}>{loc.name}</Text>
+                    {loc.address && <Text style={styles.locationAddress}>{loc.address}</Text>}
+                  </View>
+                  {selectedLocation?.locationId === loc.locationId && (
+                    <Ionicons name="checkmark-circle" size={28} color={colors.primary} />
+                  )}
                 </Pressable>
               ))}
 
@@ -144,6 +151,8 @@ export default function SetupScreen() {
                 ]}
                 onPress={handleActivate}
                 disabled={!selectedLocation || loading}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !selectedLocation || loading, busy: loading }}
               >
                 {loading ? (
                   <ActivityIndicator color={colors.textOnPrimary} />
@@ -154,6 +163,7 @@ export default function SetupScreen() {
 
               <Pressable
                 style={styles.backLink}
+                accessibilityRole="button"
                 onPress={() => activation && loadLocations(activation)}
               >
                 <Text style={styles.backLinkText}>{t('kiosk_app.retry')}</Text>
@@ -161,7 +171,7 @@ export default function SetupScreen() {
             </>
           )}
 
-          {error !== '' && <Text style={styles.error}>{error}</Text>}
+          {error !== '' && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -187,7 +197,8 @@ const styles = StyleSheet.create({
   buttonDisabled: { backgroundColor: colors.textMuted },
   buttonPressed: { backgroundColor: colors.primaryDark },
   buttonText: { ...typography.title, color: colors.textOnPrimary },
-  locationRow: { minHeight: 56, backgroundColor: colors.surfaceElevated, borderRadius: radius.md, padding: spacing.md, borderWidth: 1.5, borderColor: colors.surfaceBorder },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 56, backgroundColor: colors.surfaceElevated, borderRadius: radius.md, padding: spacing.md, borderWidth: 1.5, borderColor: CONTROL_BORDER },
+  locationText: { flex: 1 },
   locationRowSelected: { borderColor: colors.primary, borderWidth: 3 },
   locationRowPressed: { opacity: 0.8 },
   locationName: { ...typography.title, color: colors.text },

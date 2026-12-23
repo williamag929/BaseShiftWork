@@ -1556,6 +1556,8 @@
   "kiosk_app.all_set":                 { "en": "You're all set. Have a great shift!",                                  "es": "Todo listo. ¡Que tengas un buen turno!" },
   "kiosk_app.done":                    { "en": "Done",                                                                 "es": "Listo" },
   "kiosk_app.skip_all":                { "en": "Skip all · Done",                                                      "es": "Omitir todo · Listo" },
+  "kiosk_app.skip_unacknowledged":     { "en": "Skip without acknowledging",                                           "es": "Omitir sin reconocer" },
+  "kiosk_app.skip_note":               { "en": "A safety message without your acknowledgment stays pending and will show again.", "es": "Un mensaje de seguridad sin tu reconocimiento queda pendiente y volverá a aparecer." },
   "kiosk_app.bulletin_badge":          { "en": "{{priority}} BULLETIN",                                                "es": "BOLETÍN {{priority}}" },
   "kiosk_app.safety_badge":            { "en": "SAFETY · {{type}}",                                                    "es": "SEGURIDAD · {{type}}" },
   "kiosk_app.got_it_done":             { "en": "Got it · Done",                                                        "es": "Entendido · Listo" },

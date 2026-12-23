@@ -73,6 +73,8 @@ export interface ShiftEventDto {
   /** Output only: "Inside" | "Outside" | "Unknown". */
   geofenceStatus?: string;
   geofenceDistanceMeters?: number;
+  /** Still on this phone, waiting to be sent. */
+  pending?: boolean;
 }
 
 export type CredentialExpiryStatus = 'Valid' | 'ExpiringSoon' | 'Expired';
@@ -201,11 +203,13 @@ export interface ApiError {
 }
 
 export interface NfcPunchRequest {
+  personId?: number;
   tagKey: string;
   /** Client-generated; reused on retry so a saved punch is never recorded twice. */
   eventLogId: string;
   /** Tap time, ISO UTC. */
   eventDate: string;
+  sentAt?: string;
   geoLocation?: string;
   device?: string;
 }

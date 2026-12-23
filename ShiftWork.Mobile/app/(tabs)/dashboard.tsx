@@ -79,9 +79,9 @@ function MyDay() {
         {today.map((e) => (
           <Row
             key={e.eventLogId}
-            icon={e.geofenceStatus === 'Outside' ? 'alert-circle-outline' : 'checkmark-circle-outline'}
+            icon={e.pending ? 'time-outline' : e.geofenceStatus === 'Outside' ? 'alert-circle-outline' : 'checkmark-circle-outline'}
             title={`${labelOf(t, 'event', e.eventType)}, ${formatTime(e.eventDate)}`}
-            text={e.geofenceStatus === 'Inside' ? t('today.at_site') : e.geofenceStatus === 'Outside' ? t('today.away') : null}
+            text={e.pending ? t('punch.row_waiting') : e.geofenceStatus === 'Inside' ? t('today.at_site') : e.geofenceStatus === 'Outside' ? t('today.away') : null}
           />
         ))}
       </Rows>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Animated, ScrollView, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -29,6 +29,7 @@ export default function SuccessScreen() {
   const pinUnchecked = useSessionStore((s) => s.pinUnchecked);
   const resetSession = useSessionStore((s) => s.reset);
 
+  const compact = useWindowDimensions().height < 700;
   const [undone, setUndone] = useState(false);
   const [eventTime] = useState(() =>
     new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
@@ -137,12 +138,12 @@ export default function SuccessScreen() {
 
   if (commitError) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
-        <View style={styles.center}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]} edges={['bottom', 'left', 'right']}>
+        <View style={styles.center} accessibilityLiveRegion="assertive">
           <Ionicons name="alert-circle" size={112} color={colors.danger} />
           <Text style={styles.errTitle}>{t('kiosk_app.commit_error_title')}</Text>
           <Text style={styles.errBody}>{t('kiosk_app.commit_error_body')}</Text>
-          <Pressable style={styles.okBtn} onPress={goHome}>
+          <Pressable style={styles.okBtn} onPress={goHome} accessibilityRole="button">
             <Text style={styles.okText}>{t('kiosk_app.commit_error_ok')}</Text>
           </Pressable>
         </View>
@@ -154,44 +155,51 @@ export default function SuccessScreen() {
   const bgColor = clockType === 'ClockIn' ? colors.clockIn : colors.clockOut;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: bgColor }]}>
-      <View style={styles.center}>
-        <Animated.View style={[styles.iconWrapper, { transform: [{ scale }] }]}>
-          <Ionicons name={undone ? 'close-circle' : 'checkmark-circle'} size={128} color={colors.textOnPrimary} />
+    <SafeAreaView style={[styles.safe, { backgroundColor: bgColor }]} edges={['bottom', 'left', 'right']}>
+      {/* Undo stays below the scrolling part, so no name or font size pushes it off the screen. */}
+      <ScrollView contentContainerStyle={[styles.center, compact && styles.centerCompact]}>
+        <Animated.View style={{ transform: [{ scale }] }}>
+          <Ionicons name={undone ? 'close-circle' : 'checkmark-circle'} size={compact ? 80 : 128} color={colors.textOnPrimary} />
         </Animated.View>
 
-        <Text style={styles.name}>{employee?.name ?? t('kiosk_app.employee_fallback')}</Text>
-        {undone ? (
-          <Text style={styles.label}>{t('kiosk_app.punch_cancelled')}</Text>
-        ) : (
-          <>
-            <Text style={styles.label}>{label}</Text>
-            <Text style={styles.time}>{eventTime}</Text>
-            {pinUnchecked && <Text style={styles.label}>{t('kiosk_app.pin_checked_later')}</Text>}
-            {canUndo && (
-            <Pressable
-              style={({ pressed }) => [styles.undoBtn, pressed && { opacity: 0.7 }]}
-              onPress={handleUndo}
-              accessibilityRole="button"
-            >
-              <Text style={styles.undoText}>{t('kiosk_app.undo')}</Text>
-            </Pressable>
-            )}
-          </>
-        )}
-      </View>
+        <View style={styles.what} accessibilityLiveRegion="polite">
+          <Text style={[styles.name, compact && styles.nameCompact]} numberOfLines={2}>
+            {employee?.name ?? t('kiosk_app.employee_fallback')}
+          </Text>
+          <Text style={styles.label}>{undone ? t('kiosk_app.punch_cancelled') : label}</Text>
+          {!undone && <Text style={[styles.time, compact && styles.timeCompact]}>{eventTime}</Text>}
+          {!undone && pinUnchecked && <Text style={styles.label}>{t('kiosk_app.pin_checked_later')}</Text>}
+        </View>
+      </ScrollView>
+
+      {!undone && canUndo && (
+        <View style={[styles.footer, compact && styles.footerCompact]}>
+          <Pressable
+            style={({ pressed }) => [styles.undoBtn, pressed && { opacity: 0.7 }]}
+            onPress={handleUndo}
+            accessibilityRole="button"
+          >
+            <Text style={styles.undoText}>{t('kiosk_app.undo')}</Text>
+          </Pressable>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.md, padding: spacing.xl },
-  iconWrapper: { marginBottom: spacing.sm },
+  center: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.md, padding: spacing.xl },
+  centerCompact: { gap: spacing.sm, padding: spacing.md },
+  what: { alignItems: 'center', gap: spacing.sm },
+  footer: { alignItems: 'center', paddingBottom: spacing.xl },
+  footerCompact: { paddingBottom: spacing.md },
+  nameCompact: { fontSize: 32 },
+  timeCompact: { fontSize: 44, marginTop: 0 },
   name: { fontSize: 40, fontWeight: '700' as const, color: colors.textOnPrimary, textAlign: 'center' },
   label: { ...typography.h3, color: colors.textOnPrimary, textAlign: 'center' },
   time: { fontSize: 64, fontWeight: '600' as const, color: colors.textOnPrimary, marginTop: spacing.sm },
-  undoBtn: { marginTop: spacing.xl, minHeight: 64, minWidth: 240, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xxl, borderRadius: radius.full, borderWidth: 2, borderColor: colors.textOnPrimary },
+  undoBtn: { minHeight: 64, minWidth: 240, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xxl, borderRadius: radius.full, borderWidth: 2, borderColor: colors.textOnPrimary },
   undoText: { ...typography.title, color: colors.textOnPrimary },
   errTitle: { ...typography.h2, color: colors.text, textAlign: 'center' },
   errBody: { ...typography.body, color: colors.textSecondary, textAlign: 'center', maxWidth: 420 },

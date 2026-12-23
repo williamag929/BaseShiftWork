@@ -17,6 +17,7 @@ import { useSessionStore } from '@/store/sessionStore';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
+import { CONTROL_BORDER } from '@/services/look';
 
 const TIMEOUT_MS = 60_000;
 const COUNTDOWN_SECONDS = 1;
@@ -129,7 +130,7 @@ export default function PhotoScreen() {
             : t('kiosk_app.camera_blocked')}
         </Text>
         {permission.canAskAgain && (
-          <Pressable style={styles.btn} onPress={requestPermission}>
+          <Pressable style={styles.btn} onPress={requestPermission} accessibilityRole="button">
             <Text style={styles.btnText}>{t('kiosk_app.grant_camera')}</Text>
           </Pressable>
         )}
@@ -162,6 +163,8 @@ export default function PhotoScreen() {
               style={({ pressed }) => [styles.captureBtn, pressed && { opacity: 0.8 }]}
               onPress={capture}
               disabled={capturing}
+              accessibilityRole="button"
+              accessibilityLabel={t('kiosk_app.photo_retry')}
             >
               <Ionicons name="camera" size={40} color={colors.textOnPrimary} />
             </Pressable>
@@ -214,6 +217,6 @@ const styles = StyleSheet.create({
   permText: { ...typography.body, color: colors.textSecondary, textAlign: 'center' },
   btn: { minHeight: 56, justifyContent: 'center', backgroundColor: colors.primary, borderRadius: radius.xl, paddingHorizontal: spacing.xl },
   btnText: { ...typography.title, color: colors.textOnPrimary },
-  cancelBtn: { minHeight: 56, minWidth: 200, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: colors.surfaceBorder },
+  cancelBtn: { minHeight: 56, minWidth: 200, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: CONTROL_BORDER },
   cancel: { ...typography.title, color: colors.textSecondary },
 });

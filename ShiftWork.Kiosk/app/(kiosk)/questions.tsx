@@ -21,6 +21,7 @@ import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
 import { missingAnswer } from '@/services/punchFlow';
+import { CONTROL_BORDER, PLACEHOLDER } from '@/services/look';
 import type { KioskAnswer } from '@/types';
 
 export default function QuestionsScreen() {
@@ -110,6 +111,8 @@ export default function QuestionsScreen() {
                       pressed && { opacity: 0.8 },
                     ]}
                     onPress={() => handleAnswer(q.questionId, opt)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: answers[q.questionId] === opt }}
                   >
                     {answers[q.questionId] === opt && (
                       <Ionicons name="checkmark" size={24} color={colors.textOnPrimary} />
@@ -138,6 +141,8 @@ export default function QuestionsScreen() {
                       pressed && { opacity: 0.8 },
                     ]}
                     onPress={() => handleAnswer(q.questionId, opt)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: answers[q.questionId] === opt }}
                   >
                     {answers[q.questionId] === opt && (
                       <Ionicons name="checkmark" size={24} color={colors.textOnPrimary} />
@@ -159,7 +164,7 @@ export default function QuestionsScreen() {
               <TextInput
                 style={styles.textInput}
                 placeholder={t('kiosk_app.answer_placeholder')}
-                placeholderTextColor={colors.textMuted}
+                placeholderTextColor={PLACEHOLDER}
                 value={answers[q.questionId] ?? ''}
                 onChangeText={(v) => handleAnswer(q.questionId, v)}
                 multiline
@@ -170,12 +175,13 @@ export default function QuestionsScreen() {
           </View>
         ))}
 
-        {error !== '' && <Text style={styles.errorMsg}>{error}</Text>}
+        {error !== '' && <Text style={styles.errorMsg} accessibilityLiveRegion="polite">{error}</Text>}
 
         <Pressable
           style={({ pressed }) => [styles.submitBtn, pressed && { opacity: 0.85 }]}
           onPress={handleSubmit}
           disabled={submitting}
+          accessibilityRole="button"
         >
           {submitting ? (
             <ActivityIndicator color={colors.textOnPrimary} />
@@ -184,7 +190,7 @@ export default function QuestionsScreen() {
           )}
         </Pressable>
 
-        <Pressable style={styles.cancelLink} onPress={() => {
+        <Pressable style={styles.cancelLink} accessibilityRole="button" onPress={() => {
           resetSession();
           router.dismissTo('/(kiosk)');
         }}>
@@ -212,12 +218,12 @@ const styles = StyleSheet.create({
   questionText: { ...typography.title, color: colors.text },
   required: { color: colors.warning },
   yesNoRow: { flexDirection: 'row', gap: spacing.md },
-  yesNoBtn: { flex: 1, flexDirection: 'row', gap: spacing.sm, minHeight: 64, justifyContent: 'center', borderRadius: radius.xl, borderWidth: 1.5, borderColor: colors.surfaceBorder, alignItems: 'center', backgroundColor: colors.surfaceElevated },
+  yesNoBtn: { flex: 1, flexDirection: 'row', gap: spacing.sm, minHeight: 64, justifyContent: 'center', borderRadius: radius.xl, borderWidth: 1.5, borderColor: CONTROL_BORDER, alignItems: 'center', backgroundColor: colors.surfaceElevated },
   yesNoBtnSelected: { borderColor: colors.primary, backgroundColor: colors.primary },
   yesNoText: { ...typography.title, color: colors.text },
   yesNoTextSelected: { color: colors.textOnPrimary, fontWeight: '700' as const },
   choicesCol: { gap: spacing.sm },
-  choiceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 56, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.surfaceBorder, backgroundColor: colors.surfaceElevated },
+  choiceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 56, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: CONTROL_BORDER, backgroundColor: colors.surfaceElevated },
   choiceRowSelected: { borderColor: colors.primary, backgroundColor: colors.primary },
   choiceText: { ...typography.body, color: colors.text, flexShrink: 1 },
   choiceTextSelected: { color: colors.textOnPrimary, fontWeight: '700' as const },
@@ -225,7 +231,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: CONTROL_BORDER,
     padding: spacing.md,
     color: colors.text,
     ...typography.body,

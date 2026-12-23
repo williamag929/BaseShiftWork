@@ -36,6 +36,8 @@ namespace ShiftWork.Api.Services
         private readonly IHttpClientFactory _httpClientFactory;
         private const int MaxRetries = 3;
         private const int RetryDelayMs = 1000;
+        private const int MinimumKeyLength = 32;
+        private const string ExampleKey = "your-webhook-secret-key";
 
         public WebhookService(
             IConfiguration config, 
@@ -45,13 +47,6 @@ namespace ShiftWork.Api.Services
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
-
-            // Warn if using default secret key
-            var secretKey = _config["WEBHOOK_SECRET_KEY"] ?? Environment.GetEnvironmentVariable("WEBHOOK_SECRET_KEY");
-            if (string.IsNullOrEmpty(secretKey))
-            {
-                _logger.LogCritical("WEBHOOK_SECRET_KEY is not configured. Using default key - THIS IS A SECURITY RISK. Configure WEBHOOK_SECRET_KEY in production.");
-            }
         }
 
         /// <summary>
@@ -64,6 +59,16 @@ namespace ShiftWork.Api.Services
             if (string.IsNullOrWhiteSpace(webhookUrl))
             {
                 _logger.LogWarning("WEBHOOK_URL not configured. Webhook not sent for event {EventType}.", eventType);
+                return false;
+            }
+
+            // No key of its own, no sending: a receiver could not tell a signed message from anybody's.
+            var key = _config["WEBHOOK_SECRET_KEY"] ?? Environment.GetEnvironmentVariable("WEBHOOK_SECRET_KEY");
+            if (key == null || key.Trim().Length < MinimumKeyLength || key == ExampleKey)
+            {
+                _logger.LogError(
+                    "Webhook not sent for event {EventType}: set WEBHOOK_SECRET_KEY to a value of your own, at least {Length} characters long.",
+                    eventType, MinimumKeyLength);
                 return false;
             }
 
@@ -92,7 +97,7 @@ namespace ShiftWork.Api.Services
                     };
 
                     // Add HMAC SHA256 signature for security
-                    var signature = GenerateHmacSignature(jsonPayload);
+                    var signature = GenerateHmacSignature(jsonPayload, key);
                     request.Headers.Add("X-ShiftWork-Signature", signature);
 
                     var response = await client.SendAsync(request);
@@ -145,10 +150,8 @@ namespace ShiftWork.Api.Services
         /// <summary>
         /// Generates HMAC SHA256 signature for webhook payload security.
         /// </summary>
-        private string GenerateHmacSignature(string payload)
+        private static string GenerateHmacSignature(string payload, string secretKey)
         {
-            var secretKey = _config["WEBHOOK_SECRET_KEY"] ?? Environment.GetEnvironmentVariable("WEBHOOK_SECRET_KEY") ?? "default-secret-key";
-            
             using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secretKey)))
             {
                 var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(payload));

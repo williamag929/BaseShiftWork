@@ -6,6 +6,7 @@ import { useDeviceStore } from '@/store/deviceStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { kioskService } from '@/services/kiosk.service';
 import { colors, spacing, typography, zIndex } from '@/styles/tokens';
+import { CONTROL_BORDER, MAX_FONT_SCALE } from '@/services/look';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from '@/i18n';
@@ -27,7 +28,7 @@ function LanguageToggle() {
           accessibilityRole="button"
           accessibilityState={{ selected: locale === code }}
         >
-          <Text style={[styles.langText, locale === code && styles.langTextActive]}>
+          <Text style={[styles.langText, locale === code && styles.langTextActive]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
             {code.toUpperCase()}
           </Text>
         </Pressable>
@@ -60,7 +61,7 @@ function KioskHeader() {
   });
 
   const site = (
-    <Text style={[styles.location, narrow && styles.locationNarrow]} numberOfLines={2}>
+    <Text style={[styles.location, narrow && styles.locationNarrow]} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>
       {locationName}
     </Text>
   );
@@ -69,9 +70,9 @@ function KioskHeader() {
     <View style={[styles.header, narrow && styles.headerNarrow]}>
       <View style={styles.headerLeft}>
         <Image source={require('@/assets/mark-on-dark.png')} style={styles.mark} />
-        <View>
-          <Text style={styles.clock}>{formattedTime}</Text>
-          <Text style={styles.date}>{formattedDate}</Text>
+        <View style={styles.when}>
+          <Text style={styles.clock} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{formattedTime}</Text>
+          <Text style={styles.date} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{formattedDate}</Text>
         </View>
       </View>
 
@@ -125,7 +126,10 @@ export default function KioskLayout() {
 
   return (
     <View style={styles.root}>
-      <KioskHeader />
+      {/* Android draws behind the status bar. */}
+      <SafeAreaView edges={['top', 'left', 'right']}>
+        <KioskHeader />
+      </SafeAreaView>
       {needsActivation && (
         <Pressable
           style={styles.notActivated}
@@ -153,12 +157,13 @@ const styles = StyleSheet.create({
   mark: { width: 36, height: 36 },
   headerNarrow: { flexWrap: 'wrap', justifyContent: 'space-between' },
   locationNarrow: { flex: 0, flexBasis: '100%' },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexShrink: 0, maxWidth: 260 },
-  clock: { fontSize: 30, fontWeight: '700' as const, color: colors.text },
-  date: { ...typography.caption, color: colors.textSecondary },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexShrink: 1, minWidth: 0, maxWidth: 260 },
+  when: { flexShrink: 1 },
+  clock: { fontSize: 30, lineHeight: 36, fontWeight: '700' as const, color: colors.text },
+  date: { ...typography.caption, lineHeight: 20, color: colors.textSecondary },
   location: { flex: 1, ...typography.label, color: colors.textSecondary, textAlign: 'center' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  langToggle: { flexDirection: 'row', borderRadius: 8, borderWidth: 1, borderColor: colors.surfaceBorder, overflow: 'hidden' },
+  langToggle: { flexDirection: 'row', borderRadius: 8, borderWidth: 1, borderColor: CONTROL_BORDER, overflow: 'hidden' },
   langBtn: { minWidth: 52, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   langBtnActive: { backgroundColor: colors.primary },
   langText: { ...typography.label, color: colors.textSecondary },

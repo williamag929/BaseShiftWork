@@ -1574,6 +1574,8 @@ export default {
     "all_set": "You're all set. Have a great shift!",
     "done": "Done",
     "skip_all": "Skip all · Done",
+    "skip_unacknowledged": "Skip without acknowledging",
+    "skip_note": "A safety message without your acknowledgment stays pending and will show again.",
     "bulletin_badge": "{{priority}} BULLETIN",
     "safety_badge": "SAFETY · {{type}}",
     "got_it_done": "Got it · Done",

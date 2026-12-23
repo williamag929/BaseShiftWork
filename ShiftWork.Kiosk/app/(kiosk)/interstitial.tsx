@@ -10,14 +10,14 @@ import { useSessionStore } from '@/store/sessionStore';
 import { useDeviceStore } from '@/store/deviceStore';
 import { interstitialService, KioskBulletin, KioskSafety } from '@/services/interstitial.service';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
-import { bulletinTone, safetyTypeKey } from '@/services/look';
+import { bulletinTone, safetyTypeKey, skipLeavesPending } from '@/services/look';
 import { useTranslation } from '@/i18n';
 
 type InterstitialItem =
   | { kind: 'bulletin'; data: KioskBulletin }
   | { kind: 'safety';   data: KioskSafety };
 
-// Auto-advance after 30 s if employee walks away
+// Auto-advance after 30 s if employee walks away. Touching or scrolling starts it again.
 const AUTO_ADVANCE_MS = 30_000;
 
 export default function InterstitialScreen() {
@@ -34,6 +34,7 @@ export default function InterstitialScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [acting, setActing]   = useState(false);
+  const [ackFailed, setAckFailed] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const autoRef  = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -106,7 +107,10 @@ export default function InterstitialScreen() {
     setActing(true);
     try {
       await interstitialService.acknowledgeSafety(companyId, s.safetyContentId, personId);
-    } catch { /* non-critical — proceed anyway */ }
+    } catch {
+      // Stays pending on the server; the skip button says so.
+      if (s.isAcknowledgmentRequired) setAckFailed(true);
+    }
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setActing(false);
     advance();
@@ -125,11 +129,11 @@ export default function InterstitialScreen() {
   if (loadError) {
     return (
       <SafeAreaView style={styles.safe}>
-        <View style={styles.center}>
+        <View style={styles.center} accessibilityLiveRegion="polite">
           <Ionicons name="checkmark-circle-outline" size={72} color={colors.primary} />
           <Text style={styles.fallbackTitle}>{t('kiosk_app.no_messages')}</Text>
           <Text style={styles.fallbackBody}>{t('kiosk_app.all_set')}</Text>
-          <Pressable style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: 32 }]} onPress={goHome}>
+          <Pressable style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: 32 }]} onPress={goHome} accessibilityRole="button">
             <Text style={styles.primaryBtnText}>{t('kiosk_app.done')}</Text>
           </Pressable>
         </View>
@@ -141,9 +145,10 @@ export default function InterstitialScreen() {
   if (!current) return null;
 
   const isLast = index === items.length - 1;
+  const leavesPending = skipLeavesPending(items, index, ackFailed);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']} onTouchStart={scheduleAuto}>
       {/* Progress dots */}
       <View style={styles.dotsRow}>
         {items.map((_, i) => (
@@ -152,14 +157,13 @@ export default function InterstitialScreen() {
       </View>
 
       <Animated.View style={[styles.card, { opacity: fadeAnim }]}>
-        <ScrollView contentContainerStyle={styles.cardScroll}>
         {current.kind === 'bulletin' ? (
           <BulletinSlide
             item={current.data}
             acting={acting}
             isLast={isLast}
             onAck={() => handleBulletinAck(current.data)}
-            onSkip={() => advance()}
+            onScroll={scheduleAuto}
           />
         ) : (
           <SafetySlide
@@ -167,15 +171,15 @@ export default function InterstitialScreen() {
             acting={acting}
             isLast={isLast}
             onAck={() => handleSafetyAck(current.data)}
-            onSkip={() => advance()}
+            onScroll={scheduleAuto}
           />
         )}
-        </ScrollView>
       </Animated.View>
 
       {/* Skip to home */}
-      <Pressable style={styles.skipBtn} onPress={goHome}>
-        <Text style={styles.skipText}>{t('kiosk_app.skip_all')}</Text>
+      {leavesPending && <Text style={styles.skipNote}>{t('kiosk_app.skip_note')}</Text>}
+      <Pressable style={styles.skipBtn} onPress={goHome} accessibilityRole="button">
+        <Text style={styles.skipText}>{t(leavesPending ? 'kiosk_app.skip_unacknowledged' : 'kiosk_app.skip_all')}</Text>
       </Pressable>
     </SafeAreaView>
   );
@@ -183,13 +187,13 @@ export default function InterstitialScreen() {
 
 /* ─── Bulletin slide ─── */
 function BulletinSlide({
-  item, acting, isLast, onAck, onSkip,
+  item, acting, isLast, onAck, onScroll,
 }: {
   item: KioskBulletin;
   acting: boolean;
   isLast: boolean;
   onAck: () => void;
-  onSkip: () => void;
+  onScroll: () => void;
 }) {
   const { t } = useTranslation();
   const tone = bulletinTone(item.priority);
@@ -202,13 +206,17 @@ function BulletinSlide({
         <Text style={styles.typeBadgeText}>{t('kiosk_app.bulletin_badge', { priority: t(tone.labelKey) })}</Text>
       </View>
 
-      <Text style={styles.slideTitle}>{item.title}</Text>
-      <Text style={styles.slideBody}>{item.content}</Text>
+      <ScrollView contentContainerStyle={styles.textScroll} onScroll={onScroll} scrollEventThrottle={1000}>
+        <Text style={styles.slideTitle}>{item.title}</Text>
+        <Text style={styles.slideBody}>{item.content}</Text>
+      </ScrollView>
 
       <Pressable
         style={({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.primary }, pressed && { opacity: 0.85 }, acting && styles.btnDisabled]}
         onPress={onAck}
         disabled={acting}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: acting, busy: acting }}
       >
         {acting
           ? <ActivityIndicator color={colors.textOnPrimary} />
@@ -221,13 +229,13 @@ function BulletinSlide({
 
 /* ─── Safety slide ─── */
 function SafetySlide({
-  item, acting, isLast, onAck, onSkip,
+  item, acting, isLast, onAck, onScroll,
 }: {
   item: KioskSafety;
   acting: boolean;
   isLast: boolean;
   onAck: () => void;
-  onSkip: () => void;
+  onScroll: () => void;
 }) {
   const { t } = useTranslation();
 
@@ -238,20 +246,23 @@ function SafetySlide({
         <Text style={styles.typeBadgeText}>{t('kiosk_app.safety_badge', { type: t(safetyTypeKey(item.type)) })}</Text>
       </View>
 
-      <Text style={styles.slideTitle}>{item.title}</Text>
-      <Text style={styles.slideBody}>{item.description}</Text>
-
-      {!!item.textContent && (
-        <View style={styles.textContentBox}>
-          <Text style={styles.textContentText}>{item.textContent}</Text>
-        </View>
-      )}
+      <ScrollView contentContainerStyle={styles.textScroll} onScroll={onScroll} scrollEventThrottle={1000}>
+        <Text style={styles.slideTitle}>{item.title}</Text>
+        <Text style={styles.slideBody}>{item.description}</Text>
+        {!!item.textContent && (
+          <View style={styles.textContentBox}>
+            <Text style={styles.textContentText}>{item.textContent}</Text>
+          </View>
+        )}
+      </ScrollView>
 
       {item.isAcknowledgmentRequired ? (
         <Pressable
           style={({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.primary }, pressed && { opacity: 0.85 }, acting && styles.btnDisabled]}
           onPress={onAck}
           disabled={acting}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: acting, busy: acting }}
         >
           {acting
             ? <ActivityIndicator color={colors.textOnPrimary} />
@@ -265,6 +276,7 @@ function SafetySlide({
         <Pressable
           style={({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.primary }, pressed && { opacity: 0.85 }]}
           onPress={onAck}
+          accessibilityRole="button"
         >
           <Text style={styles.primaryBtnText}>{isLast ? t('kiosk_app.noted_done') : t('kiosk_app.noted_next')}</Text>
         </Pressable>
@@ -276,21 +288,22 @@ function SafetySlide({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-  dotsRow:         { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingTop: spacing.lg, paddingBottom: spacing.md },
+  dotsRow:         { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingVertical: spacing.md },
   dot:             { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.surfaceBorder },
   dotActive:       { backgroundColor: colors.primary, width: 24 },
   card: { flex: 1, marginHorizontal: spacing.xl },
-  cardScroll:      { flexGrow: 1, justifyContent: 'center', paddingVertical: spacing.md },
-  slide:           { gap: spacing.xl, alignItems: 'center' },
+  slide:           { flex: 1, gap: spacing.md, alignItems: 'center', paddingBottom: spacing.sm },
+  textScroll:      { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg },
   typeBadge:       { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.full ?? 999, alignSelf: 'center' },
   typeBadgeText: { ...typography.label, color: colors.textOnPrimary, fontWeight: '700' },
   slideTitle:      { fontSize: 32, fontWeight: '700', color: colors.text, textAlign: 'center', letterSpacing: -0.5, lineHeight: 38 },
   slideBody: { ...typography.body, color: colors.textSecondary, textAlign: 'center', lineHeight: 30 },
   textContentBox:  { backgroundColor: colors.surface, borderRadius: radius.lg ?? 12, padding: spacing.lg, width: '100%' },
   textContentText: { ...typography.callout, color: colors.text, lineHeight: 28 },
-  primaryBtn:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 20, paddingHorizontal: 48, borderRadius: radius.xl ?? 16, minWidth: 280, ...shadow.raised },
+  primaryBtn:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 16, paddingHorizontal: 48, borderRadius: radius.xl ?? 16, minWidth: 280, ...shadow.raised },
   btnDisabled:     { opacity: 0.6 },
   primaryBtnText: { color: colors.textOnPrimary, fontSize: 22, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  skipNote: { ...typography.footnote, color: colors.textSecondary, textAlign: 'center', paddingHorizontal: spacing.lg },
   skipBtn: { alignSelf: 'center', minHeight: 56, minWidth: 200, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
   skipText: { ...typography.title, color: colors.textSecondary },
   fallbackTitle:   { fontSize: 28, fontWeight: '700', color: colors.text, marginTop: 20, textAlign: 'center' },
