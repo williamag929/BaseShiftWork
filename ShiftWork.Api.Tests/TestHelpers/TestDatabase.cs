@@ -33,10 +33,9 @@ public static class TestDatabase
     {
         _ = Ready.Value;
         var database = "t_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name)))[..24].ToLowerInvariant();
-        // WAL_LOG and not FILE_COPY: FILE_COPY waits for the whole disk twice per database, 7 times slower on Linux.
-        Run($"CREATE DATABASE {database} TEMPLATE {Template} STRATEGY WAL_LOG");
+        Run($"CREATE DATABASE {database} TEMPLATE {Template} STRATEGY FILE_COPY");
         // The tests seed only the rows they look at, so foreign keys are not checked here.
-        return To(database, "-c session_replication_role=replica -c synchronous_commit=off");
+        return To(database, "-c session_replication_role=replica");
     }
 
     private static bool BuildTemplate()
@@ -52,6 +51,7 @@ public static class TestDatabase
             using (var reader = list.ExecuteReader()) while (reader.Read()) old.Add(reader.GetString(0));
             foreach (var database in old) new NpgsqlCommand($"DROP DATABASE {database} WITH (FORCE)", db).ExecuteNonQuery();
         }
+        DoNotWaitForTheDisk();
         Run($"CREATE DATABASE {Template}");
         var options = new DbContextOptionsBuilder<ShiftWorkContext>();
         options.UseLoqzenDatabase(To(Template));
@@ -66,6 +66,20 @@ public static class TestDatabase
             """);
         context.Database.ExecuteSqlRaw("SELECT setval(oid::regclass, 100000) FROM pg_class WHERE relkind = 'S'");
         return true;
+    }
+
+    /// <summary>
+    /// Each new database waits for the disk, which makes the whole run many times slower. What the tests write can be lost,
+    /// so the wait is turned off, but only on a server that holds nothing except these tests.
+    /// </summary>
+    private static void DoNotWaitForTheDisk()
+    {
+        using var db = new NpgsqlConnection(To("postgres"));
+        db.Open();
+        using var others = new NpgsqlCommand("SELECT count(*) FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres'", db);
+        if ((long)others.ExecuteScalar()! > 0) return;
+        foreach (var setting in new[] { "fsync", "synchronous_commit", "full_page_writes" }) new NpgsqlCommand($"ALTER SYSTEM SET {setting} = off", db).ExecuteNonQuery();
+        new NpgsqlCommand("SELECT pg_reload_conf()", db).ExecuteNonQuery();
     }
 
     private static string To(string database, string? options = null) =>
