@@ -93,7 +93,90 @@ public class KioskAdminPasswordTests : IDisposable
     public void ANewPassword_NeedsSixCharacters_AndCannotBeARetiredOne(string password, bool expected) =>
         Assert.Equal(expected, _sut.IsAcceptable(password));
 
-    private static KioskController Kiosk(bool activatedTablet)
+    private sealed class Counting : KioskAdminPasswordService
+    {
+        public int Hashings;
+        public Counting(ShiftWorkContext db) : base(db, new LoginAttempts(new MemoryCache(new MemoryCacheOptions()))) { }
+        protected override bool Matches(string password, string hash)
+        {
+            Hashings++;
+            return base.Matches(password, hash);
+        }
+    }
+
+    [Fact]
+    public async Task ABlockedTry_CostsNoHashing()
+    {
+        Company();
+        var counting = new Counting(_context);
+        for (var i = 0; i < LoginAttempts.Limit; i++) await counting.CheckAsync(CompanyId, "guess", "tablet");
+        counting.Hashings = 0;
+
+        Assert.Equal(KioskAdminCheck.TooMany, await counting.CheckAsync(CompanyId, "guess", "tablet"));
+        Assert.Equal(0, counting.Hashings);
+    }
+
+    [Fact]
+    public void ReadingTheSettingsAgain_DoesNotHashAgain()
+    {
+        var hash = Company().KioskAdminPasswordHash;
+        var counting = new Counting(_context);
+
+        for (var i = 0; i < 3; i++) Assert.True(counting.IsSet(hash));
+
+        Assert.True(counting.Hashings <= 1);
+    }
+
+    [Theory]
+    [InlineData("password123")]
+    [InlineData("  Password123 ")]
+    public void ANewPassword_CannotBeACommonOne(string password) => Assert.False(_sut.IsAcceptable(password));
+
+    [Fact]
+    public async Task SpacesAroundThePassword_CountNeitherWhenSavingNorWhenChecking()
+    {
+        var settings = Company(password: null);
+        settings.KioskAdminPasswordHash = _sut.Hash("  green-ladder-7 ");
+        _context.SaveChanges();
+
+        Assert.Equal(KioskAdminCheck.Ok, await _sut.CheckAsync(CompanyId, "green-ladder-7", "tablet"));
+        Assert.Equal(KioskAdminCheck.Ok, await _sut.CheckAsync(CompanyId, " green-ladder-7  ", "tablet"));
+    }
+
+    [Fact]
+    public async Task ASecondKeyHeader_DoesNotStartTheCountAgain()
+    {
+        Company();
+        var controller = Kiosk(activatedTablet: true);
+        controller.HttpContext.Items[KioskKeyFilter.ActivatedTablet] = 7;
+        for (var i = 0; i < LoginAttempts.Limit; i++)
+            await controller.OpenTabletAdmin(CompanyId, new AdminPasswordVerificationRequest { Password = "guess" }, _sut);
+        controller.HttpContext.Request.Headers[KioskKeyFilter.Header] = new[] { "a-key", "another" };
+
+        var result = await controller.OpenTabletAdmin(CompanyId, new AdminPasswordVerificationRequest { Password = "guess" }, _sut);
+
+        Assert.Equal(429, Assert.IsType<ObjectResult>(result).StatusCode);
+    }
+
+    [Fact]
+    public async Task PunchesAreCountedByTheTablet_NotByWhatItsHeadersSay()
+    {
+        var seen = new List<string?>();
+        var kiosk = new Mock<IKioskService>();
+        kiosk.Setup(k => k.ClockFromKioskAsync(CompanyId, It.IsAny<KioskClockRequest>()))
+            .Callback<string, KioskClockRequest>((_, r) => seen.Add(r.TabletId))
+            .ReturnsAsync(new KioskClockResponse());
+        var controller = Kiosk(activatedTablet: true, kiosk.Object);
+        controller.HttpContext.Items[KioskKeyFilter.ActivatedTablet] = 7;
+
+        await controller.ClockFromKiosk(CompanyId, new KioskClockRequest { PersonId = 1, EventType = "ClockIn" });
+        controller.HttpContext.Request.Headers[KioskKeyFilter.Header] = new[] { "a-key", "another" };
+        await controller.ClockFromKiosk(CompanyId, new KioskClockRequest { PersonId = 1, EventType = "ClockIn" });
+
+        Assert.Equal(seen[0], seen[1]);
+    }
+
+    private static KioskController Kiosk(bool activatedTablet, IKioskService? kiosk = null)
     {
         var settings = new Mock<ICompanySettingsService>();
         var http = new DefaultHttpContext();
@@ -102,7 +185,7 @@ public class KioskAdminPasswordTests : IDisposable
             http.Request.Headers[KioskKeyFilter.Header] = "a-key";
             http.Items[KioskKeyFilter.ActivatedTablet] = true;
         }
-        return new KioskController(new Mock<IKioskService>().Object, new ConfigurationBuilder().Build(), settings.Object,
+        return new KioskController(kiosk ?? new Mock<IKioskService>().Object, new ConfigurationBuilder().Build(), settings.Object,
             new Mock<ILocationService>().Object, new Mock<IBulletinService>().Object, new Mock<ISafetyService>().Object,
             NullLogger<KioskController>.Instance)
         {

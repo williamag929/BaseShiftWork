@@ -42,12 +42,14 @@ namespace ShiftWork.Api.Services
 
             var key = $"kiosk-admin:{companyId}:{guesser}";
             if (!_attempts.TryReserve(key)) return KioskAdminCheck.TooMany;
-            if (!BCrypt.Net.BCrypt.Verify(password, hash)) return KioskAdminCheck.Wrong;
+            if (!Matches(password, hash!)) return KioskAdminCheck.Wrong;
             _attempts.Succeeded(key);
             return KioskAdminCheck.Ok;
         }
 
-        public bool IsSet(string? hash) => !string.IsNullOrWhiteSpace(hash) && !BCrypt.Net.BCrypt.Verify(NoLongerAccepted, hash);
+        public bool IsSet(string? hash) => !string.IsNullOrWhiteSpace(hash) && !Matches(NoLongerAccepted, hash);
+
+        protected virtual bool Matches(string password, string hash) => BCrypt.Net.BCrypt.Verify(password, hash);
 
         public bool IsAcceptable(string password) =>
             password.Trim().Length >= MinimumLength && !string.Equals(password.Trim(), NoLongerAccepted, StringComparison.OrdinalIgnoreCase);
