@@ -33,11 +33,13 @@ namespace ShiftWork.Api.Controllers
         private readonly IMapper _mapper;
         private readonly IMemoryCache _memoryCache;
         private readonly ILogger<SchedulesController> _logger;
+        private readonly ShiftNotices _notices;
+        private readonly ISeatRuleService _seats;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="SchedulesController"/> class.
         /// </summary>
-        public SchedulesController(IScheduleService scheduleService, ILocationService locationService, ICompanySettingsService settingsService, IScheduleValidationService validationService, IMapper mapper, IMemoryCache memoryCache, ILogger<SchedulesController> logger)
+        public SchedulesController(IScheduleService scheduleService, ILocationService locationService, ICompanySettingsService settingsService, IScheduleValidationService validationService, IMapper mapper, IMemoryCache memoryCache, ILogger<SchedulesController> logger, ShiftNotices notices, ISeatRuleService seats)
         {
             _scheduleService = scheduleService ?? throw new ArgumentNullException(nameof(scheduleService));
             _locationService = locationService ?? throw new ArgumentNullException(nameof(locationService));
@@ -46,6 +48,8 @@ namespace ShiftWork.Api.Controllers
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _memoryCache = memoryCache ?? throw new ArgumentNullException(nameof(memoryCache));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _notices = notices ?? throw new ArgumentNullException(nameof(notices));
+            _seats = seats ?? throw new ArgumentNullException(nameof(seats));
         }
 
         /// <summary>
@@ -200,7 +204,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(ScheduleDto), 201)]
         [ProducesResponseType(400)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<ScheduleDto>> PostSchedule(string companyId, [FromBody] ScheduleDto scheduleDto)
+        public async Task<ActionResult<ScheduleDto>> PostSchedule(string companyId, [FromBody] ScheduleDto scheduleDto, [FromQuery] bool acceptWarnings = false, [FromQuery] bool tell = true)
         {
             if (!ModelState.IsValid)
             {
@@ -263,7 +267,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<IActionResult> PutSchedule(string companyId, int scheduleId, [FromBody] ScheduleDto scheduleDto)
+        public async Task<IActionResult> PutSchedule(string companyId, int scheduleId, [FromBody] ScheduleDto scheduleDto, [FromQuery] bool acceptWarnings = false, [FromQuery] bool tell = true)
         {
             if (scheduleId != scheduleDto.ScheduleId)
             {
@@ -328,7 +332,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(204)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<IActionResult> DeleteSchedule(string companyId, int scheduleId)
+        public async Task<IActionResult> DeleteSchedule(string companyId, int scheduleId, [FromQuery] bool tell = true)
         {
             try
             {
