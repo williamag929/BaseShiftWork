@@ -119,6 +119,16 @@ public sealed class PunchPipelineTests : IDisposable
     public async Task AChangedPunch_CannotBeMovedToSomebodyOfAnotherCompany()
     {
         Start();
+        // The one who corrects has no locations.all: they do so for the people of their site.
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ShiftWorkContext>();
+            db.Locations.Add(new Location { LocationId = 1, CompanyId = Company, Name = "Yard", Address = "1 Main", City = "", State = "", Country = "US", ZipCode = "0", GeoCoordinates = "", RatioMax = 100, Status = "Active", TimeZone = "UTC" });
+            db.UserLocationScopes.Add(new UserLocationScope { CompanyId = Company, CompanyUserId = "cu-boss", LocationId = 1 });
+            foreach (var person in new[] { Ana, Ben })
+                db.Schedules.Add(new Schedule { ScheduleId = person, CompanyId = Company, Name = "Shift", PersonId = person.ToString(), LocationId = 1, StartDate = DateTime.UtcNow, EndDate = DateTime.UtcNow.AddHours(8), Status = "published" });
+            db.SaveChanges();
+        }
         var client = As("boss", Boss);
         var id = Guid.NewGuid();
         object Punch(int person) => new { eventLogId = id, companyId = Company, personId = person, eventType = "clockin", eventDate = DateTime.UtcNow };

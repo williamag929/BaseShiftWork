@@ -100,11 +100,14 @@ namespace ShiftWork.Api.Authorization
                 var found = await Punch(c, c.Required<Guid>("eventLogId"));
                 await c.RunIf(found != null && c.Scope.ReadsRecord(SiteOf(found.LocationId, found.EventObject), found.PersonId));
             },
-            ["ShiftEvents.CreateShiftEvent"] = c =>
+            ["ShiftEvents.CreateShiftEvent"] = async c =>
             {
                 var punch = c.Required<ShiftEventDto>("shiftEventDto");
-                // Their own clock works at any site; the punch rules say what else it may hold.
-                return c.RunIf(c.Scope.IsOwn(punch.PersonId) || ChangesPunch(c, punch.LocationId, punch.EventObject, punch.PersonId));
+                var caller = await c.Service<IPunchCallerService>().ResolveAsync(c.User, c.CompanyId);
+                // Their own clock works at any site, and somebody who may only punch for themselves is refused by the
+                // punch rules in their own words.
+                await c.RunIf(!caller.MayCorrect || caller.PersonId == punch.PersonId
+                    || ChangesPunch(c, punch.LocationId, punch.EventObject, punch.PersonId));
             },
             ["ShiftEvents.UpdateShiftEvent"] = async c =>
             {
@@ -155,7 +158,8 @@ namespace ShiftWork.Api.Authorization
             // Replacements
             ["ReplacementRequests.CreateReplacementRequest"] = async c =>
                 await c.RunIf(await ReadsShift(c, c.Required<CreateReplacementRequestDto>("dto").ShiftId)),
-            ["ReplacementRequests.GetReplacementRequest"] = async c => await c.RunIf(await ReadsReplacement(c)),
+            // An open request is an offer to whoever can take it.
+            ["ReplacementRequests.GetReplacementRequest"] = async c => await c.RunIf(await IsOffered(c) || await ReadsReplacement(c)),
             ["ReplacementRequests.NotifyReplacementCandidates"] = async c =>
             {
                 var told = c.Required<NotifyReplacementDto>("dto");
@@ -176,6 +180,11 @@ namespace ShiftWork.Api.Authorization
             ["People.GetPersonStatus"] = SeesRoutePerson,
             ["People.GetPersonStatusShiftWork"] = SeesRoutePerson,
             ["People.GetInviteStatus"] = SeesRoutePerson,
+            // Their own profile, status and phone.
+            ["People.PutPerson"] = OwnRoutePerson,
+            ["People.PatchPerson"] = OwnRoutePerson,
+            ["People.UpdatePersonStatus"] = OwnRoutePerson,
+            ["People.UpdatePersonStatusShiftWork"] = OwnRoutePerson,
             ["People.VerifyPin"] = Open,
             ["People.CompleteInvite"] = Open,
             ["PersonCrews.GetPersonCrews"] = SeesRoutePerson,
@@ -247,6 +256,28 @@ namespace ShiftWork.Api.Authorization
                     .Select(d => new { d.LocationId }).FirstOrDefaultAsync();
                 await c.RunIf(found != null && c.Scope.ReadsContent(found.LocationId));
             },
+
+            // The tablet's routes say themselves who may use them; a session on them adds nothing to see about others.
+            ["Kiosk.GetKioskLanguage"] = Open,
+            ["Kiosk.GetKioskQuestions"] = Open,
+            ["Kiosk.Activate"] = Open,
+            ["Kiosk.PostKioskAnswers"] = Open,
+            ["Kiosk.GetKioskEmployees"] = Open,
+            ["Kiosk.GetKioskConfig"] = Open,
+            ["Kiosk.GetKioskLocations"] = Open,
+            ["Kiosk.ClockFromKiosk"] = Open,
+            ["Kiosk.GetPostClockout"] = Open,
+            ["Kiosk.MarkBulletinRead"] = Open,
+            ["Kiosk.AcknowledgeSafety"] = Open,
+            ["Kiosk.OpenTabletAdmin"] = Open,
+            ["Kiosk.VerifyAdminPassword"] = Open,
+            ["KioskPhotos.Upload"] = Open,
+
+            // Sample data is the company's, not anybody's hours or sites; its own permission guards it.
+            ["Sandbox.GetStatus"] = Open,
+            ["Sandbox.HideSandboxData"] = Open,
+            ["Sandbox.ResetSandboxData"] = Open,
+            ["Sandbox.DeleteSandboxData"] = Open,
 
             // What anybody signed in to the company reads, and their own account.
             ["Company.GetCompany"] = Open,
@@ -321,6 +352,12 @@ namespace ShiftWork.Api.Authorization
 
         private static async Task<bool> ChangesPart(SiteCall c, int id) =>
             await Part(c, id) is { } found && c.Scope.Changes(found.LocationId, found.PersonId);
+
+        private static Task<bool> IsOffered(SiteCall c)
+        {
+            var id = c.Required<int>("requestId");
+            return c.Db.ReplacementRequests.AsNoTracking().AnyAsync(r => r.CompanyId == c.CompanyId && r.RequestId == id && r.Status == "Open");
+        }
 
         private static async Task<bool> ReadsReplacement(SiteCall c)
         {

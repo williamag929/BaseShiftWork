@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -12,13 +13,14 @@ using ShiftWork.Api.Services;
 namespace ShiftWork.Api.Authorization
 {
     /// <summary>
-    /// Applies <see cref="SiteScopeRules"/> to a site-limited member. A company route with no rule is refused to
-    /// them, so a new one is closed until somebody has decided what it shows.
+    /// Applies <see cref="SiteScopeRules"/> to a site-limited member. The limit is on what one sees and does about
+    /// others: a member's own things stay theirs. A company route with no rule is refused to them, so a new one is
+    /// closed until somebody has decided what it shows.
     /// </summary>
-    public class SiteScopeFilter : IAsyncActionFilter, IOrderedFilter
+    public class SiteScopeFilter : IAsyncActionFilter
     {
         // Ahead of the model check, so a closed route says it is closed whatever was sent to it.
-        public int Order => -3000;
+        public const int RunsAt = -3000;
 
         public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
@@ -67,6 +69,7 @@ namespace ShiftWork.Api.Authorization
         }
 
         public SiteScope Scope { get; }
+        public ClaimsPrincipal User => _context.HttpContext.User;
         public string CompanyId { get; }
         public ShiftWorkContext Db { get; }
 

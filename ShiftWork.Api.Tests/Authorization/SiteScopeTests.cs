@@ -85,7 +85,8 @@ public sealed class SiteScopeTests : IDisposable
     private HttpClient As(string name)
     {
         var client = _api.CreateClient();
-        var person = new Person { PersonId = name == "fore" ? Fore : Boss, CompanyId = C, Email = $"{name}@example.test" };
+        var id = name == "fore" ? Fore : name == "kim" ? Cleaner : Boss;
+        var person = new Person { PersonId = id, CompanyId = C, Email = $"{name}@example.test" };
         var token = ApiToken.Create(person, $"{name}-uid", _api.Services.GetRequiredService<SigningKeys>().Current, 1);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
@@ -206,6 +207,8 @@ public sealed class SiteScopeTests : IDisposable
         shifts = new[] { new { scheduleId = schedule, personId = person, locationId = site, start = Today.AddDays(5).AddHours(7), end = Today.AddDays(5).AddHours(15) } },
     };
 
+    private static object Wanted(int site) => new { personId = 0, locationId = site, start = Today.AddDays(5).AddHours(7), end = Today.AddDays(5).AddHours(15) };
+
     private string Everything() => Db(db => JsonSerializer.Serialize(new object[]
     {
         db.Schedules.AsNoTracking().OrderBy(s => s.ScheduleId).Select(s => new { s.ScheduleId, s.PersonId, s.LocationId, s.StartDate, s.EndDate, s.Status, s.Description }).ToList(),
@@ -236,7 +239,7 @@ public sealed class SiteScopeTests : IDisposable
             ("DELETE", "scheduleshifts/200", null),
             ("POST", "shift-checks", Draft(Ana, Theirs)),
             ("POST", "shift-checks", Draft(Ana, Mine, BoShift)),
-            ("POST", "shift-checks/candidates", Draft(0, Theirs)),
+            ("POST", "shift-checks/candidates", Wanted(Theirs)),
             ("PUT", "seat-rules/2", new { fixedSeats = true }),
             ("POST", "shiftevents", Punch(Guid.NewGuid(), Bo, Theirs)),
             ("POST", "shiftevents", Punch(Guid.NewGuid(), Ana, Theirs)),
@@ -269,7 +272,7 @@ public sealed class SiteScopeTests : IDisposable
         await Read("fore", "schedules/100", "PUT", Shift(AnaShift, Ana, Mine));
         await Read("fore", "schedules", "POST", Shift(0, Ana, Mine, 6));
         await Read("fore", "shift-checks", "POST", Draft(Ana, Mine));
-        await Read("fore", "shift-checks/candidates", "POST", Draft(0, Mine));
+        await Read("fore", "shift-checks/candidates", "POST", Wanted(Mine));
         Assert.Equal("changed", Db(db => db.Schedules.Single(s => s.ScheduleId == AnaShift).Description));
     }
 
@@ -338,6 +341,59 @@ public sealed class SiteScopeTests : IDisposable
 
         Assert.Equal("Approved", Db(db => db.LocationDailyReports.Single(r => r.ReportId == MineReport).Status));
         Assert.Equal(HttpStatusCode.NotFound, (await Send(As("fore"), "POST", $"locations/2/daily-reports/{TheirReport}/approve")).StatusCode);
+    }
+
+    private const int Cleaner = 14;
+
+    [Fact]
+    public async Task AnEmployeeWithNoSitesKeepsEverythingThatIsTheirOwn()
+    {
+        var talk = Guid.NewGuid();
+        using (var scope = _api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ShiftWorkContext>();
+            db.Persons.Add(new Person { PersonId = Cleaner, CompanyId = C, Name = "kim", Email = "kim@example.test", Status = "Active" });
+            var start = Today.AddDays(4).AddHours(7);
+            db.Schedules.Add(new Schedule { ScheduleId = 400, CompanyId = C, Name = "Shift", PersonId = Cleaner.ToString(), LocationId = Away, StartDate = start, EndDate = start.AddHours(8), Status = "published" });
+            db.ScheduleShifts.Add(new ScheduleShift { ScheduleShiftId = 400, ScheduleId = 400, CompanyId = C, PersonId = Cleaner, LocationId = Away, AreaId = 0, StartDate = start, EndDate = start.AddHours(8), Status = "published", Notes = "" });
+            db.ShiftEvents.Add(new ShiftEvent { EventLogId = Guid.NewGuid(), CompanyId = C, PersonId = Cleaner, LocationId = Away, EventType = "clockin", EventDate = Today.AddDays(-1).AddHours(7) });
+            db.SafetyContents.Add(new SafetyContent { SafetyContentId = talk, CompanyId = C, LocationId = Away, Title = "Ladders", Description = "d", CreatedByPersonId = Boss, Status = "Published" });
+            db.ReplacementRequests.Add(new ReplacementRequest { RequestId = 1, CompanyId = C, ShiftId = BoShift, Status = "Open", CreatedAt = Today });
+            db.SaveChanges();
+            var keys = new[] { "shift-events.create", "shift-events.read", "schedules.read", "schedule-shift-summaries.read", "documents.read",
+                "safety.read", "bulletins.read", "timeoff-requests.create", "timeoff-requests.read", "pto.read", "people.read", "replacement-requests.read", "replacement-requests.update" };
+            Member(db, "kim", "Cleaning", db.Permissions.Where(p => keys.Contains(p.Key)).ToList());
+            db.SaveChanges();
+        }
+
+        var punch = await Send(As("kim"), "POST", "shiftevents", Punch(Guid.NewGuid(), Cleaner, Theirs));
+        Assert.Equal(HttpStatusCode.Created, punch.StatusCode);
+        var other = await Send(As("kim"), "POST", "shiftevents", Punch(Guid.NewGuid(), Bo, Theirs));
+        Assert.Contains("other_person", await other.Content.ReadAsStringAsync());
+        foreach (var (path, body) in new (string, object)[]
+        {
+            ("phone-punch", new { }), ("nfc-punch", new { }), ($"/api/kiosk/{C}/clock", new { personId = Cleaner, eventType = "ClockIn", eventLogId = Guid.NewGuid() }),
+        })
+        {
+            var answer = await (await Send(As("kim"), "POST", path, body)).Content.ReadAsStringAsync();
+            Assert.DoesNotContain("site_limited", answer);
+        }
+
+        Assert.Equal(new[] { 400 }, await Numbers("kim", "schedules/search", "scheduleId"));
+        Assert.Equal(new[] { Cleaner }, await Numbers("kim", "shiftevents", "personId"));
+        Assert.Equal(new[] { Cleaner }, await Numbers("kim", $"scheduleshiftsummaries?{Range}", "personId"));
+        await Read("kim", $"timesheet-days/{Cleaner}/{Yesterday}");
+        await Read("kim", "documents");
+        Assert.Contains(Items(await Read("kim", "safety/pending")), s => s.GetProperty("safetyContentId").GetGuid() == talk);
+        await Read("kim", $"safety/{talk}");
+        await Read("kim", $"safety/{talk}/acknowledge", "POST", new { notes = "" });
+        await Read("kim", $"people/{Cleaner}");
+        await Read("kim", $"pto/balance/{Cleaner}");
+        Assert.Equal(HttpStatusCode.Created, (await Send(As("kim"), "POST", "timeoff-requests", new { personId = Cleaner, type = "PTO", startDate = Today.AddDays(50), endDate = Today.AddDays(50) })).StatusCode);
+        await Read("kim", "replacement-requests/1");
+        var taken = await Send(As("kim"), "POST", "replacement-requests/1/accept", new { personId = Cleaner, acceptWarnings = true });
+        Assert.DoesNotContain("site_limited", await taken.Content.ReadAsStringAsync());
+        Assert.NotEqual(HttpStatusCode.NotFound, taken.StatusCode);
     }
 
     [Fact]

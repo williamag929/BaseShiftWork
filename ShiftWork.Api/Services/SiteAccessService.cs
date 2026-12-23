@@ -104,14 +104,16 @@ namespace ShiftWork.Api.Services
         {
             if (!scope.Limited) return new MySitesDto(false, Array.Empty<int>(), Array.Empty<string>());
 
-            var fixers = await (
-                from member in _db.CompanyUsers.AsNoTracking()
-                where member.CompanyId == companyId && member.IsActive
-                let roles = _db.UserRoles.Where(u => u.CompanyId == companyId && u.CompanyUserId == member.CompanyUserId).Select(u => u.RoleId)
-                where _db.RolePermissions.Any(r => roles.Contains(r.RoleId) && r.Permission.Key == SiteScope.AllSites)
-                    && _db.RolePermissions.Any(r => roles.Contains(r.RoleId) && r.Permission.Key == "company-users.roles.update")
-                orderby member.DisplayName
-                select member.DisplayName).Take(3).ToListAsync();
+            var holders = (
+                from link in _db.UserRoles
+                join grant in _db.RolePermissions on link.RoleId equals grant.RoleId
+                where link.CompanyId == companyId
+                select new { link.CompanyUserId, grant.Permission.Key });
+            var fixers = await _db.CompanyUsers.AsNoTracking()
+                .Where(m => m.CompanyId == companyId && m.IsActive
+                    && holders.Any(h => h.CompanyUserId == m.CompanyUserId && h.Key == SiteScope.AllSites)
+                    && holders.Any(h => h.CompanyUserId == m.CompanyUserId && h.Key == "company-users.roles.update"))
+                .OrderBy(m => m.DisplayName).Select(m => m.DisplayName).Take(3).ToListAsync();
 
             return new MySitesDto(true, scope.Sites.Order().ToList(), fixers);
         }
