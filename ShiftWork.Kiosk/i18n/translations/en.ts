@@ -1600,8 +1600,14 @@ export default {
     "code_connect_failed": "Could not activate. Check the network and try again.",
     "locations_failed": "Could not load the locations. Check the network and tap Retry.",
     "activate_subtitle": "Type the one-time code to activate this tablet. A manager makes it in Loqzen, under Tablets.",
-    "tablet_switched_off": "This tablet was switched off. Punches not yet sent are kept. Type a new code to use it again.",
-    "tablet_activation_required": "Your company only allows activated tablets. Punches not yet sent are kept. Type a new code to continue.",
+    "tablet_switched_off": "This tablet was switched off. Unsent punches stay on it and are accepted up to 7 days after they were made. Type a new code to use it again.",
+    "tablet_activation_required": "Your company only allows activated tablets. Unsent punches stay on it and are accepted up to 7 days after they were made. Type a new code to continue.",
+    "refused_title": "{{count}} punches were not accepted. Tell your supervisor.",
+    "refused_in": "Clock in",
+    "refused_out": "Clock out",
+    "start_over_title": "Start over?",
+    "start_over_lose": "{{count}} punches have not been sent yet. If you start over they are lost.",
+    "start_over_confirm": "Lose them and start over",
     "not_activated": "This tablet is not activated yet. Tap here to activate it."
   },
   "analytics": {

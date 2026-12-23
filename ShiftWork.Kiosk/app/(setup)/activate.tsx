@@ -1,8 +1,11 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActivationCodeForm } from '@/components/ActivationCodeForm';
+import { kioskService } from '@/services/kiosk.service';
+import { outbox } from '@/services/outbox';
+import { startOver } from '@/services/startOver';
 import { useDeviceStore } from '@/store/deviceStore';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
@@ -17,6 +20,22 @@ export default function ActivateScreen() {
   const keyProblem = useDeviceStore((s) => s.keyProblem);
   const activate = useDeviceStore((s) => s.activate);
   const resetDevice = useDeviceStore((s) => s.resetDevice);
+
+  // The requirement may be lifted in the web, so ask again; leave once the server lets the tablet in.
+  const turnedAway = useRef(false);
+  useEffect(() => {
+    if (!keyProblem) {
+      if (turnedAway.current) router.replace('/(kiosk)');
+      turnedAway.current = false;
+      return undefined;
+    }
+    turnedAway.current = true;
+    if (keyProblem !== 'required') return undefined;
+    const ask = () => void kioskService.getDefaultLanguage(companyId).catch(() => undefined);
+    ask();
+    const id = setInterval(ask, 30_000);
+    return () => clearInterval(id);
+  }, [keyProblem, companyId, router]);
 
   const handleActivated = useCallback(
     async ({ deviceKey }: KioskActivation) => {
@@ -51,8 +70,10 @@ export default function ActivateScreen() {
                 router.replace('/(kiosk)');
                 return;
               }
-              await resetDevice();
-              router.replace('/(setup)');
+              await startOver(outbox, async () => {
+                await resetDevice();
+                router.replace('/(setup)');
+              }, t);
             }}
           >
             <Text style={styles.linkText}>{t(keyProblem ? 'kiosk_app.start_over' : 'kiosk_app.back')}</Text>

@@ -19,6 +19,8 @@ import { useDeviceStore } from '@/store/deviceStore';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 import { OutboxStatusCard } from '@/components/OutboxStatusCard';
+import { outbox } from '@/services/outbox';
+import { startOver } from '@/services/startOver';
 import type { KioskLocation } from '@/types';
 
 type AdminStep = 'password' | 'menu' | 'changeLocation';
@@ -82,9 +84,11 @@ export default function AdminScreen() {
   }, [selectedLocation, companyId, enroll, router]);
 
   const handleResetDevice = useCallback(async () => {
-    await resetDevice();
-    router.replace('/(setup)');
-  }, [resetDevice, router]);
+    await startOver(outbox, async () => {
+      await resetDevice();
+      router.replace('/(setup)');
+    }, t);
+  }, [resetDevice, router, t]);
 
   return (
     <SafeAreaView style={styles.safe}>

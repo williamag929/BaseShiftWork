@@ -41,6 +41,18 @@ describe('TabletsComponent', () => {
     expect(el.textContent).toContain('Active');
   });
 
+  it('warns about an active tablet that has not been seen for more than 3 days', () => {
+    const ago = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    const { el } = create([
+      tablet({ kioskDeviceId: 1, name: 'Gate', lastSeenAt: ago(4) }),
+      tablet({ kioskDeviceId: 2, name: 'Office', lastSeenAt: ago(2) }),
+      tablet({ kioskDeviceId: 3, name: 'Old one', status: 'off', lastSeenAt: ago(30) }),
+    ]);
+
+    expect(el.querySelectorAll('[data-test="not-seen"]').length).toBe(1);
+    expect(el.querySelector('[data-test="not-seen"]')!.closest('li')!.textContent).toContain('Gate');
+  });
+
   it('shows the one-time code of a new tablet', () => {
     const { fixture, component, el } = create([]);
 

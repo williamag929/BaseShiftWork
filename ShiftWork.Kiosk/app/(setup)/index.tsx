@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -25,15 +25,16 @@ export default function SetupScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const enroll = useDeviceStore((s) => s.enroll);
+  const { saveActivation, resetDevice, keyProblem } = useDeviceStore();
 
   const [step, setStep] = useState<Step>('code');
-  const [activation, setActivation] = useState<KioskActivation | null>(null);
+  const [activation, setActivation] = useState<Pick<KioskActivation, 'companyId' | 'deviceKey'> | null>(null);
   const [locations, setLocations] = useState<KioskLocation[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<KioskLocation | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const loadLocations = useCallback(async ({ companyId, deviceKey }: KioskActivation) => {
+  const loadLocations = useCallback(async ({ companyId, deviceKey }: Pick<KioskActivation, 'companyId' | 'deviceKey'>) => {
     setError('');
     try {
       const locs = await kioskService.getLocations(companyId, deviceKey);
@@ -45,11 +46,30 @@ export default function SetupScreen() {
   }, [t]);
 
   // The code works once, so the key is kept even if the site list fails and can be asked for again.
-  const handleActivated = useCallback(async (result: KioskActivation) => {
+  const handleActivated = useCallback(async (result: Pick<KioskActivation, 'companyId' | 'deviceKey'>) => {
+    await saveActivation(result);
     setActivation(result);
     setStep('location');
     await loadLocations(result);
+  }, [saveActivation, loadLocations]);
+
+  // Closed between the code and the site: go on from the saved key, the code is already used.
+  useEffect(() => {
+    const saved = useDeviceStore.getState();
+    if (!saved.companyId || !saved.deviceKey) return;
+    const resumed = { companyId: saved.companyId, deviceKey: saved.deviceKey };
+    setActivation(resumed);
+    setStep('location');
+    void loadLocations(resumed);
   }, [loadLocations]);
+
+  // The saved key was switched off meanwhile: only a new code helps.
+  useEffect(() => {
+    if (!keyProblem) return;
+    setActivation(null);
+    setStep('code');
+    void resetDevice();
+  }, [keyProblem, resetDevice]);
 
   const handleActivate = useCallback(async () => {
     if (!selectedLocation || !activation) {

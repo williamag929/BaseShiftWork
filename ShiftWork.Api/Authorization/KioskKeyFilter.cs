@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using ShiftWork.Api.DTOs;
@@ -26,11 +27,14 @@ namespace ShiftWork.Api.Authorization
             var http = context.HttpContext;
             var companyId = context.RouteData.Values["companyId"]?.ToString() ?? string.Empty;
             int? locationId = int.TryParse(http.Request.Query["locationId"], out var site) ? site : null;
-            context.Result = Refusal(await _devices.CheckAsync(companyId, http.Request.Headers[Header].FirstOrDefault(), http.User, locationId));
+            context.Result = Refusal(await _devices.CheckAsync(companyId, http.Request.Headers[Header].FirstOrDefault(), http.User, locationId), http);
         }
 
-        public static IActionResult? Refusal(KioskAccess access) => access switch
+        public static IActionResult? Refusal(KioskAccess access, HttpContext http) => access switch
         {
+            // A session that no longer counts is not a tablet: 401 makes the phone app renew it.
+            KioskAccess.ActivationRequired when http.Request.Headers.ContainsKey("Authorization") && http.User.Identity?.IsAuthenticated != true =>
+                new ObjectResult(new { message = "Sign in again." }) { StatusCode = 401 },
             KioskAccess.KeyRefused => new ObjectResult(new { code = "kiosk_key_refused", message = "This tablet is not allowed. Activate it again with a new code." }) { StatusCode = 401 },
             // 503 and not 401: installed tablets retry a 5xx later, and give up on a punch refused with a 4xx.
             KioskAccess.ActivationRequired => new ObjectResult(new { code = "kiosk_activation_required", message = "This tablet has to be activated with a code." }) { StatusCode = 503 },
@@ -59,7 +63,7 @@ namespace ShiftWork.Api.Authorization
             if (companyId != null)
             {
                 var http = context.HttpContext;
-                context.Result = KioskKeyFilter.Refusal(await _devices.CheckAsync(companyId, http.Request.Headers[KioskKeyFilter.Header].FirstOrDefault(), http.User));
+                context.Result = KioskKeyFilter.Refusal(await _devices.CheckAsync(companyId, http.Request.Headers[KioskKeyFilter.Header].FirstOrDefault(), http.User), http);
                 if (context.Result != null) return;
             }
             await next();

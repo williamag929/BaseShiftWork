@@ -39,6 +39,9 @@
                 <span i18n="@@tablets.never_used">Not used yet</span>
               }
             </p>
+            @if (notSeenLately(device)) {
+              <p class="font-medium" data-test="not-seen" i18n="@@tablets.not_seen">Not seen for more than 3 days. Punches saved on it are only accepted up to 7 days after they were made.</p>
+            }
           </div>
           <lz-status-chip [tone]="statusTone(device.status)" dot>{{ statusLabel(device.status) }}</lz-status-chip>
           @if (device.status !== 'off') {

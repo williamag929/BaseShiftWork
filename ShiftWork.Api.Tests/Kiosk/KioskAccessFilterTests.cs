@@ -18,11 +18,12 @@ public class KioskAccessFilterTests
 {
     private readonly Mock<IKioskDeviceService> _devices = new();
 
-    private async Task<IActionResult?> Run(KioskAccess answer, string? key = "k")
+    private async Task<IActionResult?> Run(KioskAccess answer, string? key = "k", string? authorization = null)
     {
         _devices.Setup(d => d.CheckAsync("company-a", key, It.IsAny<System.Security.Claims.ClaimsPrincipal>(), 3)).ReturnsAsync(answer);
         var http = new DefaultHttpContext();
         if (key != null) http.Request.Headers[KioskKeyFilter.Header] = key;
+        if (authorization != null) http.Request.Headers.Authorization = authorization;
         http.Request.QueryString = new QueryString("?locationId=3");
         var route = new RouteData();
         route.Values["companyId"] = "company-a";
@@ -42,6 +43,11 @@ public class KioskAccessFilterTests
     [Fact]
     public async Task ATabletNotActivatedYet_Is503_SoItKeepsItsPunches() =>
         Assert.Equal(503, Assert.IsType<ObjectResult>(await Run(KioskAccess.ActivationRequired, key: null)).StatusCode);
+
+    // The phone app sends its session, not a tablet key: a 401 makes it renew the session.
+    [Fact]
+    public async Task AnExpiredSessionWithoutAKey_Is401() =>
+        Assert.Equal(401, Assert.IsType<ObjectResult>(await Run(KioskAccess.ActivationRequired, key: null, authorization: "Bearer expired")).StatusCode);
 
     [Fact]
     public void EveryAnonymousKioskEndpointOfACompany_ChecksTheTabletKey()

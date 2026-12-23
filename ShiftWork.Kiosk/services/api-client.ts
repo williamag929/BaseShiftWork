@@ -20,7 +20,14 @@ apiClient.interceptors.request.use((config) => {
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const { keyProblem, keyAccepted } = useDeviceStore.getState();
+    const { url = '', headers } = response.config;
+    // An activation is not proof that the key the tablet holds works.
+    if (keyProblem && url.startsWith('/api/kiosk/') && !url.endsWith('/activate') &&
+      (keyProblem === 'required' || headers.has(KEY_HEADER))) keyAccepted();
+    return response;
+  },
   (error) => {
     const code = error.response?.data?.code;
     if (code === 'kiosk_key_refused') useDeviceStore.getState().reportKeyProblem('refused');

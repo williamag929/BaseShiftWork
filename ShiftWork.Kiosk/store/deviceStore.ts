@@ -15,6 +15,10 @@ interface DeviceState extends DeviceEnrollment {
   /** Gives an already installed tablet its key, without touching its company or site. */
   activate: (deviceKey: string) => Promise<void>;
   reportKeyProblem: (problem: KeyProblem) => void;
+  /** The server answered normally again. */
+  keyAccepted: () => void;
+  /** Keeps the key of a new tablet before its site is chosen: the code that gave it works once. */
+  saveActivation: (activation: { companyId: string; deviceKey: string }) => Promise<void>;
   resetDevice: () => Promise<void>;
   loadFromStorage: () => Promise<void>;
 }
@@ -32,7 +36,8 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   loadFromStorage: async () => {
     try {
       const saved = await loadEnrollment();
-      if (saved) set({ ...saved, isEnrolled: true });
+      // Without a site the tablet was activated but its setup was not finished.
+      if (saved) set({ ...saved, isEnrolled: saved.locationId > 0 });
     } finally {
       set({ isLoaded: true });
     }
@@ -51,6 +56,13 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   },
 
   reportKeyProblem: (keyProblem) => set({ keyProblem }),
+  keyAccepted: () => set({ keyProblem: null }),
+
+  saveActivation: async ({ companyId, deviceKey }) => {
+    const partial = { companyId, locationId: 0, locationName: '', kioskDeviceId: '', deviceKey };
+    await saveEnrollment(partial);
+    set({ ...partial, keyProblem: null });
+  },
 
   resetDevice: async () => {
     await clearEnrollment();

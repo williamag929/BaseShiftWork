@@ -1600,8 +1600,14 @@ export default {
     "code_connect_failed": "No se pudo activar. Revisa la red e inténtalo de nuevo.",
     "locations_failed": "No se pudieron cargar las ubicaciones. Revisa la red y toca Reintentar.",
     "activate_subtitle": "Escribe el código de un solo uso para activar esta tableta. Un encargado lo crea en Loqzen, en Tabletas.",
-    "tablet_switched_off": "Esta tableta se apagó desde la web. Los fichajes sin enviar se conservan. Escribe un código nuevo para volver a usarla.",
-    "tablet_activation_required": "Tu empresa solo permite tabletas activadas. Los fichajes sin enviar se conservan. Escribe un código nuevo para seguir.",
+    "tablet_switched_off": "Esta tableta fue apagada. Los fichajes sin enviar se quedan en ella y se aceptan hasta 7 días después de hechos. Escribe un código nuevo para volver a usarla.",
+    "tablet_activation_required": "Tu empresa solo permite tabletas activadas. Los fichajes sin enviar se quedan en ella y se aceptan hasta 7 días después de hechos. Escribe un código nuevo para continuar.",
+    "refused_title": "No se aceptaron {{count}} fichajes. Avisa a tu supervisor.",
+    "refused_in": "Entrada",
+    "refused_out": "Salida",
+    "start_over_title": "¿Empezar de nuevo?",
+    "start_over_lose": "Hay {{count}} fichajes sin enviar. Si empiezas de nuevo se pierden.",
+    "start_over_confirm": "Perderlos y empezar de nuevo",
     "not_activated": "Esta tableta todavía no está activada. Toca aquí para activarla."
   },
   "analytics": {

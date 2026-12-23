@@ -61,7 +61,7 @@ namespace ShiftWork.Api.Services
             var device = await _context.KioskDevices.FirstOrDefaultAsync(d => d.CodeHash == hash);
             if (device == null || device.RevokedAt != null || device.CodeExpiresAt < now)
                 return new KioskActivationResult(KioskActivationStatus.InvalidCode);
-            if (!string.IsNullOrEmpty(expectedCompanyId) && expectedCompanyId != device.CompanyId)
+            if (!string.IsNullOrEmpty(expectedCompanyId) && !SameCompany(expectedCompanyId, device.CompanyId))
                 return new KioskActivationResult(KioskActivationStatus.OtherCompany);
 
             var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -113,7 +113,18 @@ namespace ShiftWork.Api.Services
 
             device.RevokedAt ??= _now();
             device.CodeHash = null;
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // The tablet used its code meanwhile: switch off what it just became.
+                await _context.Entry(device).ReloadAsync();
+                device.RevokedAt ??= _now();
+                device.CodeHash = null;
+                await _context.SaveChangesAsync();
+            }
             return true;
         }
 
@@ -145,7 +156,7 @@ namespace ShiftWork.Api.Services
             {
                 var hash = Hash(key);
                 var device = await _context.KioskDevices.FirstOrDefaultAsync(d => d.KeyHash == hash);
-                if (device == null || device.RevokedAt != null || device.CompanyId != companyId)
+                if (device == null || device.RevokedAt != null || !SameCompany(device.CompanyId, companyId))
                     return KioskAccess.KeyRefused;
                 await SeenAsync(device, locationId);
                 return KioskAccess.Allowed;
@@ -173,12 +184,16 @@ namespace ShiftWork.Api.Services
             var punchIds = answers.Select(a => a.ShiftEventId).Distinct().ToList();
             var punches = await _context.ShiftEvents.AsNoTracking()
                 .Where(e => punchIds.Contains(e.EventLogId))
-                .Select(e => new { e.EventLogId, e.CompanyId })
-                .ToDictionaryAsync(e => e.EventLogId, e => e.CompanyId);
+                .Select(e => new { e.EventLogId, e.CompanyId, e.PersonId })
+                .ToDictionaryAsync(e => e.EventLogId);
             if (punches.Count != punchIds.Count) return false;
 
-            foreach (var companyId in punches.Values.Distinct())
-                if (!await IsMemberAsync(user, companyId)) return false;
+            foreach (var group in punches.Values.GroupBy(p => p.CompanyId))
+            {
+                if (!await IsMemberAsync(user, group.Key)) return false;
+                var (personId, isManager) = await CallerAsync(user, group.Key);
+                if (!isManager && group.Any(p => p.PersonId != personId)) return false;
+            }
 
             var questionIds = answers.Select(a => a.KioskQuestionId).Distinct().ToList();
             var questions = await _context.KioskQuestions.AsNoTracking()
@@ -186,7 +201,30 @@ namespace ShiftWork.Api.Services
                 .Select(q => new { q.KioskQuestionId, q.CompanyId })
                 .ToDictionaryAsync(q => q.KioskQuestionId, q => q.CompanyId.ToString());
 
-            return answers.All(a => questions.TryGetValue(a.KioskQuestionId, out var owner) && owner == punches[a.ShiftEventId]);
+            return answers.All(a => questions.TryGetValue(a.KioskQuestionId, out var owner) && owner == punches[a.ShiftEventId].CompanyId);
+        }
+
+        /// <summary>Who the caller is inside a company, and whether they may touch other people's punches.</summary>
+        private async Task<(int? PersonId, bool IsManager)> CallerAsync(ClaimsPrincipal user, string companyId)
+        {
+            int? personId;
+            string? companyUserId;
+            if (UserClaims.AccountId(user) is { } accountId)
+            {
+                personId = await _context.Persons.Where(p => p.CompanyId == companyId && p.AccountId == accountId)
+                    .Select(p => (int?)p.PersonId).FirstOrDefaultAsync();
+                companyUserId = await _context.CompanyUsers.Where(u => u.CompanyId == companyId && u.AccountId == accountId)
+                    .Select(u => u.CompanyUserId).FirstOrDefaultAsync();
+            }
+            else
+            {
+                (personId, companyUserId) = await new ActingPersonService(_context).ResolveAsync(user, companyId);
+            }
+
+            var isManager = companyUserId != null && await _context.UserRoles
+                .Where(r => r.CompanyUserId == companyUserId && r.CompanyId == companyId && r.CompanyUser.IsActive)
+                .AnyAsync(r => _context.RolePermissions.Any(p => p.RoleId == r.RoleId && p.Permission.Key == "shift-events.update"));
+            return (personId, isManager);
         }
 
         public Task<string?> CompanyOfPersonAsync(int personId) =>
@@ -207,6 +245,8 @@ namespace ShiftWork.Api.Services
             return await _context.CompanyUsers.AnyAsync(u => u.CompanyId == companyId && u.IsActive && (u.Uid == uid || (email != null && u.Email == email)))
                 || (email != null && await _context.Persons.AnyAsync(p => p.CompanyId == companyId && p.Email == email && p.Status != "Inactive"));
         }
+
+        private static bool SameCompany(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
         private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     }

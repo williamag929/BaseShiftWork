@@ -106,12 +106,18 @@ export class TabletsComponent implements OnInit, OnDestroy {
   }
 
   setRequired(required: boolean): void {
-    const question = $localize`:@@tablets.require_confirm:Tablets that are not activated will stop clocking people in until they get a code. Continue?`;
+    const question = $localize`:@@tablets.require_confirm:Tablets that are not activated can’t send punches until they get a code, and punches older than 7 days are not accepted. Continue?`;
     if (required && !window.confirm(question)) return;
     this.api.setRequireKey(this.companyId, required).subscribe({
       next: () => (this.required = required),
       error: () => this.toastr.error($localize`:@@tablets.require_failed:Could not save the change.`),
     });
+  }
+
+  /** A tablet may hold punches it could not send, and the server takes them for 7 days only. */
+  notSeenLately(device: KioskDevice): boolean {
+    const seen = Date.parse(device.lastSeenAt ?? device.activatedAt ?? device.createdAt);
+    return device.status === 'active' && Date.now() - seen > 3 * 24 * 60 * 60 * 1000;
   }
 
   statusLabel(status: KioskDevice['status']): string {

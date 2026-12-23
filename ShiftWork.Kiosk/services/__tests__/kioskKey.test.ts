@@ -62,6 +62,34 @@ describe('tablet key', () => {
     expect(useDeviceStore.getState().keyProblem).toBeNull();
   });
 
+  it('forgets that activation was required once the server accepts a request', async () => {
+    useDeviceStore.setState({ keyProblem: 'required' });
+    answer(200);
+    await apiClient.get('/api/kiosk/co-1/language');
+    expect(useDeviceStore.getState().keyProblem).toBeNull();
+  });
+
+  it('forgets a key problem after a success sent with the key, but not after an activation', async () => {
+    useDeviceStore.setState({ deviceKey: 'secret-key', keyProblem: 'refused' });
+    answer(200);
+    await apiClient.post('/api/kiosk/activate', {});
+    expect(useDeviceStore.getState().keyProblem).toBe('refused');
+    await apiClient.get('/api/kiosk/co-1/employees');
+    expect(useDeviceStore.getState().keyProblem).toBeNull();
+  });
+
+  it('keeps the key as soon as the code is accepted, before a site is chosen', async () => {
+    useDeviceStore.setState({ companyId: '', locationId: 0, isEnrolled: false });
+    await useDeviceStore.getState().saveActivation({ companyId: 'co-1', deviceKey: 'new-key' });
+    expect(saveEnrollment).toHaveBeenCalledWith({ companyId: 'co-1', locationId: 0, locationName: '', kioskDeviceId: '', deviceKey: 'new-key' });
+    expect(useDeviceStore.getState().isEnrolled).toBe(false);
+
+    (loadEnrollment as jest.Mock).mockResolvedValue({ companyId: 'co-1', locationId: 0, locationName: '', kioskDeviceId: '', deviceKey: 'new-key' });
+    useDeviceStore.setState({ deviceKey: undefined, companyId: '', isEnrolled: false });
+    await useDeviceStore.getState().loadFromStorage();
+    expect(useDeviceStore.getState()).toMatchObject({ isEnrolled: false, companyId: 'co-1', deviceKey: 'new-key' });
+  });
+
   it('keeps a refused punch in the queue, to send after a new activation', () => {
     expect(isPermanentError({ response: { status: 401, data: { code: 'kiosk_key_refused' } } })).toBe(false);
     expect(isPermanentError({ response: { status: 401, data: {} } })).toBe(true);

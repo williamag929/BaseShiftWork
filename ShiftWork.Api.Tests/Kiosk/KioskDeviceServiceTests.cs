@@ -50,6 +50,7 @@ public class KioskDeviceServiceTests
         new Claim("iss", ApiToken.Issuer),
         new Claim("companyId", companyId),
         new Claim(ClaimTypes.NameIdentifier, "7"),
+        new Claim("personId", "7"),
     }, "test"));
 
     [Fact]
@@ -207,11 +208,48 @@ public class KioskDeviceServiceTests
             new KioskQuestion { KioskQuestionId = 1, CompanyId = 1, QuestionText = "Q", QuestionType = "yes_no" },
             new KioskQuestion { KioskQuestionId = 2, CompanyId = 2, QuestionText = "Q", QuestionType = "yes_no" });
         await _context.SaveChangesAsync();
+        _context.Persons.Add(new Person { PersonId = 7, CompanyId = "1", Name = "Me", Email = "me@x.com", Status = "Active" });
+        await _context.SaveChangesAsync();
         List<KioskAnswer> Answer(Guid punch, int question) => new() { new KioskAnswer { ShiftEventId = punch, KioskQuestionId = question, AnswerText = "yes" } };
 
         Assert.True(await _sut.AnswersBelongToCallerAsync(Answer(mine, 1), PhoneSession("1")));
         Assert.False(await _sut.AnswersBelongToCallerAsync(Answer(theirs, 2), PhoneSession("1")));
         Assert.False(await _sut.AnswersBelongToCallerAsync(Answer(mine, 2), PhoneSession("1")));
         Assert.False(await _sut.AnswersBelongToCallerAsync(Answer(Guid.NewGuid(), 1), PhoneSession("1")));
+    }
+
+    [Fact]
+    public async Task Answers_OfAColleaguesPunch_NeedAManager()
+    {
+        var theirs = Guid.NewGuid();
+        _context.Persons.AddRange(
+            new Person { PersonId = 7, CompanyId = "1", Name = "Me", Email = "me@x.com", Status = "Active" },
+            new Person { PersonId = 8, CompanyId = "1", Name = "Them", Email = "them@x.com", Status = "Active" });
+        _context.ShiftEvents.Add(new ShiftEvent { EventLogId = theirs, CompanyId = "1", PersonId = 8, EventType = "clockout", EventDate = _now });
+        _context.KioskQuestions.Add(new KioskQuestion { KioskQuestionId = 1, CompanyId = 1, QuestionText = "Q", QuestionType = "yes_no" });
+        await _context.SaveChangesAsync();
+        var answers = new List<KioskAnswer> { new() { ShiftEventId = theirs, KioskQuestionId = 1, AnswerText = "yes" } };
+
+        Assert.False(await _sut.AnswersBelongToCallerAsync(answers, PhoneSession("1")));
+
+        _context.CompanyUsers.Add(new CompanyUser { CompanyUserId = "cu-7", Uid = "7", Email = "me@x.com", DisplayName = "Me", CompanyId = "1" });
+        _context.Roles.Add(new Role { RoleId = 90, Name = "Foreman", Description = "", CompanyId = "1" });
+        _context.Permissions.Add(new Permission { PermissionId = 90, Key = "shift-events.update", Name = "Update" });
+        _context.RolePermissions.Add(new RolePermission { RoleId = 90, PermissionId = 90 });
+        _context.UserRoles.Add(new UserRole { CompanyUserId = "cu-7", RoleId = 90, CompanyId = "1" });
+        await _context.SaveChangesAsync();
+
+        Assert.True(await _sut.AnswersBelongToCallerAsync(answers, PhoneSession("1")));
+    }
+
+    [Fact]
+    public async Task CompanyId_IsComparedWithoutLookingAtCase()
+    {
+        var code = await _sut.CreateAsync(CoA, "Front desk");
+
+        var activated = await _sut.ActivateAsync(code.Code, CoA.ToUpperInvariant());
+
+        Assert.Equal(KioskActivationStatus.Ok, activated.Status);
+        Assert.Equal(KioskAccess.Allowed, await _sut.CheckAsync(CoA.ToUpperInvariant(), activated.Activation!.DeviceKey, Anonymous));
     }
 }

@@ -7225,8 +7225,12 @@ What would you like to do?</source>
         <target state="translated">No se pudo apagar la tableta.</target>
       </trans-unit>
       <trans-unit id="tablets.require_confirm" datatype="html">
-        <source>Tablets that are not activated will stop clocking people in until they get a code. Continue?</source>
-        <target state="translated">Las tabletas sin activar dejarán de registrar fichajes hasta que reciban un código. ¿Continuar?</target>
+        <source>Tablets that are not activated can’t send punches until they get a code, and punches older than 7 days are not accepted. Continue?</source>
+        <target state="translated">Las tabletas sin activar no pueden enviar fichajes hasta que reciban un código, y los fichajes de más de 7 días no se aceptan. ¿Continuar?</target>
+      </trans-unit>
+      <trans-unit id="tablets.not_seen" datatype="html">
+        <source>Not seen for more than 3 days. Punches saved on it are only accepted up to 7 days after they were made.</source>
+        <target>Sin conectarse hace más de 3 días. Los fichajes guardados en ella solo se aceptan hasta 7 días después de hechos.</target>
       </trans-unit>
       <trans-unit id="tablets.require_failed" datatype="html">
         <source>Could not save the change.</source>
