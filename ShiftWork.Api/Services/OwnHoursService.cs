@@ -44,8 +44,8 @@ namespace ShiftWork.Api.Services
 
             // One human can be reached by more than one record, so any of them makes the day theirs.
             var mine = await _context.Persons.AsNoTracking()
-                .Where(p => p.CompanyId == companyId && (p.PersonId == actor.PersonId || linked.Contains(p.PersonId)
-                    || (account != null && p.AccountId == account) || (email != null && p.Email != null && p.Email.ToLower() == email)))
+                .Where(p => p.CompanyId == companyId && (p.PersonId == actor.PersonId 
+                    || (email != null && p.Email != null && p.Email.ToLower() == email)))
                 .Select(p => new { p.PersonId, p.Email, p.AccountId })
                 .ToListAsync();
             var people = mine.Select(p => p.PersonId).ToHashSet();
