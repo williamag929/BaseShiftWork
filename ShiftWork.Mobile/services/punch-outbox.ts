@@ -1,10 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { File, Paths } from 'expo-file-system';
+import { AppState, Platform } from 'react-native';
 import { dbService } from './db';
 import { kioskService } from './kiosk.service';
 import { nfcPunchService } from './nfc-punch.service';
 import { phonePunchService } from './phone-punch.service';
+import { punchReminders } from './punch-reminders';
 import { PunchOutbox, type NewPunch, type PunchEntry, type PunchOutcome, type SentPunch } from './punch-outbox.service';
 import { hasSession } from './session';
 import { uploadService } from './upload.service';
@@ -13,10 +15,13 @@ import { getCompanyId, getUserData } from '@/utils/storage.utils';
 import type { ShiftEventDto } from '@/types/api';
 
 const KEY = 'punch_outbox_v1';
+/** What could not be read: kept until it reaches the office, and also after. */
+const UNREADABLE = `${KEY}_unreadable`;
+const SHARED = `${KEY}_shared`;
 /** Somebody is looking at the screen: after this long they are told it is saved and will be sent. */
 const ANSWER_WAIT_MS = 8_000;
 
-export type SentResult = SentPunch & { locationId?: number; geofenceStatus?: ShiftEventDto['geofenceStatus']; repeated?: boolean };
+export type SentResult = SentPunch & { locationId?: number; geofenceStatus?: ShiftEventDto['geofenceStatus']; repeated?: boolean; clockOffsetSeconds?: number };
 
 export function sentEvent(entry: PunchEntry, result: SentResult): ShiftEventDto {
   // The screens read the dates of an event as they come from the server; the other fields are filled by the next reading.
@@ -39,17 +44,68 @@ export function onPunchSent(listener: (entry: PunchEntry, result: SentResult) =>
   return () => { listeners.delete(listener); };
 }
 
+const listOf = async (key: string): Promise<string[]> => {
+  const text = await AsyncStorage.getItem(key);
+  if (!text) return [];
+  try {
+    const list = JSON.parse(text);
+    if (Array.isArray(list) && list.every((x) => typeof x === 'string')) return list;
+  } catch { /* what an older build set aside, as it was */ }
+  return [text];
+};
+
+async function setAside(text: string): Promise<void> {
+  const list = await listOf(UNREADABLE);
+  if (!list.includes(text)) await AsyncStorage.setItem(UNREADABLE, JSON.stringify([...list, text]));
+}
+
+export const unreadablePunches = (): Promise<string[]> => listOf(UNREADABLE);
+
+export async function unreadablePunchesShared(): Promise<void> {
+  const [kept, shared] = [await listOf(UNREADABLE), await listOf(SHARED)];
+  await AsyncStorage.setItem(SHARED, JSON.stringify([...shared, ...kept]));
+  await AsyncStorage.removeItem(UNREADABLE);
+}
+
+const isEntry = (value: unknown): boolean => {
+  const e = value as Partial<PunchEntry> | null;
+  return !!e && typeof e.eventLogId === 'string' && typeof e.companyId === 'string' && typeof e.personId === 'number'
+    && typeof e.eventDate === 'string' && typeof e.eventType === 'string';
+};
+
+/** The folder of the app moves when it is updated, so a kept photo is known by its name alone. */
+export const photoName = (ref: string): string => ref.split('/').pop()!;
+
+const isKept = (ref: string) => /^punch-[^/]+\.jpg$/.test(photoName(ref));
+
+async function findPhoto(ref: string): Promise<string | null> {
+  if (Platform.OS === 'web') return ref;
+  try {
+    const file = isKept(ref) ? new File(Paths.document, photoName(ref)) : new File(ref);
+    return file.exists ? file.uri : null;
+  } catch {
+    return null;
+  }
+}
+
 export const outbox = new PunchOutbox({
   load: async () => {
     const text = await AsyncStorage.getItem(KEY);
     if (!text) return [];
-    try {
-      return JSON.parse(text) as PunchEntry[];
-    } catch {
-      // Kept aside: an unreadable list must not stop anybody from clocking in.
-      await AsyncStorage.setItem(`${KEY}_unreadable`, text);
+    let list: unknown;
+    try { list = JSON.parse(text); } catch { list = null; }
+    // An unreadable list must not stop anybody from clocking in, nor be written over.
+    if (!Array.isArray(list)) {
+      await setAside(text);
+      await AsyncStorage.removeItem(KEY);
       return [];
     }
+    const good = list.filter(isEntry) as PunchEntry[];
+    if (good.length < list.length) {
+      await setAside(JSON.stringify(list.filter((x) => !isEntry(x))));
+      await AsyncStorage.setItem(KEY, JSON.stringify(good));
+    }
+    return good;
   },
   save: (entries) => AsyncStorage.setItem(KEY, JSON.stringify(entries)),
   // Read from the phone's storage: in the background no screen has restored the session.
@@ -57,12 +113,15 @@ export const outbox = new PunchOutbox({
     const [signedIn, user, companyId] = await Promise.all([hasSession(), getUserData(), getCompanyId()]);
     return signedIn && user?.personId && companyId ? { companyId, personId: Number(user.personId) } : null;
   },
+  findPhoto,
   uploadPhoto: (uri) => uploadService.uploadPhoto(uri),
   send: (entry) => {
     const { companyId, personId, eventLogId, eventDate, geoLocation, device } = entry;
+    // What the phone says the time is now: the server can tell a wrong clock from a late punch.
+    const sentAt = new Date().toISOString();
     return entry.kind === 'tag'
-      ? nfcPunchService.punch(companyId, { tagKey: entry.tagKey!, personId, eventLogId, eventDate, geoLocation, device })
-      : phonePunchService.punch(companyId, { eventLogId, personId, eventType: entry.eventType, eventDate, locationId: entry.locationId, geoLocation, photoUrl: entry.photoUrl, device });
+      ? nfcPunchService.punch(companyId, { tagKey: entry.tagKey!, personId, eventLogId, eventDate, sentAt, geoLocation, device })
+      : phonePunchService.punch(companyId, { eventLogId, personId, eventType: entry.eventType, eventDate, locationId: entry.locationId, geoLocation, photoUrl: entry.photoUrl, answers: entry.answers, sentAt, device });
   },
   sendAnswers: (shiftEventId, answers) => kioskService.submitKioskAnswers(answers.map((a) => ({ shiftEventId, ...a }))),
   onSent: async (entry, result: SentResult) => {
@@ -72,8 +131,10 @@ export const outbox = new PunchOutbox({
   onRefused: async (entry) => {
     if (entry.eventType === 'clockin') await clearActiveClockInAt();
   },
-  discardPhoto: async (uri) => {
-    if (Paths.document && uri.startsWith(Paths.document.uri)) new File(uri).delete();
+  discardPhoto: async (ref) => {
+    if (!isKept(ref)) return;
+    const uri = await findPhoto(ref);
+    if (uri) new File(uri).delete();
   },
   now: () => Date.now(),
   newId: () => Crypto.randomUUID(),
@@ -84,10 +145,15 @@ export function keepPhoto(uri: string): string {
   try {
     const kept = new File(Paths.document, `punch-${Crypto.randomUUID()}.jpg`);
     new File(uri).copy(kept);
-    return kept.uri;
+    return photoName(kept.uri);
   } catch {
     return uri;
   }
+}
+
+if (Platform.OS !== 'web') {
+  const remind = punchReminders(() => Date.now(), () => AppState.currentState === 'active');
+  outbox.subscribe(() => remind(outbox.getSnapshot()));
 }
 
 const rememberClockIn = (eventType: string, at: string) =>

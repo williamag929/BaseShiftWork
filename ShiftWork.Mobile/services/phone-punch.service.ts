@@ -9,6 +9,9 @@ export interface PhonePunchRequest {
   geoLocation?: string;
   photoUrl?: string;
   device: string;
+  sentAt?: string;
+  /** Kept by the server only if it has to hold the punch for the office. */
+  answers?: { kioskQuestionId: number; answerText: string }[];
 }
 
 export interface PhonePunchResult {
@@ -18,6 +21,7 @@ export interface PhonePunchResult {
   locationId?: number;
   geofenceStatus: 'Inside' | 'Outside' | 'Unknown';
   repeated: boolean;
+  clockOffsetSeconds?: number;
 }
 
 export const phonePunchService = {

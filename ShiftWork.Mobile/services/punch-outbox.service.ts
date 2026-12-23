@@ -24,6 +24,11 @@ export interface PunchEntry extends NewPunch {
   nextAttemptAt: number;
   photoUrl?: string;
   photoAttempts: number;
+  /** Uploads that failed without the store turning the photo down, and since when. */
+  photoFailures?: number;
+  photoFailedAt?: number;
+  /** The server replied to the last try, so the trouble is with this punch and not with the signal. */
+  answered?: boolean;
   /** The server has the punch; only the answers are still to go. */
   sentAs?: string;
   errorCode?: string;
@@ -41,6 +46,8 @@ export interface OutboxDeps {
   save(entries: PunchEntry[]): Promise<void>;
   /** Who is signed in now. */
   who(): Promise<{ companyId: string; personId: number } | null>;
+  /** Where the kept photo is now; null when it is gone. */
+  findPhoto?(ref: string): Promise<string | null>;
   uploadPhoto(uri: string): Promise<string>;
   send(entry: PunchEntry): Promise<SentPunch>;
   sendAnswers(eventLogId: string, answers: PunchAnswer[]): Promise<unknown>;
@@ -54,16 +61,19 @@ export interface OutboxDeps {
 /** The same tap reported twice, or a button pressed again because nothing seemed to happen. */
 const SAME_TAP_MS = 60_000;
 const MAX_PHOTO_REFUSALS = 5;
+/** A photo that keeps failing for this long stops holding its punch back. */
+const PHOTO_PATIENCE_MS = 3_600_000;
+const STUCK_AFTER = 5;
 const MAX_WAIT_MS = 60_000;
+/** Statuses that say "not now", whatever is being sent. */
+const NOT_NOW = [401, 408, 429];
 
-/** Whether the server will answer the same however often it is asked. */
-function isRefusal(error: unknown): boolean {
-  const { statusCode, code } = (error ?? {}) as { statusCode?: number; code?: string };
-  if (code === 'second_step_required' || code === 'other_person') return false;
-  // Without a code, a 404 is a server that doesn't have the route yet.
-  if (statusCode === 404) return !!code;
-  return typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500 && ![401, 408, 429].includes(statusCode);
-}
+/** The refusals that mean the server holds the punch for the office. Anything else waits on the phone. */
+export const FINAL_CODES = ['punch_refused', 'NFC_REQUIRED', 'TAG_NOT_FOUND', 'SITE_NOT_FOUND', 'EVENT_DATE_INVALID', 'ALREADY_ON_SHIFT', 'NOT_ON_SHIFT', 'TRANSITION_CONFLICT'];
+
+const isFinal = (error: unknown) => FINAL_CODES.includes((error as { code?: string } | null)?.code ?? '');
+
+const turnedDown = (status: number) => status >= 400 && status < 500 && !NOT_NOW.includes(status);
 
 /**
  * Punches are written here first and sent from here, oldest first, so they survive having no signal, closing the app
@@ -89,11 +99,11 @@ export class PunchOutbox {
   async add(punch: NewPunch): Promise<PunchEntry> {
     await this.init();
     const at = Date.parse(punch.eventDate);
-    const same = this.entries.find((e) => e.status === 'pending' && !e.sentAs && e.kind === punch.kind
-      && e.personId === punch.personId && e.companyId === punch.companyId
-      && (punch.kind === 'tag' ? e.tagKey === punch.tagKey : e.eventType === punch.eventType)
-      && Math.abs(Date.parse(e.eventDate) - at) < SAME_TAP_MS);
-    if (same) return same;
+    // Only the last one: in, out and in again are three punches, however close.
+    const last = this.entries.filter((e) => e.status === 'pending' && !e.sentAs
+      && e.personId === punch.personId && e.companyId === punch.companyId).at(-1);
+    if (last && last.kind === punch.kind && Math.abs(Date.parse(last.eventDate) - at) < SAME_TAP_MS
+      && (punch.kind === 'tag' ? last.tagKey === punch.tagKey : last.eventType === punch.eventType)) return last;
 
     const entry: PunchEntry = { ...punch, eventLogId: this.deps.newId(), status: 'pending', attempts: 0, nextAttemptAt: 0, photoAttempts: 0 };
     this.publish([...this.entries, entry]);
@@ -139,6 +149,7 @@ export class PunchOutbox {
 
   private async sendDue(): Promise<void> {
     await this.init();
+    if (!this.entries.some((e) => e.status === 'pending')) return;
     const who = await this.deps.who();
     if (!who) return;
     for (const { eventLogId } of this.entries) {
@@ -149,8 +160,10 @@ export class PunchOutbox {
         await this.sendAnswers(entry);
         continue;
       }
-      // Everything behind it is newer, so it waits too.
-      if (this.deps.now() < entry.nextAttemptAt || !(await this.sendOne(entry))) break;
+      if (this.deps.now() >= entry.nextAttemptAt && (await this.sendOne(entry))) continue;
+      // Everything behind it is newer, so it waits too, unless the trouble is this one's alone.
+      const now = this.entries.find((e) => e.eventLogId === eventLogId);
+      if (!now?.answered || now.attempts < STUCK_AFTER) break;
     }
   }
 
@@ -158,13 +171,22 @@ export class PunchOutbox {
   private async sendOne(entry: PunchEntry): Promise<boolean> {
     let current = entry;
     if (current.photoUri && !current.photoUrl && current.photoAttempts < MAX_PHOTO_REFUSALS) {
-      try {
-        current = await this.patch(current, { photoUrl: await this.deps.uploadPhoto(current.photoUri) });
-      } catch (error) {
-        // Only a photo the server turned down counts against it: without signal it just waits.
-        const refused = /Upload failed: \d{3}/.test(String((error as Error)?.message));
-        current = await this.patch(current, { photoAttempts: current.photoAttempts + (refused ? 1 : 0) });
-        if (current.photoAttempts < MAX_PHOTO_REFUSALS) return this.later(current, error);
+      const uri = this.deps.findPhoto ? await this.deps.findPhoto(current.photoUri) : current.photoUri;
+      if (uri) {
+        try {
+          current = await this.patch(current, { photoUrl: await this.deps.uploadPhoto(uri) });
+        } catch (error) {
+          const status = Number(/Upload failed: (\d{3})/.exec(String((error as Error)?.message))?.[1]);
+          if (turnedDown(status)) {
+            current = await this.patch(current, { photoAttempts: current.photoAttempts + 1 });
+            if (current.photoAttempts < MAX_PHOTO_REFUSALS) return this.later(current, error);
+          } else {
+            const failures = (current.photoFailures ?? 0) + 1;
+            const since = current.photoFailedAt ?? this.deps.now();
+            current = await this.patch(current, { photoFailures: failures, photoFailedAt: since });
+            if (failures < MAX_PHOTO_REFUSALS || this.deps.now() - since < PHOTO_PATIENCE_MS) return this.later(current, error);
+          }
+        }
       }
     }
 
@@ -172,7 +194,7 @@ export class PunchOutbox {
     try {
       result = await this.deps.send(current);
     } catch (error) {
-      if (!isRefusal(error)) return this.later(current, error);
+      if (!isFinal(error)) return this.later(current, error);
       this.outcomes.set(current.eventLogId, { status: 'refused', error });
       // Before the screens look again, so nothing still counts it.
       await this.deps.onRefused(current).catch(() => undefined);
@@ -194,7 +216,8 @@ export class PunchOutbox {
     try {
       await this.deps.sendAnswers(entry.sentAs!, entry.answers!);
     } catch (error) {
-      if (!isRefusal(error)) {
+      // The punch is already in; answers the server turns down are not asked again.
+      if (!turnedDown((error as { statusCode?: number }).statusCode ?? 0)) {
         await this.later(entry, error);
         return;
       }
@@ -205,7 +228,8 @@ export class PunchOutbox {
   private async later(entry: PunchEntry, error: unknown): Promise<boolean> {
     if (!entry.sentAs) this.outcomes.set(entry.eventLogId, { status: 'waiting', error });
     const attempts = entry.attempts + 1;
-    await this.patch(entry, { attempts, nextAttemptAt: this.deps.now() + Math.min(MAX_WAIT_MS, 2_000 * 2 ** attempts) });
+    const status = (error as { statusCode?: number } | null)?.statusCode ?? 0;
+    await this.patch(entry, { attempts, answered: status > 0 && !NOT_NOW.includes(status), nextAttemptAt: this.deps.now() + Math.min(MAX_WAIT_MS, 2_000 * 2 ** attempts) });
     return false;
   }
 
