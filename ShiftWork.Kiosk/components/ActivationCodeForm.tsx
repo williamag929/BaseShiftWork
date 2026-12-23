@@ -5,6 +5,7 @@ import { kioskService } from '@/services/kiosk.service';
 import { colors, spacing, radius, typography } from '@/styles/tokens';
 import { logger } from '@/utils/logger';
 import { useTranslation } from '@/i18n';
+import { CONTROL_BORDER, PLACEHOLDER } from '@/services/look';
 import type { KioskActivation } from '@/types';
 
 const ERRORS: Record<number, string> = {
@@ -51,7 +52,7 @@ export function ActivationCodeForm({ companyId, onActivated }: Props) {
       <TextInput
         style={styles.input}
         placeholder={t('kiosk_app.code_placeholder')}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={PLACEHOLDER}
         value={code}
         onChangeText={setCode}
         autoCapitalize="characters"
@@ -72,7 +73,7 @@ export function ActivationCodeForm({ companyId, onActivated }: Props) {
           <Text style={styles.buttonText}>{t('kiosk_app.activate_tablet')}</Text>
         )}
       </Pressable>
-      {error !== '' && <Text style={styles.error}>{error}</Text>}
+      {error !== '' && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
     </>
   );
 }
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: colors.surfaceBorder,
+    borderColor: CONTROL_BORDER,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
@@ -90,15 +91,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     ...typography.h2,
   },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  button: { backgroundColor: colors.primary, borderRadius: radius.md, paddingVertical: spacing.md, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   buttonPressed: { backgroundColor: colors.primaryDark },
   buttonText: { ...typography.title, color: colors.textOnPrimary },
-  error: { ...typography.caption, color: colors.danger, textAlign: 'center' },
+  error: { ...typography.label, color: colors.danger, textAlign: 'center' },
 });

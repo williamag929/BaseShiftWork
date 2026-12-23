@@ -5,7 +5,8 @@ using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using System;
-using System.Text.Json;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace ShiftWork.Api.Services
@@ -66,6 +67,8 @@ namespace ShiftWork.Api.Services
             {
                 if (existing.CompanyId != companyId || existing.PersonId != personId)
                     throw new PhonePunchRejectedException(409, "EVENT_ID_CONFLICT", "This event id was already used for a different punch.");
+                await AnswerAsync(existing.EventLogId);
+                if (only != null) await only.CommitAsync();
                 return ToResponse(existing, repeated: false, offset);
             }
             if (await _context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == companyId && r.EventLogId == request.EventLogId))
@@ -83,7 +86,7 @@ namespace ShiftWork.Api.Services
                     CompanyId = companyId, PersonId = personId, EventLogId = request.EventLogId, EventType = type,
                     EventDate = tapped, LocationId = siteId, KioskDevice = DevicePunches.Cut(request.Device, 200),
                     PhotoUrl = DevicePunches.Cut(photo, 2048), GeoLocation = DevicePunches.Cut(request.GeoLocation, 200),
-                    AnswersJson = request.Answers is { Count: > 0 } ? JsonSerializer.Serialize(request.Answers) : null,
+                    AnswersJson = Given() is { } given ? await KioskAnswers.ForHoldingAsync(_context, companyId, given) : null,
                     Tablet = DevicePunches.PhoneSource, Reason = reason, RecordedAt = now,
                 });
                 if (!held) throw new PhonePunchRejectedException(429, "punch_try_later", "Too many punches at once. It will be sent again.");
@@ -139,7 +142,12 @@ namespace ShiftWork.Api.Services
             }
 
             var same = await DevicePunches.FindSameAsync(_context, companyId, personId, type, eventDate);
-            if (same != null) return ToResponse(same, repeated: true, offset);
+            if (same != null)
+            {
+                await AnswerAsync(same.EventLogId);
+                if (only != null) await only.CommitAsync();
+                return ToResponse(same, repeated: true, offset);
+            }
 
             ShiftEvent created;
             if (kept)
@@ -161,8 +169,20 @@ namespace ShiftWork.Api.Services
                         : new PhonePunchRejectedException(409, "NOT_ON_SHIFT", "You are not clocked in. The office has this punch.");
                 }
             }
+            await AnswerAsync(created.EventLogId);
             if (only != null) await only.CommitAsync();
             return ToResponse(created, repeated: false, offset);
+
+            IEnumerable<GivenAnswer>? Given() =>
+                request.Answers is { Count: > 0 } list ? list.Select(a => new GivenAnswer(a.KioskQuestionId, a.AnswerText)) : null;
+
+            // Answers that came with the punch itself; the same rules as any other answers.
+            async Task AnswerAsync(Guid punchId)
+            {
+                if (Given() is not { } given) return;
+                await KioskAnswers.AddAsync(_context, companyId, punchId, given);
+                await _context.SaveChangesAsync();
+            }
         }
 
         // One answer for both reasons, as on the tablet: the reason is in the office.

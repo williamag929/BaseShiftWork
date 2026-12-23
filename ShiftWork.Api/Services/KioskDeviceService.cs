@@ -201,13 +201,9 @@ namespace ShiftWork.Api.Services
                 if (!isManager && group.Any(p => p.PersonId != personId)) return false;
             }
 
-            var questionIds = answers.Select(a => a.KioskQuestionId).Distinct().ToList();
-            var questions = await _context.KioskQuestions.AsNoTracking()
-                .Where(q => questionIds.Contains(q.KioskQuestionId))
-                .Select(q => new { q.KioskQuestionId, q.CompanyId })
-                .ToDictionaryAsync(q => q.KioskQuestionId, q => q.CompanyId.ToString());
-
-            return answers.All(a => questions.TryGetValue(a.KioskQuestionId, out var owner) && owner == punches[a.ShiftEventId].CompanyId);
+            // A question that is gone keeps its answer; one of another company refuses the whole request.
+            var questions = await KioskAnswers.QuestionsAsync(_context, answers.Select(a => a.KioskQuestionId));
+            return answers.All(a => !questions.TryGetValue(a.KioskQuestionId, out var q) || SameCompany(q.CompanyId, punches[a.ShiftEventId].CompanyId));
         }
 
         public Task<string?> CompanyOfPersonAsync(int personId) =>
@@ -229,7 +225,7 @@ namespace ShiftWork.Api.Services
                 || (email != null && await _context.Persons.AnyAsync(p => p.CompanyId == companyId && p.Email == email && p.Status != "Inactive"));
         }
 
-        private static bool SameCompany(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        private static bool SameCompany(string a, string b) => KioskAnswers.SameCompany(a, b);
 
         private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     }
