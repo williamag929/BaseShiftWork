@@ -3842,6 +3842,14 @@
         <source>After:</source>
         <target state="translated">Después:</target>
       </trans-unit>
+      <trans-unit id="day_correction.time_corrected" datatype="html">
+        <source>time corrected by <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</source>
+        <target state="translated">hora corregida en <x id="INTERPOLATION" equiv-text="{{ abs(moved) }}"/> min</target>
+      </trans-unit>
+      <trans-unit id="day_correction.arrived_late" datatype="html">
+        <source>arrived <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h later</source>
+        <target state="translated">llegó <x id="INTERPOLATION" equiv-text="{{ hoursLate }}"/> h más tarde</target>
+      </trans-unit>
       <trans-unit id="day_correction.error_load" datatype="html">
         <source>The day couldn't be loaded. Close this and try again.</source>
         <target state="translated">No se pudo cargar el día. Cierra esto e inténtalo de nuevo.</target>

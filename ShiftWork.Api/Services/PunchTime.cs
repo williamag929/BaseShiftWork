@@ -32,6 +32,22 @@ namespace ShiftWork.Api.Services
             return off.Duration() > ClockTolerance ? off : TimeSpan.Zero;
         }
 
+        /// <summary>
+        /// How far to move a phone's time, and whether the punch was kept or is being made now. The phone's own clock
+        /// says how long it was kept, whatever it reads; a kept punch is never moved further than that.
+        /// </summary>
+        public static (TimeSpan Correction, bool Kept) Read(DateTime? tapped, DateTime? sentAt, DateTime nowUtc)
+        {
+            if (tapped is not { } at) return (TimeSpan.Zero, false);
+            if (sentAt is not { } sent) return (TimeSpan.Zero, Utc(at) < nowUtc - KeptAfter);
+
+            var age = Utc(sent) - Utc(at);
+            var kept = age > KeptAfter;
+            var correction = Correction(sentAt, nowUtc);
+            if (kept && correction.Duration() > age) correction = correction < TimeSpan.Zero ? -age : age;
+            return (correction, kept);
+        }
+
         public static DateTime Resolve(DateTime? requested, DateTime nowUtc)
         {
             if (!requested.HasValue) return nowUtc;

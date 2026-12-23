@@ -59,7 +59,10 @@ namespace ShiftWork.Api.Helpers
         {
             var limiter = context.HttpContext.RequestServices.GetRequiredService<KioskClockLimiter>();
             var companyId = context.RouteData.Values["companyId"]?.ToString() ?? string.Empty;
+            // The older route also takes what a manager types for others, which is not limited here.
+            var other = context.ActionArguments.Values.OfType<ShiftEventDto>().FirstOrDefault()?.PersonId;
             if (int.TryParse(context.HttpContext.User.FindFirst("personId")?.Value, out var personId)
+                && (other == null || other == personId)
                 && !limiter.TryAcquire($"phone|{companyId}", personId))
             {
                 context.HttpContext.Response.Headers.RetryAfter = "60";

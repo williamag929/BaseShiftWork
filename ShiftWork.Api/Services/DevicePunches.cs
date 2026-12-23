@@ -55,11 +55,20 @@ namespace ShiftWork.Api.Services
         }
 
         /// <summary>Keeps a punch that is not counted, for the office to look at.</summary>
-        public static async Task HoldForOfficeAsync(ShiftWorkContext context, KioskRefusedPunch punch)
+        public static async Task<bool> HoldForOfficeAsync(ShiftWorkContext context, KioskRefusedPunch punch)
         {
-            if (await context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == punch.CompanyId && r.EventLogId == punch.EventLogId)) return;
+            if (await context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == punch.CompanyId && r.EventLogId == punch.EventLogId)) return true;
+            if (!await RoomToHoldAsync(context, punch.CompanyId, punch.PersonId)) return false;
             context.KioskRefusedPunches.Add(punch);
             await context.SaveChangesAsync();
+            return true;
+        }
+
+        public static async Task<bool> RoomToHoldAsync(ShiftWorkContext context, string companyId, int personId)
+        {
+            var since = DateTime.UtcNow.AddDays(-1);
+            return await context.KioskRefusedPunches.CountAsync(r =>
+                r.CompanyId == companyId && r.PersonId == personId && r.RecordedAt > since) < MaxHeldPerDay;
         }
 
         public static string? Cut(string? text, int length) => text?.Length > length ? text[..length] : text;

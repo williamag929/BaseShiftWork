@@ -50,7 +50,7 @@ namespace ShiftWork.Api.Services
             await using var only = await DevicePunches.LockAsync(_context, companyId, personId);
 
             var now = DateTime.UtcNow;
-            var correction = PunchTime.Correction(request.SentAt, now);
+            var (correction, kept) = PunchTime.Read(request.EventDate, request.SentAt, now);
             var offset = (int)correction.TotalSeconds;
 
             // A retried request returns the original punch instead of recording a second one.
@@ -68,13 +68,14 @@ namespace ShiftWork.Api.Services
             // Every refusal of a tap with a believable time leaves it where the office sees it.
             async Task Hold(string reason)
             {
-                await DevicePunches.HoldForOfficeAsync(_context, new KioskRefusedPunch
+                var held = await DevicePunches.HoldForOfficeAsync(_context, new KioskRefusedPunch
                 {
                     CompanyId = companyId, PersonId = personId, EventLogId = request.EventLogId,
                     EventType = await TypeAtAsync(companyId, personId, tapped), EventDate = tapped, LocationId = location?.LocationId,
                     KioskDevice = DevicePunches.Cut(request.Device, 200), GeoLocation = DevicePunches.Cut(request.GeoLocation, 200),
                     Tablet = DevicePunches.PhoneSource, Reason = reason, RecordedAt = now,
                 });
+                if (!held) throw new NfcPunchRejectedException(429, "punch_try_later", "Too many punches at once. It will be sent again.");
                 if (only != null) await only.CommitAsync();
             }
 
@@ -91,7 +92,7 @@ namespace ShiftWork.Api.Services
 
             if (location == null)
             {
-                if (timeProblem == null) await Hold("unknown_tag");
+                await Hold("unknown_tag");
                 throw new NfcPunchRejectedException(404, "TAG_NOT_FOUND", "This tag is not linked to a site in your company.");
             }
             if (timeProblem != null)
@@ -123,7 +124,6 @@ namespace ShiftWork.Api.Services
                 return ToResponse(recentTap, location, repeated: true, offset);
 
             // A tap kept for later is read by what was recorded before it; the status is about now.
-            var kept = eventDate < now - PunchTime.KeptAfter;
             string type;
             if (kept)
             {

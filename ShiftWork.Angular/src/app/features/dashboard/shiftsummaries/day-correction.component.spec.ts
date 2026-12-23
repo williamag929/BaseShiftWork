@@ -167,4 +167,17 @@ describe('DayCorrectionComponent', () => {
     expect(page().textContent).toContain('Marta Ríos');
     expect(page().textContent).toContain('07:00–15:30');
   });
+
+  it('says on each shift when a punch arrived late or had its time corrected', async () => {
+    days.get.and.callFake(() => of(day({ shifts: [{ ...day().shifts[0], notes: [
+      { punch: 'clockin', clockCorrectedMinutes: -180, arrivedLateHours: 5 },
+      { punch: 'clockout', clockCorrectedMinutes: null, arrivedLateHours: 2 }
+    ] }] })));
+    await open();
+    const text = page().querySelector('fieldset')!.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Clock-in: time corrected by 180 min');
+    expect(text).toContain('Clock-in: arrived 5 h later');
+    expect(text).toContain('Clock-out: arrived 2 h later');
+    expect(text).not.toContain('Clock-out: time corrected');
+  });
 });

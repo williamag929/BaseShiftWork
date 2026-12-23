@@ -57,7 +57,7 @@ namespace ShiftWork.Api.Services
             await using var only = await DevicePunches.LockAsync(_context, companyId, personId);
 
             var now = DateTime.UtcNow;
-            var correction = PunchTime.Correction(request.SentAt, now);
+            var (correction, kept) = PunchTime.Read(request.EventDate, request.SentAt, now);
             var offset = (int)correction.TotalSeconds;
 
             var existing = await _context.ShiftEvents.AsNoTracking()
@@ -78,7 +78,7 @@ namespace ShiftWork.Api.Services
             // Every refusal leaves the punch where the office sees it.
             async Task Hold(string reason)
             {
-                await DevicePunches.HoldForOfficeAsync(_context, new KioskRefusedPunch
+                var held = await DevicePunches.HoldForOfficeAsync(_context, new KioskRefusedPunch
                 {
                     CompanyId = companyId, PersonId = personId, EventLogId = request.EventLogId, EventType = type,
                     EventDate = tapped, LocationId = siteId, KioskDevice = DevicePunches.Cut(request.Device, 200),
@@ -86,6 +86,7 @@ namespace ShiftWork.Api.Services
                     AnswersJson = request.Answers is { Count: > 0 } ? JsonSerializer.Serialize(request.Answers) : null,
                     Tablet = DevicePunches.PhoneSource, Reason = reason, RecordedAt = now,
                 });
+                if (!held) throw new PhonePunchRejectedException(429, "punch_try_later", "Too many punches at once. It will be sent again.");
                 if (only != null) await only.CommitAsync();
             }
 
@@ -132,7 +133,7 @@ namespace ShiftWork.Api.Services
             if (same != null) return ToResponse(same, repeated: true, offset);
 
             ShiftEvent created;
-            if (eventDate < now - PunchTime.KeptAfter)
+            if (kept)
             {
                 created = await _shiftEventService.RecordKeptPunchAsync(dto);
             }

@@ -16,7 +16,11 @@ export interface TimesheetShift {
   breakAutoDeducted?: boolean;
   workedMinutes?: number;
   issue?: SummaryShiftIssue | null;
+  notes?: PunchNote[] | null;
 }
+
+/** What happened to a punch on its way in: the phone's clock was wrong, or it arrived long after. */
+export interface PunchNote { punch: 'clockin' | 'clockout'; clockCorrectedMinutes: number | null; arrivedLateHours: number | null; }
 
 export interface TimesheetCorrection { at: string; by: string; reason: string; before: string; after: string; }
 
