@@ -66,6 +66,55 @@ describe('DayCorrectionComponent', () => {
 
   afterEach(() => page().querySelector('dialog')?.close());
 
+  const photos = (inUrl: string | null) => day({ shifts: [{ ...day().shifts[0], photos: [{ punch: 'clockin', photoUrl: inUrl }, { punch: 'clockout', photoUrl: null }] }] });
+  const thumbnail = () => page().querySelector<HTMLImageElement>('[data-photo] img');
+
+  it('shows the photo of each punch, with alt text, and says when there is none', async () => {
+    days.get.and.callFake(() => of(photos('https://photos/in.jpg')));
+    await open();
+    expect(thumbnail()!.src).toBe('https://photos/in.jpg');
+    expect(thumbnail()!.alt).toBe('Photo at clock-in, Luis Vega');
+    expect(page().textContent).toContain('No photo');
+  });
+
+  it('opens a photo larger from a button and closes it without closing the day', async () => {
+    days.get.and.callFake(() => of(photos('https://photos/in.jpg')));
+    await open();
+    thumbnail()!.closest('button')!.click();
+    fixture.detectChanges();
+    const large = page().querySelector<HTMLDialogElement>('dialog[data-large]')!;
+    expect(large.open).toBeTrue();
+    expect(large.querySelector('img')!.alt).toBe('Photo at clock-in, Luis Vega');
+    button('Close photo').click();
+    fixture.detectChanges();
+    expect(large.open).toBeFalse();
+    expect(closed).toEqual([]);
+  });
+
+  it('says when a photo cannot be loaded', async () => {
+    days.get.and.callFake(() => of(photos('https://photos/gone.jpg')));
+    await open();
+    thumbnail()!.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(thumbnail()).toBeNull();
+    expect(page().textContent).toContain("The photo couldn't be loaded");
+  });
+
+  it('lets a person correct their own day but not approve it when somebody else can', async () => {
+    days.get.and.callFake(() => of(day({ ownApproval: 'another' })));
+    await open();
+    expect(button('Save and approve')).toBeUndefined();
+    expect(button('Save')).toBeDefined();
+    expect(page().textContent).toContain('someone else has to approve them');
+  });
+
+  it('says the record will show it when nobody else can approve', async () => {
+    days.get.and.callFake(() => of(day({ ownApproval: 'self' })));
+    await open();
+    expect(button('Save and approve')).toBeDefined();
+    expect(page().textContent).toContain('Nobody else can approve your hours');
+  });
+
   it('needs a change and a reason, then saves and approves the day', async () => {
     await open();
     expect(page().textContent).toContain('Nobody clocked out');
