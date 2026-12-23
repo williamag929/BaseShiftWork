@@ -1,4 +1,4 @@
-import type { ClockEventType, KioskConfig, KioskEmployee } from '@/types';
+import type { ClockEventType, KioskConfig, KioskEmployee, KioskQuestion } from '@/types';
 
 /** Used until a real config has been fetched or cached: the strictest behavior. */
 export const STRICT_DEFAULT_CONFIG: KioskConfig = {
@@ -37,6 +37,16 @@ export function nextStep(from: 'start' | PunchStep, ctx: FlowContext): PunchStep
   };
   const startIdx = from === 'start' ? 0 : ORDER.indexOf(from) + 1;
   return ORDER.slice(startIdx).find((s) => wanted[s]) as PunchStep;
+}
+
+/** The first required question still to answer. A choice question stored without choices can't be answered. */
+// A question the screen shows nothing to answer with must not hold a clock-out.
+const answerable = (q: KioskQuestion): boolean =>
+  q.questionType === 'yes_no' || q.questionType === 'text' || (q.questionType === 'multiple_choice' && !!q.options?.length);
+
+export function missingAnswer(questions: KioskQuestion[], answers: Record<number, string>): KioskQuestion | undefined {
+  return questions.find((q) =>
+    q.isRequired && answerable(q) && !answers[q.questionId]?.trim());
 }
 
 /** The post-clock-out screen needs the network; skip it when the kiosk looks offline. */

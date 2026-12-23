@@ -27,7 +27,7 @@ namespace ShiftWork.Api.Controllers
         /// <summary>List all questions (active and inactive) for management view.</summary>
         [HttpGet]
         [Authorize(Policy = "kiosk.questions.manage")]
-        public async Task<ActionResult<IEnumerable<KioskQuestionDto>>> GetAll(int companyId)
+        public async Task<ActionResult<IEnumerable<KioskQuestionDto>>> GetAll(string companyId)
         {
             var questions = await _kioskService.GetAllQuestionsAsync(companyId);
             return Ok(questions);
@@ -36,7 +36,7 @@ namespace ShiftWork.Api.Controllers
         /// <summary>Get a single question by ID.</summary>
         [HttpGet("{id:int}")]
         [Authorize(Policy = "kiosk.questions.manage")]
-        public async Task<ActionResult<KioskQuestionDto>> GetById(int companyId, int id)
+        public async Task<ActionResult<KioskQuestionDto>> GetById(string companyId, int id)
         {
             try
             {
@@ -52,19 +52,26 @@ namespace ShiftWork.Api.Controllers
         /// <summary>Create a new kiosk question.</summary>
         [HttpPost]
         [Authorize(Policy = "kiosk.questions.manage")]
-        public async Task<ActionResult<KioskQuestionDto>> Create(int companyId, [FromBody] CreateKioskQuestionDto dto)
+        public async Task<ActionResult<KioskQuestionDto>> Create(string companyId, [FromBody] CreateKioskQuestionDto dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var created = await _kioskService.CreateQuestionAsync(companyId, dto);
-            return CreatedAtAction(nameof(GetById), new { companyId, id = created.QuestionId }, created);
+            try
+            {
+                var created = await _kioskService.CreateQuestionAsync(companyId, dto);
+                return CreatedAtAction(nameof(GetById), new { companyId, id = created.QuestionId }, created);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { code = ex.Message });
+            }
         }
 
         /// <summary>Update an existing kiosk question.</summary>
         [HttpPut("{id:int}")]
         [Authorize(Policy = "kiosk.questions.manage")]
-        public async Task<ActionResult<KioskQuestionDto>> Update(int companyId, int id, [FromBody] UpdateKioskQuestionDto dto)
+        public async Task<ActionResult<KioskQuestionDto>> Update(string companyId, int id, [FromBody] UpdateKioskQuestionDto dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
@@ -78,12 +85,16 @@ namespace ShiftWork.Api.Controllers
             {
                 return NotFound();
             }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { code = ex.Message });
+            }
         }
 
         /// <summary>Delete a kiosk question. Answers already recorded are preserved (the FK allows orphans).</summary>
         [HttpDelete("{id:int}")]
         [Authorize(Policy = "kiosk.questions.manage")]
-        public async Task<IActionResult> Delete(int companyId, int id)
+        public async Task<IActionResult> Delete(string companyId, int id)
         {
             try
             {

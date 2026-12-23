@@ -1419,10 +1419,16 @@ namespace ShiftWork.Api.Migrations
                     b.Property<int>("KioskQuestionId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("QuestionText")
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
                     b.Property<Guid>("ShiftEventId")
                         .HasColumnType("uuid");
 
                     b.HasKey("KioskAnswerId");
+
+                    b.HasIndex("ShiftEventId");
 
                     b.ToTable("KioskAnswers", (string)null);
                 });
@@ -1519,8 +1525,10 @@ namespace ShiftWork.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("KioskQuestionId"));
 
-                    b.Property<int>("CompanyId")
-                        .HasColumnType("integer");
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("integer");

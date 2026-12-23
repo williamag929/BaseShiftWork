@@ -258,7 +258,7 @@ public class PunchNeverLostTests
     {
         await using (var db = Context())
         {
-            db.KioskQuestions.Add(new KioskQuestion { KioskQuestionId = 5, CompanyId = 1, QuestionText = "Ok?", QuestionType = "yesno", IsActive = true });
+            db.KioskQuestions.Add(new KioskQuestion { KioskQuestionId = 5, CompanyId = Company, QuestionText = "Ok?", QuestionType = "yesno", IsActive = true });
             await db.SaveChangesAsync();
         }
         var at = DateTime.UtcNow.AddMinutes(-20);

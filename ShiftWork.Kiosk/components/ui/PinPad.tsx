@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing, radius } from '@/styles/tokens';
+import { MAX_FONT_SCALE, PAD } from '@/services/look';
 import { Ionicons } from '@expo/vector-icons';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -19,21 +20,26 @@ interface PinPadProps {
   onSubmit?: (pin: string) => void;
   style?: ViewStyle;
   error?: boolean;
+  keySize?: number;
+  keyGap?: number;
+  deleteLabel: string;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'] as const;
 
-// iOS-style alphabet sub-labels for digits 2–9
-const SUB_LABELS: Record<string, string> = {
-  '2': 'ABC', '3': 'DEF', '4': 'GHI', '5': 'JKL',
-  '6': 'MNO', '7': 'PQRS', '8': 'TUV', '9': 'WXYZ',
-};
-
-const KEY_SIZE = 82;
-
 // ─── AnimatedKey ──────────────────────────────────────────────────────────────
-function AnimatedKey({ keyValue, onPress }: { keyValue: string; onPress: (k: string) => void }) {
+function AnimatedKey({
+  keyValue,
+  size,
+  deleteLabel,
+  onPress,
+}: {
+  keyValue: string;
+  size: number;
+  deleteLabel: string;
+  onPress: (k: string) => void;
+}) {
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = useCallback(() => {
@@ -55,13 +61,13 @@ function AnimatedKey({ keyValue, onPress }: { keyValue: string; onPress: (k: str
   }, [scale]);
 
   const isDel = keyValue === 'del';
-  const subLabel = SUB_LABELS[keyValue];
 
   return (
-    <Animated.View style={[styles.keyOuter, { transform: [{ scale }] }]}>
+    <Animated.View style={{ width: size, height: size, transform: [{ scale }] }}>
       <Pressable
         style={({ pressed }) => [
           styles.key,
+          { width: size, height: size },
           pressed && styles.keyPressed,
           isDel && styles.keyDel,
         ]}
@@ -70,15 +76,12 @@ function AnimatedKey({ keyValue, onPress }: { keyValue: string; onPress: (k: str
         onPressOut={handlePressOut}
         accessible
         accessibilityRole="button"
-        accessibilityLabel={isDel ? 'Delete' : keyValue}
+        accessibilityLabel={isDel ? deleteLabel : keyValue}
       >
         {isDel ? (
-          <Ionicons name="backspace-outline" size={26} color={colors.text} />
+          <Ionicons name="backspace-outline" size={32} color={colors.text} />
         ) : (
-          <View style={styles.keyInner}>
-            <Text style={styles.keyDigit}>{keyValue}</Text>
-            {subLabel ? <Text style={styles.keySub}>{subLabel}</Text> : null}
-          </View>
+          <Text style={styles.keyDigit} maxFontSizeMultiplier={MAX_FONT_SCALE}>{keyValue}</Text>
         )}
       </Pressable>
     </Animated.View>
@@ -93,6 +96,9 @@ export function PinPad({
   onSubmit,
   style,
   error = false,
+  keySize = 82,
+  keyGap = spacing.md,
+  deleteLabel,
 }: PinPadProps) {
   const shakeX = useRef(new Animated.Value(0)).current;
 
@@ -143,10 +149,12 @@ export function PinPad({
       </Animated.View>
 
       {/* Key grid */}
-      <View style={styles.grid}>
+      <View style={[styles.grid, { width: keySize * 3 + keyGap * 2, gap: keyGap }]}>
         {KEYS.map((key, idx) => {
-          if (key === '') return <View key={idx} style={styles.keyOuter} />;
-          return <AnimatedKey key={idx} keyValue={key} onPress={handleKey} />;
+          if (key === '') return <View key={idx} style={{ width: keySize, height: keySize }} />;
+          return (
+            <AnimatedKey key={idx} keyValue={key} size={keySize} deleteLabel={deleteLabel} onPress={handleKey} />
+          );
         })}
       </View>
     </View>
@@ -155,23 +163,13 @@ export function PinPad({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
-    gap: spacing.xl,
-  },
+  container: { alignItems: 'center', gap: PAD.gap },
   dotsRow: {
     flexDirection: 'row',
     gap: spacing.xl,
-    marginBottom: spacing.sm,
+    marginBottom: PAD.dotsMargin,
   },
-  dot: {
-    width: 16,
-    height: 16,
-    borderRadius: radius.full,
-    borderWidth: 2,
-    borderColor: 'rgba(235,235,245,0.5)',
-    backgroundColor: 'transparent',
-  },
+  dot: { width: PAD.dot, height: PAD.dot, borderRadius: radius.full, borderWidth: 2, borderColor: colors.textSecondary, backgroundColor: 'transparent' },
   dotFilled: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
@@ -180,47 +178,10 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
     backgroundColor: colors.danger,
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-    justifyContent: 'center',
-    width: KEY_SIZE * 3 + spacing.md * 2,
-  },
-  keyOuter: {
-    width: KEY_SIZE,
-    height: KEY_SIZE,
-  },
-  key: {
-    width: KEY_SIZE,
-    height: KEY_SIZE,
-    borderRadius: radius.full,
-    backgroundColor: 'rgba(255,255,255,0.13)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  keyPressed: {
-    backgroundColor: 'rgba(255,255,255,0.25)',
-  },
-  keyDel: {
-    backgroundColor: 'transparent',
-  },
-  keyInner: {
-    alignItems: 'center',
-    gap: 0,
-  },
-  keyDigit: {
-    fontSize: 30,
-    fontWeight: '300' as const,
-    color: colors.text,
-    lineHeight: 34,
-  },
-  keySub: {
-    fontSize: 9,
-    fontWeight: '600' as const,
-    color: colors.textSecondary,
-    letterSpacing: 1.2,
-    lineHeight: 12,
-  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  key: { borderRadius: radius.full, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.surfaceBorder, justifyContent: 'center', alignItems: 'center' },
+  keyPressed: { backgroundColor: colors.surfaceBorder },
+  keyDel: { backgroundColor: 'transparent', borderColor: 'transparent' },
+  keyDigit: { fontSize: 34, fontWeight: '500' as const, color: colors.text },
 });
 

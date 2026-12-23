@@ -42,6 +42,7 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
   questionForm: CreateKioskQuestionDto = this.blankQuestionForm();
   savingQuestion = false;
   questionOptionsText = '';
+  questionError = '';
 
   constructor(
     private settingsService: CompanySettingsService,
@@ -169,6 +170,7 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
     this.editingQuestion = null;
     this.questionForm = this.blankQuestionForm();
     this.questionOptionsText = '';
+    this.questionError = '';
     this.showQuestionForm = true;
   }
 
@@ -183,6 +185,7 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
       displayOrder: q.displayOrder,
     };
     this.questionOptionsText = q.options ? q.options.join('\n') : '';
+    this.questionError = '';
     this.showQuestionForm = true;
   }
 
@@ -195,22 +198,24 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
     if (!this.companyId || !this.questionForm.questionText.trim()) return;
 
     this.questionForm.options = this.questionForm.questionType === 'multiple_choice'
-      ? this.questionOptionsText.split('\n').map(o => o.trim()).filter(o => o.length > 0)
-      : [];
+      ? [...new Set(this.questionOptionsText.split('\n').map(o => o.trim()).filter(o => o.length > 0))]
+      : undefined;
+    this.questionError = this.questionForm.options && this.questionForm.options.length < 2 ? this.questionProblem('question_options') : '';
+    if (this.questionError) return;
 
     this.savingQuestion = true;
 
     if (this.editingQuestion) {
-      this.kioskService.updateQuestion(this.companyId, this.editingQuestion.kioskQuestionId, this.questionForm).subscribe({
+      this.kioskService.updateQuestion(this.companyId, this.editingQuestion.questionId, this.questionForm).subscribe({
         next: (updated) => {
-          const idx = this.kioskQuestions.findIndex(q => q.kioskQuestionId === updated.kioskQuestionId);
+          const idx = this.kioskQuestions.findIndex(q => q.questionId === updated.questionId);
           if (idx !== -1) this.kioskQuestions[idx] = updated;
           this.showQuestionForm = false;
           this.savingQuestion = false;
           this.snackBar.open($localize`:@@settings.question_saved:Question saved`, $localize`:@@settings.close:Close`, { duration: 2000 });
         },
-        error: () => {
-          this.snackBar.open($localize`:@@settings.error_question:The question wasn't saved. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 });
+        error: (e) => {
+          this.snackBar.open(this.questionProblem(e?.error?.code), $localize`:@@settings.close:Close`, { duration: 3000 });
           this.savingQuestion = false;
         }
       });
@@ -222,8 +227,8 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
           this.savingQuestion = false;
           this.snackBar.open($localize`:@@settings.question_saved:Question saved`, $localize`:@@settings.close:Close`, { duration: 2000 });
         },
-        error: () => {
-          this.snackBar.open($localize`:@@settings.error_question:The question wasn't saved. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 });
+        error: (e) => {
+          this.snackBar.open(this.questionProblem(e?.error?.code), $localize`:@@settings.close:Close`, { duration: 3000 });
           this.savingQuestion = false;
         }
       });
@@ -234,13 +239,38 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
     if (!this.companyId) return;
     if (!confirm($localize`:@@settings.confirm_delete_question:Delete "${q.questionText}:question:"?`)) return;
 
-    this.kioskService.deleteQuestion(this.companyId, q.kioskQuestionId).subscribe({
+    this.kioskService.deleteQuestion(this.companyId, q.questionId).subscribe({
       next: () => {
-        this.kioskQuestions = this.kioskQuestions.filter(x => x.kioskQuestionId !== q.kioskQuestionId);
+        this.kioskQuestions = this.kioskQuestions.filter(x => x.questionId !== q.questionId);
         this.snackBar.open($localize`:@@settings.question_deleted:Question deleted`, $localize`:@@settings.close:Close`, { duration: 2000 });
       },
       error: () => this.snackBar.open($localize`:@@settings.error_question_delete:The question wasn't deleted. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 })
     });
+  }
+
+  questionTypeLabel(type: string): string {
+    switch (type) {
+      case 'yes_no': return $localize`:@@settings.q_yes_no:Yes / No`;
+      case 'multiple_choice': return $localize`:@@settings.q_multiple_choice:Multiple Choice`;
+      case 'text': return $localize`:@@settings.q_free_text:Free Text`;
+      default: return type;
+    }
+  }
+
+  editLabel(q: KioskQuestion): string {
+    return $localize`:@@settings.edit_question_named:Edit question: ${q.questionText}:question:`;
+  }
+
+  deleteLabel(q: KioskQuestion): string {
+    return $localize`:@@settings.delete_question_named:Delete question: ${q.questionText}:question:`;
+  }
+
+  private questionProblem(code?: string): string {
+    switch (code) {
+      case 'question_options': return $localize`:@@settings.question_needs_options:Multiple choice needs at least two different options, one per line.`;
+      case 'question_type': return $localize`:@@settings.question_needs_type:Choose a question type.`;
+      default: return $localize`:@@settings.error_question:The question wasn't saved. Try again.`;
+    }
   }
 
   private blankQuestionForm(): CreateKioskQuestionDto {
