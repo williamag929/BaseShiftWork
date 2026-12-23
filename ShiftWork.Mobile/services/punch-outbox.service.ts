@@ -139,6 +139,19 @@ export class PunchOutbox {
     await this.drain();
   }
 
+  /** Answers given after the punch was made go with it, or after it when it has already gone. */
+  async answer(punch: PunchEntry, answers: PunchAnswer[], sentAs?: string): Promise<void> {
+    await this.init();
+    const kept = this.entries.find((e) => e.eventLogId === punch.eventLogId);
+    if (kept?.status === 'failed') return;
+    const entry: PunchEntry = kept
+      ? { ...kept, answers, nextAttemptAt: kept.sentAs ? 0 : kept.nextAttemptAt }
+      : { ...punch, photoUri: undefined, answers, sentAs: sentAs ?? punch.eventLogId, status: 'pending', attempts: 0, nextAttemptAt: 0 };
+    this.publish(kept ? this.entries.map((e) => (e === kept ? entry : e)) : [...this.entries, entry]);
+    await this.persist();
+    await this.drain();
+  }
+
   async dismiss(eventLogId: string): Promise<void> {
     await this.init();
     await this.remove(eventLogId);
@@ -212,6 +225,8 @@ export class PunchOutbox {
       return true;
     }
 
+    // Answers may have been given while it was on its way.
+    current = this.entries.find((e) => e.eventLogId === current.eventLogId) ?? current;
     this.outcomes.set(current.eventLogId, { status: 'sent', result });
     // Before it leaves the queue, so the screen never shows the state from before the punch.
     await this.deps.onSent(current, result).catch(() => undefined);

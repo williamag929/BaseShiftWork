@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { TagClockOutQuestions } from '@/components/screens/clock/TagClockOutQuestions';
 import { NfcPunchResultView } from '@/components/screens/nfc/NfcPunchResultView';
 import { useNfcPunch } from '@/hooks/useNfcPunch';
 import { useTagRelaunch } from '@/hooks/useTagRelaunch';
@@ -53,14 +54,29 @@ export default function NfcTapScreen() {
 
   const done = () => router.replace('/(tabs)/dashboard' as any);
 
+  const view = (
+    <NfcPunchResultView
+      state={tagKey ? state : { status: 'error', kind: 'not_loqzen' }}
+      onRetry={() => { if (tagKey) punch(tagKey); }}
+      onDone={done}
+    />
+  );
+  // Without signal the phone only expects a clock-out; with it, the server has said so.
+  const out = state.status === 'success' ? !state.result.repeated && state.result.eventType === 'clockout'
+    : state.status === 'waiting' && state.entry?.eventType === 'clockout';
+  const entry = state.status === 'success' || state.status === 'waiting' ? state.entry : undefined;
+
   return (
     <>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-      <NfcPunchResultView
-        state={tagKey ? state : { status: 'error', kind: 'not_loqzen' }}
-        onRetry={() => { if (tagKey) punch(tagKey); }}
-        onDone={done}
-      />
+      {out && entry && session ? (
+        <TagClockOutQuestions
+          key={entry.eventLogId} companyId={session.companyId} entry={entry}
+          sentAs={state.status === 'success' ? state.result.eventLogId : undefined}
+        >
+          {view}
+        </TagClockOutQuestions>
+      ) : view}
     </>
   );
 }
