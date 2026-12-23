@@ -117,7 +117,7 @@ namespace ShiftWork.Api.Services.Accounts
         {
             if (!IsEmail(request.Email) || !IsEmail(request.CompanyEmail) || Missing(request.DisplayName, 200) || Missing(request.CompanyName, 200) || Missing(request.TimeZone, 100))
                 return AccountResult.Problem(400, "missing_fields");
-            if (!LineupTime.TryResolve(request.TimeZone.Trim(), out _)) return AccountResult.Problem(400, "invalid_time_zone");
+            if (!LineupTime.TryResolve(request.TimeZone.Trim(), out var zone)) return AccountResult.Problem(400, "invalid_time_zone");
             var account = await FindByEmailAsync(request.Email);
             if (account != null && (account.PasswordHash != null || account.MustResetPassword))
             {
@@ -137,7 +137,7 @@ namespace ShiftWork.Api.Services.Accounts
                 account = New(request.Email, request.DisplayName, request.Language);
                 _db.Users.Add(account);
             }
-            account.PendingCompany = JsonSerializer.Serialize(new NewCompany(request.CompanyName.Trim(), request.CompanyEmail.Trim(), request.CompanyPhone, request.TimeZone, request.OwnerIsEmployee));
+            account.PendingCompany = JsonSerializer.Serialize(new NewCompany(request.CompanyName.Trim(), request.CompanyEmail.Trim(), request.CompanyPhone, zone.Id, request.OwnerIsEmployee));
             try
             {
                 await SendVerificationAsync(account);
