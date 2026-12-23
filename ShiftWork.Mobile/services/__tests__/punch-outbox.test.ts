@@ -365,6 +365,7 @@ it.each([['without signal', offline], ['refused for good', { statusCode: 403, co
   'keeps the answers given while the punch was on its way and it failed %s', async (_name, error) => {
     const w = world();
     let fail!: () => void;
+    send(w).mockImplementation(async () => { throw error; });
     send(w).mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = () => reject(error); }));
     const entry = await w.outbox.add(punch({ kind: 'tag', tagKey: 'KEY', eventType: 'clockout' }));
     const draining = w.outbox.drain();
@@ -375,6 +376,37 @@ it.each([['without signal', offline], ['refused for good', { statusCode: 403, co
     await Promise.all([draining, answering]);
     expect(w.disk.entries[0].answers).toEqual(TWO);
   });
+
+const refusal = { statusCode: 403, code: 'punch_refused' };
+const refusedInFlight = async (afterwards: object) => {
+  let fail!: () => void;
+  const w = world();
+  send(w).mockImplementation(async () => { throw afterwards; });
+  send(w).mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = () => reject(refusal); }));
+  const entry = await w.outbox.add(punch({ kind: 'tag', tagKey: 'KEY', eventType: 'clockout' }));
+  const now = w.outbox.sendNow(entry.eventLogId);
+  while (!fail) await new Promise((r) => setTimeout(r, 0));
+  const answering = w.outbox.answer(entry, TWO);
+  await new Promise((r) => setTimeout(r, 0));
+  fail();
+  const [outcome] = await Promise.all([now, answering]);
+  return { w, outcome };
+};
+
+it('sends once more to the office the answers given while a punch it then refused was on its way', async () => {
+  const { w, outcome } = await refusedInFlight(refusal);
+  expect(send(w)).toHaveBeenCalledTimes(2);
+  expect(send(w).mock.calls[1][0]).toMatchObject({ eventLogId: 'id-1', answers: TWO });
+  expect(w.disk.entries).toMatchObject([{ status: 'failed', errorCode: 'punch_refused', answers: TWO }]);
+  expect(w.deps.onRefused).toHaveBeenCalledTimes(1);
+  expect(outcome.status).toBe('refused');
+});
+
+it('keeps trying if the signal is lost before the office has those answers', async () => {
+  const { w, outcome } = await refusedInFlight(offline);
+  expect(w.disk.entries).toMatchObject([{ status: 'pending', errorCode: 'punch_refused', answers: TWO }]);
+  expect(outcome.status).toBe('refused');
+});
 
 it('keeps the answers given while the screens were being told the punch went', async () => {
   let tell!: () => void;

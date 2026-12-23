@@ -220,11 +220,14 @@ export class PunchOutbox {
       result = await this.deps.send(current);
     } catch (error) {
       if (!isFinal(error)) return this.later(current, error);
+      // Answers given while it was on its way are not in what the office got, so it goes once more.
+      const answered = this.entries.find((e) => e.eventLogId === current.eventLogId)?.answers !== current.answers;
+      // Before the screens look again, so nothing still counts it. Only once: they may have clocked again since.
+      if (!current.errorCode) await this.deps.onRefused(current).catch(() => undefined);
+      const held = await this.patch(current, { status: answered ? 'pending' : 'failed', errorCode: current.errorCode ?? (error as { code?: string }).code, nextAttemptAt: 0 });
+      const passed = answered ? await this.sendOne(held) : true;
       this.outcomes.set(current.eventLogId, { status: 'refused', error });
-      // Before the screens look again, so nothing still counts it.
-      await this.deps.onRefused(current).catch(() => undefined);
-      await this.patch(current, { status: 'failed', errorCode: current.errorCode ?? (error as { code?: string }).code });
-      return true;
+      return passed;
     }
 
     this.sentIds.set(current.eventLogId, result.eventLogId);
