@@ -23,20 +23,21 @@ export function teamWeek(shifts: ScheduleShiftDto[]): TeamDay[] {
 }
 
 /** Person-days with nothing unusual, ready for one tap. An approval covers the whole day, so one odd row holds the day back. */
-export function hoursToApprove(rows: DayHours[], me: number | null): { ready: DayHours[]; toReview: number } {
+export function hoursToApprove(rows: DayHours[], me: number | null): { ready: DayHours[]; odd: DayHours[]; toReview: number } {
   const days = new Map<string, DayHours[]>();
   for (const r of rows) {
     const key = `${r.personId}|${r.day.slice(0, 10)}`;
     days.set(key, [...(days.get(key) ?? []), r]);
   }
   const ready: DayHours[] = [];
-  let toReview = 0;
+  const odd: DayHours[] = [];
   for (const group of days.values()) {
     const [first] = group;
     const totalHours = group.reduce((sum, r) => sum + r.totalHours, 0);
     if (first.personId === me) continue;
-    if (group.some((r) => r.issue || r.changedAfterApproval)) toReview++;
+    const unusual = group.find((r) => r.issue || r.changedAfterApproval);
+    if (unusual) odd.push({ ...unusual, totalHours });
     else if (totalHours > 0 && group.every((r) => r.status === 'shifted')) ready.push({ ...first, totalHours });
   }
-  return { ready, toReview };
+  return { ready, odd, toReview: odd.length };
 }

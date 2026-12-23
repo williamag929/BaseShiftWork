@@ -28,6 +28,7 @@ jest.mock('@/hooks/useScheduleData', () => ({ useScheduleData: () => ({ isOnline
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactElement } from 'react';
+import ApprovalsScreen from '@/app/(tabs)/approvals';
 import AskScreen from '@/app/(tabs)/ask';
 import TodayScreen from '@/app/(tabs)/dashboard';
 import ScheduleScreen from '@/app/(tabs)/schedule';
@@ -116,6 +117,29 @@ describe('today', () => {
     await show(<TodayScreen />);
     expect(screen.getByText('Tus decisiones no cargaron')).toBeTruthy();
     expect(screen.queryByText('Nada te espera')).toBeNull();
+  });
+});
+
+describe('days with something unusual', () => {
+  const odd = [{ day: '2027-01-04T00:00:00Z', personId: 8, personName: 'Rosa', totalHours: 7.5, status: 'shifted', issue: 'missing-clock-out' }];
+
+  it('are listed by name for somebody who can correct them, and open', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: [...MANAGER, 'shift-events.update'] };
+    answers.scheduleshiftsummaries = odd;
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText('Falta la salida')).toBeTruthy();
+    await press(/^Rosa, lun 4 ene/);
+    expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/(tabs)/correct-day', params: { personId: '8', day: '2027-01-04' } });
+  });
+
+  it('stay a count for somebody who cannot', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: MANAGER };
+    answers.scheduleshiftsummaries = odd;
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText(/1 día tiene algo raro/)).toBeTruthy();
+    expect(screen.queryByText(/^Rosa/)).toBeNull();
   });
 });
 

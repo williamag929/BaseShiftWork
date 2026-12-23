@@ -40,7 +40,9 @@ export function useDecisions() {
   const [busy, setBusy] = useState(false);
   const acting = useRef(false);
   const seesTimeOff = can('timeoff-requests.approve') && can('timeoff-requests.read');
-  const seesHours = can('shift-summary-approvals.update') && can('schedule-shift-summaries.read');
+  const approvesHours = can('shift-summary-approvals.update');
+  const correctsHours = can('shift-events.update') && can('schedule-shift-summaries.read');
+  const seesHours = correctsHours || (approvesHours && can('schedule-shift-summaries.read'));
 
   const timeOff = useQuery({
     queryKey: ['decisions-time-off', companyId, personId],
@@ -101,7 +103,7 @@ export function useDecisions() {
       };
     });
     const byDay = new Map<string, DayHours[]>();
-    for (const row of hours.data?.ready ?? []) byDay.set(row.day.slice(0, 10), [...(byDay.get(row.day.slice(0, 10)) ?? []), row]);
+    for (const row of approvesHours ? hours.data?.ready ?? [] : []) byDay.set(row.day.slice(0, 10), [...(byDay.get(row.day.slice(0, 10)) ?? []), row]);
     const days = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, rows]): Decision => ({
       id: `hours-${day}`, kind: 'hours',
       title: t(rows.length === 1 ? 'decide.day_hours_one' : 'decide.day_hours', { count: rows.length, day: formatDay(requestDay(`${day}T00:00:00Z`)) }),
@@ -124,12 +126,13 @@ export function useDecisions() {
       }),
     }));
     return [...requests, ...days];
-  }, [timeOff.data, hours.data, companyId, t, client]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [timeOff.data, hours.data, approvesHours, companyId, t, client]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     list, busy,
     state: { time_off: timeOff, hours },
     toReview: hours.data?.toReview ?? 0,
+    odd: correctsHours ? hours.data?.odd ?? [] : [],
     loading: (seesTimeOff && timeOff.isLoading) || (seesHours && hours.isLoading),
     failed: timeOff.isError || hours.isError,
   };

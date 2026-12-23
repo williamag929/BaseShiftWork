@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { H2, Page, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
 import { AskBox } from '@/components/screens/today/AskBox';
 import { ClockPanel } from '@/components/screens/today/ClockPanel';
+import { OddDays } from '@/components/screens/today/OddDays';
 import { DecisionCard } from '@/components/screens/today/DecisionCard';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
@@ -92,7 +93,7 @@ function MyDay() {
 function ManagerToday() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { list, busy, loading, failed, toReview } = useDecisions();
+  const { list, busy, loading, failed, toReview, odd } = useDecisions();
   const [later, setLater] = useState<string[]>([]);
   const open = list.filter((d) => !later.includes(d.id));
   const [first] = open;
@@ -105,7 +106,8 @@ function ManagerToday() {
       {loading && <ActivityIndicator color={colors.primary} />}
       {!!first && <DecisionCard decision={first} busy={busy} onLater={() => setLater((ids) => [...ids, first.id])} />}
       {later.length > 0 && !first && <Button variant="secondary" label={t('decide.show_later')} onPress={() => setLater([])} />}
-      {toReview > 0 && <Quiet>{t(toReview === 1 ? 'decide.review_one' : 'decide.review', { count: toReview })}</Quiet>}
+      <OddDays days={odd} />
+      {!odd.length && toReview > 0 && <Quiet>{t(toReview === 1 ? 'decide.review_one' : 'decide.review', { count: toReview })}</Quiet>}
       <H2>{t('today.your_shift')}</H2>
       <ClockPanel />
       <MyDay />
@@ -141,7 +143,7 @@ function ByHand() {
           <H2>{t('hand.waiting')}</H2>
           <Rows>
             {can('timeoff-requests.approve') && <Row icon="sunny-outline" title={t('hand.time_off')} {...waiting('time_off')} onPress={() => router.navigate({ pathname: go('approvals'), params: { kind: 'time_off' } })} />}
-            {can('shift-summary-approvals.update') && <Row icon="time-outline" title={t('hand.hours')} {...waiting('hours')} onPress={() => router.navigate({ pathname: go('approvals'), params: { kind: 'hours' } })} />}
+            {(can('shift-summary-approvals.update') || can('shift-events.update')) && <Row icon="time-outline" title={t('hand.hours')} {...waiting('hours')} onPress={() => router.navigate({ pathname: go('approvals'), params: { kind: 'hours' } })} />}
           </Rows>
           <H2>{t('hand.for_you')}</H2>
         </>

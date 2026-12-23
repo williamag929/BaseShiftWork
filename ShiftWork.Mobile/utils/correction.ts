@@ -1,0 +1,41 @@
+import type { ScheduleShiftDto } from '@/types/api';
+import { isDraft } from '@/utils/shift.utils';
+
+export interface PunchNote { punch: 'clockin' | 'clockout'; clockCorrectedMinutes: number | null; arrivedLateHours: number | null }
+/** Times are the wall clock of the site, HH:mm. Null is a punch that was not recorded. */
+export interface DayShift {
+  clockInId: string | null; clockOutId: string | null; locationId: number | null;
+  start: string | null; end: string | null; breakMinutes: number | null;
+  breakAutoDeducted?: boolean; issue?: string | null; notes?: PunchNote[] | null;
+}
+export interface TimesheetDay {
+  personId: number; personName: string; day: string; version: string;
+  shifts: DayShift[]; corrections: { at: string; by: string; reason: string; before: string; after: string }[];
+}
+
+const textOf = (date: Date | string) => (typeof date === 'string' ? date : date.toISOString());
+
+/** The day with what the schedule says where something is missing or was set by the system. Null when it can't tell. */
+export function propose(shifts: DayShift[], schedule: ScheduleShiftDto[], day: string): DayShift[] | null {
+  const planned = schedule.filter((p) => !isDraft(p) && textOf(p.startDate).slice(0, 10) === day);
+  let changed = false;
+  const proposed: DayShift[] = [];
+  for (const shift of shifts) {
+    const auto = shift.issue === 'auto-clock-out';
+    if (shift.start && shift.end && !auto) { proposed.push(shift); continue; }
+    const here = planned.filter((p) => p.locationId === shift.locationId);
+    const match = here.length === 1 ? here[0] : planned.length === 1 && shifts.length === 1 ? planned[0] : null;
+    if (!match) return null;
+    const start = shift.start ?? textOf(match.startDate).slice(11, 16);
+    const end = shift.end && !auto ? shift.end : textOf(match.endDate).slice(11, 16);
+    changed ||= start !== shift.start || end !== shift.end;
+    proposed.push({ ...shift, start, end });
+  }
+  return changed ? proposed : null;
+}
+
+export const toRequest = (shifts: DayShift[]) =>
+  shifts.map(({ clockInId, clockOutId, locationId, start, end, breakMinutes }) => ({ clockInId, clockOutId, locationId, start, end, breakMinutes }));
+
+export const complete = (shifts: DayShift[]) => shifts.length > 0 && shifts.every((s) => !!s.start && !!s.end);
+export const endsNextDay = (s: DayShift) => !!s.start && !!s.end && s.end <= s.start;
