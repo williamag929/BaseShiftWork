@@ -21,7 +21,17 @@ import { useTranslation } from '@/i18n';
 import { OutboxStatusCard } from '@/components/OutboxStatusCard';
 import { outbox } from '@/services/outbox';
 import { startOver } from '@/services/startOver';
+import { openAdmin } from '@/services/adminAccess';
 import type { KioskLocation } from '@/types';
+
+const ACCESS_ERRORS = {
+  wrong: 'kiosk_app.incorrect_password',
+  not_set: 'kiosk_app.admin_no_password',
+  too_many: 'kiosk_app.admin_too_many',
+  not_activated: 'kiosk_app.admin_needs_activation',
+  no_connection: 'kiosk_app.admin_no_connection',
+  failed: 'kiosk_app.admin_failed',
+} as const;
 
 type AdminStep = 'password' | 'menu' | 'changeLocation';
 
@@ -37,7 +47,7 @@ export default function AdminScreen() {
   const [selectedLocation, setSelectedLocation] = useState<KioskLocation | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const { data: locations = [], isLoading: locationsLoading } = useQuery({
+  const { data: locations = [], isLoading: locationsLoading, isError: locationsFailed, refetch } = useQuery({
     queryKey: ['kiosk-locations', companyId],
     queryFn: () => kioskService.getLocations(companyId),
     enabled: step === 'changeLocation',
@@ -48,17 +58,15 @@ export default function AdminScreen() {
     setVerifying(true);
     setAuthError('');
     try {
-      // Admin password verification — backend returns 200 on match, 401 on mismatch.
-      // The endpoint exists but requires Authorize(Policy="kiosk.admin") on the server.
-      // For the standalone kiosk app the server should be updated to [AllowAnonymous]
-      // on this endpoint. Until then, a 401 from the API is caught as an error below.
-      await kioskService.verifyAdminPassword(companyId, password);
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setStep('menu');
-    } catch {
-      setAuthError(t('kiosk_app.incorrect_password'));
-      setPassword('');
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      const access = await openAdmin(() => kioskService.openAdmin(companyId, password));
+      if (access === 'ok') {
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setStep('menu');
+      } else {
+        setAuthError(t(ACCESS_ERRORS[access]));
+        setPassword('');
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
     } finally {
       setVerifying(false);
     }
@@ -176,9 +184,16 @@ export default function AdminScreen() {
 
             {locationsLoading ? (
               <ActivityIndicator color={colors.primary} size="large" style={{ marginTop: spacing.xl }} />
+            ) : locationsFailed ? (
+              <>
+                <Text style={styles.error}>{t('kiosk_app.locations_failed')}</Text>
+                <Pressable style={styles.primaryBtn} onPress={() => void refetch()} accessibilityRole="button">
+                  <Text style={styles.primaryBtnText}>{t('kiosk_app.retry')}</Text>
+                </Pressable>
+              </>
             ) : (
               <>
-                {locations.map((loc) => (
+                {locations.filter((loc) => loc.isActive).map((loc) => (
                   <Pressable
                     key={loc.locationId}
                     style={({ pressed }) => [
@@ -237,7 +252,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     gap: spacing.md,
   },
-  closeBtn: { padding: spacing.xs },
+  closeBtn: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   title: { ...typography.h2, color: colors.text },
   content: {
     padding: spacing.xxl,
@@ -269,6 +284,7 @@ const styles = StyleSheet.create({
   error: { ...typography.caption, color: colors.danger },
   primaryBtn: {
     width: '100%',
+    minHeight: 48,
     backgroundColor: colors.primary,
     borderRadius: radius.md,
     paddingVertical: spacing.md,
@@ -289,7 +305,7 @@ const styles = StyleSheet.create({
   menuCardText: { flex: 1 },
   menuCardTitle: { ...typography.title, color: colors.text },
   menuCardSub: { ...typography.caption, color: colors.textSecondary },
-  backLink: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.sm },
+  backLink: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.sm },
   backText: { ...typography.label, color: colors.primary },
   locationRow: {
     flexDirection: 'row',
@@ -297,6 +313,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: colors.surface,
     borderRadius: radius.md,
+    minHeight: 48,
     padding: spacing.md,
     borderWidth: 1.5,
     borderColor: colors.surfaceBorder,

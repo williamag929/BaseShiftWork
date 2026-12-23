@@ -32,7 +32,7 @@ ShiftWork Kiosk is a shared, always-on tablet app used at physical work location
 - Landscape-locked for wall/counter mount
 - New Architecture enabled (`newArchEnabled: true`)
 - Per-transaction state is fully reset after each successful clock event
-- Admin panel protected by a separate admin password (not a worker PIN)
+- Admin panel protected by the password the company sets in the web (not a worker PIN); the server checks it
 
 ---
 
@@ -314,7 +314,7 @@ All methods are plain `async` functions (no class). The base URL is read from `E
 | `getQuestions(companyId)` | GET | `/api/kiosk/:id/questions` | Fetch active pre-clock survey questions |
 | `getLocations(companyId)` | GET | `/api/companies/:id/locations` | Fetch available locations for enrollment |
 | `verifyPin(companyId, personId, pin)` | POST | `/api/companies/{companyId}/people/{personId}/verify-pin` | Validate employee PIN before clocking |
-| `verifyAdminPassword(companyId, password)` | POST | `/api/kiosk/:id/verify-admin-password` | Validate admin panel access |
+| `openAdmin(companyId, password)` | POST | `/api/kiosk/:id/tablet-admin` | Open the admin panel of an activated tablet |
 | `clock(companyId, request)` | POST | `/api/kiosk/:id/clock` | Submit clock event with answers + photo |
 
 **Clock request shape** (`KioskClockRequest`):

@@ -38,6 +38,7 @@ public class EndpointExposureTests
         "KioskController.GetKioskQuestions",
         "KioskController.GetPostClockout",
         "KioskController.MarkBulletinRead",
+        "KioskController.OpenTabletAdmin",
         "KioskPhotosController.Upload",
         "PeopleController.VerifyPin",
         "StripeWebhookController.Receive",

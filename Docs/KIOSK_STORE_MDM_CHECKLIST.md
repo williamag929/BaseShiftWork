@@ -30,7 +30,7 @@ Companion doc for the employee phone app: `Docs/STORE_SUBMISSION_CHECKLIST.md` (
 2. **Production API URL.** The app reads `EXPO_PUBLIC_API_URL` (`.env.example` shows a LAN IP). Set it for the EAS `production` and `preview` environments: `npx eas env:create --name EXPO_PUBLIC_API_URL --value https://[[PROD_API_HOST]] --environment production`. It must be HTTPS.
 3. **`EXPO_PUBLIC_DEFAULT_COMPANY_ID`.** `.env.example` sets `6513451`. Do **not** set this in production builds, or every new kiosk pre-fills that company.
 4. **Enrollment security (code, needs its own task).** Setup resolves the company from an employee **email only**, with no password or code (`app/(setup)/index.tsx` → `kioskService.getUserByEmail`). Anyone who knows one employee email can enroll a kiosk for that company and list its locations. Before launch, require an admin login or a one-time enrollment code from the web app.
-5. **Admin password endpoint.** `app/(admin)/index.tsx` notes the verify endpoint needs `Authorize(Policy="kiosk.admin")` on the server. Confirm it works against production before shipping, since it is the only way out of a configured kiosk.
+5. **Admin password.** Each company sets the password of the tablets' admin menu in the web (Company Settings, Kiosk tab). Set it before shipping a tablet: there is no built-in one, and the menu is the only way out of a configured kiosk.
 6. **Privacy policy page** live at `https://loqzen.com/privacy` (task 14). Both stores require it, and the photo + location data makes it mandatory.
 7. **Final artwork.** The icon and splash are an interim "L" mark. Replace them before taking store screenshots.
 

@@ -95,4 +95,6 @@ public class CompanySettingsDto
     /// Plain text password - only used for setting, never returned in GET requests
     /// </summary>
     public string? KioskAdminPassword { get; set; }
+
+    public bool KioskAdminPasswordSet { get; set; }
 }

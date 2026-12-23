@@ -82,12 +82,13 @@ export const kioskService = {
     return data.verified;
   },
 
-  async verifyAdminPassword(companyId: string, password: string): Promise<void> {
-    const { data } = await apiClient.post<{ verified: boolean }>(
-      `/api/kiosk/${companyId}/verify-admin-password`,
+  /** Asked with the tablet's own key; the server checks the password the company set. */
+  async openAdmin(companyId: string, password: string): Promise<{ verified: boolean; reason?: string | null }> {
+    const { data } = await apiClient.post<{ verified: boolean; reason?: string | null }>(
+      `/api/kiosk/${companyId}/tablet-admin`,
       { password }
     );
-    if (!data.verified) throw new Error('Invalid admin password');
+    return data;
   },
 
   async clock(

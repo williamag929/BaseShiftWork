@@ -121,14 +121,21 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
 
     this.saving = true;
     this.settingsService.updateSettings(this.companyId, this.settings).subscribe({
-      next: () => {
+      next: (saved) => {
+        if (this.settings) {
+          this.settings.kioskAdminPassword = undefined;
+          this.settings.kioskAdminPasswordSet = saved.kioskAdminPasswordSet;
+        }
         this.settingsHelper.clearCache();
         this.snackBar.open($localize`:@@settings.saved:Settings saved`, $localize`:@@settings.close:Close`, { duration: 3000 });
         this.saving = false;
       },
       error: (error) => {
         console.error('Failed to save settings:', error);
-        this.snackBar.open($localize`:@@settings.error_save:The settings weren't saved. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 });
+        const message = error.error?.code === 'kiosk_admin_password_weak'
+          ? $localize`:@@settings.kiosk_admin_weak:Use at least 6 characters for the kiosk password, and not a common one.`
+          : $localize`:@@settings.error_save:The settings weren't saved. Try again.`;
+        this.snackBar.open(message, $localize`:@@settings.close:Close`, { duration: 5000 });
         this.saving = false;
       }
     });

@@ -23,6 +23,17 @@ namespace ShiftWork.Api.Helpers
             _cache.Set(Key(email), failures, Window);
         }
 
+        /// <summary>Counts a try before it is checked, so that tries sent at once can't all pass the limit.</summary>
+        public bool TryReserve(string key)
+        {
+            lock (_cache)
+            {
+                if (IsBlocked(key)) return false;
+                Failed(key);
+                return true;
+            }
+        }
+
         public void Succeeded(string email) => _cache.Remove(Key(email));
 
         private static string Key(string email) => $"login-failures:{email.Trim().ToLowerInvariant()}";

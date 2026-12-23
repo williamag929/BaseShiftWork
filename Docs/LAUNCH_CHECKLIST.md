@@ -128,7 +128,7 @@ Checked against `63dfc47` unless marked "as reported".
 11. **`translations-source/strings.json`** is out of sync with generated files, and Kiosk strings still promise "restore from Settings" (as reported in #61).
 12. **Mobile onboarding:** "Remove permanently" has no confirmation; generic 403; hard-coded English toasts (as reported in #61).
 13. **`authGuard`** navigates but returns `true`, so signed-out users briefly load guarded pages (as reported in #61).
-14. **Admin password endpoint** on the kiosk must be confirmed against production. It is the only way out of a configured kiosk.
+14. **Kiosk admin password** must be set by each company in the web. It is the only way out of a configured kiosk.
 15. **Deprecated `/api/auth/verify-pin`** still exists, rate limited. Remove it once old clients are gone.
 
 **Nice to have**
