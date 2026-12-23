@@ -38,3 +38,27 @@ it('knows when the day can be approved and when a shift runs past midnight', () 
   expect(endsNextDay(shift({ start: '22:00', end: '06:00' }))).toBe(true);
   expect(endsNextDay(shift())).toBe(false);
 });
+
+describe('a proposal that cannot be right is not made', () => {
+  const shift = (o: object = {}) => ({ clockInId: 'a', clockOutId: null, locationId: 1, start: '07:02', end: null, breakMinutes: null, issue: 'missing-clock-out', ...o }) as any;
+  const planned = (o: object = {}) => ({ startDate: '2027-01-04T07:00:00Z', endDate: '2027-01-04T15:30:00Z', locationId: 1, ...o }) as any;
+  const day = '2027-01-04';
+
+  it.each([
+    ['a clock-in after the planned end', [shift({ start: '15:32' })]],
+    ['a second shift after the plan', [shift({ clockOutId: 'b', start: '07:00', end: '12:00', issue: null }), shift({ clockInId: 'c', start: '16:10' })]],
+    ['somebody still working', [shift({ issue: 'open' })]],
+    ['somebody still working on another shift', [shift({ clockOutId: null }), shift({ clockInId: 'c', start: '14:00', issue: 'open' })]],
+    ['a clock-out before the planned start', [shift({ clockInId: null, clockOutId: 'b', start: null, end: '06:50', issue: 'missing-clock-in' })]],
+  ])('%s', (_name, shifts) => expect(propose(shifts, [planned()], day)).toBeNull());
+
+  const night = planned({ startDate: '2027-01-04T22:00:00Z', endDate: '2027-01-05T06:00:00Z' });
+
+  it('past midnight only when the plan goes past midnight', () => {
+    expect(propose([shift({ start: '22:05' })], [night], day)![0].end).toBe('06:00');
+  });
+
+  it('never more than sixteen hours', () => {
+    expect(propose([shift({ start: '07:00' })], [night], day)).toBeNull();
+  });
+});

@@ -180,4 +180,35 @@ describe('DayCorrectionComponent', () => {
     expect(text).toContain('Clock-out: arrived 2 h later');
     expect(text).not.toContain('Clock-out: time corrected');
   });
+
+  for (const [code, says] of [['long', 'longer than 16 hours'], ['overnight', 'past midnight and the schedule did not plan that']]) {
+    it(`takes a second, separate yes when the server doubts the hours (${code})`, async () => {
+      days.correct.and.returnValues(throwError(() => ({ status: 400, error: { code } })), of(day({ version: 'v2' })));
+      await open();
+      await type('end', '15:30');
+      await type('reason', 'Olvidó salir');
+      await c.save(true);
+      fixture.detectChanges();
+
+      expect(page().querySelector('[role=alert]')!.textContent).toContain(says);
+      expect(days.correct.calls.mostRecent().args[6]).toBeFalse();
+      expect(approvals.upsertApproval).not.toHaveBeenCalled();
+
+      button('Yes, the times are right').click();
+      await fixture.whenStable();
+      expect(days.correct.calls.mostRecent().args[6]).toBeTrue();
+      expect(approvals.upsertApproval).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it('asks again when the times change after the question', async () => {
+    days.correct.and.returnValue(throwError(() => ({ status: 400, error: { code: 'long' } })));
+    await open();
+    await type('end', '15:30');
+    await type('reason', 'Olvidó salir');
+    await c.save(false);
+    fixture.detectChanges();
+    await type('end', '16:00');
+    expect(button('Yes, the times are right')).toBeUndefined();
+  });
 });

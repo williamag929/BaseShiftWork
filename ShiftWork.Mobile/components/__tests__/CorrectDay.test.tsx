@@ -164,3 +164,131 @@ it('is not offered to somebody who cannot correct', async () => {
   expect(screen.getByText('No tienes permiso para corregir horas.')).toBeTruthy();
   expect(api.get.mock.calls.some(([url]) => String(url).includes('timesheet-days'))).toBe(false);
 });
+
+const full = (o: object = {}) => ({ clockInId: 'a', clockOutId: 'b', locationId: 1, start: '07:02', end: '15:31', breakMinutes: 30, breakAutoDeducted: true, workedMinutes: 479, issue: null, notes: [], ...o });
+
+it('changing to by hand starts from what was recorded, not from the proposal', async () => {
+  await show();
+  await act(async () => { useModeStore.setState({ mode: 'hand' }); });
+  await settle();
+  expect(screen.getByText('Salida: sin marca')).toBeTruthy();
+  expect(reason().props.value).toBe('');
+});
+
+it('shows every shift, recorded beside proposed, with hours, break and the day total, before one tap approves', async () => {
+  day.shifts = [full({ clockInId: 'x', clockOutId: 'y', start: '05:00', end: '06:30', breakMinutes: 0 }), day.shifts[0]];
+  schedule = [{ scheduleId: 1, personId: 7, startDate: '2027-01-04T07:00:00Z', endDate: '2027-01-04T15:30:00Z', locationId: 1 }];
+  await show();
+  expect(screen.getByText('Turno 1, Broadway')).toBeTruthy();
+  expect(screen.getByText('Turno 2, Broadway')).toBeTruthy();
+  expect(screen.getByLabelText('Entrada: marcado 5:00 AM, propuesto 5:00 AM')).toBeTruthy();
+  expect(screen.getByLabelText('Salida: marcado sin marca, propuesto 3:30 PM')).toBeTruthy();
+  expect(screen.getByText('Horas: 1 h 30 min. Descanso: 0 min')).toBeTruthy();
+  expect(screen.getByText('Horas: 8 h 28 min. Descanso: según la regla de la empresa')).toBeTruthy();
+  expect(screen.getByText('Total del día: 9 h 58 min, antes del descanso que falte por quitar')).toBeTruthy();
+});
+
+it('says on the card that a shift goes past midnight', async () => {
+  day.shifts[0].start = '22:00';
+  schedule = [{ scheduleId: 1, personId: 7, startDate: '2027-01-04T22:00:00Z', endDate: '2027-01-05T06:00:00Z', locationId: 1 }];
+  await show();
+  expect(screen.getByText('Este turno pasa de la medianoche.')).toBeTruthy();
+});
+
+it('proposes nothing for who is still working, and says so', async () => {
+  day.shifts[0].issue = 'open';
+  await show();
+  expect(screen.queryByText(/como estaba en el horario/)).toBeNull();
+  expect(screen.getByText('Trabajando')).toBeTruthy();
+});
+
+it('a day changed after its approval can be approved again as it is', async () => {
+  mockParams = { ...mockParams, issue: 'changed' };
+  day.shifts = [full()];
+  await show();
+  await press('Aprobar');
+  expect(api.put.mock.calls).toEqual([['/api/companies/1/shiftsummaryapprovals', { personId: 7, day: '2027-01-04T00:00:00Z', status: 'approved' }]]);
+});
+
+it('by hand too', async () => {
+  useModeStore.setState({ mode: 'hand' });
+  mockParams = { ...mockParams, issue: 'changed' };
+  day.shifts = [full()];
+  await show();
+  await press('Aprobar');
+  expect(api.put).toHaveBeenCalledTimes(1);
+});
+
+it.each([['long', /más de 16 horas/], ['overnight', /pasa de la medianoche y el horario no lo tenía/]])(
+  'when the server doubts the hours (%s) it takes a second, separate yes', async (code, text) => {
+    api.put.mockRejectedValueOnce({ statusCode: 400, code });
+    await show();
+    await press('Guardar y aprobar');
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    await press('Sí, las horas están bien');
+    expect(api.put.mock.calls[1][1]).toMatchObject({ confirmed: true });
+    expect(api.put.mock.calls[2][0]).toContain('shiftsummaryapprovals');
+  });
+
+it('after saving, the screen holds what the server answered', async () => {
+  permissions = ['shift-events.update', 'schedule-shift-summaries.read'];
+  api.put.mockResolvedValueOnce({ ...day, version: 'v2', shifts: [full({ end: '15:30' })] });
+  await show();
+  await press('Guardar');
+  expect(screen.getByText('Salida: 3:30 PM')).toBeTruthy();
+  await act(async () => { fireEvent.changeText(screen.getByDisplayValue('30'), '15'); });
+  fireEvent.changeText(reason(), 'Descanso corto');
+  await press('Guardar');
+  expect(api.put.mock.calls[1][1].version).toBe('v2');
+});
+
+it('a problem belongs to its day, not to the next one opened', async () => {
+  api.put.mockRejectedValue({ statusCode: 400, code: 'overlap' });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const view = render(<QueryClientProvider client={client}><CorrectDayScreen /></QueryClientProvider>);
+  await settle();
+  await press('Guardar y aprobar');
+  expect(screen.getByRole('alert')).toBeTruthy();
+  mockParams = { personId: '7', day: '2027-01-05' };
+  day = { ...day, day: '2027-01-05' };
+  view.rerender(<QueryClientProvider client={client}><CorrectDayScreen /></QueryClientProvider>);
+  await settle();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('cannot save and approve a day with no shifts', async () => {
+  useModeStore.setState({ mode: 'hand' });
+  await show();
+  await press('Quitar este turno');
+  expect(screen.getByRole('button', { name: 'Guardar y aprobar' }).props.accessibilityState).toMatchObject({ disabled: true });
+});
+
+it('goes back to the list, and asks first when something typed would be lost', async () => {
+  useModeStore.setState({ mode: 'hand' });
+  await show();
+  fireEvent.changeText(reason(), 'Algo');
+  await press('Volver');
+  expect(mockRouter.navigate).not.toHaveBeenCalled();
+  expect(screen.getByText('¿Salir sin guardar?')).toBeTruthy();
+  await press('Salir sin guardar');
+  expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/(tabs)/approvals', params: { kind: 'hours' } });
+  expect(reason().props.value).toBe('');
+});
+
+it('says it is reading, and says when it could not', async () => {
+  api.get.mockImplementation(async (url: string) => {
+    if (url.includes('claims')) return { permissions };
+    throw { statusCode: 500 };
+  });
+  await show();
+  expect(screen.getByText('No se pudo leer el día.')).toBeTruthy();
+});
+
+it('writes the times of earlier changes as the rest of the screen does', async () => {
+  day.corrections = [{ at: '2027-01-05T10:00:00Z', by: 'Marta', reason: 'x', before: 'Broadway 07:00–19:00 (30 min)', after: 'Broadway 07:00–15:30' }];
+  useModeStore.setState({ mode: 'hand' });
+  await show();
+  expect(screen.getByText(/Broadway 7:00 AM–7:00 PM \(30 min\) → Broadway 7:00 AM–3:30 PM/)).toBeTruthy();
+});
