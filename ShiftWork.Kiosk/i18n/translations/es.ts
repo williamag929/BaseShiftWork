@@ -1606,6 +1606,7 @@ export default {
     "refused_in": "Entrada",
     "refused_pin": "PIN no aceptado",
     "pin_checked_later": "Sin conexión: tu PIN se revisará más tarde.",
+    "pin_no_key": "Tu fichaje no quedó registrado: esta tableta no está lista. Conéctala a internet e inténtalo de nuevo, o avisa a tu supervisor.",
     "refused_out": "Salida",
     "start_over_title": "¿Empezar de nuevo?",
     "start_over_lose": "Hay {{count}} fichajes sin enviar. Si empiezas de nuevo se pierden.",

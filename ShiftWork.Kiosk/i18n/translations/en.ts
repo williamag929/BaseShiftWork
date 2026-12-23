@@ -1606,6 +1606,7 @@ export default {
     "refused_in": "Clock in",
     "refused_pin": "PIN not accepted",
     "pin_checked_later": "No connection: your PIN will be checked later.",
+    "pin_no_key": "Your punch was not recorded: this tablet is not ready. Connect it to the internet and try again, or tell your supervisor.",
     "refused_out": "Clock out",
     "start_over_title": "Start over?",
     "start_over_lose": "{{count}} punches have not been sent yet. If you start over they are lost.",

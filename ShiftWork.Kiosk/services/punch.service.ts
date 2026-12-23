@@ -48,6 +48,7 @@ async function enqueueAndSchedule(input: CommitInput): Promise<{ eventLogId: str
   const { companyId, locationId, kioskDeviceId } = useDeviceStore.getState();
   const { pinPublicKey } = useConfigStore.getState().config;
   const { pin } = input;
+  if (pin && !pinPublicKey) throw new Error('No key to seal the PIN with');
   const { eventLogId } = await outbox.enqueue({
     companyId,
     personId: input.employee.personId,

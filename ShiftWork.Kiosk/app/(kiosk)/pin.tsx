@@ -25,6 +25,7 @@ const PIN_ERRORS = {
   wrong: 'kiosk_app.pin_incorrect',
   too_many: 'kiosk_app.pin_too_many',
   failed: 'kiosk_app.pin_failed',
+  no_key: 'kiosk_app.pin_no_key',
 } as const;
 
 const KIOSK_TIMEOUT_MS = 30_000; // auto-return to home if idle for 30 s
@@ -83,12 +84,14 @@ export default function PinScreen() {
       try {
         const locationId = useDeviceStore.getState().locationId;
         const verify = () => kioskService.verifyPin(companyId, employee.personId, submittedPin);
-        const result = await checkPin(verify, !!useConfigStore.getState().config.pinPublicKey);
-        if (result === 'ok' || result === 'unchecked') {
-          // The key to seal the PIN with may not have arrived yet.
+        const ensureKey = async () => {
           if (!useConfigStore.getState().config.pinPublicKey) {
             await useConfigStore.getState().refresh(companyId, locationId);
           }
+          return !!useConfigStore.getState().config.pinPublicKey;
+        };
+        const result = await checkPin(verify, ensureKey);
+        if (result === 'ok' || result === 'unchecked') {
           await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           setSessionPin(submittedPin, result === 'unchecked');
           await goNext('pin');

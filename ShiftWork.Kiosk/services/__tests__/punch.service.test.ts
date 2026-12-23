@@ -4,8 +4,9 @@ jest.mock('../outbox', () => ({
 jest.mock('../geo.service', () => ({
   getLastKnownGeo: jest.fn(),
 }));
+let mockPinKey: string | undefined = 'server-key';
 jest.mock('@/store/configStore', () => ({
-  useConfigStore: { getState: () => ({ config: { pinPublicKey: 'server-key' } }) },
+  useConfigStore: { getState: () => ({ config: { pinPublicKey: mockPinKey } }) },
 }));
 jest.mock('../pinProof', () => ({
   sealPin: (key: string, id: string, personId: number) => `${key}:${id}:${personId}`,
@@ -31,6 +32,7 @@ const ben = { personId: 8, name: 'Ben' };
 beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers();
+  mockPinKey = 'server-key';
   let n = 0;
   enqueue.mockImplementation(async () => ({ eventLogId: `e${++n}`, eventDate: 'x' }));
   geo.mockReturnValue('40.1,-73.9');
@@ -67,6 +69,14 @@ describe('commitPunch', () => {
     const call = enqueue.mock.calls[0][0];
     expect(JSON.stringify(call)).not.toContain('8317');
     expect(call.sealPin('e9')).toBe('server-key:e9:7');
+  });
+
+  it('does not record a punch whose PIN it cannot seal', async () => {
+    mockPinKey = undefined;
+
+    await expect(commitPunch({ employee: ana, eventType: 'ClockIn', pin: '8317' })).rejects.toThrow();
+
+    expect(enqueue).not.toHaveBeenCalled();
   });
 
   it('leaves out the location and pin when there are none', async () => {
