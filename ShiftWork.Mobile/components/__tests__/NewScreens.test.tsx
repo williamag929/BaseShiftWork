@@ -89,8 +89,8 @@ describe('today', () => {
   });
 
   it.each([
-    ['people.read', 'Personas', 'Sitios', '/people'],
-    ['locations.read', 'Sitios', 'Personas', '/sites'],
+    ['people.update', 'Personas', 'Sitios', '/people'],
+    ['locations.create', 'Sitios', 'Personas', '/sites'],
   ])('by hand, %s opens its own list and not the other', async (permission, shown, hidden, path) => {
     answers.claims = { permissions: [permission] };
     useModeStore.setState({ mode: 'hand' });
@@ -98,6 +98,21 @@ describe('today', () => {
     expect(screen.queryByText(hidden)).toBeNull();
     await press(shown);
     expect(mockRouter.push).toHaveBeenCalledWith(path);
+  });
+
+  it('by hand, the company is not listed for who can only read it', async () => {
+    useModeStore.setState({ mode: 'hand' });
+    answers.claims = { permissions: ['people.read', 'locations.read'] };
+    await show(<TodayScreen />);
+    expect(screen.queryByText('Tu empresa')).toBeNull();
+  });
+
+  it('by hand, the company comes after what is for the person', async () => {
+    useModeStore.setState({ mode: 'hand' });
+    answers.claims = { permissions: ['people.create', 'locations.create'] };
+    await show(<TodayScreen />);
+    const texts = screen.getAllByText(/^(Tu empresa|Boletines)$/).map((x) => x.props.children);
+    expect(texts).toEqual(['Boletines', 'Tu empresa']);
   });
 
   it('gives a manager one decision at a time and sends the answer', async () => {

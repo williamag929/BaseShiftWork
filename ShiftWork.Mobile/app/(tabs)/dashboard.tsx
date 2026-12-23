@@ -128,6 +128,8 @@ function ByHand() {
   const { t } = useTranslation();
   const router = useRouter();
   const { can, manages } = useAccess();
+  const adds = can('people.create') || can('people.update');
+  const builds = can('locations.create') || can('locations.update');
   const talks = usePendingSafety();
   const bulletins = useUnreadBulletins();
   const balance = usePtoBalance();
@@ -154,15 +156,6 @@ function ByHand() {
           <H2>{t('hand.for_you')}</H2>
         </>
       )}
-      {(can('people.read') || can('locations.read')) && (
-        <>
-          <H2>{t('profile.company')}</H2>
-          <Rows>
-            {can('people.read') && <Row icon="people-outline" title={t('staff.title')} onPress={() => router.push('/people' as any)} />}
-            {can('locations.read') && <Row icon="location-outline" title={t('sites.title')} onPress={() => router.push('/sites' as any)} />}
-          </Rows>
-        </>
-      )}
       <Rows>
         <Row icon="shield-checkmark-outline" title={t('tabs.safety')} text={say(talks, 'hand.talks', 'hand.talks_none')} chip={count(talks.data?.length)} onPress={() => router.navigate(go('safety'))} />
         <Row icon="megaphone-outline" title={t('tabs.bulletins')} text={say(bulletins, 'hand.unread', 'hand.unread_none')} chip={count(bulletins.data?.length)} onPress={() => router.navigate(go('bulletins'))} />
@@ -172,6 +165,15 @@ function ByHand() {
         {manages && <Row icon="calendar-outline" title={t('schedule.mine')} onPress={() => router.navigate(go('schedule'))} />}
         {manages && <Row icon="person-outline" title={t('tabs.profile')} onPress={() => router.navigate(go('profile'))} />}
       </Rows>
+      {(adds || builds) && (
+        <>
+          <H2>{t('profile.company')}</H2>
+          <Rows>
+            {adds && <Row icon="people-outline" title={t('staff.title')} onPress={() => router.push('/people' as any)} />}
+            {builds && <Row icon="location-outline" title={t('sites.title')} onPress={() => router.push('/sites' as any)} />}
+          </Rows>
+        </>
+      )}
     </>
   );
 }
