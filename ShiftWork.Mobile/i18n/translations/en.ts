@@ -1694,6 +1694,12 @@ export default {
     "status_unscheduled": "Unscheduled"
   },
   "punch": {
+    "office_look": "The server is not taking it. Your office has to look at this.",
+    "unreadable_again": "Send again",
+    "tag_review": "Punch not accepted: the office will review it.",
+    "tag_already_in": "Punch not accepted: you were already on the clock. The office will review it.",
+    "tag_not_in": "Punch not accepted: you were not on the clock. The office will review it.",
+    "tag_unknown": "Punch not accepted: this tag isn't linked to a site in your company.",
     "saved": "Saved on this phone. It will be sent when there is signal. Open Loqzen later to make sure.",
     "waiting_one": "1 punch waiting to be sent",
     "waiting": "{{count}} punches waiting to be sent",
@@ -1730,7 +1736,6 @@ export default {
     "already_recorded": "Already recorded a moment ago",
     "outside_site": "You seem to be away from the site. Your manager will review this punch.",
     "error_offline": "No connection. Check your signal and try again.",
-    "error_unknown_tag": "This tag isn't linked to a site in your company.",
     "error_not_loqzen": "This isn't a Loqzen tag.",
     "error_second_step": "Not recorded yet. Turn on your second step, and then try again.",
     "error_failed": "Could not record your punch. Try again.",

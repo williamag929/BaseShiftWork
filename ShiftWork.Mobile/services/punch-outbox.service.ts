@@ -27,8 +27,10 @@ export interface PunchEntry extends NewPunch {
   /** Uploads that failed without the store turning the photo down, and since when. */
   photoFailures?: number;
   photoFailedAt?: number;
-  /** The server replied to the last try, so the trouble is with this punch and not with the signal. */
-  answered?: boolean;
+  /** Answers from the server since the phone was last without signal, that were not the punch going in. */
+  failures?: number;
+  /** Of those, the ones about this punch: a server that is failing (5xx) is not. */
+  refusals?: number;
   /** The server has the punch; only the answers are still to go. */
   sentAs?: string;
   errorCode?: string;
@@ -49,6 +51,8 @@ export interface OutboxDeps {
   /** Where the kept photo is now; null when it is gone. */
   findPhoto?(ref: string): Promise<string | null>;
   uploadPhoto(uri: string): Promise<string>;
+  /** Whether the phone says it is connected. */
+  online?(): Promise<boolean>;
   send(entry: PunchEntry): Promise<SentPunch>;
   sendAnswers(eventLogId: string, answers: PunchAnswer[]): Promise<unknown>;
   onSent(entry: PunchEntry, result: SentPunch): Promise<void>;
@@ -152,6 +156,7 @@ export class PunchOutbox {
     if (!this.entries.some((e) => e.status === 'pending')) return;
     const who = await this.deps.who();
     if (!who) return;
+    let passed = false;
     for (const { eventLogId } of this.entries) {
       const entry = this.entries.find((e) => e.eventLogId === eventLogId);
       if (!entry || entry.status !== 'pending') continue;
@@ -160,10 +165,13 @@ export class PunchOutbox {
         await this.sendAnswers(entry);
         continue;
       }
+      // For a tag the server decides in or out from what came before, so it never goes ahead of an older one.
+      if (passed && entry.kind === 'tag') break;
       if (this.deps.now() >= entry.nextAttemptAt && (await this.sendOne(entry))) continue;
       // Everything behind it is newer, so it waits too, unless the trouble is this one's alone.
       const now = this.entries.find((e) => e.eventLogId === eventLogId);
-      if (!now?.answered || now.attempts < STUCK_AFTER) break;
+      if ((now?.refusals ?? 0) < STUCK_AFTER) break;
+      passed = true;
     }
   }
 
@@ -181,6 +189,8 @@ export class PunchOutbox {
             current = await this.patch(current, { photoAttempts: current.photoAttempts + 1 });
             if (current.photoAttempts < MAX_PHOTO_REFUSALS) return this.later(current, error);
           } else {
+            // Without a connection there was nothing to fail: that time is not counted.
+            if (!status && this.deps.online && !(await this.deps.online())) return this.later(current, error);
             const failures = (current.photoFailures ?? 0) + 1;
             const since = current.photoFailedAt ?? this.deps.now();
             current = await this.patch(current, { photoFailures: failures, photoFailedAt: since });
@@ -228,8 +238,16 @@ export class PunchOutbox {
   private async later(entry: PunchEntry, error: unknown): Promise<boolean> {
     if (!entry.sentAs) this.outcomes.set(entry.eventLogId, { status: 'waiting', error });
     const attempts = entry.attempts + 1;
-    const status = (error as { statusCode?: number } | null)?.statusCode ?? 0;
-    await this.patch(entry, { attempts, answered: status > 0 && !NOT_NOW.includes(status), nextAttemptAt: this.deps.now() + Math.min(MAX_WAIT_MS, 2_000 * 2 ** attempts) });
+    const status = (error as { statusCode?: number } | null)?.statusCode;
+    const counted: Partial<PunchEntry> = {};
+    if (status === 0) {
+      // No signal: what was counted before starts again, and so does the wait for the photo.
+      Object.assign(counted, { failures: 0, refusals: 0, photoFailures: 0, photoFailedAt: undefined });
+    } else if (status && !NOT_NOW.includes(status)) {
+      counted.failures = (entry.failures ?? 0) + 1;
+      if (status < 500) counted.refusals = (entry.refusals ?? 0) + 1;
+    }
+    await this.patch(entry, { ...counted, attempts, nextAttemptAt: this.deps.now() + Math.min(MAX_WAIT_MS, 2_000 * 2 ** attempts) });
     return false;
   }
 

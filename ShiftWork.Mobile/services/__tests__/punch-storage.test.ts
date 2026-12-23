@@ -10,7 +10,7 @@ jest.mock('@/services/db', () => ({ dbService: { upsertShiftEvents: jest.fn() } 
 jest.mock('@/services/kiosk.service', () => ({ kioskService: {} }));
 jest.mock('@/services/nfc-punch.service', () => ({ nfcPunchService: {} }));
 jest.mock('@/services/phone-punch.service', () => ({ phonePunchService: { punch: jest.fn() } }));
-jest.mock('@/services/session', () => ({ hasSession: jest.fn(async () => false) }));
+jest.mock('@/services/session', () => ({ hasSession: jest.fn(async () => false), getAccessToken: jest.fn(async () => 'a') }));
 jest.mock('@/services/upload.service', () => ({ uploadService: {} }));
 jest.mock('@/utils', () => ({}));
 jest.mock('@/utils/storage.utils', () => ({}));
@@ -39,12 +39,13 @@ it('entries that make no sense are set aside and the good ones are still sent', 
   expect(await m.unreadablePunches()).toEqual(['[{"nothing":true}]']);
 });
 
-it('once handed to the office it is no longer shown, and is still on the phone', async () => {
+it('once handed to the office it says so, and can still be sent again', async () => {
   mockStore.set(KEY, 'broken');
   const m = load();
   await m.outbox.init();
   await m.unreadablePunchesShared();
-  expect(await m.unreadablePunches()).toEqual([]);
+  expect(await m.unreadablePunches()).toEqual(['broken']);
+  expect(await m.unreadableIsNew()).toBe(false);
   expect([...mockStore.values()].some((v) => v.includes('broken'))).toBe(true);
 });
 
@@ -66,4 +67,21 @@ it('sends the phone’s clock along, so a wrong one can be told', async () => {
   require('@/services/kiosk.service').kioskService.submitKioskAnswers = async () => {};
   await m.outbox.drain();
   expect(phonePunchService.punch.mock.calls[0][1]).toMatchObject({ sentAt: expect.any(String), answers: [{ kioskQuestionId: 1, answerText: 'y' }] });
+});
+
+it('stamps the time of sending once the sign-in is ready, however long that took', async () => {
+  jest.useFakeTimers({ now: Date.parse('2026-12-23T14:00:00Z') });
+  const m = load();
+  const { phonePunchService } = require('@/services/phone-punch.service');
+  const session = require('@/services/session');
+  require('@/utils/storage.utils').getUserData = async () => ({ personId: 1 });
+  require('@/utils/storage.utils').getCompanyId = async () => 'co';
+  session.hasSession.mockResolvedValue(true);
+  session.getAccessToken.mockImplementation(async () => { jest.setSystemTime(Date.parse('2026-12-23T14:05:00Z')); return 'a'; });
+  phonePunchService.punch.mockReset();
+  phonePunchService.punch.mockResolvedValue({ eventLogId: 'a', eventType: 'clockin', eventDate: entry.eventDate });
+  mockStore.set(KEY, JSON.stringify([entry]));
+  await m.outbox.drain();
+  expect(phonePunchService.punch.mock.calls[0][1].sentAt).toBe('2026-12-23T14:05:00.000Z');
+  jest.useRealTimers();
 });

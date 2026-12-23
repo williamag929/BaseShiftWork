@@ -17,7 +17,7 @@ jest.mock('@/utils', () => ({
   getQuickLocation: jest.fn(async () => '1,2'), getActiveClockInAt: jest.fn(async () => null),
   saveActiveClockInAt: jest.fn(), clearActiveClockInAt: jest.fn(),
 }));
-jest.mock('@/services/session', () => ({ hasSession: jest.fn(async () => true) }));
+jest.mock('@/services/session', () => ({ hasSession: jest.fn(async () => true), getAccessToken: jest.fn(async () => 'a') }));
 jest.mock('@/utils/storage.utils', () => ({ getUserData: jest.fn(async () => ({ personId: 1 })), getCompanyId: jest.fn(async () => 'c') }));
 jest.mock('@/services/phone-punch.service', () => ({ phonePunchService: { punch: jest.fn() } }));
 jest.mock('@/services/kiosk.service', () => ({ kioskService: {} }));
