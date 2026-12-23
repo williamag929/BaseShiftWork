@@ -38,6 +38,7 @@ import { Schedule } from 'src/app/core/models/schedule.model';
 import { Area } from 'src/app/core/models/area.model';
 import { AreaService } from 'src/app/core/services/area.service';
 import { Crew, CrewMemberAvailability } from 'src/app/core/models/crew.model';
+import { PermissionService } from 'src/app/core/services/permission.service';
 import { CrewService } from 'src/app/core/services/crew.service';
 import { ScheduleGridAddModalComponent } from './schedule-grid-add-modal.component';
 import { ReplacementPanelComponent } from './replacement-panel.component';
@@ -864,6 +865,10 @@ export class ScheduleGridComponent implements OnInit {
     return this.peopleList.filter(p => p.name.toLowerCase().includes(q));
   }
 
+  get canReportSick(): boolean {
+    return this.permissions.hasPermission('shift-events.update');
+  }
+
   constructor(
     private store: Store<AppState>,
     private scheduleService: ScheduleService,
@@ -876,6 +881,7 @@ export class ScheduleGridComponent implements OnInit {
     private replacementRequestService: ReplacementRequestService,
     private settingsHelper: SettingsHelperService,
     private crewService: CrewService,
+    private permissions: PermissionService,
     private router: Router
   ) {
     this.activeCompany$ = this.store.select(selectActiveCompany);

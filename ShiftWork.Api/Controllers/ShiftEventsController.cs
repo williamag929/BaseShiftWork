@@ -43,6 +43,10 @@ namespace ShiftWork.Api.Controllers
         private static bool IsClockPunch(ShiftEventDto dto) =>
             PunchTypes.Normalize(dto.EventType) is PunchTypes.ClockIn or PunchTypes.ClockOut;
 
+        private static bool IsLeave(string? eventType) =>
+            string.Equals(eventType?.Trim(), "sick", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(eventType?.Trim(), "timeoff", StringComparison.OrdinalIgnoreCase);
+
         private static bool IsBreakPunch(ShiftEventDto dto) =>
             PunchTypes.Normalize(dto.EventType) is PunchTypes.BreakStart or PunchTypes.BreakEnd;
 
@@ -73,6 +77,11 @@ namespace ShiftWork.Api.Controllers
                     if (!own)
                     {
                         return StatusCode(403, new { code = "other_person", message = "You can only record your own times." });
+                    }
+                    // Sickness and time off empty a shift, so the office records them; a person asks with a time-off request.
+                    if (IsLeave(shiftEventDto.EventType))
+                    {
+                        return StatusCode(403, new { code = "no_permission", message = "Ask your manager to record this." });
                     }
                     shiftEventDto.EventObject = PunchMarks.Remove(shiftEventDto.EventObject);
                     shiftEventDto.GeofenceStatus = null;
