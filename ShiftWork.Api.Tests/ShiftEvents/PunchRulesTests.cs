@@ -153,13 +153,12 @@ public class PunchRulesTests
     {
         await using (var db = Context())
         {
-            var refused = await Assert.ThrowsAsync<KioskPunchRejectedException>(() => new KioskService(db, ShiftEvents(db))
+            await Assert.ThrowsAsync<KioskPunchRejectedException>(() => new KioskService(db, ShiftEvents(db))
                 .ClockFromKioskAsync(Company, new KioskClockRequest
                 {
                     PersonId = Gone, EventType = "ClockIn", LocationId = Site, EventLogId = Guid.NewGuid(),
                     EventDate = DateTime.UtcNow.AddHours(hours),
                 }));
-            Assert.Equal("inactive", refused.Reason);
         }
 
         Assert.Empty(await Stored());

@@ -8084,6 +8084,46 @@ What would you like to do?</source>
         <source>The server can't keep the secret yet. Its administrator has to set SECRETS_KEY.</source>
         <target state="translated">El servidor todavía no puede guardar el secreto. Su administrador tiene que definir SECRETS_KEY.</target>
       </trans-unit>
+      <trans-unit id="punch.other_person" datatype="html">
+        <source>You can only record your own times.</source>
+        <target>Solo puede registrar sus propias horas.</target>
+      </trans-unit>
+      <trans-unit id="punch.refused" datatype="html">
+        <source>It was not accepted. The office has it.</source>
+        <target>No se aceptó. La oficina lo tiene.</target>
+      </trans-unit>
+      <trans-unit id="punch.nfc_required" datatype="html">
+        <source>This site requires tapping its NFC tag to clock in or out.</source>
+        <target>Este sitio exige tocar su etiqueta NFC para marcar entrada o salida.</target>
+      </trans-unit>
+      <trans-unit id="punch.time_invalid" datatype="html">
+        <source>Its time is not accepted. The office has it.</source>
+        <target>No se acepta su hora. La oficina lo tiene.</target>
+      </trans-unit>
+      <trans-unit id="punch.try_later" datatype="html">
+        <source>Too many at once. Wait a minute and try again.</source>
+        <target>Demasiados a la vez. Espere un minuto e inténtelo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="punch.conflict" datatype="html">
+        <source>That is already recorded, or does not match the current status.</source>
+        <target>Ya está registrado, o no corresponde al estado actual.</target>
+      </trans-unit>
+      <trans-unit id="punch.save_failed" datatype="html">
+        <source>The time could not be recorded.</source>
+        <target>No se pudo registrar la hora.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.sick_failed" datatype="html">
+        <source>Failed to report sick. Please try again.</source>
+        <target>No se pudo registrar la baja por enfermedad. Inténtelo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_start" datatype="html">
+        <source>Break starts</source>
+        <target>Inicio de descanso</target>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_end" datatype="html">
+        <source>Break ends</source>
+        <target>Fin de descanso</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

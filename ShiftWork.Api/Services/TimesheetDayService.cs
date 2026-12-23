@@ -164,9 +164,12 @@ namespace ShiftWork.Api.Services
             var zone = ZoneOf(sites, await _companyZone.GetAsync(companyId))(siteId);
             var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(at, zone));
             var near = await _workedTime.GetAsync(companyId, day.AddDays(-1), day.AddDays(1), held.PersonId);
-            if (near.Any(s => s.Shift.InUtc < at && at < s.Shift.OutUtc)) return "overlap";
-
             var type = PunchTypes.Normalize(held.EventType);
+            // A break is inside its shift by nature; only the two ends of one can double the hours.
+            var isBreak = BreakPunches.Contains(held.EventType);
+            if (!isBreak && near.Any(s => s.Shift.InUtc < at && at < s.Shift.OutUtc)) return "overlap";
+
+            if (isBreak && near.FirstOrDefault(s => s.Shift.InUtc < at && at < s.Shift.OutUtc) is { } around) day = around.Shift.Day;
             // A clock-out after midnight belongs to the day its shift started.
             if (type == PunchTypes.ClockOut && near.LastOrDefault(s => s.Shift.OutUtc == null && s.Shift.InUtc < at &&
                     at - s.Shift.InUtc < WorkedTimeCalculator.MaxShift) is { } open)
@@ -178,7 +181,7 @@ namespace ShiftWork.Api.Services
                 EventLogId = held.EventLogId, CompanyId = companyId, PersonId = held.PersonId, EventType = type, EventDate = at,
                 LocationId = siteId, PhotoUrl = held.PhotoUrl, GeoLocation = held.GeoLocation, KioskDevice = held.KioskDevice,
                 CreatedAt = Now, CreatedBy = actor.CompanyUserId ?? actor.PersonId?.ToString(CultureInfo.InvariantCulture),
-                EventObject = Mark(null, type, false, null),
+                EventObject = isBreak ? null : Mark(null, type, false, null),
             });
             if (held.AnswersJson != null)
                 _context.KioskAnswers.AddRange(JsonSerializer.Deserialize<List<KioskAnswerRequest>>(held.AnswersJson)!.Select(a =>
@@ -190,7 +193,7 @@ namespace ShiftWork.Api.Services
                 PunchCorrectionId = Guid.NewGuid(), CompanyId = companyId, PersonId = held.PersonId, Day = day,
                 Reason = !string.IsNullOrWhiteSpace(reason) ? reason.Trim()
                     : held.Tablet == DevicePunches.PhoneSource ? "Accepted phone punch" : "Accepted tablet punch",
-                Before = string.Empty, After = type == PunchTypes.ClockIn ? $"{site}{Wall(at, zone)}–?" : $"{site}?–{Wall(at, zone)}",
+                Before = string.Empty, After = isBreak ? $"{site}{Wall(at, zone)}" : type == PunchTypes.ClockIn ? $"{site}{Wall(at, zone)}–?" : $"{site}?–{Wall(at, zone)}",
                 CorrectedAt = Now, CorrectedByName = by,
                 CorrectedByPersonId = actor.PersonId, CorrectedByCompanyUserId = actor.CompanyUserId,
             });

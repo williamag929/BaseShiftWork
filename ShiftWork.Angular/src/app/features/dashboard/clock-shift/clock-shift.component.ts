@@ -21,6 +21,7 @@ import { TimerService } from '../../kiosk/core/services/timer.service';
 import { Location } from 'src/app/core/models/location.model';
 import { AuthService } from 'src/app/core/services/auth.service';
 import { Company } from 'src/app/core/models/company.model';
+import { punchProblem } from '../../../shared/punch-problem';
 
 export enum ScheduleAction {
   START_SHIFT = 'clockin',
@@ -233,7 +234,7 @@ export class ClockShiftComponent implements OnInit, OnDestroy {
                     this.kioskService.postKioskAnswers(kioskAnswers).subscribe();
                   }
                 },
-                error: (err) => this.toastr.error('Error creating shift event')
+                error: (err) => this.toastr.error(punchProblem(err, $localize`:@@punch.save_failed:The time could not be recorded.`))
               });
           },
           error: (err) => this.toastr.error('Error uploading photo')

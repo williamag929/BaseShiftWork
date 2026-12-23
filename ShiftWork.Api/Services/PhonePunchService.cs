@@ -90,6 +90,15 @@ namespace ShiftWork.Api.Services
                 if (only != null) await only.CommitAsync();
             }
 
+            var siteKnown = siteId is not { } named || await _context.Locations.AnyAsync(l => l.LocationId == named && l.CompanyId == companyId);
+            // Before anything else that could be wrong with it: the office reads why it was not counted.
+            if (await DevicePunches.IsInactiveAsync(_context, companyId, personId))
+            {
+                if (!siteKnown) siteId = null;
+                await Hold("inactive");
+                throw Refused();
+            }
+
             DateTime eventDate;
             try
             {
@@ -101,16 +110,11 @@ namespace ShiftWork.Api.Services
                 throw Refused();
             }
 
-            if (siteId is { } site && !await _context.Locations.AnyAsync(l => l.LocationId == site && l.CompanyId == companyId))
+            if (!siteKnown)
             {
                 siteId = null;
                 await Hold("unknown_site");
                 throw new PhonePunchRejectedException(404, "SITE_NOT_FOUND", "This site is not in your company. The office has the punch.");
-            }
-            if (await DevicePunches.IsInactiveAsync(_context, companyId, personId))
-            {
-                await Hold("inactive");
-                throw Refused();
             }
             if (!allowed)
             {
