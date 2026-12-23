@@ -304,43 +304,174 @@ public class ShiftPlanningTests : IDisposable
         Assert.Equal(204, Code(await Api().Controller.DeleteSchedule(CompanyId, shift.ScheduleId)));
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AShiftThatEndedOrHasPunchesIsNotGivenAwayMovedOrRemoved(bool ended)
-    {
-        var shift = Saved();
-        if (ended) _w.Clock.SetUtcNow(Utc(3, 9, 12));
-        else
-        {
-            _w.Clock.SetUtcNow(Utc(3, 8, 9));
-            _w.Punch(Ana, "clockin", Utc(3, 8, 6, 50), SiteA);
-        }
-        var moved = Body(shift);
-        moved.EndDate = Wall(3, 8, 17);
+    private static string? Reason(IActionResult result) =>
+        (result as ObjectResult)?.Value is { } body ? body.GetType().GetProperty("code")?.GetValue(body) as string : null;
 
-        Assert.Equal(409, await Put(shift, Body(shift, Ben)));
-        Assert.Equal(409, await Put(shift, moved));
-        Assert.Equal(409, await Put(shift, Body(shift, status: "unpublished")));
-        Assert.Equal(409, Code(await Api().Controller.DeleteSchedule(CompanyId, shift.ScheduleId)));
-        Assert.Equal(409, Code((IActionResult)(await Api().Controller.VoidSchedule(CompanyId, shift.ScheduleId)).Result!));
-        var note = Body(shift);
-        note.Description = "Bring gloves";
-        Assert.Equal(200, await Put(shift, note));
+    private async Task<(int?, string?)> PutSays(Schedule shift, ScheduleDto body)
+    {
+        var result = await Api().Controller.PutSchedule(CompanyId, shift.ScheduleId, body, acceptWarnings: true);
+        return (Code(result), Reason(result));
+    }
+
+    private async Task<(int?, string?)> DeleteSays(Schedule shift)
+    {
+        var result = await Api().Controller.DeleteSchedule(CompanyId, shift.ScheduleId);
+        return (Code(result), Reason(result));
+    }
+
+    private async Task<(int?, string?)> VoidSays(Schedule shift)
+    {
+        var result = (IActionResult)(await Api().Controller.VoidSchedule(CompanyId, shift.ScheduleId)).Result!;
+        return (Code(result), Reason(result));
+    }
+
+    private ScheduleDto With(Schedule shift, Action<ScheduleDto> change)
+    {
+        var body = Body(shift);
+        change(body);
+        return body;
+    }
+
+    private void Midway(int person = Ana, int site = SiteA)
+    {
+        _w.Clock.SetUtcNow(Utc(3, 8, 9));
+        _w.Punch(person, "clockin", Utc(3, 8, 7), site);
     }
 
     [Fact]
-    public async Task AQuietChangeKeepsWhatWasAlreadyToBeTold()
+    public async Task ADraftIsNeverLocked()
+    {
+        var moved = Saved(status: "unpublished");
+        var removed = Saved(Ben, "unpublished");
+        Midway();
+        _w.Clock.SetUtcNow(Utc(3, 9, 12));
+
+        Assert.Equal((200, null), await PutSays(moved, With(moved, b => b.EndDate = Wall(3, 8, 12))));
+        Assert.Equal((204, null), await DeleteSays(removed));
+    }
+
+    [Fact]
+    public async Task AnEndedShiftWithoutPunchesMayBeVoidedOrGivenToWhoWorkedIt()
+    {
+        var given = Saved();
+        var voided = Saved(Cal);
+        _w.Clock.SetUtcNow(Utc(3, 9, 12));
+
+        Assert.Equal((409, "shift_ended"), await DeleteSays(given));
+        Assert.Equal((409, "shift_ended"), await PutSays(given, With(given, b => b.EndDate = Wall(3, 8, 17))));
+        Assert.Equal((409, "shift_ended"), await PutSays(given, Body(given, status: "unpublished")));
+        Assert.Equal((200, null), await PutSays(given, Body(given, Ben)));
+        Assert.Equal((200, null), await VoidSays(voided));
+    }
+
+    [Fact]
+    public async Task AnEndedFixedSeatOfSomebodyAwayMayBeVoided()
+    {
+        var shift = await FixedSeatOfSomebodyAway();
+        _w.Clock.SetUtcNow(Utc(3, 9, 12));
+
+        Assert.Equal((200, null), await VoidSays(shift));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AShiftWithPunchesKeepsPersonSiteAndStartButItsEndMayChange(bool fixedSeatAndGoneHome)
+    {
+        var shift = fixedSeatAndGoneHome ? await FixedSeatOfSomebodyAway() : Saved();
+        Midway();
+
+        Assert.Equal((409, "shift_worked"), await PutSays(shift, Body(shift, Ben)));
+        Assert.Equal((409, "shift_worked"), await PutSays(shift, With(shift, b => b.StartDate = Wall(3, 8, 8))));
+        Assert.Equal((409, "shift_worked"), await PutSays(shift, With(shift, b => { b.LocationId = SiteB; b.AreaId = AreaB; })));
+        Assert.Equal((409, "shift_worked"), await PutSays(shift, Body(shift, status: "void")));
+        Assert.Equal((409, "shift_worked"), await VoidSays(shift));
+        Assert.Equal((409, "shift_worked"), await DeleteSays(shift));
+        Assert.Equal((200, null), await PutSays(shift, With(shift, b => b.EndDate = Wall(3, 8, 17))));
+        Assert.Equal((200, null), await PutSays(shift, With(shift, b => b.EndDate = Wall(3, 8, 11))));
+    }
+
+    [Fact]
+    public async Task APunchAtAnotherSiteDoesNotLock()
     {
         var shift = Saved();
+        Midway(site: SiteB);
+
+        Assert.Equal((204, null), await DeleteSays(shift));
+    }
+
+    [Fact]
+    public async Task ALockedShiftSaysSoAndNotARule()
+    {
+        var shift = Saved();
+        _w.Schedule(Ben, Wall(3, 8, 9), Wall(3, 8, 11), SiteB);
+        Midway();
+
+        Assert.Equal((409, "shift_worked"), await PutSays(shift, Body(shift, Ben)));
+    }
+
+    [Fact]
+    public async Task ARuleTheSavedShiftAlreadyBreaksDoesNotStopANoteOrPublishing()
+    {
+        _w.Schedule(Ana, Wall(3, 8, 9), Wall(3, 8, 11), SiteB);
+        var shift = Saved(status: "unpublished");
+
+        Assert.Equal((200, null), await PutSays(shift, With(shift, b => b.Description = "Gloves")));
+        Assert.Equal((200, null), await PutSays(shift, Body(shift, status: "published")));
+        Assert.Equal((400, null), await PutSays(shift, With(shift, b => b.EndDate = Wall(3, 8, 16))));
+    }
+
+    [Fact]
+    public async Task AShiftThatStartsWhenItEndsIsRefused()
+    {
+        var shift = Saved();
+        var empty = With(shift, b => b.EndDate = b.StartDate);
+
+        Assert.Equal((400, "empty_shift"), await PutSays(shift, empty));
+        empty.ScheduleId = 0;
+        empty.PersonId = Ben;
+        var created = (IActionResult)(await Api().Controller.PostSchedule(CompanyId, empty)).Result!;
+        Assert.Equal((400, "empty_shift"), (Code(created)!.Value, Reason(created)));
+    }
+
+    /// <summary>A first change that is told, then a quiet one, and what is left to send.</summary>
+    private async Task<IReadOnlyList<ShiftChange>> QuietlyAfter(Schedule shift, ScheduleDto? told, Func<SchedulesController, Task> quietly)
+    {
         var api = Api();
-        await api.Controller.PutSchedule(CompanyId, shift.ScheduleId, Body(shift, Ben));
-        var again = Body(shift, Ben);
-        again.EndDate = Wall(3, 8, 16);
+        if (told != null) await api.Controller.PutSchedule(CompanyId, shift.ScheduleId, told);
+        await quietly(api.Controller);
+        return api.Notices.Take(everything: true).SelectMany(n => n.Changes).ToList();
+    }
 
-        await api.Controller.PutSchedule(CompanyId, shift.ScheduleId, again, tell: false);
+    [Fact]
+    public async Task AQuietChangeBringsThePendingNoticeUpToDate()
+    {
+        var shift = Saved();
 
-        Assert.Single(Assert.Single(api.Notices.Take(everything: true)).Changes);
+        var left = await QuietlyAfter(shift, Body(shift, Ben), c => c.PutSchedule(CompanyId, shift.ScheduleId,
+            With(shift, b => { b.PersonId = Ben; b.EndDate = Wall(3, 8, 16); }), tell: false));
+
+        var change = Assert.Single(left);
+        Assert.Equal((Ana, Ben, 16), (change.Before!.PersonId, change.After!.PersonId, change.After.End.Hour));
+    }
+
+    [Fact]
+    public async Task AQuietUndoOrRemovalLeavesTheRightNotice()
+    {
+        var back = Saved();
+        Assert.Empty(await QuietlyAfter(back, Body(back, Ben), c => c.PutSchedule(CompanyId, back.ScheduleId, Body(back, Ana), tell: false)));
+
+        var gone = Saved(Cal);
+        var removed = Assert.Single(await QuietlyAfter(gone, Body(gone, Ben), c => c.DeleteSchedule(CompanyId, gone.ScheduleId, tell: false)));
+        Assert.Equal((Cal, (ShiftSnapshot?)null), (removed.Before!.PersonId, removed.After));
+    }
+
+    [Fact]
+    public async Task AQuietChangeWithNothingPendingTellsNobody()
+    {
+        var shift = Saved();
+
+        Assert.Empty(await QuietlyAfter(shift, null, c => c.PutSchedule(CompanyId, shift.ScheduleId, Body(shift, Ben), tell: false)));
     }
 
     [Fact]
