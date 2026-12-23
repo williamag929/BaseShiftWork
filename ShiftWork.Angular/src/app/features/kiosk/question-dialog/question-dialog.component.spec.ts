@@ -37,4 +37,30 @@ describe('QuestionDialogComponent', () => {
     // The question left empty is not sent.
     expect(close).toHaveBeenCalledWith({ 1: 'No', 2: 'Lift' });
   });
+
+  it('does not take spaces for an answer', () => {
+    const radios = page().querySelectorAll<HTMLInputElement>('input[type=radio]');
+    radios[1].click();
+    radios[3].click();
+    fixture.componentInstance.form.patchValue({ 3: '   ' });
+
+    fixture.componentInstance.onSubmit();
+
+    expect(close).toHaveBeenCalledWith({ 1: 'No', 2: 'Lift' });
+    fixture.componentInstance.form.patchValue({ 2: '  ' });
+    expect(fixture.componentInstance.form.valid).toBeFalse();
+  });
+
+  it('can be left on purpose, without answers', () => {
+    page().querySelector<HTMLButtonElement>('[data-cancel]')!.click();
+    expect(close).toHaveBeenCalledWith();
+  });
+
+  it('does not wait for a required question that offers nothing to choose', () => {
+    const data = TestBed.inject(MAT_DIALOG_DATA) as { questions: any[] };
+    data.questions.length = 0;
+    data.questions.push({ questionId: 9, questionText: 'Which one?', questionType: 'multiple_choice', isRequired: true });
+
+    expect(TestBed.createComponent(QuestionDialogComponent).componentInstance.form.valid).toBeTrue();
+  });
 });

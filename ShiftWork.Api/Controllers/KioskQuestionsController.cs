@@ -57,8 +57,15 @@ namespace ShiftWork.Api.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var created = await _kioskService.CreateQuestionAsync(companyId, dto);
-            return CreatedAtAction(nameof(GetById), new { companyId, id = created.QuestionId }, created);
+            try
+            {
+                var created = await _kioskService.CreateQuestionAsync(companyId, dto);
+                return CreatedAtAction(nameof(GetById), new { companyId, id = created.QuestionId }, created);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { code = ex.Message });
+            }
         }
 
         /// <summary>Update an existing kiosk question.</summary>
@@ -77,6 +84,10 @@ namespace ShiftWork.Api.Controllers
             catch (KeyNotFoundException)
             {
                 return NotFound();
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { code = ex.Message });
             }
         }
 

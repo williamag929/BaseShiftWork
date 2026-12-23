@@ -93,13 +93,15 @@ namespace ShiftWork.Api.Controllers
         /// <summary>Answers to clock-out questions, sent by the phone app after a punch.</summary>
         [HttpPost("answers")]
         public async Task<IActionResult> PostKioskAnswers(
-            [FromBody] List<KioskAnswer> answers, [FromServices] IKioskDeviceService devices)
+            [FromBody] List<SubmitKioskAnswerDto> submitted, [FromServices] IKioskDeviceService devices)
         {
-            if (answers == null || !answers.Any())
+            if (submitted == null || !submitted.Any())
             {
                 return BadRequest("Answers cannot be null or empty.");
             }
 
+            var answers = submitted.Select(a => new KioskAnswer
+            { ShiftEventId = a.ShiftEventId, KioskQuestionId = a.KioskQuestionId, AnswerText = a.AnswerText }).ToList();
             if (!await devices.AnswersBelongToCallerAsync(answers, User))
                 return NotFound(new { message = "Punch or question not found." });
 

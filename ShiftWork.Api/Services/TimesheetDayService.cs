@@ -73,17 +73,16 @@ namespace ShiftWork.Api.Services
             var times = shifts
                 .SelectMany(s => new[] { (Id: s.Shift.ClockInId, Utc: s.Shift.InUtc, Site: s.Shift.LocationId), (Id: s.Shift.ClockOutId, Utc: s.Shift.OutUtc, Site: s.Shift.LocationId) })
                 .Where(p => p.Id != null)
-                .ToDictionary(p => p.Id!.Value, p => Wall(p.Utc, zone(p.Site)));
+                .ToDictionary(p => p.Id!.Value, p => (p.Utc, Wall: Wall(p.Utc, zone(p.Site))));
             var punches = times.Keys.ToList();
             var answers = await _context.KioskAnswers.AsNoTracking().Where(a => punches.Contains(a.ShiftEventId)).ToListAsync();
-            var asked = answers.Select(a => a.KioskQuestionId).Distinct().ToList();
-            var questions = await _context.KioskQuestions.AsNoTracking()
-                .Where(q => q.CompanyId == companyId && asked.Contains(q.KioskQuestionId))
-                .ToDictionaryAsync(q => q.KioskQuestionId);
+            var questions = await KioskAnswers.QuestionsAsync(_context, answers.Select(a => a.KioskQuestionId));
             return answers
                 .Select(a => (Answer: a, Question: questions.GetValueOrDefault(a.KioskQuestionId), At: times[a.ShiftEventId]))
-                .OrderBy(a => a.At, StringComparer.Ordinal).ThenBy(a => a.Question?.DisplayOrder ?? int.MinValue).ThenBy(a => a.Answer.KioskAnswerId)
-                .Select(a => new TimesheetAnswerDto(a.At, a.Question?.QuestionText, a.Answer.AnswerText))
+                .Where(a => a.Question == null || KioskAnswers.SameCompany(a.Question.CompanyId, companyId))
+                // By the instant, not the clock reading: a night shift ends at an earlier hour than it starts.
+                .OrderBy(a => a.At.Utc).ThenBy(a => a.Question?.DisplayOrder ?? int.MinValue).ThenBy(a => a.Answer.KioskAnswerId)
+                .Select(a => new TimesheetAnswerDto(a.At.Wall, a.Answer.QuestionText ?? a.Question?.QuestionText, a.Answer.AnswerText, a.Question?.QuestionType))
                 .ToList();
         }
 
@@ -177,8 +176,7 @@ namespace ShiftWork.Api.Services
                 EventObject = Mark(null, type, false, null),
             });
             if (held.AnswersJson != null)
-                _context.KioskAnswers.AddRange(JsonSerializer.Deserialize<List<KioskAnswerRequest>>(held.AnswersJson)!.Select(a =>
-                    new KioskAnswer { ShiftEventId = held.EventLogId, KioskQuestionId = a.KioskQuestionId, AnswerText = a.AnswerText }));
+                await KioskAnswers.AddAsync(_context, companyId, held.EventLogId, JsonSerializer.Deserialize<List<GivenAnswer>>(held.AnswersJson)!);
 
             var site = siteId is { } found ? sites[found].Name + " " : "";
             _context.PunchCorrections.Add(new PunchCorrection

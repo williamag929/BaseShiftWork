@@ -58,10 +58,14 @@ namespace ShiftWork.Api.Services
             DisplayOrder  = q.DisplayOrder,
         };
 
-        private static string? SerializeOptions(List<string>? options) =>
-            (options == null || options.Count == 0)
-                ? null
-                : JsonSerializer.Serialize(options);
+        /// <summary>The options to store, or an <see cref="ArgumentException"/> whose message is the code of what is wrong.</summary>
+        private static string? CheckedOptions(string type, List<string>? options)
+        {
+            if (type is "text" or "yes_no") return null;
+            if (type != "multiple_choice") throw new ArgumentException("question_type");
+            var choices = (options ?? new()).Select(o => o?.Trim() ?? string.Empty).Where(o => o.Length > 0).Distinct().ToList();
+            return choices.Count >= 2 ? JsonSerializer.Serialize(choices) : throw new ArgumentException("question_options");
+        }
 
         // ── Public endpoints ─────────────────────────────────────────────────────
 
@@ -76,7 +80,13 @@ namespace ShiftWork.Api.Services
 
         public async Task PostAnswersAsync(List<KioskAnswer> answers)
         {
-            _context.KioskAnswers.AddRange(answers);
+            var punches = answers.Select(a => a.ShiftEventId).Distinct().ToList();
+            var companies = await _context.ShiftEvents.AsNoTracking()
+                .Where(e => punches.Contains(e.EventLogId))
+                .ToDictionaryAsync(e => e.EventLogId, e => e.CompanyId);
+            foreach (var group in answers.GroupBy(a => a.ShiftEventId))
+                if (companies.TryGetValue(group.Key, out var company))
+                    await KioskAnswers.AddAsync(_context, company, group.Key, group.Select(a => new GivenAnswer(a.KioskQuestionId, a.AnswerText)));
             await _context.SaveChangesAsync();
         }
 
@@ -201,16 +211,8 @@ namespace ShiftWork.Api.Services
             };
             _context.ShiftEvents.Add(shiftEvent);
 
-            if (request.Answers != null && request.Answers.Count > 0)
-            {
-                var answers = request.Answers.Select(a => new KioskAnswer
-                {
-                    ShiftEventId = eventId,
-                    KioskQuestionId = a.KioskQuestionId,
-                    AnswerText = a.AnswerText,
-                }).ToList();
-                _context.KioskAnswers.AddRange(answers);
-            }
+            if (request.Answers != null)
+                await KioskAnswers.AddAsync(_context, companyId, eventId, request.Answers.Select(a => new GivenAnswer(a.KioskQuestionId, a.AnswerText)));
 
             try
             {
@@ -357,6 +359,15 @@ namespace ShiftWork.Api.Services
 
         private async Task KeepRefusedAsync(string companyId, KioskClockRequest request, Guid eventId, DateTime tapped, DateTime now, string reason)
         {
+            string? answers = null;
+            if (request.Answers is { Count: > 0 })
+            {
+                // The question's words are kept now: it can change or go before the office accepts the punch.
+                var questions = await KioskAnswers.QuestionsAsync(_context, request.Answers.Select(a => a.KioskQuestionId));
+                answers = JsonSerializer.Serialize(request.Answers.Select(a => new GivenAnswer(a.KioskQuestionId, a.AnswerText,
+                    questions.TryGetValue(a.KioskQuestionId, out var q) && KioskAnswers.SameCompany(q.CompanyId, companyId) ? q.QuestionText : null)));
+            }
+
             var row = new KioskRefusedPunch
             {
                 CompanyId = companyId,
@@ -368,7 +379,7 @@ namespace ShiftWork.Api.Services
                 KioskDevice = Cut(request.KioskDevice, 200),
                 PhotoUrl = Cut(request.PhotoUrl, 2048),
                 GeoLocation = Cut(request.GeoLocation, 200),
-                AnswersJson = request.Answers is { Count: > 0 } ? JsonSerializer.Serialize(request.Answers) : null,
+                AnswersJson = answers,
                 Tablet = Cut(request.TabletId, 100) ?? string.Empty,
                 Reason = reason,
                 RecordedAt = now,
@@ -456,12 +467,13 @@ namespace ShiftWork.Api.Services
 
         public async Task<KioskQuestionDto> CreateQuestionAsync(string companyId, CreateKioskQuestionDto dto)
         {
+            var options = CheckedOptions(dto.QuestionType, dto.Options);
             var question = new KioskQuestion
             {
                 CompanyId    = companyId,
                 QuestionText = dto.QuestionText,
                 QuestionType = dto.QuestionType,
-                OptionsJson  = SerializeOptions(dto.Options),
+                OptionsJson  = options,
                 IsRequired   = dto.IsRequired,
                 IsActive     = dto.IsActive,
                 DisplayOrder = dto.DisplayOrder,
@@ -477,9 +489,10 @@ namespace ShiftWork.Api.Services
                 .FirstOrDefaultAsync(q => q.KioskQuestionId == questionId && q.CompanyId == companyId)
                 ?? throw new KeyNotFoundException($"Question {questionId} not found.");
 
+            var options = CheckedOptions(dto.QuestionType, dto.Options);
             question.QuestionText = dto.QuestionText;
             question.QuestionType = dto.QuestionType;
-            question.OptionsJson  = SerializeOptions(dto.Options);
+            question.OptionsJson  = options;
             question.IsRequired   = dto.IsRequired;
             question.IsActive     = dto.IsActive;
             question.DisplayOrder = dto.DisplayOrder;

@@ -125,6 +125,14 @@ namespace ShiftWork.Api.DTOs
     /// <summary>
     /// A single kiosk question answer embedded in a KioskClockRequest.
     /// </summary>
+    /// <summary>One answer sent after a punch. A long text is cut to 500 characters, not refused.</summary>
+    public class SubmitKioskAnswerDto
+    {
+        public Guid ShiftEventId { get; set; }
+        public int KioskQuestionId { get; set; }
+        public string AnswerText { get; set; } = string.Empty;
+    }
+
     public class KioskAnswerRequest
     {
         public int KioskQuestionId { get; set; }

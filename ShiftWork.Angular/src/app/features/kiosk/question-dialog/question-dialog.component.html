@@ -23,5 +23,6 @@
   </form>
 </div>
 <div mat-dialog-actions>
+  <button mat-button type="button" data-cancel (click)="dialogRef.close()" i18n="@@kiosk_questions.cancel">Cancel</button>
   <button mat-button (click)="onSubmit()" [disabled]="!form.valid" i18n="@@kiosk_questions.submit_btn">Submit</button>
 </div>

@@ -94,4 +94,31 @@ describe('CompanySettingsComponent', () => {
     expect(questions.updateQuestion.calls.mostRecent().args[1]).toBe(7);
     expect(c.kioskQuestions.map(q => q.questionText)).toEqual(['Break?', 'Hurt?']);
   });
+
+  it('does not save a choice question with fewer than two different options, and says why', () => {
+    const questions = TestBed.inject(KioskService) as any;
+    questions.createQuestion = jasmine.createSpy('createQuestion').and.returnValue(of({}));
+    const el = openKioskTab();
+    const c = fixture.componentInstance;
+    c.openNewQuestionForm();
+    c.questionForm.questionText = 'Which one?';
+    c.questionForm.questionType = 'multiple_choice';
+    c.questionOptionsText = 'Ladder\n Ladder \n';
+
+    c.saveQuestion();
+    fixture.detectChanges();
+
+    expect(questions.createQuestion).not.toHaveBeenCalled();
+    expect(el.querySelector('#questionError')!.textContent).toContain('at least two different options');
+  });
+
+  it('names the question types and buttons for people and screen readers', () => {
+    const el = openKioskTab();
+    fixture.componentInstance.kioskQuestions = [{ questionId: 1, questionText: 'Hurt?', questionType: 'yes_no', isActive: true }] as any;
+    fixture.detectChanges();
+
+    expect(el.querySelector('.question-meta')!.textContent).toContain('Yes / No');
+    expect(Array.from(el.querySelectorAll('.question-actions button')).map(b => b.getAttribute('aria-label')))
+      .toEqual(['Edit question: Hurt?', 'Delete question: Hurt?']);
+  });
 });

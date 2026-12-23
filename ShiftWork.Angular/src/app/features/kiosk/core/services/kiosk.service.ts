@@ -94,8 +94,7 @@ export class KioskService {
   }
 
   postKioskAnswers(answers: KioskAnswer[]): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/kiosk/answers`, answers)
-      .pipe(catchError(this.handleError));
+    return this.http.post<any>(`${this.apiUrl}/kiosk/answers`, answers);
   }
 
   // ── Management CRUD (requires kiosk.questions.manage permission) ─────────────
@@ -106,13 +105,11 @@ export class KioskService {
   }
 
   createQuestion(companyId: string, dto: CreateKioskQuestionDto): Observable<KioskQuestion> {
-    return this.http.post<KioskQuestion>(`${this.apiUrl}/companies/${companyId}/kiosk-questions`, dto)
-      .pipe(catchError(this.handleError));
+    return this.http.post<KioskQuestion>(`${this.apiUrl}/companies/${companyId}/kiosk-questions`, dto);
   }
 
   updateQuestion(companyId: string, questionId: number, dto: UpdateKioskQuestionDto): Observable<KioskQuestion> {
-    return this.http.put<KioskQuestion>(`${this.apiUrl}/companies/${companyId}/kiosk-questions/${questionId}`, dto)
-      .pipe(catchError(this.handleError));
+    return this.http.put<KioskQuestion>(`${this.apiUrl}/companies/${companyId}/kiosk-questions/${questionId}`, dto);
   }
 
   deleteQuestion(companyId: string, questionId: number): Observable<void> {

@@ -19,6 +19,7 @@ import { useDeviceStore } from '@/store/deviceStore';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
+import { missingAnswer } from '@/services/punchFlow';
 import type { KioskAnswer } from '@/types';
 
 export default function QuestionsScreen() {
@@ -48,13 +49,9 @@ export default function QuestionsScreen() {
   const handleSubmit = useCallback(async () => {
     if (!employee || !clockType) return;
 
-    // Validate required questions
-    const missing = questions
-      .filter((q) => q.isRequired && !answers[q.questionId]?.trim())
-      .map((q) => q.questionText);
-
-    if (missing.length > 0) {
-      setError(t('kiosk_app.please_answer', { question: missing[0] }));
+    const missing = missingAnswer(questions, answers);
+    if (missing) {
+      setError(t('kiosk_app.please_answer', { question: missing.questionText }));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       return;
     }
@@ -159,6 +156,7 @@ export default function QuestionsScreen() {
                 value={answers[q.questionId] ?? ''}
                 onChangeText={(v) => handleAnswer(q.questionId, v)}
                 multiline
+                maxLength={500}
                 numberOfLines={3}
               />
             )}
