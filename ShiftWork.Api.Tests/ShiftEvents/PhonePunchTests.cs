@@ -3,6 +3,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using ShiftWork.Api.Controllers;
@@ -52,7 +53,7 @@ public class PhonePunchTests
 
     private PhonePunchService Sut(ShiftWorkContext db) => new(db, new ShiftEventService(db, _mapper,
         new PeopleService(db, NullLogger<PeopleService>.Instance, new Mock<IPlanEnforcementService>().Object),
-        new Mock<ICompanySettingsService>().Object));
+        new Mock<ICompanySettingsService>().Object), new ConfigurationBuilder().Build());
 
     private static PhonePunchRequest Request(string type = "clockin", DateTime? at = null, Guid? id = null, int site = Open) => new()
     {
@@ -177,7 +178,7 @@ public class PhonePunchTests
     {
         var punches = new Mock<IPhonePunchService>(MockBehavior.Strict);
 
-        var result = await Signed(new PhonePunchController(punches.Object), signedIn).Punch(Company, Request());
+        var result = await Signed(new PhonePunchController(punches.Object, TestAuthorization.Allowing()), signedIn).Punch(Company, Request());
 
         Assert.Equal(403, Assert.IsType<ObjectResult>(result.Result).StatusCode);
     }

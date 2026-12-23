@@ -13,7 +13,13 @@ namespace ShiftWork.Api.Controllers
     {
         private readonly IPhonePunchService _punches;
 
-        public PhonePunchController(IPhonePunchService punches) => _punches = punches;
+        private readonly IAuthorizationService _authorization;
+
+        public PhonePunchController(IPhonePunchService punches, IAuthorizationService authorization)
+        {
+            _punches = punches;
+            _authorization = authorization;
+        }
 
         /// <summary>Records a punch the phone app kept, with the time of the tap. Safe to send again.</summary>
         [HttpPost]

@@ -11,7 +11,7 @@ namespace ShiftWork.Api.Services
 {
     public interface INfcPunchService
     {
-        Task<NfcPunchResponse> PunchAsync(string companyId, int personId, NfcPunchRequest request);
+        Task<NfcPunchResponse> PunchAsync(string companyId, int personId, NfcPunchRequest request, bool allowed = true);
     }
 
     public class NfcPunchService : INfcPunchService
@@ -33,7 +33,7 @@ namespace ShiftWork.Api.Services
             _cache = cache;
         }
 
-        public async Task<NfcPunchResponse> PunchAsync(string companyId, int personId, NfcPunchRequest request)
+        public async Task<NfcPunchResponse> PunchAsync(string companyId, int personId, NfcPunchRequest request, bool allowed = true)
         {
             if (string.IsNullOrWhiteSpace(request.TagKey))
                 throw new NfcPunchRejectedException(400, "TAG_MISSING", "The tag link has no key.");

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
@@ -9,7 +10,7 @@ namespace ShiftWork.Api.Services
 {
     public interface IPhonePunchService
     {
-        Task<PhonePunchResponse> PunchAsync(string companyId, int personId, PhonePunchRequest request);
+        Task<PhonePunchResponse> PunchAsync(string companyId, int personId, PhonePunchRequest request, bool allowed = true);
     }
 
     public class PhonePunchRejectedException : Exception
@@ -33,13 +34,13 @@ namespace ShiftWork.Api.Services
         private readonly ShiftWorkContext _context;
         private readonly IShiftEventService _shiftEventService;
 
-        public PhonePunchService(ShiftWorkContext context, IShiftEventService shiftEventService)
+        public PhonePunchService(ShiftWorkContext context, IShiftEventService shiftEventService, IConfiguration configuration)
         {
             _context = context;
             _shiftEventService = shiftEventService;
         }
 
-        public async Task<PhonePunchResponse> PunchAsync(string companyId, int personId, PhonePunchRequest request)
+        public async Task<PhonePunchResponse> PunchAsync(string companyId, int personId, PhonePunchRequest request, bool allowed = true)
         {
             var type = PunchTypes.Normalize(request.EventType);
             if (type is not (PunchTypes.ClockIn or PunchTypes.ClockOut))

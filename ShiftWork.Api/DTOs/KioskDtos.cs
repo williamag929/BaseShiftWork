@@ -149,6 +149,10 @@ namespace ShiftWork.Api.DTOs
         public string? PhotoUrl { get; set; }
         /// <summary>wrong_pin, no_pin, missing_pin, pin_changed, unverifiable, too_old, future or unknown_site.</summary>
         public string Reason { get; set; } = string.Empty;
+        /// <summary>"phone" or "tablet".</summary>
+        public string Source { get; set; } = string.Empty;
+        /// <summary>Whole hours between the tap and its arrival.</summary>
+        public int ArrivedLateHours { get; set; }
     }
 
     /// <summary>
