@@ -118,7 +118,7 @@ export default function InterstitialScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -128,7 +128,7 @@ export default function InterstitialScreen() {
 
   if (loadError) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
         <View style={styles.center} accessibilityLiveRegion="polite">
           <Ionicons name="checkmark-circle-outline" size={72} color={colors.primary} />
           <Text style={styles.fallbackTitle}>{t('kiosk_app.no_messages')}</Text>
