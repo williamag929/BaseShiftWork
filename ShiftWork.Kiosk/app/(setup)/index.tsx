@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -102,7 +103,12 @@ export default function SetupScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
-          <Text style={styles.logoText}>Loqzen</Text>
+          <Image
+            source={require('@/assets/lockup-on-dark.png')}
+            style={styles.lockup}
+            resizeMode="contain"
+            accessibilityLabel="Loqzen"
+          />
           <Text style={styles.subtitle}>
             {t(step === 'code' ? 'kiosk_app.setup_code_subtitle' : 'kiosk_app.setup_location_subtitle')}
           </Text>
@@ -174,31 +180,19 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     ...shadow.raised,
   },
-  logoText: { ...typography.h1, color: colors.primary, textAlign: 'center', marginBottom: spacing.xs },
+  lockup: { width: 220, height: 64, alignSelf: 'center' },
   subtitle: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginBottom: spacing.md },
-  sectionLabel: { ...typography.label, color: colors.textMuted, marginTop: spacing.sm },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.sm,
-  },
+  sectionLabel: { ...typography.label, color: colors.textSecondary, marginTop: spacing.sm },
+  button: { minHeight: 56, justifyContent: 'center', backgroundColor: colors.primary, borderRadius: radius.md, paddingVertical: spacing.md, alignItems: 'center', marginTop: spacing.sm },
   buttonDisabled: { backgroundColor: colors.textMuted },
   buttonPressed: { backgroundColor: colors.primaryDark },
   buttonText: { ...typography.title, color: colors.textOnPrimary },
-  locationRow: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    borderWidth: 1.5,
-    borderColor: colors.surfaceBorder,
-  },
-  locationRowSelected: { borderColor: colors.primary, backgroundColor: colors.primaryLight + '33' },
+  locationRow: { minHeight: 56, backgroundColor: colors.surfaceElevated, borderRadius: radius.md, padding: spacing.md, borderWidth: 1.5, borderColor: colors.surfaceBorder },
+  locationRowSelected: { borderColor: colors.primary, borderWidth: 3 },
   locationRowPressed: { opacity: 0.8 },
   locationName: { ...typography.title, color: colors.text },
   locationAddress: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
   backLink: { alignSelf: 'center', marginTop: spacing.sm, minHeight: 48, justifyContent: 'center' },
   backLinkText: { ...typography.label, color: colors.primary },
-  error: { ...typography.caption, color: colors.danger, textAlign: 'center', marginTop: spacing.xs },
+  error: { ...typography.label, color: colors.danger, textAlign: 'center', marginTop: spacing.xs },
 });

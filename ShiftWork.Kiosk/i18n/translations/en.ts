@@ -1510,6 +1510,17 @@ export default {
     "upgrade": "Upgrade to Pro"
   },
   "kiosk_app": {
+    "pin_delete": "Delete last digit",
+    "priority_urgent": "URGENT",
+    "priority_high": "HIGH",
+    "priority_normal": "NORMAL",
+    "safety_toolbox_talk": "TOOLBOX TALK",
+    "safety_data_sheet": "SAFETY DATA SHEET",
+    "safety_orientation": "ORIENTATION",
+    "safety_video": "VIDEO",
+    "safety_training": "TRAINING",
+    "safety_other": "READ",
+    "crash_title": "Something went wrong",
     "admin_aria": "Admin settings",
     "clock_aria": "Clock in or out for {{name}}",
     "on_shift": "On Shift",

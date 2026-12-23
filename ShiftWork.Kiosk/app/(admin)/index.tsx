@@ -167,7 +167,7 @@ export default function AdminScreen() {
               disabled={verifying}
             >
               {verifying ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.textOnPrimary} />
               ) : (
                 <Text style={styles.primaryBtnText}>{t('kiosk_app.verify')}</Text>
               )}
@@ -265,7 +265,7 @@ export default function AdminScreen() {
                   disabled={!selectedLocation || saving}
                 >
                   {saving ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={colors.textOnPrimary} />
                   ) : (
                     <Text style={styles.primaryBtnText}>{t('kiosk_app.save_location')}</Text>
                   )}
@@ -318,16 +318,9 @@ const styles = StyleSheet.create({
     color: colors.text,
     ...typography.body,
   },
-  error: { ...typography.caption, color: colors.danger },
-  primaryBtn: {
-    width: '100%',
-    minHeight: 48,
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-  },
-  primaryBtnText: { ...typography.title, color: '#fff' },
+  error: { ...typography.label, color: colors.danger, textAlign: 'center' },
+  primaryBtn: { width: '100%', minHeight: 56, justifyContent: 'center', backgroundColor: colors.primary, borderRadius: radius.md, paddingVertical: spacing.md, alignItems: 'center' },
+  primaryBtnText: { ...typography.title, color: colors.textOnPrimary },
   menuContainer: { gap: spacing.md },
   menuCard: {
     flexDirection: 'row',

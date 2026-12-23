@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, Pressable, ActivityIndicator, Animated,
+  View, Text, StyleSheet, Pressable, ActivityIndicator, Animated, ScrollView,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { useSessionStore } from '@/store/sessionStore';
 import { useDeviceStore } from '@/store/deviceStore';
 import { interstitialService, KioskBulletin, KioskSafety } from '@/services/interstitial.service';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
+import { bulletinTone, safetyTypeKey } from '@/services/look';
 import { useTranslation } from '@/i18n';
 
 type InterstitialItem =
@@ -151,6 +152,7 @@ export default function InterstitialScreen() {
       </View>
 
       <Animated.View style={[styles.card, { opacity: fadeAnim }]}>
+        <ScrollView contentContainerStyle={styles.cardScroll}>
         {current.kind === 'bulletin' ? (
           <BulletinSlide
             item={current.data}
@@ -168,6 +170,7 @@ export default function InterstitialScreen() {
             onSkip={() => advance()}
           />
         )}
+        </ScrollView>
       </Animated.View>
 
       {/* Skip to home */}
@@ -189,30 +192,26 @@ function BulletinSlide({
   onSkip: () => void;
 }) {
   const { t } = useTranslation();
-  const PRIORITY_COLOR: Record<string, string> = {
-    Critical: '#FF3B30',
-    High:     '#FF9500',
-    Normal:   colors.primary,
-  };
-  const accent = PRIORITY_COLOR[item.priority] ?? colors.primary;
+  const tone = bulletinTone(item.priority);
+  const accent = tone.color;
 
   return (
     <View style={styles.slide}>
       <View style={[styles.typeBadge, { backgroundColor: accent }]}>
-        <Ionicons name="megaphone-outline" size={20} color="#fff" />
-        <Text style={styles.typeBadgeText}>{t('kiosk_app.bulletin_badge', { priority: item.priority })}</Text>
+        <Ionicons name="megaphone-outline" size={20} color={colors.textOnPrimary} />
+        <Text style={styles.typeBadgeText}>{t('kiosk_app.bulletin_badge', { priority: t(tone.labelKey) })}</Text>
       </View>
 
       <Text style={styles.slideTitle}>{item.title}</Text>
       <Text style={styles.slideBody}>{item.content}</Text>
 
       <Pressable
-        style={({ pressed }) => [styles.primaryBtn, { backgroundColor: accent }, pressed && { opacity: 0.85 }, acting && styles.btnDisabled]}
+        style={({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.primary }, pressed && { opacity: 0.85 }, acting && styles.btnDisabled]}
         onPress={onAck}
         disabled={acting}
       >
         {acting
-          ? <ActivityIndicator color="#fff" />
+          ? <ActivityIndicator color={colors.textOnPrimary} />
           : <Text style={styles.primaryBtnText}>{isLast ? t('kiosk_app.got_it_done') : t('kiosk_app.got_it_next')}</Text>
         }
       </Pressable>
@@ -234,9 +233,9 @@ function SafetySlide({
 
   return (
     <View style={styles.slide}>
-      <View style={[styles.typeBadge, { backgroundColor: '#FF9500' }]}>
-        <Ionicons name="shield-checkmark-outline" size={20} color="#fff" />
-        <Text style={styles.typeBadgeText}>{t('kiosk_app.safety_badge', { type: item.type.toUpperCase() })}</Text>
+      <View style={[styles.typeBadge, { backgroundColor: colors.warning }]}>
+        <Ionicons name="shield-checkmark-outline" size={20} color={colors.textOnPrimary} />
+        <Text style={styles.typeBadgeText}>{t('kiosk_app.safety_badge', { type: t(safetyTypeKey(item.type)) })}</Text>
       </View>
 
       <Text style={styles.slideTitle}>{item.title}</Text>
@@ -250,14 +249,14 @@ function SafetySlide({
 
       {item.isAcknowledgmentRequired ? (
         <Pressable
-          style={({ pressed }) => [styles.primaryBtn, { backgroundColor: '#34C759' }, pressed && { opacity: 0.85 }, acting && styles.btnDisabled]}
+          style={({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.primary }, pressed && { opacity: 0.85 }, acting && styles.btnDisabled]}
           onPress={onAck}
           disabled={acting}
         >
           {acting
-            ? <ActivityIndicator color="#fff" />
+            ? <ActivityIndicator color={colors.textOnPrimary} />
             : <>
-                <Ionicons name="checkmark-done-outline" size={22} color="#fff" />
+                <Ionicons name="checkmark-done-outline" size={22} color={colors.textOnPrimary} />
                 <Text style={styles.primaryBtnText}>{isLast ? t('kiosk_app.ack_done') : t('kiosk_app.ack_next')}</Text>
               </>
           }
@@ -275,24 +274,25 @@ function SafetySlide({
 }
 
 const styles = StyleSheet.create({
-  safe:            { flex: 1, backgroundColor: colors.background },
-  center:          { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  safe: { flex: 1, backgroundColor: colors.background },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
   dotsRow:         { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingTop: spacing.lg, paddingBottom: spacing.md },
   dot:             { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.surfaceBorder },
   dotActive:       { backgroundColor: colors.primary, width: 24 },
-  card:            { flex: 1, marginHorizontal: spacing.xxl, justifyContent: 'center' },
+  card: { flex: 1, marginHorizontal: spacing.xl },
+  cardScroll:      { flexGrow: 1, justifyContent: 'center', paddingVertical: spacing.md },
   slide:           { gap: spacing.xl, alignItems: 'center' },
   typeBadge:       { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.full ?? 999, alignSelf: 'center' },
-  typeBadgeText:   { color: '#fff', fontWeight: '700', fontSize: 13, letterSpacing: 0.5 },
+  typeBadgeText: { ...typography.label, color: colors.textOnPrimary, fontWeight: '700' },
   slideTitle:      { fontSize: 32, fontWeight: '700', color: colors.text, textAlign: 'center', letterSpacing: -0.5, lineHeight: 38 },
-  slideBody:       { fontSize: 18, color: colors.textSecondary, textAlign: 'center', lineHeight: 26 },
+  slideBody: { ...typography.body, color: colors.textSecondary, textAlign: 'center', lineHeight: 30 },
   textContentBox:  { backgroundColor: colors.surface, borderRadius: radius.lg ?? 12, padding: spacing.lg, width: '100%' },
-  textContentText: { fontSize: 15, color: colors.text, lineHeight: 23 },
+  textContentText: { ...typography.callout, color: colors.text, lineHeight: 28 },
   primaryBtn:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 20, paddingHorizontal: 48, borderRadius: radius.xl ?? 16, minWidth: 280, ...shadow.raised },
   btnDisabled:     { opacity: 0.6 },
-  primaryBtnText:  { color: '#fff', fontSize: 20, fontWeight: '700' },
-  skipBtn:         { alignSelf: 'center', paddingVertical: spacing.lg, paddingBottom: spacing.xxl },
-  skipText:        { fontSize: 16, color: colors.textMuted, letterSpacing: 0.2 },
+  primaryBtnText: { color: colors.textOnPrimary, fontSize: 22, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  skipBtn: { alignSelf: 'center', minHeight: 56, minWidth: 200, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
+  skipText: { ...typography.title, color: colors.textSecondary },
   fallbackTitle:   { fontSize: 28, fontWeight: '700', color: colors.text, marginTop: 20, textAlign: 'center' },
   fallbackBody:    { fontSize: 17, color: colors.textSecondary, marginTop: 8, textAlign: 'center' },
 });

@@ -90,15 +90,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     ...typography.h2,
   },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  button: { backgroundColor: colors.primary, borderRadius: radius.md, paddingVertical: spacing.md, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   buttonPressed: { backgroundColor: colors.primaryDark },
   buttonText: { ...typography.title, color: colors.textOnPrimary },
-  error: { ...typography.caption, color: colors.danger, textAlign: 'center' },
+  error: { ...typography.label, color: colors.danger, textAlign: 'center' },
 });

@@ -157,7 +157,7 @@ export default function SuccessScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: bgColor }]}>
       <View style={styles.center}>
         <Animated.View style={[styles.iconWrapper, { transform: [{ scale }] }]}>
-          <Ionicons name={undone ? 'close-circle' : 'checkmark-circle'} size={128} color="#fff" />
+          <Ionicons name={undone ? 'close-circle' : 'checkmark-circle'} size={128} color={colors.textOnPrimary} />
         </Animated.View>
 
         <Text style={styles.name}>{employee?.name ?? t('kiosk_app.employee_fallback')}</Text>
@@ -188,18 +188,11 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.md, padding: spacing.xl },
   iconWrapper: { marginBottom: spacing.sm },
-  name: { fontSize: 34, fontWeight: '700' as const, color: '#fff', textAlign: 'center', letterSpacing: 0.37 },
-  label: { fontSize: 22, fontWeight: '300' as const, color: 'rgba(255,255,255,0.8)', letterSpacing: -0.2 },
-  time: { fontSize: 48, fontWeight: '200' as const, color: 'rgba(255,255,255,0.9)', letterSpacing: -2, marginTop: spacing.sm },
-  undoBtn: {
-    marginTop: spacing.xl,
-    paddingHorizontal: spacing.xxl,
-    paddingVertical: spacing.md,
-    borderRadius: radius.full,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.7)',
-  },
-  undoText: { ...typography.title, color: '#fff' },
+  name: { fontSize: 40, fontWeight: '700' as const, color: colors.textOnPrimary, textAlign: 'center' },
+  label: { ...typography.h3, color: colors.textOnPrimary, textAlign: 'center' },
+  time: { fontSize: 64, fontWeight: '600' as const, color: colors.textOnPrimary, marginTop: spacing.sm },
+  undoBtn: { marginTop: spacing.xl, minHeight: 64, minWidth: 240, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xxl, borderRadius: radius.full, borderWidth: 2, borderColor: colors.textOnPrimary },
+  undoText: { ...typography.title, color: colors.textOnPrimary },
   errTitle: { ...typography.h2, color: colors.text, textAlign: 'center' },
   errBody: { ...typography.body, color: colors.textSecondary, textAlign: 'center', maxWidth: 420 },
   okBtn: {

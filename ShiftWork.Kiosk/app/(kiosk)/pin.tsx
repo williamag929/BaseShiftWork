@@ -5,6 +5,8 @@ import {
   Pressable,
   StyleSheet,
   ActivityIndicator,
+  ScrollView,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +15,7 @@ import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { PinPad } from '@/components/ui/PinPad';
 import { kioskService } from '@/services/kiosk.service';
+import { pinLayout } from '@/services/look';
 import { checkPin } from '@/services/pinCheck';
 import { useConfigStore } from '@/store/configStore';
 import { useSessionStore } from '@/store/sessionStore';
@@ -39,6 +42,8 @@ export default function PinScreen() {
   const setSessionPin = useSessionStore((s) => s.setPin);
   const resetSession = useSessionStore((s) => s.reset);
   const goNext = usePunchNavigator();
+  const { width, height } = useWindowDimensions();
+  const { sideBySide, keySize } = pinLayout(width, height);
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -120,27 +125,39 @@ export default function PinScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
-        {/* Employee info */}
-        <View style={styles.profileCard}>
-          <View style={styles.avatarRing}>
-            {employee.photoUrl ? (
-              <Image
-                source={{ uri: employee.photoUrl }}
-                style={styles.avatar}
-                contentFit="cover"
-                transition={200}
-              />
-            ) : (
-              <View style={[styles.avatar, styles.avatarFallback]}>
-                <Text style={styles.avatarInitial}>
-                  {employee.name.charAt(0).toUpperCase()}
-                </Text>
-              </View>
-            )}
+      <ScrollView contentContainerStyle={[styles.container, sideBySide && styles.sideBySide]}>
+        {/* Employee info and cancel */}
+        <View style={styles.who}>
+          <View style={styles.profileCard}>
+            <View style={styles.avatarRing}>
+              {employee.photoUrl ? (
+                <Image
+                  source={{ uri: employee.photoUrl }}
+                  style={styles.avatar}
+                  contentFit="cover"
+                  transition={200}
+                />
+              ) : (
+                <View style={[styles.avatar, styles.avatarFallback]}>
+                  <Text style={styles.avatarInitial}>
+                    {employee.name.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
+            </View>
+            <Text style={styles.name}>{employee.name}</Text>
+            <Text style={styles.instruction}>{t('kiosk_app.enter_pin')}</Text>
           </View>
-          <Text style={styles.name}>{employee.name}</Text>
-          <Text style={styles.instruction}>{t('kiosk_app.enter_pin')}</Text>
+
+          <Pressable
+            style={({ pressed }) => [styles.cancelBtn, pressed && { opacity: 0.6 }]}
+            onPress={() => {
+              resetSession();
+              router.dismissTo('/(kiosk)');
+            }}
+          >
+            <Text style={styles.cancelText}>{t('kiosk_app.cancel')}</Text>
+          </Pressable>
         </View>
 
         {/* PIN pad */}
@@ -151,61 +168,26 @@ export default function PinScreen() {
             onChange={handlePinChange}
             onSubmit={handleSubmit}
             error={error}
+            keySize={keySize}
+            deleteLabel={t('kiosk_app.pin_delete')}
           />
 
           {loading && <ActivityIndicator style={styles.loader} color={colors.primary} />}
           {errorMsg !== '' && <Text style={styles.errorMsg}>{errorMsg}</Text>}
         </View>
-
-        <Pressable
-          style={({ pressed }) => [styles.cancelBtn, pressed && { opacity: 0.6 }]}
-          onPress={() => {
-            resetSession();
-            router.dismissTo('/(kiosk)');
-          }}
-        >
-          <Text style={styles.cancelText}>{t('kiosk_app.cancel')}</Text>
-        </Pressable>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.xxl,
-    padding: spacing.xxl,
-  },
-  profileCard: {
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.glass,
-    borderRadius: radius.xl,
-    borderWidth: 0.5,
-    borderColor: colors.glassBorder,
-    padding: spacing.xl,
-    minWidth: 260,
-    ...shadow.card,
-  },
-  avatarRing: {
-    width: 108,
-    height: 108,
-    borderRadius: radius.full,
-    borderWidth: 3,
-    borderColor: colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 3,
-  },
-  avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: radius.full,
-  },
+  container: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg, padding: spacing.md },
+  sideBySide: { flexDirection: 'row', gap: spacing.xxxl },
+  who: { alignItems: 'center', gap: spacing.md, maxWidth: 420, flexShrink: 1 },
+  profileCard: { alignItems: 'center', gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.surfaceBorder, padding: spacing.md, minWidth: 280, ...shadow.card },
+  avatarRing: { width: 84, height: 84, borderRadius: radius.full, borderWidth: 3, borderColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
+  avatar: { width: 72, height: 72, borderRadius: radius.full },
   avatarFallback: {
     backgroundColor: colors.primary,
     justifyContent: 'center',
@@ -213,10 +195,10 @@ const styles = StyleSheet.create({
   },
   avatarInitial: { ...typography.h1, color: colors.textOnPrimary },
   name: { ...typography.h3, color: colors.text, textAlign: 'center' },
-  instruction: { ...typography.footnote, color: colors.textSecondary, letterSpacing: 0.5, textTransform: 'uppercase' },
+  instruction: { ...typography.label, color: colors.textSecondary },
   padWrapper: { alignItems: 'center', gap: spacing.md },
   loader: { marginTop: spacing.sm },
-  errorMsg: { ...typography.caption, color: colors.danger, textAlign: 'center' },
-  cancelBtn: { marginTop: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.xl },
-  cancelText: { ...typography.label, color: colors.textMuted },
+  errorMsg: { ...typography.body, color: colors.danger, textAlign: 'center', maxWidth: 320 },
+  cancelBtn: { minHeight: 56, minWidth: 200, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: colors.surfaceBorder },
+  cancelText: { ...typography.title, color: colors.textSecondary },
 });

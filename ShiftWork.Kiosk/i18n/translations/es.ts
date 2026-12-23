@@ -1510,6 +1510,17 @@ export default {
     "upgrade": "Actualizar a Pro"
   },
   "kiosk_app": {
+    "pin_delete": "Borrar el último dígito",
+    "priority_urgent": "URGENTE",
+    "priority_high": "ALTA",
+    "priority_normal": "NORMAL",
+    "safety_toolbox_talk": "CHARLA DE SEGURIDAD",
+    "safety_data_sheet": "FICHA DE SEGURIDAD",
+    "safety_orientation": "INDUCCIÓN",
+    "safety_video": "VIDEO",
+    "safety_training": "CAPACITACIÓN",
+    "safety_other": "LECTURA",
+    "crash_title": "Algo salió mal",
     "admin_aria": "Configuración de administrador",
     "clock_aria": "Marcar entrada o salida para {{name}}",
     "on_shift": "En turno",
