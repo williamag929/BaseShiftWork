@@ -19,6 +19,41 @@ namespace ShiftWork.Api.Authorization
     {
         private static readonly Func<SiteCall, Task> Open = c => c.Run();
 
+        /// <summary>What each rule that changes an answer expects the action to answer with.</summary>
+        public static readonly IReadOnlyDictionary<string, Type> Answers = new Dictionary<string, Type>
+        {
+            ["Schedules.GetSchedules"] = typeof(IEnumerable<ScheduleDto>),
+            ["Schedules.SearchSchedules"] = typeof(IEnumerable<ScheduleDetailDto>),
+            ["ScheduleShifts.GetScheduleShifts"] = typeof(IEnumerable<ScheduleShiftDto>),
+            ["ScheduleShifts.GetReplacementCandidatesForShift"] = typeof(IEnumerable<ReplacementCandidateDto>),
+            ["ScheduleShifts.GetReplacementCandidatesByWindow"] = typeof(IEnumerable<ReplacementCandidateDto>),
+            ["ShiftPlanning.Candidates"] = typeof(IEnumerable<ShiftCandidateDto>),
+            ["ShiftPlanning.GetSeatRules"] = typeof(IEnumerable<SeatRuleDto>),
+            ["ShiftEvents.GetShiftEventsByCompanyId"] = typeof(IEnumerable<ShiftEventDto>),
+            ["ShiftEvents.GetShiftEventsByEventType"] = typeof(IEnumerable<ShiftEventDto>),
+            ["ShiftEvents.GetShiftEventsByPersonId"] = typeof(IEnumerable<ShiftEventDto>),
+            ["ScheduleShiftSummaries.Get"] = typeof(IEnumerable<ScheduleShiftSummaryDto>),
+            ["ScheduleShiftSummaries.GetOvertimeOutlook"] = typeof(OvertimeOutlookDto),
+            ["TimeOffRequests.GetTimeOffRequests"] = typeof(IEnumerable<TimeOffRequestDto>),
+            ["TimeOffRequests.GetTimeOffRequest"] = typeof(TimeOffRequestDto),
+            ["People.GetPeopleWithUnpublishedSchedules"] = typeof(IEnumerable<UnpublishedSchedulePersonDto>),
+            ["Credentials.GetCredentials"] = typeof(IEnumerable<CredentialDto>),
+            ["Credentials.GetCredentialsByPerson"] = typeof(IEnumerable<CredentialDto>),
+            ["Credentials.GetCredential"] = typeof(CredentialDto),
+            ["Credentials.GetExpiring"] = typeof(ExpiringCredentialsSummaryDto),
+            ["Crews.GetCrewMembers"] = typeof(IEnumerable<CrewMemberDto>),
+            ["Crews.GetCrewAvailability"] = typeof(IEnumerable<CrewMemberAvailabilityDto>),
+            ["Locations.GetLocations"] = typeof(IEnumerable<LocationDto>),
+            ["Locations.GetActiveSiteStatus"] = typeof(IEnumerable<ActiveSiteStatusDto>),
+            ["Locations.GetNfcTagLinks"] = typeof(IEnumerable<NfcTagLinkDto>),
+            ["Areas.GetAreas"] = typeof(IEnumerable<AreaDto>),
+            ["Attendance.GetNow"] = typeof(AttendanceNowDto),
+            ["Bulletins.GetUnread"] = typeof(IEnumerable<BulletinDto>),
+            ["Safety.GetPending"] = typeof(IEnumerable<SafetyContentDto>),
+            ["Kiosk.GetKioskLocations"] = typeof(IEnumerable<KioskLocationDto>),
+            ["Kiosk.GetPostClockout"] = typeof(PostClockoutDto),
+        };
+
         public static readonly IReadOnlyDictionary<string, Func<SiteCall, Task>> All = new Dictionary<string, Func<SiteCall, Task>>
         {
             // Shifts
@@ -148,12 +183,21 @@ namespace ShiftWork.Api.Authorization
             },
 
             // Time off
-            ["TimeOffRequests.GetTimeOffRequests"] = c => c.Keep<TimeOffRequestDto>(t => c.Scope.SeesPerson(t.PersonId)),
-            ["TimeOffRequests.GetTimeOffRequest"] = async c => await c.RunIf(await SeesTimeOff(c, c.Required<int>("requestId"))),
+            ["TimeOffRequests.GetTimeOffRequests"] = c => c.ChangeAsync<IEnumerable<TimeOffRequestDto>>(async all =>
+                await WithoutReasonsElsewhere(c, all.Where(t => c.Scope.SeesPerson(t.PersonId)))),
+            ["TimeOffRequests.GetTimeOffRequest"] = async c =>
+            {
+                if (!await SeesTimeOff(c, c.Required<int>("requestId"))) c.Answer(new NotFoundResult());
+                else await c.ChangeAsync<TimeOffRequestDto>(async found => (await WithoutReasonsElsewhere(c, new[] { found }))[0]);
+            },
             ["TimeOffRequests.CreateTimeOffRequest"] = c => c.RunIf(c.Scope.SeesPerson(c.Required<CreateTimeOffRequestDto>("dto").PersonId)),
             ["TimeOffRequests.ApproveTimeOffRequest"] = async c => await c.RunIf(await SeesTimeOff(c, c.Required<int>("requestId"))),
             ["TimeOffRequests.CancelTimeOffRequest"] = async c => await c.RunIf(await SeesTimeOff(c, c.Required<int>("requestId"))),
-            ["Pto.GetBalance"] = c => c.RunIf(c.Scope.SeesPerson(c.Required<int>("personId"))),
+            ["Pto.GetBalance"] = async c =>
+            {
+                var person = c.Required<int>("personId");
+                await c.RunIf(c.Scope.SeesPerson(person) && (await HereNow(c, new[] { person })).Contains(person));
+            },
 
             // Replacements
             ["ReplacementRequests.CreateReplacementRequest"] = async c =>
@@ -191,18 +235,24 @@ namespace ShiftWork.Api.Authorization
             ["DeviceTokens.GetDeviceTokens"] = OwnRoutePerson,
             ["DeviceTokens.RegisterDeviceToken"] = OwnRoutePerson,
             ["DeviceTokens.DeleteDeviceToken"] = OwnRoutePerson,
-            ["Credentials.GetCredentials"] = c => c.Keep<CredentialDto>(x => c.Scope.SeesPerson(x.PersonId)),
-            ["Credentials.GetCredentialsByPerson"] = SeesRoutePerson,
+            ["Credentials.GetCredentials"] = c => c.ChangeAsync<IEnumerable<CredentialDto>>(async all =>
+                await WithoutFilesElsewhere(c, all.Where(x => c.Scope.SeesPerson(x.PersonId)))),
+            ["Credentials.GetCredentialsByPerson"] = async c =>
+            {
+                if (!c.Scope.SeesPerson(c.Required<int>("personId"))) c.Answer(new NotFoundResult());
+                else await c.ChangeAsync<IEnumerable<CredentialDto>>(async all => await WithoutFilesElsewhere(c, all));
+            },
             ["Credentials.GetCredential"] = async c =>
             {
                 var id = c.Required<Guid>("credentialId");
                 var person = await c.Db.Credentials.AsNoTracking().Where(x => x.CompanyId == c.CompanyId && x.CredentialId == id)
                     .Select(x => (int?)x.PersonId).FirstOrDefaultAsync();
-                await c.RunIf(person != null && c.Scope.SeesPerson(person.Value));
+                if (person == null || !c.Scope.SeesPerson(person.Value)) c.Answer(new NotFoundResult());
+                else await c.ChangeAsync<CredentialDto>(async found => (await WithoutFilesElsewhere(c, new[] { found }))[0]);
             },
-            ["Credentials.GetExpiring"] = c => c.Change<ExpiringCredentialsSummaryDto>(summary =>
+            ["Credentials.GetExpiring"] = c => c.ChangeAsync<ExpiringCredentialsSummaryDto>(async summary =>
             {
-                var items = summary.Items.Where(x => c.Scope.SeesPerson(x.PersonId)).ToList();
+                var items = await WithoutFilesElsewhere(c, summary.Items.Where(x => c.Scope.SeesPerson(x.PersonId)));
                 var expired = items.Count(x => x.ExpiryDate < DateTime.UtcNow.Date);
                 return new ExpiringCredentialsSummaryDto { ExpiredCount = expired, ExpiringSoonCount = items.Count - expired, Items = items };
             }),
@@ -258,18 +308,34 @@ namespace ShiftWork.Api.Authorization
                 await c.RunIf(found != null && c.Scope.ReadsContent(found.LocationId));
             },
 
-            // The tablet's routes say themselves who may use them; a session on them adds nothing to see about others.
+            // With the key of an activated tablet these answer as for any tablet. A session without one is that member,
+            // held to the same as on the other routes.
             ["Kiosk.GetKioskLanguage"] = Open,
             ["Kiosk.GetKioskQuestions"] = Open,
             ["Kiosk.Activate"] = Open,
-            ["Kiosk.PostKioskAnswers"] = Open,
-            ["Kiosk.GetKioskEmployees"] = Open,
+            ["Kiosk.PostKioskAnswers"] = Open, // checked by its own filter: the company is not in the route
             ["Kiosk.GetKioskConfig"] = Open,
-            ["Kiosk.GetKioskLocations"] = Open,
-            ["Kiosk.ClockFromKiosk"] = Open,
-            ["Kiosk.GetPostClockout"] = Open,
-            ["Kiosk.MarkBulletinRead"] = Open,
-            ["Kiosk.AcknowledgeSafety"] = Open,
+            ["Kiosk.GetKioskEmployees"] = async c =>
+            {
+                if (c.FromTablet) await c.Run();
+                else c.Answer(new OkObjectResult(await c.Service<IKioskService>().GetKioskEmployeesOfAsync(c.CompanyId, c.Scope.People)));
+            },
+            ["Kiosk.GetKioskLocations"] = c => c.FromTablet ? c.Run() : c.Keep<KioskLocationDto>(l => c.Scope.Reads(l.LocationId)),
+            ["Kiosk.ClockFromKiosk"] = c =>
+            {
+                var punch = c.Required<KioskClockRequest>("request");
+                return c.RunIf(c.FromTablet || c.Scope.IsOwn(punch.PersonId)
+                    || (c.Scope.SeesPerson(punch.PersonId) && (punch.LocationId == null || c.Scope.Sees(punch.LocationId))));
+            },
+            ["Kiosk.GetPostClockout"] = async c =>
+            {
+                var person = c.Required<int>("personId");
+                if (c.FromTablet) await c.Run();
+                else if (!c.Scope.IsOwn(person) && !c.Scope.SeesPerson(person)) c.Answer(new NotFoundResult());
+                else await c.ChangeAsync<PostClockoutDto>(async found => await ReadableOnly(c, found));
+            },
+            ["Kiosk.MarkBulletinRead"] = OwnOrSeenAtTablet,
+            ["Kiosk.AcknowledgeSafety"] = OwnOrSeenAtTablet,
             ["Kiosk.OpenTabletAdmin"] = Open,
             ["Kiosk.VerifyAdminPassword"] = Open,
             ["KioskPhotos.Upload"] = Open,
@@ -298,6 +364,70 @@ namespace ShiftWork.Api.Authorization
             },
             ["SiteAccess.Mine"] = Open,
         };
+
+        private static Task OwnOrSeenAtTablet(SiteCall c)
+        {
+            var person = c.Required<int>("personId");
+            return c.RunIf(c.FromTablet || c.Scope.IsOwn(person) || c.Scope.SeesPerson(person));
+        }
+
+        private static async Task<PostClockoutDto> ReadableOnly(SiteCall c, PostClockoutDto found)
+        {
+            var sites = c.Scope.Sites.Concat(c.Scope.OwnSites).ToList();
+            var bulletins = found.UrgentBulletins.Select(b => b.BulletinId).ToList();
+            var talks = found.PendingSafety.Select(s => s.SafetyContentId).ToList();
+            var readable = await c.Db.Bulletins.AsNoTracking()
+                .Where(b => b.CompanyId == c.CompanyId && bulletins.Contains(b.BulletinId) && (b.LocationId == null || sites.Contains(b.LocationId.Value)))
+                .Select(b => b.BulletinId).ToListAsync();
+            var heard = await c.Db.SafetyContents.AsNoTracking()
+                .Where(s => s.CompanyId == c.CompanyId && talks.Contains(s.SafetyContentId) && (s.LocationId == null || sites.Contains(s.LocationId.Value)))
+                .Select(s => s.SafetyContentId).ToListAsync();
+            found.UrgentBulletins = found.UrgentBulletins.Where(b => readable.Contains(b.BulletinId)).ToList();
+            found.PendingSafety = found.PendingSafety.Where(s => heard.Contains(s.SafetyContentId)).ToList();
+            return found;
+        }
+
+        /// <summary>
+        /// Of the people given, the member and those whose current or next shift is at an assigned site. Somebody seen
+        /// only for a past or a later shift there is listed, without their files, balance or reasons.
+        /// </summary>
+        private static async Task<HashSet<int>> HereNow(SiteCall c, IEnumerable<int> people)
+        {
+            var ids = people.Distinct().ToList();
+            var texts = ids.Select(id => id.ToString()).ToList();
+            var now = DateTime.UtcNow;
+            var shifts = await c.Db.Schedules.AsNoTracking()
+                .Where(s => s.CompanyId == c.CompanyId && s.Status != "void" && s.EndDate >= now && texts.Contains(s.PersonId))
+                .Select(s => new { s.PersonId, s.LocationId, s.StartDate }).ToListAsync();
+            var parts = await c.Db.ScheduleShifts.AsNoTracking()
+                .Where(s => s.CompanyId == c.CompanyId && s.Status != "void" && s.EndDate >= now && ids.Contains(s.PersonId))
+                .Select(s => new { s.PersonId, s.LocationId, s.StartDate }).ToListAsync();
+
+            var here = shifts.Select(s => (Person: Holder(s.PersonId), Site: s.LocationId, s.StartDate))
+                .Concat(parts.Select(s => (Person: s.PersonId, Site: (int?)s.LocationId, s.StartDate)))
+                .GroupBy(s => s.Person)
+                .Where(g => c.Scope.Sees(g.OrderBy(s => s.StartDate).First().Site))
+                .Select(g => g.Key).ToHashSet();
+            if (c.Scope.PersonId is { } me) here.Add(me);
+            return here;
+        }
+
+        private static async Task<List<CredentialDto>> WithoutFilesElsewhere(SiteCall c, IEnumerable<CredentialDto> found)
+        {
+            var all = found.ToList();
+            var here = await HereNow(c, all.Select(x => x.PersonId));
+            foreach (var x in all.Where(x => !here.Contains(x.PersonId))) (x.HasDocument, x.DocumentViewUrl) = (false, null);
+            return all;
+        }
+
+        private static async Task<List<TimeOffRequestDto>> WithoutReasonsElsewhere(SiteCall c, IEnumerable<TimeOffRequestDto> found)
+        {
+            var all = found.ToList();
+            var here = await HereNow(c, all.Select(x => x.PersonId));
+            foreach (var x in all.Where(x => !here.Contains(x.PersonId)))
+                (x.Reason, x.ApprovalNotes, x.PtoBalanceBefore, x.PtoBalanceAfter) = (null, null, null, null);
+            return all;
+        }
 
         private static int? SiteOf(int? column, string? eventObject) => column ?? PunchMarks.Read(eventObject).LocationId;
 
@@ -423,44 +553,41 @@ namespace ShiftWork.Api.Authorization
             return (page < 1 ? 1 : page, size < 1 ? normal : Math.Min(size, most));
         }
 
-        private static OkObjectResult Page<T>(IReadOnlyList<T> all, int page, int size) => new(new PagedResultDto<T>
+        private static OkObjectResult Page<T>(List<T> items, int total, int page, int size) => new(new PagedResultDto<T>
         {
-            Items = all.Skip((page - 1) * size).Take(size).ToList(),
-            TotalCount = all.Count,
+            Items = items,
+            TotalCount = total,
             Page = page,
             PageSize = size,
         });
 
         private static async Task SchedulesPaged(SiteCall c)
         {
-            var (items, _) = await c.Service<IScheduleService>().GetSchedulesPaged(c.CompanyId, c.Arg<int?>("personId"), c.Arg<int?>("locationId"),
-                Date(c, "startDate"), Date(c, "endDate"), c.Arg<string>("searchQuery")!, 1, int.MaxValue, c.Arg<bool>("includeVoided"));
-            var mine = c.Service<IMapper>().Map<List<ScheduleDto>>(items).Where(s => c.Scope.ReadsRecord(s.LocationId, s.PersonId)).ToList();
             var (page, size) = Paging(c, 200, 1000);
-            c.Answer(Page<ScheduleDto>(mine, page, size));
+            var (items, total) = await c.Service<IScheduleService>().GetSchedulesPagedFor(c.Scope, c.CompanyId, c.Arg<int?>("personId"),
+                c.Arg<int?>("locationId"), Date(c, "startDate"), Date(c, "endDate"), c.Arg<string>("searchQuery")!, page, size, c.Arg<bool>("includeVoided"));
+            c.Answer(Page(c.Service<IMapper>().Map<List<ScheduleDto>>(items), total, page, size));
         }
 
         private static async Task PartsPaged(SiteCall c)
         {
-            var (items, _) = await c.Service<IScheduleShiftService>().GetPaged(c.CompanyId, c.Arg<int?>("personId"), c.Arg<int?>("locationId"),
-                c.Arg<int?>("areaId"), Date(c, "startDate"), Date(c, "endDate"), 1, int.MaxValue);
-            var mine = c.Service<IMapper>().Map<List<ScheduleShiftDto>>(items).Where(s => c.Scope.ReadsRecord(s.LocationId, s.PersonId)).ToList();
             var (page, size) = Paging(c, 200, 1000);
-            c.Answer(Page<ScheduleShiftDto>(mine, page, size));
+            var (items, total) = await c.Service<IScheduleShiftService>().GetPagedFor(c.Scope, c.CompanyId, c.Arg<int?>("personId"),
+                c.Arg<int?>("locationId"), c.Arg<int?>("areaId"), Date(c, "startDate"), Date(c, "endDate"), page, size);
+            c.Answer(Page(c.Service<IMapper>().Map<List<ScheduleShiftDto>>(items), total, page, size));
         }
 
         private static async Task PeoplePaged(SiteCall c)
         {
-            var all = await c.Service<IPeopleService>().GetAll(c.CompanyId, 1, int.MaxValue, c.Arg<string>("searchQuery") ?? string.Empty);
             var page = Math.Max(c.Arg<int>("pageNumber"), 1);
             var size = c.Arg<int>("pageSize") is var asked and > 0 ? asked : 10;
-            var mine = all.Where(p => c.Scope.SeesPerson(p.PersonId)).Skip((page - 1) * size).Take(size).ToList();
+            var mine = (await c.Service<IPeopleService>().GetAllFor(c.Scope, c.CompanyId, page, size, c.Arg<string>("searchQuery") ?? string.Empty)).ToList();
             foreach (var person in mine)
             {
                 if (await c.Service<IShiftEventService>().EnsureAutoClockOutForPersonAsync(c.CompanyId, person.PersonId))
                     person.StatusShiftWork = "OffShift";
             }
-            c.Answer(mine.Count == 0
+            c.Answer(mine.Count == 0 && c.Scope.Sites.Count > 0
                 ? new NotFoundObjectResult($"No people found for company {c.CompanyId}.")
                 : new OkObjectResult(c.Service<IMapper>().Map<List<PersonDto>>(mine)));
         }

@@ -53,12 +53,36 @@ namespace ShiftWork.Api.Migrations
                 name: "IX_UserLocationScopes_LocationId",
                 table: "UserLocationScopes",
                 column: "LocationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Schedules_CompanyId_LocationId_EndDate",
+                table: "Schedules",
+                columns: new[] { "CompanyId", "LocationId", "EndDate" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Schedules_CompanyId_PersonId",
+                table: "Schedules",
+                columns: new[] { "CompanyId", "PersonId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ScheduleShifts_CompanyId_LocationId_EndDate",
+                table: "ScheduleShifts",
+                columns: new[] { "CompanyId", "LocationId", "EndDate" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ShiftEvents_CompanyId_LocationId_EventDate",
+                table: "ShiftEvents",
+                columns: new[] { "CompanyId", "LocationId", "EventDate" });
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(name: "UserLocationScopes");
+            migrationBuilder.DropIndex(name: "IX_Schedules_CompanyId_LocationId_EndDate", table: "Schedules");
+            migrationBuilder.DropIndex(name: "IX_Schedules_CompanyId_PersonId", table: "Schedules");
+            migrationBuilder.DropIndex(name: "IX_ScheduleShifts_CompanyId_LocationId_EndDate", table: "ScheduleShifts");
+            migrationBuilder.DropIndex(name: "IX_ShiftEvents_CompanyId_LocationId_EventDate", table: "ShiftEvents");
         }
     }
 }

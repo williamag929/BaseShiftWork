@@ -92,6 +92,7 @@ namespace ShiftWork.Api.Controllers
 
         /// <summary>Answers to clock-out questions, sent by the phone app after a punch.</summary>
         [HttpPost("answers")]
+        [LimitedKioskAnswers]
         public async Task<IActionResult> PostKioskAnswers(
             [FromBody] List<SubmitKioskAnswerDto> submitted, [FromServices] IKioskDeviceService devices)
         {

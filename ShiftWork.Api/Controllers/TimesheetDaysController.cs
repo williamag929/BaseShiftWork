@@ -61,7 +61,7 @@ namespace ShiftWork.Api.Controllers
             var seesPhotos = await MayAsync("shift-events.update") || await MayAsync(OwnHoursService.ApprovePermission);
             return day with
             {
-                OwnApproval = (await _ownHours.ForAsync(companyId, actor)).Approval(day.PersonId,
+                OwnApproval = (await _ownHours.ForAsync(companyId, actor) with { Actor = HttpContext.SiteScope() }).Approval(day.PersonId,
                     await _ownHours.SitesOfDayAsync(companyId, day.PersonId, day.Day)),
                 Shifts = day.Shifts.Select(s => s with
                 {

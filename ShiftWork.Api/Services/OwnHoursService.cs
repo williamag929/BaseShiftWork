@@ -14,12 +14,16 @@ namespace ShiftWork.Api.Services
         /// <summary>Other approvers whose role is limited to some sites: they count only for the days they can reach.</summary>
         public IReadOnlyList<SiteScope> LimitedApprovers { get; init; } = Array.Empty<SiteScope>();
 
+        /// <summary>The signed-in member's own limit: a day they cannot reach is not theirs to approve.</summary>
+        public SiteScope Actor { get; init; } = SiteScope.Everything;
+
         public const string Another = "another";
         public const string Self = "self";
 
         /// <summary>Null for somebody else's day.</summary>
         public string? Approval(int personId, IReadOnlyCollection<int>? daySites = null) =>
             !People.Contains(personId) ? null
+            : daySites != null && daySites.Any(s => !Actor.Sees(s)) ? Another
             : SomebodyElseCanApprove || (daySites != null && LimitedApprovers.Any(a => a.SeesPerson(personId) && daySites.All(s => a.Sees(s)))) ? Another
             : Self;
     }

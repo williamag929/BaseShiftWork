@@ -2543,6 +2543,10 @@ namespace ShiftWork.Api.Migrations
 
                     b.HasIndex("LocationId");
 
+                    b.HasIndex("CompanyId", "LocationId", "EndDate");
+
+                    b.HasIndex("CompanyId", "PersonId");
+
                     b.ToTable("Schedules", (string)null);
                 });
 
@@ -2632,6 +2636,8 @@ namespace ShiftWork.Api.Migrations
 
                     b.HasIndex("CompanyId", "StartDate");
 
+                    b.HasIndex("CompanyId", "LocationId", "EndDate");
+
                     b.ToTable("ScheduleShifts", (string)null);
                 });
 
@@ -2705,6 +2711,8 @@ namespace ShiftWork.Api.Migrations
                     b.HasIndex("PersonId");
 
                     b.HasIndex("CompanyId", "EventDate");
+
+                    b.HasIndex("CompanyId", "LocationId", "EventDate");
 
                     b.ToTable("ShiftEvents", (string)null);
                 });

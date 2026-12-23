@@ -697,4 +697,27 @@ public sealed class SiteScopeTests : IDisposable
         Assert.NotEmpty(own);
         Assert.All(own, r => Assert.Equal("another", r.GetProperty("ownApproval").GetString()));
     }
+
+    [Fact]
+    public void EveryRuleThatChangesAnAnswerExpectsWhatItsActionAnswers()
+    {
+        var controllers = typeof(SiteScopeRules).Assembly.GetTypes()
+            .Where(t => t.Name.EndsWith("Controller") && typeof(Microsoft.AspNetCore.Mvc.ControllerBase).IsAssignableFrom(t))
+            .ToDictionary(t => t.Name[..^"Controller".Length]);
+        // These say what they answer only in code; their lists are covered by the tests above.
+        var untyped = new[] { "ScheduleShiftSummaries.Get", "ScheduleShiftSummaries.GetOvertimeOutlook" };
+
+        Assert.Empty(SiteScopeRules.Answers.Keys.Except(SiteScopeRules.All.Keys));
+        var wrong = new List<string>();
+        foreach (var (key, expected) in SiteScopeRules.Answers.Where(a => !untyped.Contains(a.Key)))
+        {
+            var (controller, action) = (key.Split('.')[0], key.Split('.')[1]);
+            var answer = controllers[controller].GetMethods().First(m => m.Name == action).ReturnType;
+            while (answer.IsGenericType && (answer.GetGenericTypeDefinition() == typeof(Task<>)
+                || answer.GetGenericTypeDefinition() == typeof(Microsoft.AspNetCore.Mvc.ActionResult<>)))
+                answer = answer.GetGenericArguments()[0];
+            if (!expected.IsAssignableFrom(answer)) wrong.Add($"{key}: expects {expected}, the action says {answer}");
+        }
+        Assert.Empty(wrong);
+    }
 }

@@ -95,10 +95,18 @@ namespace ShiftWork.Api.Services
             }
         }
 
-        public async Task<List<KioskEmployeeDto>> GetKioskEmployeesAsync(string companyId)
+        public Task<List<KioskEmployeeDto>> GetKioskEmployeesAsync(string companyId) =>
+            EmployeesAsync(_context.Persons.Where(p => p.CompanyId == companyId && p.Status == "Active"));
+
+        public Task<List<KioskEmployeeDto>> GetKioskEmployeesOfAsync(string companyId, IReadOnlyCollection<int> personIds)
         {
-            return await _context.Persons
-                .Where(p => p.CompanyId == companyId && p.Status == "Active")
+            var ids = personIds.ToList();
+            return EmployeesAsync(_context.Persons.Where(p => p.CompanyId == companyId && p.Status == "Active" && ids.Contains(p.PersonId)));
+        }
+
+        private static async Task<List<KioskEmployeeDto>> EmployeesAsync(IQueryable<Person> people)
+        {
+            return await people
                 .OrderBy(p => p.Name)
                 .Select(p => new KioskEmployeeDto
                 {

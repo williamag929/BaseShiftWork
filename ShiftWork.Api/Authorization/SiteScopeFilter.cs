@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.Services;
@@ -50,7 +52,8 @@ namespace ShiftWork.Api.Authorization
                 await next();
                 return;
             }
-            await rule(new SiteCall(context, next, scope, companyId, services.GetRequiredService<ShiftWorkContext>()));
+            await rule(new SiteCall(context, next, scope, companyId, services.GetRequiredService<ShiftWorkContext>(),
+                SiteScopeRules.Answers.GetValueOrDefault($"{action.ControllerName}.{action.ActionName}")));
         }
     }
 
@@ -58,9 +61,11 @@ namespace ShiftWork.Api.Authorization
     {
         private readonly ActionExecutingContext _context;
         private readonly ActionExecutionDelegate _next;
+        private readonly Type? _answers;
 
-        internal SiteCall(ActionExecutingContext context, ActionExecutionDelegate next, SiteScope scope, string companyId, ShiftWorkContext db)
+        internal SiteCall(ActionExecutingContext context, ActionExecutionDelegate next, SiteScope scope, string companyId, ShiftWorkContext db, Type? answers)
         {
+            _answers = answers;
             _context = context;
             _next = next;
             Scope = scope;
@@ -72,6 +77,8 @@ namespace ShiftWork.Api.Authorization
         public ClaimsPrincipal User => _context.HttpContext.User;
         public string CompanyId { get; }
         public ShiftWorkContext Db { get; }
+        /// <summary>The call came with the key of an activated tablet, which is trusted as a tablet whoever is signed in.</summary>
+        public bool FromTablet => _context.HttpContext.Items[KioskKeyFilter.ActivatedTablet] != null;
 
         public T Service<T>() where T : notnull => _context.HttpContext.RequestServices.GetRequiredService<T>();
 
@@ -98,22 +105,42 @@ namespace ShiftWork.Api.Authorization
             else Answer(new NotFoundResult());
         }
 
-        /// <summary>Runs the action and changes what it answered.</summary>
-        public async Task Change<T>(Func<T, object?> change)
+        /// <summary>
+        /// Runs the action and changes what it answered. An answer of another type than the one declared for the rule
+        /// is refused rather than let through as it is.
+        /// </summary>
+        public Task Change<T>(Func<T, object?> change) => ChangeAsync<T>(value => Task.FromResult(change(value)));
+
+        public async Task ChangeAsync<T>(Func<T, Task<object?>> change)
         {
             var done = await _next();
-            if (done.Result is ObjectResult { Value: T value } result) result.Value = change(value);
+            if (Failed(done)) return;
+            if (_answers == typeof(T) && done.Result is ObjectResult { Value: T value } result) result.Value = await change(value);
+            else done.Result = Closed();
         }
+
+        private static bool Failed(ActionExecutedContext done) =>
+            (done.Exception != null && !done.ExceptionHandled) || done.Result is IStatusCodeActionResult { StatusCode: >= 300 };
 
         public Task Keep<T>(Func<T, bool> keep) => Change<IEnumerable<T>>(all => all.Where(keep).ToList());
 
-        /// <summary>For lists whose action answers "not found" when there is nothing to show.</summary>
+        /// <summary>
+        /// For lists whose action answers "not found" when there is nothing to show. Somebody with no sites gets an
+        /// empty list instead: nothing is missing, there is just nothing of theirs.
+        /// </summary>
         public async Task KeepOrNotFound<T>(Func<T, bool> keep)
         {
             var done = await _next();
-            if (done.Result is not ObjectResult { Value: IEnumerable<T> all } result) return;
+            if (Scope.Sites.Count == 0 && done.Result is IStatusCodeActionResult { StatusCode: 404 })
+                done.Result = new OkObjectResult(new List<T>());
+            if (Failed(done)) return;
+            if (_answers != typeof(IEnumerable<T>) || done.Result is not ObjectResult { Value: IEnumerable<T> all } result)
+            {
+                done.Result = Closed();
+                return;
+            }
             var kept = all.Where(keep).ToList();
-            if (kept.Count == 0) done.Result = new NotFoundObjectResult("No results found.");
+            if (kept.Count == 0 && Scope.Sites.Count > 0) done.Result = new NotFoundObjectResult("No results found.");
             else result.Value = kept;
         }
     }

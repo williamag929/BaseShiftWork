@@ -4,6 +4,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using ShiftWork.Api.Authorization;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
@@ -29,8 +30,11 @@ namespace ShiftWork.Api.Services
         private readonly ShiftWorkContext _db;
         private readonly IActingPersonService _acting;
 
-        public SiteAccessService(ShiftWorkContext db, IActingPersonService acting)
+        private readonly IMemoryCache? _cache;
+
+        public SiteAccessService(ShiftWorkContext db, IActingPersonService acting, IMemoryCache? cache = null)
         {
+            _cache = cache;
             _db = db;
             _acting = acting;
         }
@@ -40,6 +44,26 @@ namespace ShiftWork.Api.Services
             var member = await CompanyMember.FindAsync(_db, user, companyId);
             if (member is not { IsActive: true }) return SiteScope.Everything;
 
+            var key = ("site-scope", companyId, member.CompanyUserId, UserClaims.GetUserId(user), UserClaims.EmailFor(user, companyId));
+            var version = SiteScopeCache.Version;
+            if (_cache == null || !_cache.TryGetValue(key, out (long Version, SiteScope Scope) kept) || kept.Version != version)
+            {
+                kept = (version, await ReadScopeAsync(companyId, user, member));
+                _cache?.Set(key, kept, SiteScopeCache.Kept);
+            }
+
+            var scope = kept.Scope;
+            if (!scope.Limited || scope.PersonId is not { } me) return scope;
+            // Their own sites are read each time: they have just clocked in somewhere new.
+            return new SiteScope
+            {
+                Limited = true, Uid = scope.Uid, PersonId = me, Sites = scope.Sites, People = scope.People,
+                OwnSites = await WorkedAtAsync(companyId, me, DateTime.UtcNow - Lately),
+            };
+        }
+
+        private async Task<SiteScope> ReadScopeAsync(string companyId, ClaimsPrincipal user, CompanyUser member)
+        {
             var roles = _db.UserRoles.Where(u => u.CompanyId == companyId && u.CompanyUserId == member.CompanyUserId).Select(u => u.RoleId);
             // Before the permission is seeded there is nothing anybody could be lacking.
             if (!await _db.Permissions.AnyAsync(p => p.Key == SiteScope.AllSites)
@@ -58,13 +82,8 @@ namespace ShiftWork.Api.Services
             var since = DateTime.UtcNow - Lately;
 
             var people = new HashSet<int>(await PeopleAtAsync(_db, companyId, sites, since));
-            var own = new HashSet<int>();
-            if (person is { } me)
-            {
-                people.Add(me);
-                own = await WorkedAtAsync(companyId, me, since);
-            }
-            return new SiteScope { Limited = true, Uid = member.Uid, PersonId = person, Sites = sites, OwnSites = own, People = people };
+            if (person is { } own) people.Add(own);
+            return new SiteScope { Limited = true, Uid = member.Uid, PersonId = person, Sites = sites, People = people };
         }
 
         internal static async Task<List<int>> PeopleAtAsync(ShiftWorkContext db, string companyId, HashSet<int> sites, DateTime since)
@@ -139,11 +158,15 @@ namespace ShiftWork.Api.Services
                     .Where(s => s.CompanyId == companyId).ToListAsync())
                 .ToLookup(s => s.CompanyUserId, s => s.LocationId);
             var emails = members.Select(m => m.Email.ToLower()).ToList();
-            var persons = (await _db.Persons.AsNoTracking()
-                    .Where(p => p.CompanyId == companyId && p.Email != null && emails.Contains(p.Email.ToLower()))
-                    .Select(p => new { p.PersonId, p.Email }).ToListAsync())
-                .GroupBy(p => p.Email!.ToLower())
-                .ToDictionary(g => g.Key, g => g.Min(p => p.PersonId));
+            var accounts = members.Where(m => m.AccountId != null).Select(m => m.AccountId).ToList();
+            var links = (await _db.CompanyUserProfiles.AsNoTracking()
+                    .Where(p => p.CompanyId == companyId && p.PersonId != null)
+                    .Select(p => new { p.CompanyUserId, PersonId = p.PersonId!.Value }).ToListAsync())
+                .ToLookup(p => p.CompanyUserId, p => p.PersonId);
+            var persons = await _db.Persons.AsNoTracking()
+                .Where(p => p.CompanyId == companyId
+                    && ((p.Email != null && emails.Contains(p.Email.ToLower())) || accounts.Contains(p.AccountId)))
+                .Select(p => new { p.PersonId, p.Email, p.AccountId }).ToListAsync();
             var since = DateTime.UtcNow - Lately;
 
             var list = new List<SiteAccessDto>(members.Count);
@@ -151,11 +174,16 @@ namespace ShiftWork.Api.Services
             {
                 var mine = roles.Where(r => r.CompanyUserId == member.CompanyUserId).ToList();
                 var limited = mine.Count > 0 && !mine.Any(r => whole.Contains(r.RoleId));
-                var suggested = limited && persons.TryGetValue(member.Email.ToLower(), out var person)
-                    ? (await WorkedAtAsync(companyId, person, since)).Order().ToList()
-                    : new List<int>();
+                var suggested = new HashSet<int>();
+                if (limited)
+                {
+                    var theirs = persons.Where(p => (p.Email != null && p.Email.ToLower() == member.Email.ToLower())
+                            || (member.AccountId != null && p.AccountId == member.AccountId))
+                        .Select(p => p.PersonId).Concat(links[member.CompanyUserId]).Distinct();
+                    foreach (var person in theirs) suggested.UnionWith(await WorkedAtAsync(companyId, person, since));
+                }
                 list.Add(new SiteAccessDto(member.Uid, member.DisplayName, member.Email, mine.Select(r => r.Name).Order().ToList(),
-                    limited, assigned[member.CompanyUserId].Order().ToList(), suggested));
+                    limited, assigned[member.CompanyUserId].Order().ToList(), suggested.Order().ToList()));
             }
             return list;
         }
