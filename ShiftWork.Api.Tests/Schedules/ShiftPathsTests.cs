@@ -217,4 +217,30 @@ public class ShiftPathsTests : IDisposable
         Assert.Equal(("first@x.com", "boss@x.com"), (shifts[0].CreatedBy, shifts[0].UpdatedBy));
         Assert.Equal("boss@x.com", shifts[1].CreatedBy);
     }
+
+    [Theory]
+    [InlineData(TheirArea)]
+    [InlineData(AreaB)]
+    public async Task AShiftTakesOnlyAnAreaOfItsOwnSite(int area)
+    {
+        ScheduleDto Shift(int id, int day) => new()
+        {
+            ScheduleId = id, Name = "Shift", CompanyId = CompanyId, PersonId = Ana, LocationId = SiteA, AreaId = area,
+            StartDate = Wall(3, day, 7), EndDate = Wall(3, day, 15), Status = "published",
+        };
+
+        Assert.Equal(400, Code(await Shifts().PutSchedule(CompanyId, _parent.ScheduleId, Shift(_parent.ScheduleId, 8))));
+        Assert.Equal(400, Code((IActionResult)(await Shifts().PostSchedule(CompanyId, Shift(0, 11))).Result!));
+    }
+
+    [Fact]
+    public async Task AnOlderShiftWithAStrayAreaCanStillBeNoted()
+    {
+        _parent.AreaId = AreaB;
+        _w.Db.SaveChanges();
+        var shift = Mapper.Map<ScheduleDto>(_parent);
+        shift.Description = "Gloves";
+
+        Assert.Equal(200, Code(await Shifts().PutSchedule(CompanyId, _parent.ScheduleId, shift)));
+    }
 }
