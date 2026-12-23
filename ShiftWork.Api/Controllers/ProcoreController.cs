@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Services;
 
 namespace ShiftWork.Api.Controllers
@@ -40,7 +41,7 @@ namespace ShiftWork.Api.Controllers
             {
                 return Ok(null);
             }
-            return Ok(_mapper.Map<ProcoreConnectionDto>(connection));
+            return Ok(Show(connection));
         }
 
         /// <summary>
@@ -57,8 +58,21 @@ namespace ShiftWork.Api.Controllers
                 return BadRequest(ModelState);
             }
 
-            var connection = await _procoreService.SaveConnectionAsync(companyId, input);
-            return Ok(_mapper.Map<ProcoreConnectionDto>(connection));
+            try
+            {
+                return Ok(Show(await _procoreService.SaveConnectionAsync(companyId, input)));
+            }
+            catch (SecretsKeyMissingException ex)
+            {
+                return StatusCode(503, new { code = "secrets_key_missing", message = ex.Message });
+            }
+        }
+
+        private ProcoreConnectionDto Show(Models.ProcoreConnection connection)
+        {
+            var dto = _mapper.Map<ProcoreConnectionDto>(connection);
+            dto.NeedsReconnect = _procoreService.NeedsReconnect(connection);
+            return dto;
         }
 
         /// <summary>

@@ -152,9 +152,11 @@ export class ProcoreComponent implements OnInit, OnDestroy {
         this.saving = false;
         this.toastr.success('Procore connection saved.');
       },
-      error: () => {
+      error: (error) => {
         this.saving = false;
-        this.toastr.error('Failed to save connection.');
+        this.toastr.error(error?.error?.code === 'secrets_key_missing'
+          ? $localize`:@@procore.secrets_key_missing:The server can't keep the secret yet. Its administrator has to set SECRETS_KEY.`
+          : 'Failed to save connection.');
       }
     });
   }

@@ -3,6 +3,8 @@ export interface ProcoreConnection {
   procoreCompanyId?: string;
   clientId?: string;
   hasClientSecret: boolean;
+  /** The stored secret can't be opened any more. */
+  needsReconnect?: boolean;
   baseUrl: string;
   tokenUrl: string;
   enabled: boolean;

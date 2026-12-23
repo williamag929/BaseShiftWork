@@ -7976,6 +7976,14 @@ What would you like to do?</source>
         <source><x id="INTERPOLATION" equiv-text="selecte"/> selected</source>
         <target state="translated"><x id="INTERPOLATION" equiv-text="selecte"/> seleccionados</target>
       </trans-unit>
+      <trans-unit id="procore.reconnect" datatype="html">
+        <source>Procore has to be connected again: enter the client secret and save.</source>
+        <target state="translated">Hay que volver a conectar Procore: escribe el secreto del cliente y guarda.</target>
+      </trans-unit>
+      <trans-unit id="procore.secrets_key_missing" datatype="html">
+        <source>The server can't keep the secret yet. Its administrator has to set SECRETS_KEY.</source>
+        <target state="translated">El servidor todavía no puede guardar el secreto. Su administrador tiene que definir SECRETS_KEY.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

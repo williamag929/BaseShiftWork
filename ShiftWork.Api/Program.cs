@@ -515,6 +515,19 @@ using (var scope = app.Services.CreateScope())
         throw;
     }
 
+    var procoreSecrets = scope.ServiceProvider.GetRequiredService<ShiftWork.Api.Helpers.ProcoreSecrets>();
+    if (!procoreSecrets.HasKey)
+        Console.WriteLine("⚠ SECRETS_KEY is not set (at least 32 characters): Procore credentials can't be saved, and stored ones are not encrypted.");
+    try
+    {
+        ShiftWork.Api.Services.ProcoreSecretsUpgrade.RunAsync(db, procoreSecrets).GetAwaiter().GetResult();
+    }
+    catch (Exception ex)
+    {
+        // Tried again at the next start; what is not yet encrypted is still read.
+        Console.WriteLine($"⚠ Encrypting the stored Procore credentials failed: {ex.Message}");
+    }
+
     try
     {
         var seedService = scope.ServiceProvider.GetRequiredService<IPermissionSeedService>();

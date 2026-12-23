@@ -17,7 +17,7 @@ namespace ShiftWork.Api.Models
         public string? ProcoreCompanyId { get; set; }
 
         // OAuth 2.0 client-credentials app (Procore Data Connection / service account).
-        // NOTE: store these via a secret manager in production; kept here for local/dev simplicity.
+        // ClientSecret and AccessToken are stored encrypted: read and write them through ProcoreSecrets.
         public string? ClientId { get; set; }
         public string? ClientSecret { get; set; }
 

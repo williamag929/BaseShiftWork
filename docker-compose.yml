@@ -56,6 +56,9 @@ services:
       JWT_SECRET_KEY_PREVIOUS: "${JWT_SECRET_KEY_PREVIOUS:-}"
       # Optional. Encrypts the tablets' PIN keys; without it a key derived from JWT_SECRET_KEY is used.
       KIOSK_KEY_SECRET: "${KIOSK_KEY_SECRET:-}"
+      # Encrypts the Procore credentials. Without it they can't be saved.
+      SECRETS_KEY: "${SECRETS_KEY:-}"
+      SECRETS_KEY_PREVIOUS: "${SECRETS_KEY_PREVIOUS:-}"
       # Optional. Proxies in front of the API, as addresses or ranges separated by commas.
       TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
       # Email (SMTP)

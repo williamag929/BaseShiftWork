@@ -36,6 +36,7 @@ namespace ShiftWork.Api.Services
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IWorkedTimeService _workedTime;
         private readonly ILogger<ProcoreService> _logger;
+        private readonly ProcoreSecrets _secrets;
 
         // Refresh a little before the token actually expires to avoid edge-of-expiry 401s.
         private static readonly TimeSpan TokenExpiryBuffer = TimeSpan.FromMinutes(2);
@@ -46,6 +47,7 @@ namespace ShiftWork.Api.Services
             _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
             _workedTime = workedTime ?? throw new ArgumentNullException(nameof(workedTime));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _secrets = secrets ?? throw new ArgumentNullException(nameof(secrets));
         }
 
         public async Task<ProcoreConnection?> GetConnectionAsync(string companyId)
@@ -56,6 +58,9 @@ namespace ShiftWork.Api.Services
 
         public async Task<ProcoreConnection> SaveConnectionAsync(string companyId, ProcoreConnectionInputDto input)
         {
+            // Before anything changes: a new secret is never saved as typed.
+            if (!string.IsNullOrWhiteSpace(input.ClientSecret) && !_secrets.HasKey) throw new SecretsKeyMissingException();
+
             var connection = await GetConnectionAsync(companyId);
             if (connection == null)
             {
@@ -69,7 +74,7 @@ namespace ShiftWork.Api.Services
             // Only overwrite the secret when a new value is supplied.
             if (!string.IsNullOrWhiteSpace(input.ClientSecret))
             {
-                connection.ClientSecret = input.ClientSecret;
+                connection.ClientSecret = _secrets.Seal(connection.CompanyId, ProcoreSecrets.ClientSecret, input.ClientSecret);
             }
 
             if (!string.IsNullOrWhiteSpace(input.BaseUrl)) connection.BaseUrl = input.BaseUrl.TrimEnd('/');
@@ -87,7 +92,9 @@ namespace ShiftWork.Api.Services
             return connection;
         }
 
-        public bool NeedsReconnect(ProcoreConnection connection) => false;
+        public bool NeedsReconnect(ProcoreConnection connection) =>
+            !string.IsNullOrEmpty(connection.ClientSecret) &&
+            _secrets.Open(connection.CompanyId, ProcoreSecrets.ClientSecret, connection.ClientSecret) == null;
 
         public async Task<ProcoreSyncResultDto> TestConnectionAsync(string companyId)
         {
@@ -403,11 +410,12 @@ namespace ShiftWork.Api.Services
         /// </summary>
         private async Task<string?> GetAccessTokenAsync(ProcoreConnection connection)
         {
-            if (!string.IsNullOrEmpty(connection.AccessToken)
+            var cached = _secrets.Open(connection.CompanyId, ProcoreSecrets.AccessToken, connection.AccessToken);
+            if (cached != null
                 && connection.TokenExpiresAt.HasValue
                 && connection.TokenExpiresAt.Value - TokenExpiryBuffer > DateTime.UtcNow)
             {
-                return connection.AccessToken;
+                return cached;
             }
 
             if (string.IsNullOrWhiteSpace(connection.ClientId) || string.IsNullOrWhiteSpace(connection.ClientSecret))
@@ -415,19 +423,23 @@ namespace ShiftWork.Api.Services
                 throw new InvalidOperationException("Procore client id/secret are not configured.");
             }
 
+            var secret = _secrets.Open(connection.CompanyId, ProcoreSecrets.ClientSecret, connection.ClientSecret)
+                ?? throw new InvalidOperationException("Procore has to be connected again: the saved client secret can't be opened. Enter it again.");
+
             var client = _httpClientFactory.CreateClient("procore");
             var form = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["grant_type"] = "client_credentials",
                 ["client_id"] = connection.ClientId!,
-                ["client_secret"] = connection.ClientSecret!
+                ["client_secret"] = secret
             });
 
             var response = await client.PostAsync(connection.TokenUrl, form);
             var body = await response.Content.ReadAsStringAsync();
             if (!response.IsSuccessStatusCode)
             {
-                throw new InvalidOperationException($"Token endpoint returned {(int)response.StatusCode}: {body}");
+                // The answer is not repeated: it can echo what was sent.
+                throw new InvalidOperationException($"Token endpoint returned {(int)response.StatusCode}.");
             }
 
             using var doc = JsonDocument.Parse(body);
@@ -435,7 +447,10 @@ namespace ShiftWork.Api.Services
             var accessToken = root.TryGetProperty("access_token", out var at) ? at.GetString() : null;
             var expiresIn = root.TryGetProperty("expires_in", out var ei) && ei.TryGetInt32(out var s) ? s : 3600;
 
-            connection.AccessToken = accessToken;
+            // Without a key the token is used once and not kept.
+            connection.AccessToken = accessToken != null && _secrets.HasKey
+                ? _secrets.Seal(connection.CompanyId, ProcoreSecrets.AccessToken, accessToken)
+                : null;
             connection.TokenExpiresAt = DateTime.UtcNow.AddSeconds(expiresIn);
             await _context.SaveChangesAsync();
 
