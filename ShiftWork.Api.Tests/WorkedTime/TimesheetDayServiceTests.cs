@@ -84,8 +84,8 @@ public class TimesheetDayServiceTests : IDisposable
     [Fact]
     public async Task AnswersOfANightShift_AreInTheOrderTheyWereGiven()
     {
-        _w.Punch(5, "clockin", Utc(1, 6, 3), SiteA);
-        _w.Punch(5, "clockout", Utc(1, 6, 11), SiteA);
+        _w.Punch(5, "clockin", Utc(1, 5, 22), SiteA);
+        _w.Punch(5, "clockout", Utc(1, 6, 6), SiteA);
         await _w.Db.SaveChangesAsync();
         Guid Id(string type) => _w.Db.ShiftEvents.Single(e => e.EventType == type).EventLogId;
         _w.Db.KioskAnswers.AddRange(
