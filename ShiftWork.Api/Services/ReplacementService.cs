@@ -33,6 +33,8 @@ namespace ShiftWork.Api.Services
         private readonly IMemoryCache _cache;
         private readonly TimeProvider _time;
         private readonly ILogger<ReplacementService> _logger;
+        private readonly ISeatRuleService _seats;
+        private readonly IShiftLockService _locks;
 
         public ReplacementService(
             ShiftWorkContext context, IScheduleValidationService rules, ICompanyTimeZoneService companyZone,
@@ -47,6 +49,8 @@ namespace ShiftWork.Api.Services
             _cache = cache;
             _time = time;
             _logger = logger;
+            _seats = seats;
+            _locks = locks;
         }
 
         public async Task<ReplacementResult> AcceptAsync(string companyId, int requestId, int personId, bool acceptWarnings, ActingPerson actor)
@@ -71,6 +75,14 @@ namespace ShiftWork.Api.Services
             if (!string.Equals(person.Status, "Active", StringComparison.OrdinalIgnoreCase)) return Refused(409, "This person isn't active.");
             if (schedule.PersonId == personId.ToString()) return Refused(409, "This person already has this shift.");
             if (await IsOnTimeOffAsync(companyId, personId, schedule, companyZone)) return Refused(409, "This person has approved time off.");
+
+            var taken = new Schedule
+            {
+                CompanyId = companyId, PersonId = personId.ToString(), LocationId = schedule.LocationId,
+                StartDate = schedule.StartDate, EndDate = schedule.EndDate, Status = schedule.Status,
+            };
+            if (await ShiftChangeRules.RefusalAsync(_seats, _locks, companyId, schedule, taken) is { } refusal)
+                return Refused(409, ShiftChangeRules.Message(refusal));
 
             var check = await _rules.ValidateSchedule(companyId, schedule, personId, schedule.ScheduleId);
             if (check.Errors.Count > 0) return new ReplacementResult(null, 409, check.Errors, check.Warnings);

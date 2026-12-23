@@ -57,34 +57,15 @@ namespace ShiftWork.Api.Controllers
             _locks = locks ?? throw new ArgumentNullException(nameof(locks));
         }
 
-        private async Task<bool> LeavesAnEmptySeatAsync(string companyId, Schedule? stored, Schedule incoming)
-        {
-            // Judged by what is saved: the new row could name another site, day or state and look harmless.
-            if (stored != null && await _seats.MustBeRefilledAsync(companyId, stored))
-            {
-                var samePlace = ShiftSnapshot.IsVisible(incoming.Status) && incoming.LocationId == stored.LocationId && SameTimes(stored, incoming);
-                return !samePlace || (incoming.PersonId != stored.PersonId && await _seats.CannotFillAsync(companyId, incoming));
-            }
-            return ShiftSnapshot.IsVisible(incoming.Status) && await _seats.MustBeRefilledAsync(companyId, incoming);
-        }
-
-        private static bool SameTimes(Schedule a, Schedule b) =>
-            WorkSpan.Of(a.StartDate, a.EndDate) == WorkSpan.Of(b.StartDate, b.EndDate);
-
-        /// <summary>Whether a worked shift stays with the same person, place and time, and in sight if it was.</summary>
-        private static bool KeepsWhatWasWorked(Schedule stored, Schedule incoming) =>
-            incoming.PersonId == stored.PersonId && incoming.LocationId == stored.LocationId && SameTimes(stored, incoming)
-            && !string.Equals(incoming.Status, "void", StringComparison.OrdinalIgnoreCase)
-            && (ShiftSnapshot.IsVisible(incoming.Status) || !ShiftSnapshot.IsVisible(stored.Status));
-
-        private ConflictObjectResult ShiftWorked() =>
-            Conflict(new { code = "shift_worked", message = "This shift has ended or has punches. It cannot be moved, given away or removed." });
-
         private BadRequestObjectResult NotInTheCompany() =>
             BadRequest(new { code = "not_in_company", message = "That person or site is not in this company." });
 
-        private ConflictObjectResult SeatMustBeFilled() =>
-            Conflict(new { code = "seat_must_be_filled", message = "This seat must be filled. Give the shift to somebody else." });
+        private ConflictObjectResult Refused(string code) => Conflict(new { code, message = ShiftChangeRules.Message(code) });
+
+        private Task<string?> RefusalAsync(string companyId, Schedule? stored, Schedule? incoming) =>
+            ShiftChangeRules.RefusalAsync(_seats, _locks, companyId, stored, incoming);
+
+        private string SignedIn(string companyId) => UserClaims.EmailFor(User, companyId) ?? UserClaims.GetUserId(User) ?? "unknown";
 
         /// <summary>
         /// Retrieves all schedules for a company.
@@ -278,10 +259,14 @@ namespace ShiftWork.Api.Controllers
                         schedule.Status = "Published";
                     }
                 }
-                if (await LeavesAnEmptySeatAsync(companyId, null, schedule))
+                if (await RefusalAsync(companyId, null, schedule) is { } refusal)
                 {
-                    return SeatMustBeFilled();
+                    return Refused(refusal);
                 }
+                schedule.CreatedBy = SignedIn(companyId);
+                schedule.CreatedAt = DateTime.UtcNow;
+                schedule.UpdatedBy = null;
+                schedule.UpdatedAt = null;
                 var createdSchedule = await _scheduleService.Add(schedule, tell);
 
                 if (createdSchedule == null)
@@ -352,14 +337,14 @@ namespace ShiftWork.Api.Controllers
                         schedule.Status = "Published";
                     }
                 }
-                if (!KeepsWhatWasWorked(existingSchedule, schedule) && await _locks.IsClosedAsync(companyId, existingSchedule))
+                if (await RefusalAsync(companyId, existingSchedule, schedule) is { } refusal)
                 {
-                    return ShiftWorked();
+                    return Refused(refusal);
                 }
-                if (await LeavesAnEmptySeatAsync(companyId, existingSchedule, schedule))
-                {
-                    return SeatMustBeFilled();
-                }
+                schedule.CreatedBy = existingSchedule.CreatedBy;
+                schedule.CreatedAt = existingSchedule.CreatedAt;
+                schedule.UpdatedBy = SignedIn(companyId);
+                schedule.UpdatedAt = DateTime.UtcNow;
                 var updatedSchedule = await _scheduleService.Update(schedule, tell);
 
                 if (updatedSchedule == null)
@@ -367,7 +352,6 @@ namespace ShiftWork.Api.Controllers
                     return NotFound($"Schedule with ID {scheduleId} not found.");
                 }
 
-                _mapper.Map(scheduleDto, updatedSchedule);
                 _memoryCache.Remove($"schedules_{companyId}");
                 _memoryCache.Remove($"schedule_{companyId}_{scheduleId}");
 
@@ -393,13 +377,9 @@ namespace ShiftWork.Api.Controllers
             try
             {
                 var shift = await _scheduleService.Get(companyId, scheduleId);
-                if (shift != null && await _locks.IsClosedAsync(companyId, shift))
+                if (shift != null && await RefusalAsync(companyId, shift, null) is { } refusal)
                 {
-                    return ShiftWorked();
-                }
-                if (shift != null && await _seats.MustBeRefilledAsync(companyId, shift))
-                {
-                    return SeatMustBeFilled();
+                    return Refused(refusal);
                 }
                 var isDeleted = await _scheduleService.Delete(companyId, scheduleId, tell);
                 if (!isDeleted)
@@ -431,15 +411,11 @@ namespace ShiftWork.Api.Controllers
         {
             try
             {
-                var userIdentifier = UserClaims.EmailFor(User, companyId) ?? UserClaims.GetUserId(User) ?? "unknown";
+                var userIdentifier = SignedIn(companyId);
                 var shift = await _scheduleService.Get(companyId, scheduleId);
-                if (shift != null && await _locks.IsClosedAsync(companyId, shift))
+                if (shift != null && await RefusalAsync(companyId, shift, null) is { } refusal)
                 {
-                    return new ActionResult<ScheduleDto>(ShiftWorked());
-                }
-                if (shift != null && await _seats.MustBeRefilledAsync(companyId, shift))
-                {
-                    return SeatMustBeFilled();
+                    return Refused(refusal);
                 }
                 var schedule = await _scheduleService.VoidSchedule(companyId, scheduleId, userIdentifier, tell);
                 if (schedule == null)
