@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 
 namespace ShiftWork.Api.Services
@@ -20,6 +21,7 @@ namespace ShiftWork.Api.Services
         Task<ProcoreConnection?> GetConnectionAsync(string companyId);
         Task<ProcoreConnection> SaveConnectionAsync(string companyId, ProcoreConnectionInputDto input);
         Task<ProcoreSyncResultDto> TestConnectionAsync(string companyId);
+        bool NeedsReconnect(ProcoreConnection connection);
         Task<ProcoreSyncResultDto> PushDailyReportManpowerAsync(string companyId, Guid reportId);
         Task<ProcoreSyncResultDto> PushDailyReportTimesheetsAsync(string companyId, Guid reportId);
     }
@@ -38,7 +40,7 @@ namespace ShiftWork.Api.Services
         // Refresh a little before the token actually expires to avoid edge-of-expiry 401s.
         private static readonly TimeSpan TokenExpiryBuffer = TimeSpan.FromMinutes(2);
 
-        public ProcoreService(ShiftWorkContext context, IHttpClientFactory httpClientFactory, IWorkedTimeService workedTime, ILogger<ProcoreService> logger)
+        public ProcoreService(ShiftWorkContext context, IHttpClientFactory httpClientFactory, IWorkedTimeService workedTime, ILogger<ProcoreService> logger, ProcoreSecrets secrets)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
@@ -84,6 +86,8 @@ namespace ShiftWork.Api.Services
             await _context.SaveChangesAsync();
             return connection;
         }
+
+        public bool NeedsReconnect(ProcoreConnection connection) => false;
 
         public async Task<ProcoreSyncResultDto> TestConnectionAsync(string companyId)
         {

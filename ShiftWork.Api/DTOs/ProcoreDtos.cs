@@ -11,6 +11,8 @@ namespace ShiftWork.Api.DTOs
         public string? ProcoreCompanyId { get; set; }
         public string? ClientId { get; set; }
         public bool HasClientSecret { get; set; }
+        /// <summary>The stored secret can't be opened any more, so it has to be typed again.</summary>
+        public bool NeedsReconnect { get; set; }
         public string BaseUrl { get; set; }
         public string TokenUrl { get; set; }
         public bool Enabled { get; set; }

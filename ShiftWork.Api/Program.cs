@@ -119,6 +119,9 @@ else
 builder.Services.AddScoped<IAreaService, AreaService>();
 builder.Services.AddScoped<ICostCodeService, CostCodeService>();
 builder.Services.AddScoped<IProcoreService, ProcoreService>();
+builder.Services.AddSingleton(new ShiftWork.Api.Helpers.ProcoreSecrets(
+    Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreSecrets.KeyVariable),
+    Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreSecrets.PreviousKeyVariable)));
 builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<IPeopleService, PeopleService>();

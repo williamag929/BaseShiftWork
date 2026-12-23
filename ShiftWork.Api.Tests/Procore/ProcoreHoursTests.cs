@@ -34,7 +34,7 @@ public class ProcoreHoursTests : IDisposable
     private async Task<ProcoreService> Sut()
     {
         await _w.Db.SaveChangesAsync();
-        return new ProcoreService(_w.Db, new Factory(_http), _w.Service(), NullLogger<ProcoreService>.Instance);
+        return new ProcoreService(_w.Db, new Factory(_http), _w.Service(), NullLogger<ProcoreService>.Instance, new ShiftWork.Api.Helpers.ProcoreSecrets("a-test-key-that-is-long-enough-0000000000"));
     }
 
     [Fact]

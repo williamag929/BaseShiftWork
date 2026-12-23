@@ -1,0 +1,263 @@
+using System.Net;
+using AutoMapper;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using ShiftWork.Api.Controllers;
+using ShiftWork.Api.Data;
+using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
+using ShiftWork.Api.Models;
+using ShiftWork.Api.Services;
+using ShiftWork.Api.Tests.TestHelpers;
+using Xunit;
+
+namespace ShiftWork.Api.Tests.Procore;
+
+public sealed class ProcoreSecretsTests : IDisposable
+{
+    private const string Company = "procore-co";
+    private const string Key = "a-test-key-that-is-long-enough-0000000000";
+    private const string NewKey = "another-test-key-long-enough-111111111111";
+    private const string Secret = "client-secret-value-123";
+
+    private readonly DbContextOptions<ShiftWorkContext> _options = new DbContextOptionsBuilder<ShiftWorkContext>()
+        .UseTestDatabase(Guid.NewGuid().ToString())
+        .AddInterceptors(new AuditInterceptor(new HttpContextAccessor()))
+        .Options;
+    private readonly ShiftWorkContext _db;
+    private readonly ProcoreSecrets _secrets = new(Key);
+    private readonly TokenEndpoint _http = new();
+
+    public ProcoreSecretsTests() => _db = New();
+    public void Dispose() => _db.Dispose();
+
+    private ShiftWorkContext New() => new(_options);
+
+    private ProcoreService Sut(ProcoreSecrets? secrets = null, ShiftWorkContext? db = null)
+    {
+        var factory = new Mock<IHttpClientFactory>();
+        factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient(_http, disposeHandler: false));
+        return new ProcoreService(db ?? _db, factory.Object, new Mock<IWorkedTimeService>().Object,
+            NullLogger<ProcoreService>.Instance, secrets ?? _secrets);
+    }
+
+    private static ProcoreConnectionInputDto Input(string? secret = Secret) =>
+        new() { ClientId = "client", ClientSecret = secret, Enabled = true };
+
+    private Task<ProcoreConnection> Stored(string company = Company) =>
+        New().ProcoreConnections.AsNoTracking().SingleAsync(c => c.CompanyId == company);
+
+    private ProcoreConnection Plain(string company, string? secret, string? token = null)
+    {
+        var connection = new ProcoreConnection
+        {
+            CompanyId = company, ClientId = "client", ClientSecret = secret, AccessToken = token,
+            TokenExpiresAt = token == null ? null : DateTime.UtcNow.AddHours(1),
+        };
+        _db.ProcoreConnections.Add(connection);
+        _db.SaveChanges();
+        return connection;
+    }
+
+    [Fact]
+    public async Task ASavedSecret_IsNotStoredAsTyped_NorKeptInTheHistory()
+    {
+        await Sut().SaveConnectionAsync(Company, Input());
+        await Sut().SaveConnectionAsync(Company, Input("second-secret-value-456"));
+        await Sut().TestConnectionAsync(Company);
+
+        var row = await Stored();
+        Assert.DoesNotContain("secret-value", row.ClientSecret);
+        Assert.DoesNotContain("the-token", row.AccessToken);
+        var history = await New().AuditHistories.ToListAsync();
+        Assert.NotEmpty(history);
+        Assert.DoesNotContain(history, h => $"{h.OldValue}{h.NewValue}{h.Metadata}".Contains("secret-value") || $"{h.OldValue}{h.NewValue}{h.Metadata}".Contains("the-token"));
+        Assert.DoesNotContain(history, h => h.FieldName is "ClientSecret" or "AccessToken");
+    }
+
+    [Fact]
+    public async Task ProcoreIsSentTheSecretAsTyped()
+    {
+        await Sut().SaveConnectionAsync(Company, Input());
+
+        var result = await Sut().TestConnectionAsync(Company);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains($"client_secret={Secret}", _http.Forms.Single());
+    }
+
+    [Fact]
+    public async Task WithoutAKey_NothingIsSaved_AndItSaysWhatIsMissing()
+    {
+        var error = await Assert.ThrowsAsync<SecretsKeyMissingException>(() => Sut(new ProcoreSecrets(null)).SaveConnectionAsync(Company, Input()));
+
+        Assert.Contains("SECRETS_KEY", error.Message);
+        Assert.Empty(await New().ProcoreConnections.ToListAsync());
+    }
+
+    [Fact]
+    public async Task WithoutAKey_ATokenIsNotKept()
+    {
+        Plain(Company, Secret);
+
+        Assert.True((await Sut(new ProcoreSecrets("too-short")).TestConnectionAsync(Company)).Success);
+
+        Assert.Null((await Stored()).AccessToken);
+    }
+
+    [Fact]
+    public void AValue_OpensOnlyForItsCompanyAndPurpose()
+    {
+        var sealedValue = _secrets.Seal(Company, ProcoreSecrets.ClientSecret, Secret);
+
+        Assert.Equal(Secret, _secrets.Open(Company, ProcoreSecrets.ClientSecret, sealedValue));
+        Assert.Null(_secrets.Open("other-co", ProcoreSecrets.ClientSecret, sealedValue));
+        Assert.Null(_secrets.Open(Company, ProcoreSecrets.AccessToken, sealedValue));
+    }
+
+    [Fact]
+    public async Task ASecretThatCannotBeOpened_AsksToConnectAgain()
+    {
+        await Sut().SaveConnectionAsync(Company, Input());
+        var other = Sut(new ProcoreSecrets(NewKey), New());
+        var connection = (await other.GetConnectionAsync(Company))!;
+
+        Assert.True(other.NeedsReconnect(connection));
+        var result = await other.TestConnectionAsync(Company);
+        Assert.False(result.Success);
+        Assert.Contains("connected again", result.Message);
+        Assert.Empty(_http.Forms);
+        Assert.False(Sut(db: New()).NeedsReconnect(connection));
+    }
+
+    [Fact]
+    public async Task ARefusalOfProcore_DoesNotRepeatWhatItSent()
+    {
+        _http.Refuse = true;
+        await Sut().SaveConnectionAsync(Company, Input());
+
+        var result = await Sut().TestConnectionAsync(Company);
+
+        Assert.False(result.Success);
+        Assert.DoesNotContain(Secret, result.Message);
+    }
+
+    [Fact]
+    public async Task Starting_SealsWhatWasStoredAsTyped_AndCanRunAgain()
+    {
+        if (TestDatabase.Server == null) return;
+        Plain(Company, Secret, "the-token");
+        Plain("second-co", "another-secret");
+
+        await ProcoreSecretsUpgrade.RunAsync(New(), _secrets);
+        var first = await Stored();
+        await ProcoreSecretsUpgrade.RunAsync(New(), _secrets);
+
+        Assert.DoesNotContain(Secret, first.ClientSecret);
+        Assert.Equal(first.ClientSecret, (await Stored()).ClientSecret);
+        Assert.Equal(Secret, _secrets.Open(Company, ProcoreSecrets.ClientSecret, first.ClientSecret));
+        Assert.Equal("the-token", _secrets.Open(Company, ProcoreSecrets.AccessToken, first.AccessToken));
+        Assert.Equal("another-secret", _secrets.Open("second-co", ProcoreSecrets.ClientSecret, (await Stored("second-co")).ClientSecret));
+    }
+
+    [Fact]
+    public async Task SeveralCopiesStartingAtOnce_LoseNothing()
+    {
+        if (TestDatabase.Server == null) return;
+        for (var i = 0; i < 10; i++) Plain($"co-{i}", $"secret-{i}", $"token-{i}");
+
+        await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => Task.Run(async () =>
+        {
+            using var db = New();
+            await ProcoreSecretsUpgrade.RunAsync(db, _secrets);
+        })));
+
+        for (var i = 0; i < 10; i++)
+        {
+            var row = await Stored($"co-{i}");
+            Assert.NotEqual($"secret-{i}", row.ClientSecret);
+            Assert.Equal($"secret-{i}", _secrets.Open($"co-{i}", ProcoreSecrets.ClientSecret, row.ClientSecret));
+            Assert.Equal($"token-{i}", _secrets.Open($"co-{i}", ProcoreSecrets.AccessToken, row.AccessToken));
+        }
+    }
+
+    [Fact]
+    public async Task AfterTheKeyChanges_StartingSealsWithTheNewOne()
+    {
+        if (TestDatabase.Server == null) return;
+        await Sut().SaveConnectionAsync(Company, Input());
+
+        await ProcoreSecretsUpgrade.RunAsync(New(), new ProcoreSecrets(NewKey, Key));
+
+        Assert.Equal(Secret, new ProcoreSecrets(NewKey).Open(Company, ProcoreSecrets.ClientSecret, (await Stored()).ClientSecret));
+    }
+
+    [Fact]
+    public async Task OldValuesInTheHistory_AreBlanked_AndTheRowsStay()
+    {
+        if (TestDatabase.Server == null) return;
+        AuditHistory Row(string entity, string? field, string? metadata = null) => new()
+        {
+            Id = Guid.NewGuid(), CompanyId = Company, EntityName = entity, EntityId = "1", ActionType = "Updated",
+            ActionDate = new DateTime(2026, 5, 4), UserId = "u1", UserName = "Olga", FieldName = field,
+            OldValue = field == null ? null : "old", NewValue = field == null ? null : "new", Metadata = metadata,
+        };
+        var secret = Row("ProcoreConnection", "ClientSecret");
+        var token = Row("ProcoreConnection", "AccessToken");
+        var created = Row("ProcoreConnection", null, """{"ClientId":"client","ClientSecret":"s","AccessToken":"t"}""");
+        var other = Row("ProcoreConnection", "ClientId");
+        _db.AuditHistories.AddRange(secret, token, created, other);
+        await _db.SaveChangesAsync();
+
+        var type = typeof(ShiftWorkContext).Assembly.GetTypes().Single(t => t.Name == "BlankProcoreSecretAudit");
+        var migration = (Migration)Activator.CreateInstance(type)!;
+        migration.ActiveProvider = _db.Database.ProviderName!;
+        foreach (var operation in migration.UpOperations.Cast<SqlOperation>())
+            await _db.Database.ExecuteSqlRawAsync(operation.Sql.Replace("{", "{{").Replace("}", "}}"));
+        // Rows copied from the old database arrive after the migrations have run.
+        await ProcoreSecretsUpgrade.RunAsync(New(), _secrets);
+
+        var rows = await New().AuditHistories.ToDictionaryAsync(a => a.Id);
+        Assert.Equal((null, null, "Olga"), (rows[secret.Id].OldValue, rows[secret.Id].NewValue, rows[secret.Id].UserName));
+        Assert.Null(rows[token.Id].NewValue);
+        Assert.Equal("old", rows[other.Id].OldValue);
+        using var metadata = System.Text.Json.JsonDocument.Parse(rows[created.Id].Metadata!);
+        Assert.Equal("client", metadata.RootElement.GetProperty("ClientId").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, metadata.RootElement.GetProperty("ClientSecret").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, metadata.RootElement.GetProperty("AccessToken").ValueKind);
+    }
+
+    [Fact]
+    public async Task TheApi_AnswersWithoutTheSecret_AndSaysWhenTheKeyIsMissing()
+    {
+        var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
+        var controller = new ProcoreController(Sut(new ProcoreSecrets(null)), mapper, NullLogger<ProcoreController>.Instance);
+
+        var result = await controller.SaveConnection(Company, Input());
+
+        var refused = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(503, refused.StatusCode);
+        Assert.DoesNotContain(Secret, System.Text.Json.JsonSerializer.Serialize(refused.Value));
+        Assert.Contains("secrets_key_missing", System.Text.Json.JsonSerializer.Serialize(refused.Value));
+    }
+
+    private sealed class TokenEndpoint : HttpMessageHandler
+    {
+        public List<string> Forms { get; } = new();
+        public bool Refuse { get; set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var form = await request.Content!.ReadAsStringAsync(cancellationToken);
+            Forms.Add(form);
+            return Refuse
+                ? new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = new StringContent($"refused: {Uri.UnescapeDataString(form)}") }
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"access_token":"the-token","expires_in":3600}""") };
+        }
+    }
+}
