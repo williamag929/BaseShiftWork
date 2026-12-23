@@ -19,7 +19,7 @@ const icon = (name: ComponentProps<typeof Ionicons>['name']) => function TabIcon
 };
 
 /** Screens reached from the three tabs. The bar stays, so going back to the start is always one tap. */
-const INSIDE = ['approvals', 'bulletins', 'daily-report', 'documents', 'my-data', 'safety', 'shift', 'time-off-request'];
+const INSIDE = ['approvals', 'bulletins', 'correct-day', 'daily-report', 'documents', 'my-data', 'safety', 'shift', 'time-off-request'];
 
 export default function TabsLayout() {
   const { t } = useTranslation();

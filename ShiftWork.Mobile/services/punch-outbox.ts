@@ -132,7 +132,7 @@ export const outbox = new PunchOutbox({
     // What the phone says the time is now: the server can tell a wrong clock from a late punch.
     const sentAt = new Date().toISOString();
     return entry.kind === 'tag'
-      ? nfcPunchService.punch(companyId, { tagKey: entry.tagKey!, personId, eventLogId, eventDate, sentAt, geoLocation, device })
+      ? nfcPunchService.punch(companyId, { tagKey: entry.tagKey!, personId, eventLogId, eventDate, sentAt, geoLocation, device, answers: entry.answers })
       : phonePunchService.punch(companyId, { eventLogId, personId, eventType: entry.eventType, eventDate, locationId: entry.locationId, geoLocation, photoUrl: entry.photoUrl, answers: entry.answers, sentAt, device });
   },
   sendAnswers: (shiftEventId, answers) => kioskService.submitKioskAnswers(answers.map((a) => ({ shiftEventId, ...a }))),
@@ -191,7 +191,8 @@ export async function punchNow(punch: NewPunch): Promise<{ entry: PunchEntry; ou
 
   if (outcome.status === 'sent') await rememberClockIn(outcome.result.eventType, String(outcome.result.eventDate));
   if (outcome.status === 'refused') {
-    await outbox.dismiss(entry.eventLogId);
+    // Kept while answers to it are still to reach the office.
+    if (!outbox.getSnapshot().some((e) => e.eventLogId === entry.eventLogId && e.status === 'pending')) await outbox.dismiss(entry.eventLogId);
     await (before ? saveActiveClockInAt(before) : clearActiveClockInAt());
   }
   return { entry, outcome };

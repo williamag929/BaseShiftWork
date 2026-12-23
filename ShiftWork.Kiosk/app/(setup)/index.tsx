@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,6 +18,8 @@ import { ActivationCodeForm } from '@/components/ActivationCodeForm';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { logger } from '@/utils/logger';
 import { useTranslation } from '@/i18n';
+import { Ionicons } from '@expo/vector-icons';
+import { CONTROL_BORDER } from '@/services/look';
 import type { KioskActivation, KioskLocation } from '@/types';
 
 type Step = 'code' | 'location';
@@ -102,7 +105,12 @@ export default function SetupScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
-          <Text style={styles.logoText}>Loqzen</Text>
+          <Image
+            source={require('@/assets/lockup-on-dark.png')}
+            style={styles.lockup}
+            resizeMode="contain"
+            accessibilityLabel="Loqzen"
+          />
           <Text style={styles.subtitle}>
             {t(step === 'code' ? 'kiosk_app.setup_code_subtitle' : 'kiosk_app.setup_location_subtitle')}
           </Text>
@@ -125,8 +133,13 @@ export default function SetupScreen() {
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selectedLocation?.locationId === loc.locationId }}
                 >
-                  <Text style={styles.locationName}>{loc.name}</Text>
-                  {loc.address && <Text style={styles.locationAddress}>{loc.address}</Text>}
+                  <View style={styles.locationText}>
+                    <Text style={styles.locationName}>{loc.name}</Text>
+                    {loc.address && <Text style={styles.locationAddress}>{loc.address}</Text>}
+                  </View>
+                  {selectedLocation?.locationId === loc.locationId && (
+                    <Ionicons name="checkmark-circle" size={28} color={colors.primary} />
+                  )}
                 </Pressable>
               ))}
 
@@ -138,6 +151,8 @@ export default function SetupScreen() {
                 ]}
                 onPress={handleActivate}
                 disabled={!selectedLocation || loading}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !selectedLocation || loading, busy: loading }}
               >
                 {loading ? (
                   <ActivityIndicator color={colors.textOnPrimary} />
@@ -148,6 +163,7 @@ export default function SetupScreen() {
 
               <Pressable
                 style={styles.backLink}
+                accessibilityRole="button"
                 onPress={() => activation && loadLocations(activation)}
               >
                 <Text style={styles.backLinkText}>{t('kiosk_app.retry')}</Text>
@@ -155,7 +171,7 @@ export default function SetupScreen() {
             </>
           )}
 
-          {error !== '' && <Text style={styles.error}>{error}</Text>}
+          {error !== '' && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -174,31 +190,20 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     ...shadow.raised,
   },
-  logoText: { ...typography.h1, color: colors.primary, textAlign: 'center', marginBottom: spacing.xs },
+  lockup: { width: 220, height: 64, alignSelf: 'center' },
   subtitle: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginBottom: spacing.md },
-  sectionLabel: { ...typography.label, color: colors.textMuted, marginTop: spacing.sm },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.sm,
-  },
+  sectionLabel: { ...typography.label, color: colors.textSecondary, marginTop: spacing.sm },
+  button: { minHeight: 56, justifyContent: 'center', backgroundColor: colors.primary, borderRadius: radius.md, paddingVertical: spacing.md, alignItems: 'center', marginTop: spacing.sm },
   buttonDisabled: { backgroundColor: colors.textMuted },
   buttonPressed: { backgroundColor: colors.primaryDark },
   buttonText: { ...typography.title, color: colors.textOnPrimary },
-  locationRow: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    borderWidth: 1.5,
-    borderColor: colors.surfaceBorder,
-  },
-  locationRowSelected: { borderColor: colors.primary, backgroundColor: colors.primaryLight + '33' },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 56, backgroundColor: colors.surfaceElevated, borderRadius: radius.md, padding: spacing.md, borderWidth: 1.5, borderColor: CONTROL_BORDER },
+  locationText: { flex: 1 },
+  locationRowSelected: { borderColor: colors.primary, borderWidth: 3 },
   locationRowPressed: { opacity: 0.8 },
   locationName: { ...typography.title, color: colors.text },
   locationAddress: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
   backLink: { alignSelf: 'center', marginTop: spacing.sm, minHeight: 48, justifyContent: 'center' },
   backLinkText: { ...typography.label, color: colors.primary },
-  error: { ...typography.caption, color: colors.danger, textAlign: 'center', marginTop: spacing.xs },
+  error: { ...typography.label, color: colors.danger, textAlign: 'center', marginTop: spacing.xs },
 });

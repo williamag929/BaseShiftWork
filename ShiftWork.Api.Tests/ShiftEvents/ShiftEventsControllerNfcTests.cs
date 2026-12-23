@@ -28,7 +28,11 @@ public class ShiftEventsControllerNfcTests
 
     private ShiftEventsController Sut(params Claim[] claims)
     {
-        var controller = new ShiftEventsController(_service.Object, NullLogger<ShiftEventsController>.Instance, _mapper.Object);
+        var callers = new Mock<IPunchCallerService>();
+        var own = int.TryParse(claims.FirstOrDefault(c => c.Type == "personId")?.Value, out var id) ? id : (int?)null;
+        callers.Setup(c => c.ResolveAsync(It.IsAny<ClaimsPrincipal>(), CompanyId))
+            .ReturnsAsync(new PunchCaller(own, MayCorrect: true));
+        var controller = new ShiftEventsController(_service.Object, NullLogger<ShiftEventsController>.Instance, _mapper.Object, callers.Object);
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) },

@@ -6,7 +6,7 @@ import { getActiveClockInAt, getQuickLocation } from '@/utils';
 import { rememberPunch } from '@/hooks/punchCache';
 import { shiftEventsKey } from '@/hooks/queries';
 import { outbox, punchNow, sentEvent } from '@/services/punch-outbox';
-import { FINAL_CODES } from '@/services/punch-outbox.service';
+import { FINAL_CODES, type PunchEntry } from '@/services/punch-outbox.service';
 import type { NfcPunchResult, ShiftEventDto } from '@/types/api';
 
 export type NfcPunchErrorKind = 'offline' | 'unknown_tag' | 'signed_out' | 'second_step' | 'not_loqzen' | 'review' | 'already_in' | 'not_in' | 'rejected' | 'failed';
@@ -14,8 +14,8 @@ export type NfcPunchErrorKind = 'offline' | 'unknown_tag' | 'signed_out' | 'seco
 export type NfcPunchState =
   | { status: 'idle' }
   | { status: 'sending' }
-  | { status: 'waiting'; eventDate: string }
-  | { status: 'success'; result: NfcPunchResult }
+  | { status: 'waiting'; eventDate: string; entry?: PunchEntry }
+  | { status: 'success'; result: NfcPunchResult; entry?: PunchEntry }
   | { status: 'error'; kind: NfcPunchErrorKind; message?: string };
 
 /** api-client rejects with { statusCode, message }; statusCode 0 means no response (offline). */
@@ -66,7 +66,7 @@ export function useNfcPunch(companyId: string | null, personId: number | null) {
           queryClient.invalidateQueries({ queryKey: ['dashboard', companyId, personId] });
         }
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setState({ status: 'success', result });
+        setState({ status: 'success', result, entry });
         return;
       }
 
@@ -75,7 +75,7 @@ export function useNfcPunch(companyId: string | null, personId: number | null) {
       // These need the person to do something; anything else just waits.
       if (outcome.status === 'waiting' && kind !== 'signed_out' && kind !== 'second_step') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setState({ status: 'waiting', eventDate: entry.eventDate });
+        setState({ status: 'waiting', eventDate: entry.eventDate, entry });
         return;
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);

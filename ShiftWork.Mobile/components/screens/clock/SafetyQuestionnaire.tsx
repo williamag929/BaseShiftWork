@@ -7,18 +7,23 @@ import { colors, radius, spacing } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 import type { KioskQuestionDto } from '@/types/api';
 
-export type QuestionAnswers = Record<number, string>;
+import { MAX_ANSWER, type QuestionAnswers } from '@/utils/clockOutQuestions';
+
+export type { QuestionAnswers };
 
 interface SafetyQuestionnaireProps {
   questions: KioskQuestionDto[];
   answers: QuestionAnswers;
   onAnswersChange: (answers: QuestionAnswers) => void;
+  /** Under the title; by default, that answering is what clocks out. */
+  hint?: string;
 }
 
 export function SafetyQuestionnaire({
   questions,
   answers,
   onAnswersChange,
+  hint,
 }: SafetyQuestionnaireProps) {
   const { t } = useTranslation();
   const setAnswer = (questionId: number, value: string) => {
@@ -35,7 +40,7 @@ export function SafetyQuestionnaire({
         </View>
         <View>
           <Text style={styles.title}>{t('clock.safety_title')}</Text>
-          <Text style={styles.subtitle}>{t('clock.safety_hint')}</Text>
+          <Text style={styles.subtitle}>{hint ?? t('clock.safety_hint')}</Text>
         </View>
       </View>
 
@@ -48,7 +53,7 @@ export function SafetyQuestionnaire({
               entering={FadeInDown.delay(index * 60).duration(300)}
               style={styles.questionBlock}
             >
-              <Text style={styles.questionText}>
+              <Text style={styles.questionText} accessibilityLabel={q.isRequired ? `${q.questionText} ${t('clock.required')}` : undefined}>
                 {q.questionText}
                 {q.isRequired && <Text style={styles.required}> *</Text>}
               </Text>
@@ -63,6 +68,7 @@ export function SafetyQuestionnaire({
                         style={[styles.yesNoBtn, selected && styles.yesNoBtnSelected]}
                         onPress={() => setAnswer(q.questionId, option)}
                         accessibilityRole="button"
+                        accessibilityLabel={`${q.questionText} ${t(option === 'Yes' ? 'common.yes' : 'common.no')}`}
                         accessibilityState={{ selected }}
                       >
                         <Text style={[styles.yesNoBtnText, selected && styles.yesNoBtnTextSelected]}>
@@ -84,6 +90,7 @@ export function SafetyQuestionnaire({
                         style={[styles.optionBtn, selected && styles.optionBtnSelected]}
                         onPress={() => setAnswer(q.questionId, option)}
                         accessibilityRole="button"
+                        accessibilityLabel={`${q.questionText} ${option}`}
                         accessibilityState={{ selected }}
                       >
                         <View style={[styles.optionDot, selected && styles.optionDotSelected]} />
@@ -104,6 +111,8 @@ export function SafetyQuestionnaire({
                   placeholder={t('clock.answer_placeholder')}
                   placeholderTextColor={colors.muted}
                   multiline
+                  maxLength={MAX_ANSWER}
+                  accessibilityLabel={q.questionText}
                   numberOfLines={2}
                 />
               )}

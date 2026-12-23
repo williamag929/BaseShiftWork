@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Services;
@@ -13,11 +14,13 @@ namespace ShiftWork.Api.Controllers
     public class PhonePunchController : ControllerBase
     {
         private readonly IPhonePunchService _punches;
+        private readonly IPunchCallerService _callers;
 
         private readonly IAuthorizationService _authorization;
 
-        public PhonePunchController(IPhonePunchService punches, IAuthorizationService authorization)
+        public PhonePunchController(IPhonePunchService punches, IAuthorizationService authorization, IPunchCallerService callers)
         {
+            _callers = callers;
             _punches = punches;
             _authorization = authorization;
         }
@@ -31,7 +34,10 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(404)]
         public async Task<ActionResult<PhonePunchResponse>> Punch(string companyId, [FromBody] PhonePunchRequest request)
         {
-            if (!int.TryParse(User.FindFirstValue("personId"), out var personId))
+            // An inactive account has no claims for the company; it is still identified, so its punch can be kept for the office.
+            var found = int.TryParse(User.FindFirstValue("personId"), out var claimed) ? claimed
+                : UserClaims.AccountId(User) == null ? null : (await _callers.ResolveAsync(User, companyId)).PersonId;
+            if (found is not { } personId)
             {
                 return StatusCode(403, new { code = "NOT_AN_EMPLOYEE", message = "Sign in with the Loqzen app to clock in." });
             }

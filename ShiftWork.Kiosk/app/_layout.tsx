@@ -55,7 +55,7 @@ export default function RootLayout() {
         <LocaleProvider>
           <QueryClientProvider client={queryClient}>
             <StatusBar style="light" backgroundColor={colors.background} />
-            <Stack screenOptions={{ headerShown: false }} />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
           </QueryClientProvider>
         </LocaleProvider>
       </ErrorBoundary>

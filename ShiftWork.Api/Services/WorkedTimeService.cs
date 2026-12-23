@@ -87,7 +87,7 @@ namespace ShiftWork.Api.Services
 
             return rows.Select(e =>
             {
-                var extra = PunchDetails.Parse(e.EventObject);
+                var extra = PunchMarks.Read(e.EventObject);
                 var site = e.LocationId ?? extra.LocationId;
                 return new Punch(e.EventLogId, e.PersonId, e.EventType!, e.EventDate,
                     site.HasValue && companyLocations.Contains(site.Value) ? site : null, extra.AutoClockOut, extra.Manual) { BreakMinutes = extra.BreakMinutes };
@@ -139,43 +139,6 @@ namespace ShiftWork.Api.Services
 
         private static int? Positive(int? id) => id > 0 ? id : null;
 
-        private readonly record struct PunchDetails(int? LocationId, bool AutoClockOut, bool Manual, int? BreakMinutes)
-        {
-            public static PunchDetails Parse(string? json)
-            {
-                if (string.IsNullOrWhiteSpace(json)) return default;
-                try
-                {
-                    using var doc = JsonDocument.Parse(json);
-                    if (doc.RootElement.ValueKind != JsonValueKind.Object) return default;
 
-                    int? location = null, pause = null;
-                    bool auto = false, manual = false;
-                    foreach (var property in doc.RootElement.EnumerateObject())
-                    {
-                        switch (property.Name.ToLowerInvariant())
-                        {
-                            case "locationid": location = Positive(ReadInt(property.Value)); break;
-                            case "breakminutes": pause = ReadInt(property.Value) is >= 0 and var minutes ? minutes : null; break;
-                            case "autoclockout": auto = property.Value.ValueKind == JsonValueKind.True; break;
-                            case "manualclockin":
-                            case "manualclockout": manual |= property.Value.ValueKind == JsonValueKind.True; break;
-                        }
-                    }
-                    return new PunchDetails(location, auto, manual, pause);
-                }
-                catch (JsonException)
-                {
-                    return default;
-                }
-            }
-
-            private static int? ReadInt(JsonElement value) => value.ValueKind switch
-            {
-                JsonValueKind.Number when value.TryGetInt32(out var number) => number,
-                JsonValueKind.String when int.TryParse(value.GetString(), out var number) => number,
-                _ => null,
-            };
-        }
     }
 }

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.Controllers;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
@@ -257,7 +258,7 @@ public class PunchNeverLostTests
     {
         await using (var db = Context())
         {
-            db.KioskQuestions.Add(new KioskQuestion { KioskQuestionId = 5, CompanyId = 1, QuestionText = "Ok?", QuestionType = "yesno", IsActive = true });
+            db.KioskQuestions.Add(new KioskQuestion { KioskQuestionId = 5, CompanyId = Company, QuestionText = "Ok?", QuestionType = "yesno", IsActive = true });
             await db.SaveChangesAsync();
         }
         var at = DateTime.UtcNow.AddMinutes(-20);
@@ -274,11 +275,11 @@ public class PunchNeverLostTests
     public async Task AnOlderAppsRefusedTime_IsAlsoForTheOffice()
     {
         await using var db = Context();
-        var api = new ShiftEventsController(ShiftEvents(db), NullLogger<ShiftEventsController>.Instance, _mapper)
+        var api = new ShiftEventsController(ShiftEvents(db), NullLogger<ShiftEventsController>.Instance, _mapper, new PunchCallerService(db))
         {
             ControllerContext = new ControllerContext
             {
-                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("personId", "1") }, "test")) },
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("personId", "1"), new Claim(ClaimTypes.NameIdentifier, "1") }, "test")) },
             },
         };
 
@@ -303,6 +304,15 @@ public class PunchNeverLostTests
 
         Assert.Equal("phone", listed.Source);
         Assert.Equal(5, listed.ArrivedLateHours);
+    }
+
+    private async Task Deactivate(Guid? account = null)
+    {
+        await using var db = Context();
+        var ana = await db.Persons.SingleAsync();
+        ana.Status = "Inactive";
+        ana.AccountId = account;
+        await db.SaveChangesAsync();
     }
 
     [Fact]
@@ -338,11 +348,11 @@ public class PunchNeverLostTests
     private async Task<IActionResult> OlderApp(DateTime at, Guid? id = null, string? photo = null)
     {
         await using var db = Context();
-        var api = new ShiftEventsController(ShiftEvents(db), NullLogger<ShiftEventsController>.Instance, _mapper)
+        var api = new ShiftEventsController(ShiftEvents(db), NullLogger<ShiftEventsController>.Instance, _mapper, new PunchCallerService(db))
         {
             ControllerContext = new ControllerContext
             {
-                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("personId", "1") }, "test")) },
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("personId", "1"), new Claim(ClaimTypes.NameIdentifier, "1") }, "test")) },
             },
         };
         return (await api.CreateShiftEvent(Company, new ShiftEventDto
@@ -378,6 +388,67 @@ public class PunchNeverLostTests
                 EventDate = DateTime.UtcNow.AddDays(-30).AddHours(i), Reason = "too_old", RecordedAt = DateTime.UtcNow.AddHours(-1), Tablet = "t",
             });
         await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task AnInactivePerson_IsHeldForTheOffice()
+    {
+        await Deactivate();
+
+        await Refused(Request(at: DateTime.UtcNow.AddHours(-2)), "punch_refused", "inactive");
+        Assert.Empty(await Stored());
+    }
+
+    [Fact]
+    public async Task AnInactivePersonsTap_IsHeldForTheOffice()
+    {
+        await Deactivate();
+
+        var refused = await Assert.ThrowsAsync<NfcPunchRejectedException>(() => Tap(DateTime.UtcNow.AddHours(-2)));
+
+        Assert.Equal("punch_refused", refused.Code);
+        Assert.Equal("inactive", Assert.Single(await Held()).Reason);
+        Assert.Empty(await Stored());
+    }
+
+    // Their session is let in but gets no claims for the company, so the person is found by the account.
+    private static ControllerContext Session(Guid account) => new()
+    {
+        HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("iss", AccountAccessToken.Issuer), new Claim("sub", account.ToString()) }, "test")),
+        },
+    };
+
+    [Fact]
+    public async Task AnInactiveAccountsKeptPunch_IsHeldForTheOffice()
+    {
+        var account = Guid.NewGuid();
+        await Deactivate(account);
+        await using var db = Context();
+        var api = new PhonePunchController(new PhonePunchService(db, ShiftEvents(db), new ConfigurationBuilder().Build()),
+            TestAuthorization.Allowing(false), new PunchCallerService(db))
+        { ControllerContext = Session(account) };
+
+        var result = await api.Punch(Company, Request(at: DateTime.UtcNow.AddHours(-2)));
+
+        Assert.Contains("punch_refused", System.Text.Json.JsonSerializer.Serialize(Assert.IsType<ObjectResult>(result.Result).Value));
+        Assert.Equal("inactive", Assert.Single(await Held()).Reason);
+    }
+
+    [Fact]
+    public async Task AnInactiveAccountsKeptTap_IsHeldForTheOffice()
+    {
+        var account = Guid.NewGuid();
+        await Deactivate(account);
+        await using var db = Context();
+        var api = new NfcPunchController(new NfcPunchService(db, ShiftEvents(db), People(db), new MemoryCache(new MemoryCacheOptions())),
+            NullLogger<NfcPunchController>.Instance, TestAuthorization.Allowing(false), new PunchCallerService(db))
+        { ControllerContext = Session(account) };
+
+        await api.Punch(Company, new NfcPunchRequest { TagKey = Tag, EventLogId = Guid.NewGuid(), EventDate = DateTime.UtcNow.AddHours(-2) });
+
+        Assert.Equal("inactive", Assert.Single(await Held()).Reason);
     }
 
     [Fact]

@@ -73,6 +73,90 @@ public class PhonePunchTests
     }
 
     [Fact]
+    public async Task AnswersSentWithAPunch_AreSavedOnceWithTheQuestionsWords()
+    {
+        await AskAsync();
+        var request = Request(at: DateTime.UtcNow);
+        request.Answers = Answers((1, new string('a', 600)), (2, "of another company"));
+
+        await Send(request);
+        await Send(request);
+        // The same tap under another id: nothing more is recorded or answered.
+        var again = Request(at: request.EventDate);
+        again.Answers = Answers((1, "again"));
+        await Send(again);
+
+        await using var db = Context();
+        var kept = Assert.Single(await db.KioskAnswers.ToListAsync());
+        Assert.Equal((request.EventLogId, "Were you hurt?", 500), (kept.ShiftEventId, kept.QuestionText, kept.AnswerText.Length));
+    }
+
+    [Fact]
+    public async Task ATabletPunchThatRepeatsAPhonePunch_AddsItsOwnAnswers()
+    {
+        await AskAsync();
+        var phone = Request(at: DateTime.UtcNow);
+        await Send(phone);
+
+        await using (var db = Context())
+            await new KioskService(db, new Mock<IShiftEventService>().Object).ClockFromKioskAsync(Company, new KioskClockRequest
+            {
+                PersonId = Ana, EventType = "ClockIn", LocationId = Open, EventLogId = Guid.NewGuid(), EventDate = phone.EventDate,
+                Answers = Answers((1, "No"), (2, "of another company")),
+            });
+
+        await using var after = Context();
+        var kept = Assert.Single(await after.KioskAnswers.ToListAsync());
+        Assert.Equal((phone.EventLogId, "Were you hurt?", "No"), (kept.ShiftEventId, kept.QuestionText, kept.AnswerText));
+        Assert.Equal(1, await Count());
+    }
+
+    [Fact]
+    public async Task TheSameAnswersPostedAtOnce_AreKeptOnce()
+    {
+        await AskAsync();
+        var punch = Request(at: DateTime.UtcNow);
+        await Send(punch);
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+        {
+            await using var db = Context();
+            await new KioskService(db, new Mock<IShiftEventService>().Object).PostAnswersAsync(
+                new List<KioskAnswer> { new() { ShiftEventId = punch.EventLogId, KioskQuestionId = 1, AnswerText = "No" } });
+        }));
+
+        await using var after = Context();
+        Assert.Single(await after.KioskAnswers.ToListAsync());
+    }
+
+    [Fact]
+    public async Task AHeldPunch_KeepsItsAnswersByTheSameRules()
+    {
+        await AskAsync();
+        var request = Request(site: Tagged);
+        request.Answers = Answers((1, new string('a', 600)), (2, "of another company"));
+
+        await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(request));
+
+        await using var db = Context();
+        var held = await db.KioskRefusedPunches.SingleAsync();
+        var kept = Assert.Single(System.Text.Json.JsonSerializer.Deserialize<List<GivenAnswer>>(held.AnswersJson!)!);
+        Assert.Equal(("Were you hurt?", 500), (kept.QuestionText, kept.AnswerText.Length));
+    }
+
+    private static List<KioskAnswerRequest> Answers(params (int Id, string Text)[] given) =>
+        given.Select(a => new KioskAnswerRequest { KioskQuestionId = a.Id, AnswerText = a.Text }).ToList();
+
+    private async Task AskAsync()
+    {
+        await using var db = Context();
+        db.KioskQuestions.AddRange(
+            new KioskQuestion { KioskQuestionId = 1, CompanyId = Company, QuestionText = "Were you hurt?" },
+            new KioskQuestion { KioskQuestionId = 2, CompanyId = "other-co", QuestionText = "Theirs" });
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
     public async Task APunchKeptForHours_IsStoredWithItsOwnTime()
     {
         var tapped = DateTime.UtcNow.AddHours(-6);
@@ -133,6 +217,24 @@ public class PhonePunchTests
     }
 
     [Fact]
+    public async Task AnswersSentAfterThePunchWasHeld_AreKeptWithIt_OnceAndOnlyByItsOwner()
+    {
+        var request = Request("clockout", at: DateTime.UtcNow.AddDays(-9));
+        await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(request));
+
+        request.Answers = [new KioskAnswerRequest { KioskQuestionId = 1, AnswerText = "No" }];
+        var again = await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(request));
+        Assert.Equal("punch_refused", again.Code);
+        request.Answers = [new KioskAnswerRequest { KioskQuestionId = 1, AnswerText = "changed" }];
+        await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(request));
+
+        await using var db = Context();
+        var held = await db.KioskRefusedPunches.SingleAsync();
+        Assert.Contains("\"No\"", held.AnswersJson);
+        Assert.DoesNotContain("changed", held.AnswersJson);
+    }
+
+    [Fact]
     public async Task ASiteThatAsksForItsTag_RefusesTheButton()
     {
         var refused = await Assert.ThrowsAsync<PhonePunchRejectedException>(() => Send(Request(site: Tagged)));
@@ -178,7 +280,7 @@ public class PhonePunchTests
     {
         var punches = new Mock<IPhonePunchService>(MockBehavior.Strict);
 
-        var result = await Signed(new PhonePunchController(punches.Object, TestAuthorization.Allowing()), signedIn).Punch(Company, Request());
+        var result = await Signed(new PhonePunchController(punches.Object, TestAuthorization.Allowing(), new Mock<IPunchCallerService>().Object), signedIn).Punch(Company, Request());
 
         Assert.Equal(403, Assert.IsType<ObjectResult>(result.Result).StatusCode);
     }
@@ -189,7 +291,8 @@ public class PhonePunchTests
         var events = new ShiftEventService(db, _mapper,
             new PeopleService(db, NullLogger<PeopleService>.Instance, new Mock<IPlanEnforcementService>().Object),
             new Mock<ICompanySettingsService>().Object);
-        var api = Signed(new ShiftEventsController(events, NullLogger<ShiftEventsController>.Instance, _mapper), Ana);
+        var api = Signed(new ShiftEventsController(events, NullLogger<ShiftEventsController>.Instance, _mapper, new PunchCallerService(db)), Ana);
+        ((ClaimsIdentity)api.User.Identity!).AddClaim(new Claim(ClaimTypes.NameIdentifier, Ana.ToString()));
         return await api.CreateShiftEvent(Company, new ShiftEventDto
         {
             EventLogId = Guid.NewGuid(), PersonId = Ana, EventType = "clockin", EventDate = at, EventObject = eventObject, LocationId = Open,
@@ -210,8 +313,23 @@ public class PhonePunchTests
     [Fact]
     public async Task AnEntryTypedByAManagerForThemselves_CanStillBeOld()
     {
+        await GiveAnaTheRightToCorrect();
+
         var result = await OldApp(DateTime.UtcNow.AddDays(-20), """{"manualClockIn":true}""");
 
         Assert.IsType<CreatedAtActionResult>(result.Result);
+    }
+
+    private async Task GiveAnaTheRightToCorrect()
+    {
+        await using var db = Context();
+        db.CompanyUsers.Add(new CompanyUser { CompanyUserId = "cu-ana", Uid = "1", Email = "a@example.test", DisplayName = "Ana", CompanyId = Company, IsActive = true });
+        var permission = new Permission { Key = "shift-events.update", Name = "Correct times" };
+        var role = new Role { CompanyId = Company, Name = "Foreman", Description = "", Status = "Active" };
+        db.AddRange(permission, role);
+        await db.SaveChangesAsync();
+        db.RolePermissions.Add(new RolePermission { RoleId = role.RoleId, PermissionId = permission.PermissionId });
+        db.UserRoles.Add(new UserRole { CompanyUserId = "cu-ana", CompanyId = Company, RoleId = role.RoleId });
+        await db.SaveChangesAsync();
     }
 }

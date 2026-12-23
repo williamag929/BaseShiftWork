@@ -2834,6 +2834,15 @@
       <trans-unit id="settings.pay_period_start_hint" datatype="html">
         <source>For example, the first day of your last payroll. The other periods follow from it.</source>
       </trans-unit>
+      <trans-unit id="day_correction.confirm_long" datatype="html">
+        <source>A shift is longer than 16 hours. Check the times before saving.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_overnight" datatype="html">
+        <source>A shift runs past midnight and the schedule did not plan that. Check the times before saving.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_yes" datatype="html">
+        <source>Yes, the times are right</source>
+      </trans-unit>
       <trans-unit id="day_correction.title_add" datatype="html">
         <source>Add hours</source>
         <target state="translated">Agregar horas no marcadas</target>
@@ -5418,6 +5427,77 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="schedule.offer_not_sent" datatype="html">
         <source>It didn't reach them. They may not have the app, or notifications are off in Settings. Call them instead.</source>
+      </trans-unit>
+      <trans-unit id="punch.other_person" datatype="html">
+        <source>You can only record your own times.</source>
+      </trans-unit>
+      <trans-unit id="punch.refused" datatype="html">
+        <source>It was not accepted. The office has it.</source>
+      </trans-unit>
+      <trans-unit id="punch.nfc_required" datatype="html">
+        <source>This site requires tapping its NFC tag to clock in or out.</source>
+      </trans-unit>
+      <trans-unit id="punch.time_invalid" datatype="html">
+        <source>Its time is not accepted. The office has it.</source>
+      </trans-unit>
+      <trans-unit id="punch.try_later" datatype="html">
+        <source>Too many at once. Wait a minute and try again.</source>
+      </trans-unit>
+      <trans-unit id="punch.conflict" datatype="html">
+        <source>That is already recorded, or does not match the current status.</source>
+      </trans-unit>
+      <trans-unit id="punch.save_failed" datatype="html">
+        <source>The time could not be recorded.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.sick_failed" datatype="html">
+        <source>Failed to report sick. Please try again.</source>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_start" datatype="html">
+        <source>Break starts</source>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_end" datatype="html">
+        <source>Break ends</source>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_late" datatype="html">
+        <source>Break sent after it was taken</source>
+      </trans-unit>
+      <trans-unit id="kiosk.no_permission" datatype="html">
+        <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.cancel" datatype="html">
+        <source>Cancel</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_loaded" datatype="html">
+        <source>The questions couldn't be loaded. Clocking out without them.</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_allowed" datatype="html">
+        <source>The answers weren't saved. Only the employee, or a role that can correct punches, can save them.</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_saved" datatype="html">
+        <source>The answers weren't saved. Please tell your supervisor.</source>
+      </trans-unit>
+      <trans-unit id="settings.options_ph" datatype="html">
+        <source>Option A
+Option B
+Option C</source>
+      </trans-unit>
+      <trans-unit id="settings.edit_question_named" datatype="html">
+        <source>Edit question: <x id="question" equiv-text="q.questionText"/></source>
+      </trans-unit>
+      <trans-unit id="settings.delete_question_named" datatype="html">
+        <source>Delete question: <x id="question" equiv-text="q.questionText"/></source>
+      </trans-unit>
+      <trans-unit id="settings.question_needs_options" datatype="html">
+        <source>Multiple choice needs at least two different options, one per line.</source>
+      </trans-unit>
+      <trans-unit id="settings.question_needs_type" datatype="html">
+        <source>Choose a question type.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.answers" datatype="html">
+        <source>Answers to the questions</source>
+      </trans-unit>
+      <trans-unit id="day_correction.deleted_question" datatype="html">
+        <source>Deleted question</source>
       </trans-unit>
     </body>
   </file>

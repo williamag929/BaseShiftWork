@@ -7,6 +7,7 @@ import { Chip, H1, Quiet } from '@/components/kit';
 import { NfcClockPanel } from '@/components/screens/clock/NfcClockPanel';
 import { SafetyQuestionnaire } from '@/components/screens/clock/SafetyQuestionnaire';
 import { WaitingPunches } from '@/components/screens/today/WaitingPunches';
+import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { useClockAction } from '@/hooks/useClockAction';
 import { useCompanyTimeZone } from '@/hooks/queries';
@@ -63,7 +64,7 @@ export function ClockPanel() {
           {!!site && <Quiet>{site}</Quiet>}
           {!!shift && !left && <Quiet>{t('today.until', { time: formatScheduleTime(shift.endDate, zone) })}</Quiet>}
         </View>
-        {!c.siteRequiresNfc && (
+        {!c.siteRequiresNfc && !c.safetyQuestions && (
           <Pressable
             style={({ pressed }) => [s.button, c.isClockedIn && s.out, (pressed || c.loading) && s.pressed]}
             onPress={c.handleClock}
@@ -84,8 +85,13 @@ export function ClockPanel() {
       </View>
       {(!!c.error || c.shiftFailed) && <Text style={s.error} accessibilityRole="alert">{t('today.offline')}</Text>}
       <WaitingPunches />
-      {!!shift && !c.isClockedIn && !c.siteRequiresNfc && c.safetyQuestions.length > 0 && (
-        <SafetyQuestionnaire questions={c.safetyQuestions} answers={c.answers} onAnswersChange={c.setAnswers} />
+      {!!c.safetyQuestions && (
+        <>
+          <SafetyQuestionnaire questions={c.safetyQuestions} answers={c.answers} onAnswersChange={c.setAnswers} />
+          {!!c.missingQuestion && <Text style={s.missing} accessibilityRole="alert" accessibilityLiveRegion="polite">{t('clock.answer_missing', { question: c.missingQuestion })}</Text>}
+          <Button label={t('clock.clock_out')} onPress={c.handleClock} loading={c.loading} />
+          <Button variant="ghost" label={t('clock.cancel')} onPress={c.cancelClock} disabled={c.loading} />
+        </>
       )}
       {(c.siteRequiresNfc || c.siteHasNfcTag) && (
         <NfcClockPanel siteName={site ?? null} required={c.siteRequiresNfc} availability={nfc} scanning={scanning} onScan={scan} />
@@ -116,6 +122,7 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.85 },
   label: { fontSize: 17, lineHeight: 21, fontWeight: '600', color: colors.onPrimary, textAlign: 'center' },
   error: { fontSize: 15, color: colors.warningText },
+  missing: { fontSize: 15, color: colors.danger },
   photo: { flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: -6 },
   thumb: { width: 48, height: 48, borderRadius: 8 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },

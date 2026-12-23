@@ -314,3 +314,154 @@ it('does not look at who is signed in when nothing waits', async () => {
   await w.outbox.drain();
   expect(w.deps.who).not.toHaveBeenCalled();
 });
+
+const ANSWERS = [{ kioskQuestionId: 3, answerText: 'Yes' }];
+
+it('takes answers given after a tap, while the punch still waits', async () => {
+  const w = world();
+  send(w).mockRejectedValueOnce(offline);
+  const entry = await w.outbox.add(punch({ kind: 'tag', tagKey: 't', eventType: 'clockout' }));
+  await w.outbox.sendNow(entry.eventLogId);
+  await w.outbox.answer(entry, ANSWERS);
+  w.pass(60_000);
+  await w.outbox.drain();
+  expect(w.deps.sendAnswers).toHaveBeenCalledWith('id-1', ANSWERS);
+  expect(w.disk.entries).toEqual([]);
+});
+
+it('keeps answers given after the punch went, until they arrive', async () => {
+  const w = world({ sendAnswers: jest.fn().mockRejectedValueOnce(offline).mockResolvedValue(undefined) });
+  const entry = await w.outbox.add(punch({ eventType: 'clockout' }));
+  await w.outbox.sendNow(entry.eventLogId);
+  await w.outbox.answer(entry, ANSWERS, 'server-id');
+  expect(w.disk.entries).toMatchObject([{ sentAs: 'server-id', answers: ANSWERS }]);
+  w.pass(60_000);
+  await w.outbox.drain();
+  expect(w.deps.sendAnswers).toHaveBeenLastCalledWith('server-id', ANSWERS);
+  expect(w.disk.entries).toEqual([]);
+  expect(w.deps.send).toHaveBeenCalledTimes(1);
+});
+
+it('does not lose answers given while the punch is on its way', async () => {
+  let arrive!: () => void;
+  const w = world();
+  send(w).mockImplementation((e: PunchEntry) => new Promise((resolve) => { arrive = () => resolve({ eventLogId: e.eventLogId, eventType: e.eventType, eventDate: e.eventDate }); }));
+  const entry = await w.outbox.add(punch({ eventType: 'clockout' }));
+  const sending = w.outbox.drain();
+  await new Promise((r) => setTimeout(r, 0));
+  const answering = w.outbox.answer(entry, ANSWERS);
+  await new Promise((r) => setTimeout(r, 0));
+  arrive();
+  await Promise.all([sending, answering]);
+  expect(w.deps.sendAnswers).toHaveBeenCalledWith('id-1', ANSWERS);
+  expect(w.disk.entries).toEqual([]);
+});
+
+const TWO = [{ kioskQuestionId: 1, answerText: 'No' }, { kioskQuestionId: 2, answerText: 'all good' }];
+const gone = { statusCode: 404 };
+const sentAnswers = (w: ReturnType<typeof world>) => w.deps.sendAnswers as jest.Mock;
+
+it.each([['without signal', offline], ['refused for good', { statusCode: 403, code: 'punch_refused' }]])(
+  'keeps the answers given while the punch was on its way and it failed %s', async (_name, error) => {
+    const w = world();
+    let fail!: () => void;
+    send(w).mockImplementation(async () => { throw error; });
+    send(w).mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = () => reject(error); }));
+    const entry = await w.outbox.add(punch({ kind: 'tag', tagKey: 'KEY', eventType: 'clockout' }));
+    const draining = w.outbox.drain();
+    while (!fail) await new Promise((r) => setTimeout(r, 0));
+    const answering = w.outbox.answer(entry, TWO);
+    await new Promise((r) => setTimeout(r, 0));
+    fail();
+    await Promise.all([draining, answering]);
+    expect(w.disk.entries[0].answers).toEqual(TWO);
+  });
+
+const refusal = { statusCode: 403, code: 'punch_refused' };
+const refusedInFlight = async (afterwards: object) => {
+  let fail!: () => void;
+  const w = world();
+  send(w).mockImplementation(async () => { throw afterwards; });
+  send(w).mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = () => reject(refusal); }));
+  const entry = await w.outbox.add(punch({ kind: 'tag', tagKey: 'KEY', eventType: 'clockout' }));
+  const now = w.outbox.sendNow(entry.eventLogId);
+  while (!fail) await new Promise((r) => setTimeout(r, 0));
+  const answering = w.outbox.answer(entry, TWO);
+  await new Promise((r) => setTimeout(r, 0));
+  fail();
+  const [outcome] = await Promise.all([now, answering]);
+  return { w, outcome };
+};
+
+it('sends once more to the office the answers given while a punch it then refused was on its way', async () => {
+  const { w, outcome } = await refusedInFlight(refusal);
+  expect(send(w)).toHaveBeenCalledTimes(2);
+  expect(send(w).mock.calls[1][0]).toMatchObject({ eventLogId: 'id-1', answers: TWO });
+  expect(w.disk.entries).toMatchObject([{ status: 'failed', errorCode: 'punch_refused', answers: TWO }]);
+  expect(w.deps.onRefused).toHaveBeenCalledTimes(1);
+  expect(outcome.status).toBe('refused');
+});
+
+it('keeps trying if the signal is lost before the office has those answers', async () => {
+  const { w, outcome } = await refusedInFlight(offline);
+  expect(w.disk.entries).toMatchObject([{ status: 'pending', errorCode: 'punch_refused', answers: TWO }]);
+  expect(outcome.status).toBe('refused');
+});
+
+it('keeps the answers given while the screens were being told the punch went', async () => {
+  let tell!: () => void;
+  const w = world({ onSent: jest.fn(() => new Promise<void>((resolve) => { tell = resolve; })) });
+  const entry = await w.outbox.add(punch({ kind: 'tag', tagKey: 'KEY' }));
+  const draining = w.outbox.drain();
+  while (!tell) await new Promise((r) => setTimeout(r, 0));
+  const answering = w.outbox.answer(entry, TWO);
+  await new Promise((r) => setTimeout(r, 0));
+  tell();
+  await Promise.all([draining, answering]);
+  expect(sentAnswers(w)).toHaveBeenCalledWith('id-1', TWO);
+});
+
+it('one question deleted meanwhile does not lose the other answers', async () => {
+  const w = world();
+  const kept: number[] = [];
+  sentAnswers(w).mockImplementation(async (_id: string, answers: typeof TWO) => {
+    if (answers.some((a) => a.kioskQuestionId === 1)) throw gone;
+    kept.push(...answers.map((a) => a.kioskQuestionId));
+  });
+  await w.outbox.add(punch({ answers: TWO }));
+  await w.outbox.drain();
+  expect(kept).toEqual([2]);
+  expect(w.disk.entries).toEqual([]);
+});
+
+it('a signal lost while sending them one by one leaves them to be sent again', async () => {
+  const w = world();
+  sentAnswers(w).mockRejectedValueOnce(gone).mockRejectedValueOnce(offline);
+  await w.outbox.add(punch({ answers: TWO }));
+  await w.outbox.drain();
+  expect(w.disk.entries).toMatchObject([{ sentAs: 'id-1', answers: TWO }]);
+});
+
+it('answers for a punch the server matched to an earlier one go to that one', async () => {
+  const w = world();
+  send(w).mockResolvedValue({ eventLogId: 'earlier', eventType: 'clockout', eventDate: '2026-12-23T13:00:00Z' });
+  const entry = await w.outbox.add(punch({ kind: 'tag', tagKey: 'KEY', eventType: 'clockout' }));
+  await w.outbox.drain();
+  await w.outbox.answer(entry, TWO);
+  expect(sentAnswers(w)).toHaveBeenCalledWith('earlier', TWO);
+});
+
+it('answers given after the punch was held go to the office with it, and it stays held', async () => {
+  const w = world();
+  send(w).mockRejectedValueOnce({ statusCode: 400, code: 'EVENT_DATE_INVALID' })
+    .mockRejectedValueOnce(offline)
+    .mockRejectedValue({ statusCode: 403, code: 'punch_refused' });
+  const entry = await w.outbox.add(punch({ kind: 'tag', tagKey: 'KEY' }));
+  await w.outbox.drain();
+  await w.outbox.answer(entry, TWO);
+  w.pass(120_000);
+  await w.outbox.drain();
+  expect(send(w).mock.calls.at(-1)![0]).toMatchObject({ eventLogId: 'id-1', answers: TWO });
+  expect(w.disk.entries).toMatchObject([{ status: 'failed', errorCode: 'EVENT_DATE_INVALID', answers: TWO }]);
+  expect(sentAnswers(w)).not.toHaveBeenCalled();
+});

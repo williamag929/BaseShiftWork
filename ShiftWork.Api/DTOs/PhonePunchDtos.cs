@@ -20,7 +20,7 @@ namespace ShiftWork.Api.DTOs
         public string? Device { get; set; }
         /// <summary>The phone's clock when it sent this, to find out how far off that clock is.</summary>
         public DateTime? SentAt { get; set; }
-        /// <summary>Kept with a punch that is not accepted, for when the office accepts it.</summary>
+        /// <summary>Saved with the punch; kept with one that is not accepted, for when the office accepts it.</summary>
         public List<KioskAnswerRequest>? Answers { get; set; }
     }
 

@@ -76,6 +76,23 @@ public class NfcPunchServiceTests : IDisposable
     };
 
     [Fact]
+    public async Task AHeldTap_KeepsTheAnswersSentWithIt_OrAfterIt()
+    {
+        var answers = new List<KioskAnswerRequest> { new() { KioskQuestionId = 1, AnswerText = "No" } };
+        var with = Tap(at: DateTime.UtcNow.AddDays(-9));
+        with.Answers = answers;
+        var later = Tap(at: DateTime.UtcNow.AddDays(-9));
+        await Assert.ThrowsAsync<NfcPunchRejectedException>(() => Sut().PunchAsync(CompanyId, 1, with));
+        await Assert.ThrowsAsync<NfcPunchRejectedException>(() => Sut().PunchAsync(CompanyId, 1, later));
+        later.Answers = answers;
+        await Assert.ThrowsAsync<NfcPunchRejectedException>(() => Sut().PunchAsync(CompanyId, 1, later));
+
+        var held = await _context.KioskRefusedPunches.AsNoTracking().ToListAsync();
+        Assert.Equal(2, held.Count);
+        Assert.All(held, h => Assert.Contains("\"No\"", h.AnswersJson));
+    }
+
+    [Fact]
     public async Task FirstTap_ClocksIn_AtTheTaggedSite_EvenThoughTheSiteRequiresNfc()
     {
         var result = await Sut().PunchAsync(CompanyId, 1, Tap());
