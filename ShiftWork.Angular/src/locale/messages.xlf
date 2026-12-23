@@ -5440,6 +5440,41 @@ What would you like to do?</source>
       <trans-unit id="kiosk.no_permission" datatype="html">
         <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</source>
       </trans-unit>
+      <trans-unit id="kiosk_questions.cancel" datatype="html">
+        <source>Cancel</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_loaded" datatype="html">
+        <source>The questions couldn't be loaded. Clocking out without them.</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_allowed" datatype="html">
+        <source>The answers weren't saved. Only the employee, or a role that can correct punches, can save them.</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_saved" datatype="html">
+        <source>The answers weren't saved. Please tell your supervisor.</source>
+      </trans-unit>
+      <trans-unit id="settings.options_ph" datatype="html">
+        <source>Option A
+Option B
+Option C</source>
+      </trans-unit>
+      <trans-unit id="settings.edit_question_named" datatype="html">
+        <source>Edit question: <x id="question" equiv-text="q.questionText"/></source>
+      </trans-unit>
+      <trans-unit id="settings.delete_question_named" datatype="html">
+        <source>Delete question: <x id="question" equiv-text="q.questionText"/></source>
+      </trans-unit>
+      <trans-unit id="settings.question_needs_options" datatype="html">
+        <source>Multiple choice needs at least two different options, one per line.</source>
+      </trans-unit>
+      <trans-unit id="settings.question_needs_type" datatype="html">
+        <source>Choose a question type.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.answers" datatype="html">
+        <source>Answers to the questions</source>
+      </trans-unit>
+      <trans-unit id="day_correction.deleted_question" datatype="html">
+        <source>Deleted question</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

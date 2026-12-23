@@ -84,6 +84,9 @@ public class DatabaseCopyTests
     public void Values_LoseOnlyWhatPostgresCannotKeep()
     {
         Assert.Equal(" ana", Values.Convert(" an\0a  ", "text"));
+        // The company of a kiosk question was a number and is text now.
+        Assert.Equal("5", Values.Convert(5, "text"));
+        Assert.Equal(5, Values.Convert(5, "integer"));
         Assert.Null(Values.Convert(DBNull.Value, "text"));
         Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5).AddTicks(1234560), Values.Convert(new DateTime(2026, 1, 2, 3, 4, 5).AddTicks(1234567), "timestamp without time zone"));
         Assert.Equal(new DateOnly(2026, 1, 2), Values.Convert(new DateTime(2026, 1, 2), "date"));

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, Image } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActivationCodeForm } from '@/components/ActivationCodeForm';
@@ -58,7 +58,12 @@ export default function ActivateScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
-          <Text style={styles.title}>Loqzen</Text>
+          <Image
+            source={require('@/assets/lockup-on-dark.png')}
+            style={styles.lockup}
+            resizeMode="contain"
+            accessibilityLabel="Loqzen"
+          />
           <Text style={styles.subtitle}>{t(subtitle)}</Text>
           <ActivationCodeForm companyId={companyId} onActivated={handleActivated} />
           {/* A tablet the server turns away can't go back to the clock screen; it can only start over. */}
@@ -96,7 +101,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     ...shadow.raised,
   },
-  title: { ...typography.h1, color: colors.primary, textAlign: 'center' },
+  lockup: { width: 220, height: 64, alignSelf: 'center' },
   subtitle: { ...typography.body, color: colors.textSecondary, textAlign: 'center' },
   link: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md },
   linkText: { ...typography.label, color: colors.primary },

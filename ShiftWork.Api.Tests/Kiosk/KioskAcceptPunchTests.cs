@@ -139,4 +139,26 @@ public class KioskAcceptPunchTests : IDisposable
         var punch = await _w.NewContext().ShiftEvents.SingleAsync(e => e.EventLogId == held.EventLogId);
         Assert.Equal((type, (string?)null), (punch.EventType, punch.EventObject));
     }
+
+    [Fact]
+    public async Task AcceptingAPunch_KeepsOnlyTheCompanysAnswers_WithTheQuestionAsAsked()
+    {
+        var mine = new KioskQuestion { CompanyId = Co, QuestionText = "Were you hurt?", QuestionType = "yes_no" };
+        var theirs = new KioskQuestion { CompanyId = "88", QuestionText = "Theirs", QuestionType = "yes_no" };
+        _w.Db.KioskQuestions.AddRange(mine, theirs);
+        _w.Db.SaveChanges();
+        var held = Held(WorkedTimeWorld.Utc(1, 5, 15), "clockout");
+        held.AnswersJson = $$"""
+            [{"KioskQuestionId":{{mine.KioskQuestionId}},"AnswerText":"No","QuestionText":"As asked then"},
+             {"KioskQuestionId":{{theirs.KioskQuestionId}},"AnswerText":"x"},
+             {"KioskQuestionId":999999,"AnswerText":"Deleted meanwhile"}]
+            """;
+        _w.Db.SaveChanges();
+
+        Assert.Null(await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
+
+        Assert.Equal(new (string, string?)[] { ("No", "As asked then"), ("Deleted meanwhile", null) },
+            _w.Db.KioskAnswers.Where(a => a.ShiftEventId == held.EventLogId).OrderBy(a => a.KioskQuestionId).Select(a => new { a.AnswerText, a.QuestionText })
+                .AsEnumerable().Select(a => (a.AnswerText, a.QuestionText)));
+    }
 }

@@ -13,7 +13,7 @@ namespace ShiftWork.Api.Services
         Task<bool> MarkRefusedPunchReviewedAsync(string companyId, int refusedPunchId);
 
         // ── Public (kiosk device / mobile) ──────────────────────────────────────
-        Task<List<KioskQuestionDto>> GetActiveQuestionsAsync(int companyId);
+        Task<List<KioskQuestionDto>> GetActiveQuestionsAsync(string companyId);
         Task PostAnswersAsync(List<KioskAnswer> answers);
         /// <summary>Returns lightweight employee list for display on a kiosk device.</summary>
         Task<List<KioskEmployeeDto>> GetKioskEmployeesAsync(string companyId);
@@ -23,10 +23,10 @@ namespace ShiftWork.Api.Services
         Task<KioskClockResponse> ClockFromKioskAsync(string companyId, KioskClockRequest request);
 
         // ── Management (authenticated managers) ────────────────────────────────
-        Task<List<KioskQuestionDto>> GetAllQuestionsAsync(int companyId);
-        Task<KioskQuestionDto> GetQuestionAsync(int companyId, int questionId);
-        Task<KioskQuestionDto> CreateQuestionAsync(int companyId, CreateKioskQuestionDto dto);
-        Task<KioskQuestionDto> UpdateQuestionAsync(int companyId, int questionId, UpdateKioskQuestionDto dto);
-        Task DeleteQuestionAsync(int companyId, int questionId);
+        Task<List<KioskQuestionDto>> GetAllQuestionsAsync(string companyId);
+        Task<KioskQuestionDto> GetQuestionAsync(string companyId, int questionId);
+        Task<KioskQuestionDto> CreateQuestionAsync(string companyId, CreateKioskQuestionDto dto);
+        Task<KioskQuestionDto> UpdateQuestionAsync(string companyId, int questionId, UpdateKioskQuestionDto dto);
+        Task DeleteQuestionAsync(string companyId, int questionId);
     }
 }

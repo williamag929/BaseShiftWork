@@ -14,6 +14,13 @@ public class KioskAnswerRepeatTests
     private readonly string _database = Guid.NewGuid().ToString();
     private readonly Guid _punch = Guid.NewGuid();
 
+    public KioskAnswerRepeatTests()
+    {
+        using var db = Context();
+        db.ShiftEvents.Add(new ShiftEvent { EventLogId = _punch, CompanyId = "1", PersonId = 7, EventType = "clockout", EventDate = DateTime.UtcNow });
+        db.SaveChanges();
+    }
+
     private ShiftWorkContext Context() =>
         new(new DbContextOptionsBuilder<ShiftWorkContext>().UseTestDatabase(_database).Options);
 
