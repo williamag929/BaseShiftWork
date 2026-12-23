@@ -51,7 +51,7 @@ public class LastAdminTests : IDisposable
     private Task Try(string way) => way switch
     {
         "deactivate" => Users.SetActiveAsync("cu-ana", false),
-        "delete-user" => Users.DeleteAsync("uid-cu-ana"),
+        "delete-user" => Users.DeleteAsync("cu-ana"),
         "take-role" => UserRoles.UpdateUserRolesAsync(CompanyId, "uid-cu-ana", new[] { Worker }),
         "person-inactive" => Changed(5, p => p.Status = "Inactive"),
         "person-status" => Staff.UpdatePersonStatus(5, "Inactive"),
