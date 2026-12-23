@@ -77,7 +77,7 @@
     <div class="status-banner" [ngClass]="'banner-' + report.status.toLowerCase()">
       <div class="banner-left">
         <mat-icon>{{ report.status === 'Approved' ? 'verified' : report.status === 'Submitted' ? 'pending_actions' : 'edit_note' }}</mat-icon>
-        <span class="banner-status">{{ report.status }}</span>
+        <span class="banner-status">{{ report.status | statusLabel }}</span>
         <span class="banner-label">
           <ng-container i18n="@@daily_reports.report_for">— report for</ng-container>
           {{ selectedDate | date:'EEEE, MMMM d' }}

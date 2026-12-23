@@ -23,7 +23,7 @@
         </h3>
         <div class="result-count" *ngIf="(shifts$ | async) as shifts">
           <i class="fa fa-list"></i>
-          {{ shifts.length }} result(s)
+          <ng-container i18n="@@shift_summaries.result_count">{{ shifts.length }} result(s)</ng-container>
         </div>
       </div>
       <div class="card-body">
@@ -106,7 +106,7 @@
         <select [(ngModel)]="bulkStatus" [ngModelOptions]="{standalone: true}">
           <option *ngFor="let o of statusOptions" [ngValue]="o.value">{{ o.label }}</option>
         </select>
-        <button class="export-btn" (click)="applyBulk()" title="Apply status to selected">
+        <button class="export-btn" (click)="applyBulk()" title="Apply status to selected" i18n-title="@@shift_summaries.apply_title">
           <i class="fa fa-check-square-o"></i>
           <ng-container i18n="@@shift_summaries.apply_bulk">Apply</ng-container>
         </button>

@@ -27,11 +27,11 @@ export class TimeOffRequestModalComponent implements OnInit {
   reason: string = '';
   
   requestTypes = [
-    { value: 'Vacation', label: 'Vacation' },
-    { value: 'Sick', label: 'Sick Leave' },
-    { value: 'PTO', label: 'PTO' },
-    { value: 'Personal', label: 'Personal Day' },
-    { value: 'Unpaid', label: 'Unpaid Leave' }
+    { value: 'Vacation', label: $localize`:@@type.vacation:Vacation` },
+    { value: 'Sick', label: $localize`:@@type.sick:Sick leave` },
+    { value: 'PTO', label: $localize`:@@type.pto:PTO` },
+    { value: 'Personal', label: $localize`:@@type.personal:Personal day` },
+    { value: 'Unpaid', label: $localize`:@@type.unpaid:Unpaid leave` }
   ];
 
   submitting: boolean = false;

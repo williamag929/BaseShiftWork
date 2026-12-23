@@ -113,7 +113,7 @@
                 {{ schedule.startDate | date:'shortTime':'UTC' }} - {{ schedule.endDate | date:'shortTime':'UTC' }}
               </span>
               <span class="schedule-status" [class.status-unpublished]="schedule.status === 'unpublished'">
-                {{ schedule.status }}
+                {{ schedule.status | statusLabel }}
               </span>
 
               <div class="schedule-actions" *ngIf="editingScheduleId !== schedule.scheduleId">

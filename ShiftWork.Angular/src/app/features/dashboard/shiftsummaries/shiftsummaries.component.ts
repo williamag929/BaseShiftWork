@@ -54,10 +54,10 @@ export class ShiftsummariesComponent implements OnInit {
   private shown = { startDate: '', endDate: '' };
   private hoursChanged = false;
   readonly statusOptions: Array<{ value: 'not_shifted'|'shifted'|'approved'|'avoid'; label: string }> = [
-    { value: 'not_shifted', label: 'Not Shifted' },
-    { value: 'shifted', label: 'Shifted' },
-    { value: 'approved', label: 'Approved' },
-    { value: 'avoid', label: 'Avoid' },
+    { value: 'not_shifted', label: $localize`:@@shift_summaries.status_not_shifted:Not Shifted` },
+    { value: 'shifted', label: $localize`:@@shift_summaries.status_shifted:Shifted` },
+    { value: 'approved', label: $localize`:@@status.approved:Approved` },
+    { value: 'avoid', label: $localize`:@@shift_summaries.status_avoid:Avoid` },
   ];
 
   constructor(
@@ -344,11 +344,11 @@ export class ShiftsummariesComponent implements OnInit {
 
   statusLabel(status?: string): string {
     switch (status) {
-      case 'approved': return 'Approved';
-      case 'avoid': return 'Avoid';
-      case 'not_shifted': return 'Not Shifted';
+      case 'approved': return $localize`:@@status.approved:Approved`;
+      case 'avoid': return $localize`:@@shift_summaries.status_avoid:Avoid`;
+      case 'not_shifted': return $localize`:@@shift_summaries.status_not_shifted:Not Shifted`;
       case 'shifted':
-      default: return 'Shifted';
+      default: return $localize`:@@shift_summaries.status_shifted:Shifted`;
     }
   }
 
