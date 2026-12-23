@@ -18,10 +18,10 @@ namespace ShiftWork.Api.Services
         Task<Schedule> Get(string companyId, int scheduleId);
         Task<IEnumerable<Schedule>> GetSchedules(string companyId, int? personId, int? locationId, DateTime? startDate, DateTime? endDate, string searchQuery);
         Task<(IEnumerable<Schedule> Items, int TotalCount)> GetSchedulesPaged(string companyId, int? personId, int? locationId, DateTime? startDate, DateTime? endDate, string searchQuery, int page, int pageSize, bool includeVoided = false);
-        Task<Schedule> Add(Schedule schedule);
-        Task<Schedule> Update(Schedule schedule);
-        Task<bool> Delete(string companyId, int scheduleId);
-        Task<Schedule> VoidSchedule(string companyId, int scheduleId, string voidedBy);
+        Task<Schedule> Add(Schedule schedule, bool tell = true);
+        Task<Schedule> Update(Schedule schedule, bool tell = true);
+        Task<bool> Delete(string companyId, int scheduleId, bool tell = true);
+        Task<Schedule> VoidSchedule(string companyId, int scheduleId, string voidedBy, bool tell = true);
     }
 
     /// <summary>
@@ -136,7 +136,7 @@ namespace ShiftWork.Api.Services
             return (items, totalCount);
         }
 
-        public async Task<Schedule> Add(Schedule schedule)
+        public async Task<Schedule> Add(Schedule schedule, bool tell = true)
         {
             _context.Schedules.Add(schedule);
             await _context.SaveChangesAsync();
@@ -147,7 +147,7 @@ namespace ShiftWork.Api.Services
 
         // Copies onto the tracked row: callers load the schedule first (status, validation), and
         // attaching a second instance with the same key makes EF throw an identity conflict.
-        public async Task<Schedule> Update(Schedule schedule)
+        public async Task<Schedule> Update(Schedule schedule, bool tell = true)
         {
             var existing = await _context.Schedules.FindAsync(schedule.ScheduleId);
             if (existing == null)
@@ -163,7 +163,7 @@ namespace ShiftWork.Api.Services
             return existing;
         }
 
-        public async Task<bool> Delete(string companyId, int scheduleId)
+        public async Task<bool> Delete(string companyId, int scheduleId, bool tell = true)
         {
             var schedule = await Get(companyId, scheduleId);
             if (schedule == null)
@@ -178,7 +178,7 @@ namespace ShiftWork.Api.Services
             return true;
         }
 
-        public async Task<Schedule> VoidSchedule(string companyId, int scheduleId, string voidedBy)
+        public async Task<Schedule> VoidSchedule(string companyId, int scheduleId, string voidedBy, bool tell = true)
         {
             var schedule = await Get(companyId, scheduleId);
             if (schedule == null)

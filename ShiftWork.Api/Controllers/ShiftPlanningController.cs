@@ -22,6 +22,14 @@ namespace ShiftWork.Api.Controllers
             _seats = seats;
         }
 
+        [HttpGet("shift-planning")]
+        [Authorize(Policy = "schedules.read")]
+        public async Task<ActionResult<ShiftPlanningDto>> Planning(string companyId, [FromServices] ICompanySettingsService settings)
+        {
+            var s = await settings.GetOrCreateSettings(companyId);
+            return new ShiftPlanningDto(s.FirstDayOfWeek, s.NotifyOnShiftAssignment, s.NotifyOnShiftChanges, s.AutoApproveShifts);
+        }
+
         [HttpPost("shift-checks")]
         [Authorize(Policy = "schedules.update")]
         public async Task<ActionResult<ShiftCheckResponse>> Check(string companyId, [FromBody] ShiftCheckRequest request)

@@ -37,11 +37,12 @@ namespace ShiftWork.Api.Controllers
         private readonly ShiftNotices _notices;
         private readonly ISeatRuleService _seats;
         private readonly ICompanyBoundsService _bounds;
+        private readonly IShiftLockService _locks;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="SchedulesController"/> class.
         /// </summary>
-        public SchedulesController(IScheduleService scheduleService, ILocationService locationService, ICompanySettingsService settingsService, IScheduleValidationService validationService, IMapper mapper, IMemoryCache memoryCache, ILogger<SchedulesController> logger, ShiftNotices notices, ISeatRuleService seats, ICompanyBoundsService bounds)
+        public SchedulesController(IScheduleService scheduleService, ILocationService locationService, ICompanySettingsService settingsService, IScheduleValidationService validationService, IMapper mapper, IMemoryCache memoryCache, ILogger<SchedulesController> logger, ShiftNotices notices, ISeatRuleService seats, ICompanyBoundsService bounds, IShiftLockService locks)
         {
             _scheduleService = scheduleService ?? throw new ArgumentNullException(nameof(scheduleService));
             _locationService = locationService ?? throw new ArgumentNullException(nameof(locationService));
@@ -53,6 +54,7 @@ namespace ShiftWork.Api.Controllers
             _notices = notices ?? throw new ArgumentNullException(nameof(notices));
             _seats = seats ?? throw new ArgumentNullException(nameof(seats));
             _bounds = bounds ?? throw new ArgumentNullException(nameof(bounds));
+            _locks = locks ?? throw new ArgumentNullException(nameof(locks));
         }
 
         private async Task<bool> LeavesAnEmptySeatAsync(string companyId, Schedule schedule) =>

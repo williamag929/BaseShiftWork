@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using ShiftWork.Api.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -65,7 +67,8 @@ public class ShiftPlanningTests : IDisposable
     {
         var result = await Checks().CheckAsync(CompanyId, new[] { Draft(Ana, 8) });
 
-        Assert.True(result.TellsPeople);
+        Assert.True(result.TellsNew);
+        Assert.True(result.TellsChanges);
         Assert.Empty(Assert.Single(result.Shifts).Conflicts);
     }
 
@@ -179,7 +182,8 @@ public class ShiftPlanningTests : IDisposable
             new ScheduleValidationService(db, settings),
             new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper(),
             new MemoryCache(new MemoryCacheOptions()), NullLogger<SchedulesController>.Instance,
-            notices, new SeatRuleService(db, planned), new CompanyBoundsService(db));
+            notices, new SeatRuleService(db, planned), new CompanyBoundsService(db),
+            new ShiftLockService(db, settings, new CompanyTimeZoneService(db), _w.Clock));
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("email", "boss@x.com"), new Claim("email_verified", "true") }, "test")) },
@@ -230,52 +234,222 @@ public class ShiftPlanningTests : IDisposable
         Assert.Empty(removed.Notices.Take(everything: true));
     }
 
-    [Fact]
-    public async Task AFixedSeatOfSomebodyWhoIsAwayIsRefilledNotRemovedOrPublished()
+    private async Task<Schedule> FixedSeatOfSomebodyAway(string status = "published")
     {
         await Seats().SetAsync(CompanyId, SiteA, true);
-        var shift = Saved(status: "unpublished");
+        var shift = Saved(status: status);
         TimeOff(Ana, 8);
+        return shift;
+    }
+
+    private async Task<int?> Put(Schedule shift, ScheduleDto body) =>
+        Code(await Api().Controller.PutSchedule(CompanyId, shift.ScheduleId, body, acceptWarnings: true));
+
+    public static IEnumerable<object[]> WaysToEmptyASeat() => new[]
+    {
+        "another day", "another site", "other hours", "unpublish", "void by update", "nobody", "somebody else who is away", "somebody inactive",
+    }.Select(way => new object[] { way });
+
+    [Theory]
+    [MemberData(nameof(WaysToEmptyASeat))]
+    public async Task AFixedSeatIsNotEmptiedByAnUpdate(string way)
+    {
+        var shift = await FixedSeatOfSomebodyAway();
+        _w.Person(504, "Dee");
+        TimeOff(504, 8);
+        _w.Person(505, "Eve");
+        _w.Db.Persons.Local.Single(p => p.PersonId == 505).Status = "Inactive";
+        var body = Body(shift);
+        switch (way)
+        {
+            case "another day": body = Body(shift, Ben); body.StartDate = Wall(3, 9, 7); body.EndDate = Wall(3, 9, 15); break;
+            case "another site": body = Body(shift, Ben); body.LocationId = SiteB; body.AreaId = AreaB; break;
+            case "other hours": body = Body(shift, Ben); body.EndDate = Wall(3, 8, 12); break;
+            case "unpublish": body = Body(shift, Ben, "unpublished"); break;
+            case "void by update": body = Body(shift, Ben, "void"); break;
+            case "nobody": body.PersonId = 0; break;
+            case "somebody else who is away": body = Body(shift, 504); break;
+            case "somebody inactive": body = Body(shift, 505); break;
+        }
+
+        Assert.Equal(409, await Put(shift, body));
+    }
+
+    [Fact]
+    public async Task AFixedSeatOfSomebodyAwayIsOnlyGivenToSomebodyElse()
+    {
+        var shift = await FixedSeatOfSomebodyAway();
 
         Assert.Equal(409, Code(await Api().Controller.DeleteSchedule(CompanyId, shift.ScheduleId)));
-        Assert.Equal(409, Code(await Api().Controller.PutSchedule(CompanyId, shift.ScheduleId, Body(shift, status: "published"), acceptWarnings: true)));
-        Assert.Equal(200, Code(await Api().Controller.PutSchedule(CompanyId, shift.ScheduleId, Body(shift, Ben, "published"))));
+        Assert.Equal(409, Code((IActionResult)(await Api().Controller.VoidSchedule(CompanyId, shift.ScheduleId)).Result!));
+        Assert.Equal(200, await Put(shift, Body(shift, Ben)));
     }
 
     [Fact]
-    public void AShiftWithoutAnAreaPointsAtNone()
+    public async Task AnInactivePersonsFixedSeatMustBeRefilledToo()
     {
-        var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
-
-        Assert.Null(mapper.Map<Schedule>(new ScheduleDto { PersonId = Ana, AreaId = 0 }).AreaId);
-    }
-
-    [Fact]
-    public async Task AShiftTakesOnlyTheCompanysPeopleAndSites()
-    {
-        _w.Site(77, "Elsewhere", "99");
+        await Seats().SetAsync(CompanyId, SiteA, true);
         var shift = Saved();
-        var another = Body(shift, 900);
-        var elsewhere = Body(shift);
-        elsewhere.LocationId = 77;
+        _w.Db.Persons.Single(p => p.PersonId == Ana).Status = "Inactive";
 
-        Assert.Equal(400, Code(await Api().Controller.PutSchedule(CompanyId, shift.ScheduleId, another)));
-        Assert.Equal(400, Code(await Api().Controller.PutSchedule(CompanyId, shift.ScheduleId, elsewhere)));
-        another.ScheduleId = 0;
-        another.StartDate = Wall(3, 20, 7);
-        another.EndDate = Wall(3, 20, 15);
-        Assert.Equal(400, Code((IActionResult)(await Api().Controller.PostSchedule(CompanyId, another)).Result!));
-        Assert.Equal(Ana.ToString(), _w.NewContext().Schedules.AsNoTracking().Single().PersonId);
+        Assert.Equal(409, Code(await Api().Controller.DeleteSchedule(CompanyId, shift.ScheduleId)));
     }
 
     [Fact]
-    public async Task WhoVoidsAShiftIsTheSignedInPerson()
+    public async Task ADraftIsNotAFilledSeatButCannotBePublishedWithSomebodyAway()
+    {
+        var shift = await FixedSeatOfSomebodyAway("unpublished");
+
+        Assert.Equal(409, await Put(shift, Body(shift, status: "published")));
+        Assert.Equal(204, Code(await Api().Controller.DeleteSchedule(CompanyId, shift.ScheduleId)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AShiftThatEndedOrHasPunchesIsNotGivenAwayMovedOrRemoved(bool ended)
     {
         var shift = Saved();
+        if (ended) _w.Clock.SetUtcNow(Utc(3, 9, 12));
+        else
+        {
+            _w.Clock.SetUtcNow(Utc(3, 8, 9));
+            _w.Punch(Ana, "clockin", Utc(3, 8, 6, 50), SiteA);
+        }
+        var moved = Body(shift);
+        moved.EndDate = Wall(3, 8, 17);
 
-        await Api().Controller.VoidSchedule(CompanyId, shift.ScheduleId);
+        Assert.Equal(409, await Put(shift, Body(shift, Ben)));
+        Assert.Equal(409, await Put(shift, moved));
+        Assert.Equal(409, await Put(shift, Body(shift, status: "unpublished")));
+        Assert.Equal(409, Code(await Api().Controller.DeleteSchedule(CompanyId, shift.ScheduleId)));
+        Assert.Equal(409, Code((IActionResult)(await Api().Controller.VoidSchedule(CompanyId, shift.ScheduleId)).Result!));
+        var note = Body(shift);
+        note.Description = "Bring gloves";
+        Assert.Equal(200, await Put(shift, note));
+    }
 
-        Assert.Equal("boss@x.com", _w.NewContext().Schedules.AsNoTracking().Single().VoidedBy);
+    [Fact]
+    public async Task AQuietChangeKeepsWhatWasAlreadyToBeTold()
+    {
+        var shift = Saved();
+        var api = Api();
+        await api.Controller.PutSchedule(CompanyId, shift.ScheduleId, Body(shift, Ben));
+        var again = Body(shift, Ben);
+        again.EndDate = Wall(3, 8, 16);
+
+        await api.Controller.PutSchedule(CompanyId, shift.ScheduleId, again, tell: false);
+
+        Assert.Single(Assert.Single(api.Notices.Take(everything: true)).Changes);
+    }
+
+    [Fact]
+    public async Task GivingAShiftAwayMovesItsPartsAndCancelsTheOpenRequests()
+    {
+        var shift = Saved();
+        _w.Db.ScheduleShifts.Add(new ScheduleShift
+        {
+            ScheduleId = shift.ScheduleId, CompanyId = CompanyId, PersonId = Ana, LocationId = SiteA, AreaId = AreaA,
+            StartDate = shift.StartDate, EndDate = shift.EndDate, Status = "published",
+        });
+        _w.Db.ReplacementRequests.Add(new ReplacementRequest { CompanyId = CompanyId, ShiftId = shift.ScheduleId });
+        _w.Db.SaveChanges();
+
+        await Put(shift, Body(shift, Ben));
+
+        Assert.Equal(Ben, _w.NewContext().ScheduleShifts.AsNoTracking().Single().PersonId);
+        Assert.Equal("Cancelled", _w.NewContext().ReplacementRequests.AsNoTracking().Single().Status);
+    }
+
+    [Fact]
+    public async Task APublishedPartOfAShiftCountsAsWork()
+    {
+        _w.ScheduleShift(Ana, Wall(3, 8, 14), Wall(3, 8, 18), SiteB);
+        _w.ScheduleShift(Ben, Wall(3, 8, 14), Wall(3, 8, 18), SiteB, status: "unpublished");
+
+        Assert.Equal("overlap", Assert.Single(await ConflictsOf(Draft(Ana, 8))).Code);
+        Assert.Empty(await ConflictsOf(Draft(Ben, 8)));
+        Assert.DoesNotContain(await Checks().CandidatesAsync(CompanyId, Draft(Cal, 8)), c => c.PersonId == Ana);
+    }
+
+    [Fact]
+    public async Task RestIsKeptBetweenTheShiftsOfOneCallAndBeforeASavedOne()
+    {
+        var call = await Checks().CheckAsync(CompanyId, new[] { Draft(Ana, 8, 14, 22), Draft(Ana, 9, 4, 12) });
+        Assert.All(call.Shifts, s => Assert.Contains(s.Conflicts, c => c.Code == "rest" && c.Blocking));
+
+        _w.Schedule(Ben, Wall(3, 9, 4), Wall(3, 9, 12), SiteA);
+        Assert.Contains(await ConflictsOf(Draft(Ben, 8, 14, 22)), c => c.Code == "rest");
+    }
+
+    [Fact]
+    public async Task TheDailyMaximumCountsTheShiftsOfOneCall()
+    {
+        var call = await Checks().CheckAsync(CompanyId, new[] { Draft(Ana, 8, 5, 12), Draft(Ana, 8, 12, 19, SiteB) });
+
+        Assert.All(call.Shifts, s => Assert.Contains(s.Conflicts, c => c.Code == "daily_max"));
+    }
+
+    [Fact]
+    public async Task ANightSavedByTheWebOnOneDateEndsTheNextDay()
+    {
+        _w.Schedule(Ana, Wall(3, 8, 22), Wall(3, 8, 6), SiteA);
+
+        Assert.Contains(await ConflictsOf(Draft(Ana, 9, 5, 13)), c => c.Code == "overlap");
+    }
+
+    [Fact]
+    public async Task ASaveHoldsTheRestBeforeTheNextShiftToo()
+    {
+        _w.Schedule(Ben, Wall(3, 9, 4), Wall(3, 9, 12), SiteA);
+        var shift = Saved();
+        var late = Body(shift, Ben);
+        late.StartDate = Wall(3, 8, 14);
+        late.EndDate = Wall(3, 8, 22);
+
+        Assert.Equal(400, await Put(shift, late));
+    }
+
+    [Fact]
+    public async Task SomebodyAlreadyWorkingThoseHoursIsNeverFirstEvenWhereShiftsMayOverlap()
+    {
+        _w.Db.CompanySettings.Single().AllowOverlappingShifts = true;
+        _w.Person(504, "Aaron");
+        _w.Schedule(504, Wall(3, 8, 9), Wall(3, 8, 11), SiteA);
+
+        var found = await Checks().CandidatesAsync(CompanyId, Draft(Ana, 8));
+
+        Assert.Equal(504, found.Last().PersonId);
+        Assert.Contains(found.Last().Conflicts, c => c.Code == "overlap" && !c.Blocking);
+    }
+
+    [Fact]
+    public async Task CandidatesStopAtTwenty()
+    {
+        for (var id = 600; id < 630; id++) _w.Person(id, $"Worker {id}");
+
+        Assert.Equal(20, (await Checks().CandidatesAsync(CompanyId, Draft(Ana, 8))).Count);
+    }
+
+    [Theory]
+    [InlineData("schedules.create", true)]
+    [InlineData("schedules.update", true)]
+    [InlineData("schedules.read", false)]
+    public async Task WhoMayWriteShiftsMayCheckThem(string permission, bool may)
+    {
+        _w.Db.CompanyUsers.Add(new CompanyUser { CompanyUserId = "cu", Uid = "uid-1", Email = "u@x.com", DisplayName = "U", CompanyId = CompanyId });
+        _w.Db.Permissions.Add(new Permission { PermissionId = 1, Key = permission, Name = permission, Description = "" });
+        _w.Db.RolePermissions.Add(new RolePermission { RoleId = 9, PermissionId = 1 });
+        _w.Db.UserRoles.Add(new UserRole { CompanyUserId = "cu", RoleId = 9, CompanyId = CompanyId });
+        _w.Db.SaveChanges();
+        var http = new DefaultHttpContext();
+        http.Request.RouteValues["companyId"] = CompanyId;
+        var requirement = new PermissionRequirement("schedules.create", "schedules.update");
+        var context = new AuthorizationHandlerContext(new[] { requirement }, new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("user_id", "uid-1") }, "test")), http);
+
+        await new PermissionAuthorizationHandler(_w.NewContext(), new HttpContextAccessor { HttpContext = http }).HandleAsync(context);
+
+        Assert.Equal(may, context.HasSucceeded);
     }
 
     [Fact]

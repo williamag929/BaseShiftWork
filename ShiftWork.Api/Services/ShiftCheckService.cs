@@ -43,7 +43,7 @@ namespace ShiftWork.Api.Services
         {
             var drafts = shifts.Select(Wall).ToList();
             var settings = await _settings.GetOrCreateSettings(companyId);
-            if (drafts.Count == 0) return new ShiftCheckResponse(settings.NotifyOnShiftChanges, settings.AutoApproveShifts, new());
+            if (drafts.Count == 0) return new ShiftCheckResponse(settings.NotifyOnShiftAssignment, settings.NotifyOnShiftChanges, settings.AutoApproveShifts, new());
 
             var world = await LoadAsync(companyId, settings, drafts);
             var checks = new List<ShiftCheckDto>();
@@ -53,7 +53,7 @@ namespace ShiftWork.Api.Services
                 var others = drafts.Where((d, j) => j != i && d.PersonId == draft.PersonId).ToList();
                 checks.Add(new ShiftCheckDto(draft.ScheduleId, draft.PersonId, draft.Start, await ConflictsAsync(companyId, world, draft, others)));
             }
-            return new ShiftCheckResponse(settings.NotifyOnShiftChanges, settings.AutoApproveShifts, checks);
+            return new ShiftCheckResponse(settings.NotifyOnShiftAssignment, settings.NotifyOnShiftChanges, settings.AutoApproveShifts, checks);
         }
 
         public async Task<IReadOnlyList<ShiftCandidateDto>> CandidatesAsync(string companyId, ShiftDraftDto shift)

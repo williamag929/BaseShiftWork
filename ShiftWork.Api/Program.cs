@@ -144,6 +144,7 @@ builder.Services.AddScoped<IScheduleShiftService, ScheduleShiftService>();
 builder.Services.AddScoped<IShiftCheckService, ShiftCheckService>();
 builder.Services.AddScoped<ISeatRuleService, SeatRuleService>();
 builder.Services.AddScoped<ICompanyBoundsService, CompanyBoundsService>();
+builder.Services.AddScoped<IShiftLockService, ShiftLockService>();
 builder.Services.AddScoped<ITaskShiftService, TaskShiftService>();
 builder.Services.AddScoped<IAwsS3Service, AwsS3Service>();
 builder.Services.AddScoped<AuditInterceptor>();
