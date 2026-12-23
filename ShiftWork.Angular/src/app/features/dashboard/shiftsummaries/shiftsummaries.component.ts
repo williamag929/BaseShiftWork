@@ -42,7 +42,9 @@ export class ShiftsummariesComponent implements OnInit {
   loading = false;
 
   // UI state
-  actionError: 'unfinished' | 'failed' | null = null;
+  actionError: 'unfinished' | 'own' | 'failed' | null = null;
+  /** Days of your own that a bulk approval passed over. */
+  ownLeftOut = 0;
   viewMode: 'cards' | 'table' = 'cards';
   shiftsList: SummaryShift[] = [];
   exportApprovedOnly = true;
@@ -101,6 +103,11 @@ export class ShiftsummariesComponent implements OnInit {
 
 
   getShifts(): void {
+    this.ownLeftOut = 0;
+    this.load();
+  }
+
+  private load(): void {
     if (this.filterForm.valid && this.activeCompany) {
       const { startDate, endDate, locationId, personId } = this.filterForm.value;
       this.shifts$ = this.summaryShiftService.getSummaryShifts(
@@ -257,7 +264,7 @@ export class ShiftsummariesComponent implements OnInit {
   /** Approval covers the whole day, so one unfinished row blocks every row of that person and day. */
   canApprove(shift: SummaryShift): boolean {
     const key = this.selectionKey(shift);
-    return !this.shiftsList.some(s => this.selectionKey(s) === key && !!s.issue && s.issue !== 'auto-clock-out');
+    return shift.ownApproval !== 'another' && !this.shiftsList.some(s => this.selectionKey(s) === key && !!s.issue && s.issue !== 'auto-clock-out');
   }
 
   /** The clock-out time was invented, so someone has to look at the day before approving it. */
@@ -269,6 +276,7 @@ export class ShiftsummariesComponent implements OnInit {
   onStatusChange(shift: SummaryShift, status: 'not_shifted'|'shifted'|'approved'|'avoid') {
     if (!this.activeCompany) return;
     this.actionError = null;
+    this.ownLeftOut = 0;
     const payload = {
       personId: shift.personId,
       day: shift.day.substring(0, 10),
@@ -281,7 +289,7 @@ export class ShiftsummariesComponent implements OnInit {
       .pipe(finalize(() => {
         if (--this.saving > 0 || !this.hoursChanged) return;
         this.hoursChanged = false;
-        this.getShifts();
+        this.load();
       }))
       .subscribe({
         next: _ => {
@@ -293,7 +301,7 @@ export class ShiftsummariesComponent implements OnInit {
           });
         },
         error: err => {
-          this.actionError = err?.status === 409 ? 'unfinished' : 'failed';
+          this.actionError = err?.error?.code === 'own_hours' ? 'own' : err?.status === 409 ? 'unfinished' : 'failed';
           // A new object makes the status menu go back to the saved value.
           this.shiftsList = this.shiftsList.map(s => s === shift ? { ...s } : s);
           this.shifts$ = of(this.shiftsList);
@@ -337,10 +345,14 @@ export class ShiftsummariesComponent implements OnInit {
     const status = this.bulkStatus;
     const map = new Map(this.shiftsList.map(s => [this.selectionKey(s), s] as const));
     const keys = Array.from(this.selectedKeys);
+    const leftOut = status !== 'approved' ? 0 : new Set(this.shiftsList
+      .filter(s => s.ownApproval === 'another' && (s.status !== 'approved' || s.changedAfterApproval))
+      .map(s => this.selectionKey(s)).filter(k => this.selectedKeys.has(k))).size;
     keys.forEach(k => {
       const s = map.get(k);
       if (s && (status !== 'approved' || (this.canApprove(s) && !this.hasAutoClockOut(s)))) this.onStatusChange(s, status);
     });
+    this.ownLeftOut = leftOut;
   }
 
   statusLabel(status?: string): string {

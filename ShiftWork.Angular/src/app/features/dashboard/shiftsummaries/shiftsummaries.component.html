@@ -131,8 +131,11 @@
 
     <div *ngIf="actionError" class="action-error" role="alert" [ngSwitch]="actionError">
       <ng-container *ngSwitchCase="'unfinished'" i18n="@@shift_summaries.error_unfinished">Finish the clock-in and clock-out first.</ng-container>
+      <ng-container *ngSwitchCase="'own'" i18n="@@own_hours.refused">Someone else has to approve your own hours.</ng-container>
       <ng-container *ngSwitchDefault i18n="@@shift_summaries.error_save">The status wasn't saved. Try again.</ng-container>
     </div>
+
+    <p *ngIf="ownLeftOut" class="action-error" role="status" i18n="@@own_hours.left_out">Your own days left out: {{ ownLeftOut }}. Someone else has to approve them.</p>
 
     <div *ngIf="shiftsList.length > 0" class="summary-table-wrapper totals">
       <div class="totals-head">
@@ -270,6 +273,9 @@
               <span class="issue-chip" *ngIf="shift.changedAfterApproval" i18n="@@shift_summaries.changed_after_approval">Changed after approval</span>
               <span class="issue-chip" *ngIf="shift.approvedWithoutHours" i18n="@@shift_summaries.approved_without_hours">Approved before hours were kept</span>
               <span class="issue-chip" *ngIf="shift.corrected" i18n="@@shift_summaries.corrected">Corrected</span>
+              <span class="issue-chip" *ngIf="shift.ownApproval === 'another' && shift.status !== 'approved'" i18n="@@own_hours.another">Yours: someone else approves it</span>
+              <span class="issue-chip" *ngIf="shift.ownApproval === 'self' && shift.status !== 'approved'" i18n="@@own_hours.self">Yours: nobody else can approve it</span>
+              <span class="issue-chip" *ngIf="shift.approvedByThemselves" i18n="@@own_hours.by_themselves">Approved by the same person</span>
               <span [class]="statusClass(shift.status)" class="status-badge">{{ statusLabel(shift.status) }}</span>
               <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
                 <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>
@@ -328,6 +334,9 @@
               <span class="issue-chip" *ngIf="shift.changedAfterApproval" i18n="@@shift_summaries.changed_after_approval">Changed after approval</span>
               <span class="issue-chip" *ngIf="shift.approvedWithoutHours" i18n="@@shift_summaries.approved_without_hours">Approved before hours were kept</span>
               <span class="issue-chip" *ngIf="shift.corrected" i18n="@@shift_summaries.corrected">Corrected</span>
+              <span class="issue-chip" *ngIf="shift.ownApproval === 'another' && shift.status !== 'approved'" i18n="@@own_hours.another">Yours: someone else approves it</span>
+              <span class="issue-chip" *ngIf="shift.ownApproval === 'self' && shift.status !== 'approved'" i18n="@@own_hours.self">Yours: nobody else can approve it</span>
+              <span class="issue-chip" *ngIf="shift.approvedByThemselves" i18n="@@own_hours.by_themselves">Approved by the same person</span>
               <span [class]="statusClass(shift.status)" class="status-badge" style="margin-right: 0.5rem;">{{ statusLabel(shift.status) }}</span>
               <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
                 <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>

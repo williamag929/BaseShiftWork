@@ -30,6 +30,10 @@ namespace ShiftWork.Api.DTOs
         public string Status { get; set; } = "shifted";
         public int? ApprovedBy { get; set; }
         public DateTime? ApprovedAt { get; set; }
+        /// <summary>Approved by the person who worked it, because nobody else could.</summary>
+        public bool ApprovedByThemselves { get; set; }
+        /// <summary>Set on the viewer's own days: "another" must approve it, or "self" may.</summary>
+        public string? OwnApproval { get; set; }
 
         /// <summary>The day was approved, but its punches changed since, so it needs approval again.</summary>
         public bool ChangedAfterApproval { get; set; }

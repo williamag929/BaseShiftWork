@@ -247,4 +247,6 @@ export interface DayHours {
   status: string;
   issue?: string | null;
   changedAfterApproval?: boolean;
+  /** Set on your own days: another person must approve them, or you may because nobody else can. */
+  ownApproval?: 'another' | 'self' | null;
 }

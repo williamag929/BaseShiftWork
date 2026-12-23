@@ -82,7 +82,7 @@ public class ActingPersonServiceTests : IDisposable
         return controller;
     }
 
-    private ShiftSummaryApprovalsController Approvals() => new(new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock), new ActingPersonService(_w.Db));
+    private ShiftSummaryApprovalsController Approvals() => new(new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock, new OwnHoursService(_w.Db)), new ActingPersonService(_w.Db));
 
     private TimeOffRequestsController TimeOff() => new(
         _w.Db, NullLogger<TimeOffRequestsController>.Instance, new Mock<IMapper>().Object, new Mock<IPeopleService>().Object,

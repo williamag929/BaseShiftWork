@@ -28,6 +28,9 @@ export interface SummaryShift {
   status?: 'not_shifted' | 'shifted' | 'approved' | 'avoid';
   approvedBy?: number | null;
   approvedAt?: string | null;
+  approvedByThemselves?: boolean;
+  /** Set on your own days: another person must approve them, or you may because nobody else can. */
+  ownApproval?: 'another' | 'self' | null;
 }
 
 /** Days as yyyy-MM-dd, both included. */

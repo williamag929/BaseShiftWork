@@ -11,6 +11,7 @@ export interface DayShift {
 export interface TimesheetDay {
   personId: number; personName: string; day: string; version: string;
   shifts: DayShift[]; corrections: { at: string; by: string; reason: string; before: string; after: string }[];
+  ownApproval?: 'another' | 'self' | null;
 }
 
 const textOf = (date: Date | string) => (typeof date === 'string' ? date : date.toISOString());

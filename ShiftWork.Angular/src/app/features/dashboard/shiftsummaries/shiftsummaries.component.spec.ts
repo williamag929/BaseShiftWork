@@ -191,6 +191,58 @@ describe('ShiftsummariesComponent', () => {
     expect(upsert.calls.first().args[1].personId).toBe(6);
   });
 
+  const text = () => (fixture.nativeElement as HTMLElement).textContent;
+
+  it('leaves your own days out of a bulk approval when somebody else can, and counts them', () => {
+    const upsert = spyOn(TestBed.inject(SummaryShiftService), 'upsertApproval').and.callThrough();
+    show([row({ ownApproval: 'another' }), row({ ownApproval: 'another', locationId: 2 }), row({ personId: 6 })]);
+    component.toggleSelectAll(true);
+    component.applyBulk();
+    fixture.detectChanges();
+
+    expect(upsert.calls.allArgs().map(a => a[1].personId)).toEqual([6]);
+    expect(component.canApprove(component.shiftsList[0])).toBeFalse();
+    expect(text()).toContain('Your own days left out: 1');
+    expect(text()).toContain('Yours: someone else approves it');
+  });
+
+  it('counts only your own days that still needed approval, until the next action', () => {
+    show([row({ ownApproval: 'another', status: 'approved' }), row({ ownApproval: 'another', day: '2027-01-06T00:00:00Z' }), row({ personId: 6 })]);
+    component.toggleSelectAll(true);
+    component.applyBulk();
+    expect(component.ownLeftOut).toBe(1);
+
+    component.onStatusChange(component.shiftsList[2], 'shifted');
+    expect(component.ownLeftOut).toBe(0);
+
+    component.applyBulk();
+    component.getShifts();
+    expect(component.ownLeftOut).toBe(0);
+  });
+
+  it('keeps the count when the bulk approval itself reloads the hours', () => {
+    show([row({ ownApproval: 'another' }), row({ personId: 6, status: 'avoid' })]);
+    component.toggleSelectAll(true);
+    component.applyBulk();
+    expect(component.ownLeftOut).toBe(1);
+  });
+
+  it('says when your own day is approved by you, before and after', () => {
+    show([row({ ownApproval: 'self' })]);
+    expect(component.canApprove(component.shiftsList[0])).toBeTrue();
+    expect(text()).toContain('Yours: nobody else can approve it');
+    show([row({ status: 'approved', approvedByThemselves: true })]);
+    expect(text()).toContain('Approved by the same person');
+  });
+
+  it('says why the server refused your own day', () => {
+    spyOn(TestBed.inject(SummaryShiftService), 'upsertApproval').and.returnValue(throwError(() => ({ status: 403, error: { code: 'own_hours' } })));
+    show([row({})]);
+    component.onStatusChange(component.shiftsList[0], 'approved');
+    fixture.detectChanges();
+    expect(text()).toContain('Someone else has to approve your own hours');
+  });
+
   it('sends the calendar day as it is and updates every site of that day', () => {
     const upsert = spyOn(TestBed.inject(SummaryShiftService), 'upsertApproval').and.callThrough();
     show([row({ changedAfterApproval: true }), row({ locationId: 2 })]);
