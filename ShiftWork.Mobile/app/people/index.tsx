@@ -14,7 +14,7 @@ export default function PeopleScreen() {
   const { can } = useAccess();
   const { data, isLoading, isError } = usePeople();
   return (
-    <ManagePage back="/(tabs)/profile">
+    <ManagePage back="/(tabs)/profile" toOpener>
       <Title title={t('staff.title')} />
       {can('people.create') && <Button label={t('staff.add')} onPress={() => router.push('/people/new' as any)} />}
       {isLoading && <ActivityIndicator color={colors.primary} />}

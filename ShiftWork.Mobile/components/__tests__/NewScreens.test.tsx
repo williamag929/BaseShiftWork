@@ -88,6 +88,18 @@ describe('today', () => {
     expect(screen.queryByText('Pedidos de tiempo libre')).toBeNull();
   });
 
+  it.each([
+    ['people.read', 'Personas', 'Sitios', '/people'],
+    ['locations.read', 'Sitios', 'Personas', '/sites'],
+  ])('by hand, %s opens its own list and not the other', async (permission, shown, hidden, path) => {
+    answers.claims = { permissions: [permission] };
+    useModeStore.setState({ mode: 'hand' });
+    await show(<TodayScreen />);
+    expect(screen.queryByText(hidden)).toBeNull();
+    await press(shown);
+    expect(mockRouter.push).toHaveBeenCalledWith(path);
+  });
+
   it('gives a manager one decision at a time and sends the answer', async () => {
     answers.claims = { permissions: MANAGER };
     answers['timeoff-requests'] = [

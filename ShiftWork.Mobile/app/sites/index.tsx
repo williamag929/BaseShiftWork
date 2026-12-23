@@ -14,7 +14,7 @@ export default function SitesScreen() {
   const { can } = useAccess();
   const { data, isLoading, isError } = useSites();
   return (
-    <ManagePage back="/(tabs)/profile">
+    <ManagePage back="/(tabs)/profile" toOpener>
       <Title title={t('sites.title')} />
       {can('locations.create') && <Button label={t('sites.add')} onPress={() => router.push('/sites/new' as any)} />}
       {isLoading && <ActivityIndicator color={colors.primary} />}

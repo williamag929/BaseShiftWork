@@ -39,6 +39,7 @@ import * as Location from 'expo-location';
 import { type ReactElement } from 'react';
 import { Alert } from 'react-native';
 import PeopleScreen from '@/app/people';
+import SitesScreen from '@/app/sites';
 import PersonScreen from '@/app/people/[id]';
 import NewPersonScreen from '@/app/people/new';
 import SiteScreen from '@/app/sites/[id]';
@@ -610,4 +611,12 @@ it('forgets the lost try when the email changes', async () => {
   await press('Agregar y enviar invitación');
   expect(mockRouter.replace).not.toHaveBeenCalledWith('/people/12');
   expect(api.post).toHaveBeenCalledWith('/api/companies/1/people', expect.objectContaining({ email: 'otra@obra.com' }));
+});
+
+it.each([['people', PeopleScreen], ['sites', SitesScreen]])('goes back from %s to whichever screen opened it', async (_name, Screen) => {
+  Object.assign(mockRouter, { canGoBack: () => true, back: jest.fn() });
+  await show(<Screen />);
+  await press('Volver');
+  expect((mockRouter as any).back).toHaveBeenCalled();
+  expect(mockRouter.dismissTo).not.toHaveBeenCalled();
 });
