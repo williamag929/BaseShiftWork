@@ -5,6 +5,7 @@ import { Observable, throwError, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { PlanLimitError } from '../errors/plan-limit.error';
+import { LastAdminError } from '../errors/last-admin.error';
 
 @Injectable({
   providedIn: 'root'
@@ -118,8 +119,8 @@ export class PeopleService {
   }
 
   private handleError(error: HttpErrorResponse) {
-    const planLimit = PlanLimitError.from(error);
-    if (planLimit) return throwError(() => planLimit);
+    const known = PlanLimitError.from(error) ?? LastAdminError.from(error);
+    if (known) return throwError(() => known);
 
     let errorMessage = 'Unknown error!';
     if (error.error instanceof ErrorEvent) {

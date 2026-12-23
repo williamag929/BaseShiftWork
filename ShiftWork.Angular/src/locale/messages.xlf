@@ -4918,6 +4918,9 @@ What would you like to do?</source>
       <trans-unit id="account.problem.email_not_verified" datatype="html">
         <source>Confirm your email first.</source>
       </trans-unit>
+      <trans-unit id="account.problem.last_admin" datatype="html">
+        <source>This is the only administrator who can sign in. Give somebody else the Admin role first.</source>
+      </trans-unit>
       <trans-unit id="account.problem.unknown" datatype="html">
         <source>Something went wrong. Try again.</source>
       </trans-unit>

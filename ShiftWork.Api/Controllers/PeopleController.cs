@@ -298,6 +298,10 @@ namespace ShiftWork.Api.Controllers
 
                 return Ok(updatedPersonDto);
             }
+            catch (LastAdminException ex)
+            {
+                return Conflict(ex.ToResponseBody());
+            }
             catch (PlanLimitExceededException ex)
             {
                 return Conflict(ex.ToResponseBody());
@@ -357,6 +361,10 @@ namespace ShiftWork.Api.Controllers
 
                 return Ok(_mapper.Map<PersonDto>(updatedPerson));
             }
+            catch (LastAdminException ex)
+            {
+                return Conflict(ex.ToResponseBody());
+            }
             catch (PlanLimitExceededException ex)
             {
                 return Conflict(ex.ToResponseBody());
@@ -390,6 +398,10 @@ namespace ShiftWork.Api.Controllers
                 _memoryCache.Remove($"person_{companyId}_{personId}");
 
                 return NoContent();
+            }
+            catch (LastAdminException ex)
+            {
+                return Conflict(ex.ToResponseBody());
             }
             catch (Exception ex)
             {
@@ -435,6 +447,10 @@ namespace ShiftWork.Api.Controllers
                 var updatedPersonDto = _mapper.Map<PersonDto>(updatedPerson);
 
                 return Ok(updatedPersonDto);
+            }
+            catch (LastAdminException ex)
+            {
+                return Conflict(ex.ToResponseBody());
             }
             catch (PlanLimitExceededException ex)
             {

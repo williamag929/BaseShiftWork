@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
-import { Field, FormScreen } from '@/components/screens/account/FormScreen';
+import { Field, FormError, FormScreen } from '@/components/screens/account/FormScreen';
 import { useTranslation } from '@/i18n';
 import { accountService } from '@/services/account.service';
 import { colors, radius, spacing } from '@/styles/tokens';
 import { accountError } from '@/utils/accountError';
 import { loginSchema } from '@/utils/schemas/auth';
+import { phoneZone, placeName, searchZones, timeThere } from '@/utils/zonePick';
 
-const RESEND_SECONDS = 60;
+// The server sends nothing again within this time, and keeps only a hash of the link it sent.
+const RESEND_SECONDS = 600;
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const isEmail = (text: string) => loginSchema.shape.email.safeParse(text.trim()).success;
 
 /**
@@ -27,67 +30,96 @@ export default function CreateCompanyScreen() {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [wait, setWait] = useState(0);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [zone, setZone] = useState(phoneZone);
+  const [search, setSearch] = useState<string | null>(null);
+  // Counted against the clock: timers stop while the person is away reading the email.
+  const [until, setUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const wait = Math.max(0, Math.ceil((until - now) / 1000));
 
   useEffect(() => {
     if (!wait) return;
-    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    const timer = setTimeout(() => setNow(Date.now()), 1000);
     return () => clearTimeout(timer);
-  }, [wait]);
+  }, [wait, now]);
+
+  const startWait = () => { const from = Date.now(); setNow(from); setUntil(from + RESEND_SECONDS * 1000); };
+  const fail = (message: string) => { setError(message); AccessibilityInfo.announceForAccessibility(message); };
 
   const run = async (action: () => Promise<unknown>) => {
     if (loading) return;
     setLoading(true);
     setError(null);
-    try { await action(); } catch (e) { setError(accountError(t, e)); } finally { setLoading(false); }
+    try { await action(); } catch (e) { fail(accountError(t, e)); } finally { setLoading(false); }
   };
 
   const create = () => {
     const missing = !name.trim() ? 'name_needed' : !isEmail(email) ? 'email_needed' : !company.trim() ? 'company_needed'
-      : companyEmail !== null && !isEmail(companyEmail) ? 'company_email_needed' : null;
-    if (missing) { setError(t(`create_company.${missing}`)); return; }
+      : companyEmail !== null && !isEmail(companyEmail) ? 'company_email_needed' : !zone ? 'zone_needed' : null;
+    if (missing) { fail(t(`create_company.${missing}`)); return; }
+    const address = email.trim();
+    // The server answers the same and sends nothing: the link already sent is the one to open.
+    if (wait && address.toLowerCase() === sentTo?.toLowerCase()) { setError(null); setSent(true); return; }
     void run(async () => {
       await accountService.signUp({
-        email: email.trim(), displayName: name.trim(), companyName: company.trim(), companyEmail: (companyEmail ?? email).trim(),
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', language: locale.slice(0, 2), ownerIsEmployee: true,
+        email: address, displayName: name.trim(), companyName: company.trim(), companyEmail: (companyEmail ?? email).trim(),
+        timeZone: zone!, language: locale.slice(0, 2), ownerIsEmployee: true,
       });
+      setSentTo(address);
       setSent(true);
-      setWait(RESEND_SECONDS);
+      startWait();
     });
   };
-  const resend = () => run(async () => { await accountService.resendVerification(email.trim()); setWait(RESEND_SECONDS); });
+  const resend = () => run(async () => { await accountService.resendVerification(sentTo!); startWait(); });
   const toSignIn = () => (router.canGoBack() ? router.back() : router.replace('/(auth)/login' as any));
 
   if (sent) {
     return (
-      <FormScreen title={t('create_company.sent_title')} text={t('create_company.sent', { email: email.trim() })} error={error}>
+      <FormScreen title={t('create_company.sent_title')} text={t('create_company.sent', { email: sentTo! })}>
+        <Text style={s.step}>{t('create_company.resend_note')}</Text>
         <Button label={t('create_company.confirmed')} onPress={toSignIn} />
-        <Button variant="secondary" label={wait ? t('create_company.resend_wait', { seconds: wait }) : t('create_company.resend')} onPress={resend} disabled={wait > 0} loading={loading} />
+        <FormError error={error} />
+        <Button variant="secondary" label={wait ? t('create_company.resend_wait', { time: clock(wait) }) : t('create_company.resend')} onPress={resend} disabled={wait > 0} loading={loading} />
         <Button variant="ghost" label={t('create_company.correct')} onPress={() => { setSent(false); setError(null); }} />
       </FormScreen>
     );
   }
 
-  const time = new Date().toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  const first = sentTo !== null;
   const steps = [
     t('create_company.step_link', { email: email.trim() || t('create_company.your_email') }),
     t('create_company.step_company', { company: company.trim() || t('create_company.your_company') }),
-    t('create_company.step_time', { time }),
+    t('create_company.step_defaults'),
     t('create_company.step_safe'),
   ];
+  const stands = (label: string, value: string) => <Text style={s.step}>{`${t(label)}: ${value.trim()}`}</Text>;
 
   return (
-    <FormScreen title={t('create_company.title')} error={error}>
-      <Field label={t('create_company.name')} value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" />
+    <FormScreen title={t('create_company.title')}>
+      {first && <Text style={s.step}>{t('create_company.stands')}</Text>}
+      {first ? stands('create_company.name', name) : <Field label={t('create_company.name')} value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" />}
       <Field label={t('create_company.email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
-      <Field label={t('create_company.company')} value={company} onChangeText={setCompany} autoCapitalize="words" />
-      {companyEmail === null
-        ? <Button variant="ghost" label={t('create_company.other_email')} onPress={() => setCompanyEmail('')} />
-        : <Field label={t('create_company.company_email')} value={companyEmail} onChangeText={setCompanyEmail} keyboardType="email-address" />}
+      {first ? stands('create_company.company', company) : <Field label={t('create_company.company')} value={company} onChangeText={setCompany} autoCapitalize="words" />}
+      {first ? companyEmail !== null && stands('create_company.company_email', companyEmail)
+        : companyEmail === null
+          ? <Button variant="ghost" label={t('create_company.other_email')} onPress={() => setCompanyEmail('')} />
+          : <Field label={t('create_company.company_email')} value={companyEmail} onChangeText={setCompanyEmail} keyboardType="email-address" />}
+      <Text style={s.step}>{zone ? t('create_company.time_line', { place: placeName(zone, locale), time: timeThere(zone, locale) }) : t('create_company.zone_unknown')}</Text>
+      {!first && search === null && <Button variant="ghost" label={t(zone ? 'create_company.change_zone' : 'create_company.choose_zone')} onPress={() => setSearch('')} />}
+      {search !== null && (
+        <View>
+          <Field label={t('create_company.zone_search')} value={search} onChangeText={setSearch} />
+          {searchZones(search, locale).map((option) => (
+            <Button key={option} variant="ghost" label={placeName(option, locale)} onPress={() => { setZone(option); setSearch(null); setError(null); }} />
+          ))}
+        </View>
+      )}
       <View style={s.plan}>
         <Text style={s.heading}>{t('create_company.what_happens')}</Text>
         {steps.map((step, i) => <Text key={i} style={s.step}>{`${i + 1}. ${step}`}</Text>)}
       </View>
+      <FormError error={error} />
       <Button label={t('create_company.send')} onPress={create} loading={loading} />
       <Button variant="ghost" label={t('create_company.back')} onPress={toSignIn} />
     </FormScreen>

@@ -92,6 +92,8 @@ namespace ShiftWork.Api.Services
                 && !PlanEnforcementService.IsActiveStatus(persistedStatus)
                 && PlanEnforcementService.IsActiveStatus(person.Status))
                 await _planEnforcement.EnsureCanActivateEmployeeAsync(existingPerson.CompanyId);
+            if (IsInactive(person.Status) && !IsInactive(persistedStatus))
+                await LastAdmin.KeepOneWithoutAsync(_context, existingPerson);
 
             // Update properties individually so EF Core tracks which fields changed
             existingPerson.Name = person.Name;
@@ -133,6 +135,8 @@ namespace ShiftWork.Api.Services
                 return false;
             }
 
+            await LastAdmin.KeepOneWithoutAsync(_context, person);
+
             // To prevent referential integrity errors, we must first remove the records
             // from the join table (PersonCrews) before deleting the Person.
             var personCrews = _context.PersonCrews.Where(pc => pc.PersonId == personId);
@@ -163,6 +167,8 @@ namespace ShiftWork.Api.Services
                     && !PlanEnforcementService.IsActiveStatus(person.Status)
                     && PlanEnforcementService.IsActiveStatus(status))
                     await _planEnforcement.EnsureCanActivateEmployeeAsync(person.CompanyId);
+                if (IsInactive(status) && !IsInactive(person.Status))
+                    await LastAdmin.KeepOneWithoutAsync(_context, person);
 
                 person.Status = status;
                 await _context.SaveChangesAsync();
@@ -170,6 +176,8 @@ namespace ShiftWork.Api.Services
             }
             return person;
         }
+
+        private static bool IsInactive(string? status) => string.Equals(status, "Inactive", StringComparison.OrdinalIgnoreCase);
 
         public async Task<string?> GetPersonStatus(int personId)
         {

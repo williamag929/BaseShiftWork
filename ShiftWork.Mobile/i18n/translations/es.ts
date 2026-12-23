@@ -1771,6 +1771,7 @@ export default {
       "too_short": "Usa 10 caracteres o más.",
       "too_common": "Mucha gente usa esa contraseña. Elige otra.",
       "same_as_email": "Tu contraseña no puede ser tu correo.",
+      "invalid_time_zone": "Elige la zona horaria de la empresa.",
       "email_not_verified": "Primero confirma tu correo.",
       "mismatch": "Las dos contraseñas son distintas.",
       "unknown": "Algo salió mal. Prueba otra vez."
@@ -2128,7 +2129,15 @@ export default {
     "your_company": "tu empresa",
     "step_link": "Te enviamos un enlace a {{email}}. Lo abres y eliges tu contraseña.",
     "step_company": "Loqzen crea {{company}} con 14 días de prueba y datos de ejemplo. Quedas como administrador y puedes marcar.",
-    "step_time": "Usa la hora de este teléfono (ahora {{time}}). Puedes cambiarla en la web.",
+    "step_defaults": "La semana empieza el domingo y las horas extra cuentan después de 40 h. Puedes cambiarlo, y la zona horaria, en la web.",
+    "time_line": "Hora de {{place}}, ahora {{time}}",
+    "change_zone": "Cambiar",
+    "choose_zone": "Elegir zona horaria",
+    "zone_search": "Busca tu ciudad o país",
+    "zone_unknown": "No pudimos leer la zona horaria de este teléfono. Elige la tuya.",
+    "zone_needed": "Elige la zona horaria de la empresa.",
+    "stands": "Estos primeros datos quedan como los enviaste. Puedes cambiarlos después de entrar.",
+    "resend_note": "Si no llega, podemos enviar otro enlace 10 minutos después del anterior.",
     "step_safe": "Las tabletas nuevas necesitan un código de activación, y al entrar por primera vez configuras un segundo paso con una app de autenticación.",
     "send": "Envíame el enlace",
     "back": "Volver a entrar",
@@ -2140,7 +2149,7 @@ export default {
     "sent": "Te enviamos un enlace a {{email}}. Ábrelo para elegir tu contraseña y vuelve a entrar. Si ya tenías cuenta, el correo te dice cómo entrar.",
     "confirmed": "Ya elegí mi contraseña: entrar",
     "resend": "Enviarlo otra vez",
-    "resend_wait": "Enviarlo otra vez en {{seconds}} s",
+    "resend_wait": "Enviarlo otra vez en {{time}}",
     "correct": "Usar otro correo"
   }
 } as const;

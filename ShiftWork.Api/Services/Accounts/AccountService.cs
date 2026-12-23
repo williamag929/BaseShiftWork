@@ -117,6 +117,7 @@ namespace ShiftWork.Api.Services.Accounts
         {
             if (!IsEmail(request.Email) || !IsEmail(request.CompanyEmail) || Missing(request.DisplayName, 200) || Missing(request.CompanyName, 200) || Missing(request.TimeZone, 100))
                 return AccountResult.Problem(400, "missing_fields");
+            if (!LineupTime.TryResolve(request.TimeZone.Trim(), out _)) return AccountResult.Problem(400, "invalid_time_zone");
             var account = await FindByEmailAsync(request.Email);
             if (account != null && (account.PasswordHash != null || account.MustResetPassword))
             {
@@ -156,7 +157,14 @@ namespace ShiftWork.Api.Services.Accounts
         public async Task<AccountResult> VerifyEmailAsync(string token, string? password, string? client = null, string? device = null, string? address = null)
         {
             var found = await _tokens.FindAsync(token, TokenPurpose.Verify);
-            if (found == null) return AccountResult.BadLink;
+            if (found == null)
+            {
+                // The reply to the first time can be lost. A link spent without confirming stays "not valid".
+                var spent = await _tokens.FindSpentAsync(token, TokenPurpose.Verify);
+                return spent?.Account is { EmailConfirmed: true, PasswordHash: not null }
+                    ? AccountResult.Problem(409, "already_confirmed")
+                    : AccountResult.BadLink;
+            }
             var account = found.Account;
             if (account.PasswordHash == null)
             {

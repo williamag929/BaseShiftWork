@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { LastAdminError } from 'src/app/core/errors/last-admin.error';
 import { FormGroup, FormBuilder, Validators } from '@angular/forms';
 import { People } from 'src/app/core/models/people.model';
 import { PeopleService } from 'src/app/core/services/people.service';
@@ -164,7 +165,7 @@ export class PeopleComponent implements OnInit {
           this.toastr.success('Person updated successfully.');
           this.cancelEdit();
         },
-        (err) => { if (!this.planLimitPrompt.handle(err)) this.toastr.error('Failed to update person.'); }
+        (err) => { if (!this.planLimitPrompt.handle(err)) this.toastr.error(err instanceof LastAdminError ? err.message : 'Failed to update person.'); }
       );
     } else {
       const newPerson: People = {

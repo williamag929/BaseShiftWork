@@ -26,6 +26,9 @@ namespace ShiftWork.Api.Services.Accounts
         /// <summary>The open token, still unused, or null.</summary>
         Task<AccountToken?> FindAsync(string token, params string[] purposes);
 
+        /// <summary>The token already used and not yet expired, or null. Only whoever holds the link can ask.</summary>
+        Task<AccountToken?> FindSpentAsync(string token, string purpose);
+
         /// <summary>Marks it used. False when another request was first.</summary>
         Task<bool> UseAsync(AccountToken token);
 
@@ -81,6 +84,15 @@ namespace ShiftWork.Api.Services.Accounts
             var now = Now;
             return await _db.AccountTokens.Include(t => t.Account)
                 .FirstOrDefaultAsync(t => t.Hash == hash && purposes.Contains(t.Purpose) && t.UsedAt == null && t.ExpiresAt > now);
+        }
+
+        public async Task<AccountToken?> FindSpentAsync(string token, string purpose)
+        {
+            if (string.IsNullOrEmpty(token)) return null;
+            var hash = SecretToken.Hash(token);
+            var now = Now;
+            return await _db.AccountTokens.Include(t => t.Account)
+                .FirstOrDefaultAsync(t => t.Hash == hash && t.Purpose == purpose && t.UsedAt != null && t.ExpiresAt > now);
         }
 
         public async Task<bool> UseAsync(AccountToken token)

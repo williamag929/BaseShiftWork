@@ -90,6 +90,7 @@ namespace ShiftWork.Api.Services
             var companyUser = await _context.CompanyUsers.FindAsync(uid);
             if (companyUser == null) return false;
 
+            await LastAdmin.KeepOneAsync(_context, companyUser.CompanyId, u => u.CompanyUserId == companyUser.CompanyUserId);
             _context.CompanyUsers.Remove(companyUser);
             await _context.SaveChangesAsync();
             return true;
@@ -101,6 +102,8 @@ namespace ShiftWork.Api.Services
                 .FirstOrDefaultAsync(cu => cu.CompanyUserId == companyUserId);
             if (companyUser == null) return null;
 
+            if (!isActive)
+                await LastAdmin.KeepOneAsync(_context, companyUser.CompanyId, u => u.CompanyUserId == companyUserId);
             companyUser.IsActive = isActive;
             companyUser.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();

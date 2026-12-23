@@ -6568,6 +6568,10 @@ What would you like to do?</source>
         <source>Confirm your email first.</source>
         <target state="translated">Primero confirma tu correo.</target>
       </trans-unit>
+      <trans-unit id="account.problem.last_admin" datatype="html">
+        <source>This is the only administrator who can sign in. Give somebody else the Admin role first.</source>
+        <target>Es el único administrador que puede entrar. Primero dale el rol Admin a otra persona.</target>
+      </trans-unit>
       <trans-unit id="account.problem.unknown" datatype="html">
         <source>Something went wrong. Try again.</source>
         <target state="translated">Algo salió mal. Prueba otra vez.</target>
