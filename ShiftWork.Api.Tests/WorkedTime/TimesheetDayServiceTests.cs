@@ -25,6 +25,35 @@ public class TimesheetDayServiceTests : IDisposable
 
     public void Dispose() => _w.Dispose();
 
+    [Fact]
+    public async Task TheDay_CarriesThePhotoOfEachPunch()
+    {
+        _w.Punch(5, "clockin", Utc(1, 5, 7), SiteA).PhotoUrl = "https://photos/in.jpg";
+        _w.Punch(5, "clockout", Utc(1, 5, 15), SiteA);
+
+        var photos = Assert.Single((await Read()).Shifts).Photos!;
+
+        Assert.Equal(new[] { ("clockin", "https://photos/in.jpg"), ("clockout", (string?)null) }, photos.Select(p => (p.Punch, p.PhotoUrl)));
+    }
+
+    [Fact]
+    public async Task ACorrectedTime_StillSaysWhenItsPhotoWasTaken()
+    {
+        _w.Punch(5, "clockin", Utc(1, 5, 7, 12), SiteA).PhotoUrl = "https://photos/in.jpg";
+        _w.Punch(5, "clockout", Utc(1, 5, 15), SiteA);
+        var day = await Read();
+        Assert.All(Assert.Single(day.Shifts).Photos!, p => Assert.Null(p.TakenAt));
+
+        day = (await Save(day, Same(day.Shifts[0]) with { Start = "07:00" })).Day!;
+        day = (await Save(day, Same(day.Shifts[0]) with { Start = "06:45" })).Day!;
+
+        Assert.Equal(new[] { "07:12", null }, Assert.Single(day.Shifts).Photos!.Select(p => p.TakenAt));
+    }
+
+    [Fact]
+    public void ADevice_CannotSayWhenItsPhotoWasTaken() =>
+        Assert.Equal("{}", PunchMarks.Remove("{\"photoAt\":\"2027-01-05T12:00:00Z\"}"));
+
     private async Task<TimesheetDayDto> Read(DateOnly? day = null)
     {
         await _w.Db.SaveChangesAsync();
@@ -438,7 +467,7 @@ public class TimesheetDayServiceTests : IDisposable
     {
         _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
         var day = await Read();
-        await new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock).SetAsync(CompanyId,
+        await new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock, new OwnHoursService(_w.Db)).SetAsync(CompanyId,
             new UpdateShiftSummaryApprovalRequest { PersonId = 5, Day = new DateTime(2027, 1, 5), Status = "approved" }, new ActingPerson(9, null));
         await Save(day, Same(day.Shifts[0]) with { BreakMinutes = 0 });
 

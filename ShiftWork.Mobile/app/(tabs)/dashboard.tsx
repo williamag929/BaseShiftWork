@@ -96,7 +96,7 @@ function MyDay() {
 function ManagerToday() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { list, busy, loading, failed, toReview, odd } = useDecisions();
+  const { list, busy, loading, failed, toReview, odd, ownWaiting } = useDecisions();
   const [later, setLater] = useState<string[]>([]);
   const open = list.filter((d) => !later.includes(d.id));
   const [first] = open;
@@ -111,6 +111,7 @@ function ManagerToday() {
       {loading && <ActivityIndicator color={colors.primary} />}
       {!!first && <DecisionCard decision={first} busy={busy} onLater={() => setLater((ids) => [...ids, first.id])} />}
       {later.length > 0 && !first && <Button variant="secondary" label={t('decide.show_later')} onPress={() => setLater([])} />}
+      {ownWaiting > 0 && <Quiet>{t(ownWaiting === 1 ? 'decide.own_one' : 'decide.own', { count: ownWaiting })}</Quiet>}
       <OddDays days={odd} />
       {!odd.length && toReview > 0 && <Quiet>{t(toReview === 1 ? 'decide.review_one' : 'decide.review', { count: toReview })}</Quiet>}
       <H2>{t('today.your_shift')}</H2>
@@ -128,6 +129,8 @@ function ByHand() {
   const { t } = useTranslation();
   const router = useRouter();
   const { can, manages } = useAccess();
+  const adds = can('people.create') || can('people.update');
+  const builds = can('locations.create') || can('locations.update');
   const talks = usePendingSafety();
   const bulletins = useUnreadBulletins();
   const balance = usePtoBalance();
@@ -163,6 +166,15 @@ function ByHand() {
         {manages && <Row icon="calendar-outline" title={t('schedule.mine')} onPress={() => router.navigate(go('schedule'))} />}
         {manages && <Row icon="person-outline" title={t('tabs.profile')} onPress={() => router.navigate(go('profile'))} />}
       </Rows>
+      {(adds || builds) && (
+        <>
+          <H2>{t('profile.company')}</H2>
+          <Rows>
+            {adds && <Row icon="people-outline" title={t('staff.title')} onPress={() => router.push('/people' as any)} />}
+            {builds && <Row icon="location-outline" title={t('sites.title')} onPress={() => router.push('/sites' as any)} />}
+          </Rows>
+        </>
+      )}
     </>
   );
 }

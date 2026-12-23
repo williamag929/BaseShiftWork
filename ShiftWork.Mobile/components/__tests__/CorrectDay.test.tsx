@@ -349,3 +349,30 @@ it('drops the question when the day has another version', async () => {
   await settle();
   expect(screen.queryByText('Sí, las horas están bien')).toBeNull();
 });
+
+it('their own day can be corrected but not approved when somebody else can', async () => {
+  day = { ...day, ownApproval: 'another' };
+  await show();
+  expect(screen.getByText('Son tus horas: las tiene que aprobar otra persona. Puedes corregirlas.')).toBeTruthy();
+  expect(screen.queryByText('Guardar y aprobar')).toBeNull();
+  await press('Guardar');
+  expect(api.put).toHaveBeenCalledTimes(1);
+  expect(api.put.mock.calls[0][0]).toBe(URL);
+});
+
+it('their own day says the record will show it when nobody else can approve', async () => {
+  day = { ...day, ownApproval: 'self' };
+  await show();
+  expect(screen.getByText('Nadie más puede aprobar tus horas. Quedará registrado que las aprobaste tú.')).toBeTruthy();
+  expect(screen.getByText('Guardar y aprobar')).toBeTruthy();
+});
+
+it('says why the server refused to approve their own day', async () => {
+  api.put.mockImplementation(async (url: string) => {
+    if (url.includes('shiftsummaryapprovals')) throw { statusCode: 403, code: 'own_hours' };
+    return { ...day, version: 'v2' };
+  });
+  await show();
+  await press('Guardar y aprobar');
+  expect(screen.getByText('La hora se guardó. Otra persona tiene que aprobar tus propias horas.')).toBeTruthy();
+});

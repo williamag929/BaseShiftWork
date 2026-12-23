@@ -79,8 +79,38 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
     return this.asked?.times === JSON.stringify(this.shifts) ? this.asked : null;
   }
 
-  get canApprove(): boolean {
+  private get approves(): boolean {
     return this.permissions.hasPermission('shift-summary-approvals.update');
+  }
+
+  get canApprove(): boolean {
+    return this.approves && this.data?.ownApproval !== 'another';
+  }
+
+  /** Why your own day can't be approved by you, or what the record will say when you do. */
+  get ownHours(): 'another' | 'self' | null {
+    return this.approves ? this.data?.ownApproval ?? null : null;
+  }
+
+  /** The photo shown larger. */
+  large: { url: string; alt: string } | null = null;
+  readonly brokenPhotos = new Set<string>();
+  @ViewChild('photoDialog') photoDialog!: ElementRef<HTMLDialogElement>;
+
+  hasPhoto(s: { photos?: { photoUrl: string | null }[] | null }): boolean {
+    return !!s.photos?.some(p => !!p.photoUrl);
+  }
+
+  photoAlt(punch: 'clockin' | 'clockout'): string {
+    const name = this.data?.personName ?? '';
+    return punch === 'clockin'
+      ? $localize`:@@day_correction.photo_in:Photo at clock-in, ${name}:name:`
+      : $localize`:@@day_correction.photo_out:Photo at clock-out, ${name}:name:`;
+  }
+
+  enlarge(url: string, punch: 'clockin' | 'clockout'): void {
+    this.large = { url, alt: this.photoAlt(punch) };
+    this.photoDialog.nativeElement.showModal();
   }
 
   get complete(): boolean {
@@ -136,8 +166,8 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
     try {
       if (approve) await firstValueFrom(this.approvals.upsertApproval(this.companyId, { personId: this.personId, day: this.day, status: 'approved' }));
       this.close();
-    } catch {
-      this.fail('approve');
+    } catch (e: any) {
+      this.fail(e?.error?.code === 'own_hours' ? 'own' : 'approve');
     } finally {
       this.busy = false;
     }
@@ -170,6 +200,7 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
       location: $localize`:@@day_correction.error_location:Choose the job site of each shift.`,
       reason: $localize`:@@day_correction.error_reason:Write why you are changing the times.`,
       nothing: $localize`:@@day_correction.error_nothing:There is nothing to change.`,
+      own: $localize`:@@own_hours.refused:Someone else has to approve your own hours.`,
       approve: $localize`:@@day_correction.error_approve:The times were saved, but the day wasn't approved. Approve it from the list.`,
     }[code] ?? $localize`:@@day_correction.error_save:The times weren't saved. Try again.`;
   }

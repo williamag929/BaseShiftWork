@@ -129,6 +129,7 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
       <Draft>
         {facts.map((f) => <Fact key={f}>{f}</Fact>)}
         {notes.map((n) => <Fact key={n} note>{n}</Fact>)}
+        {!!c.own && <Fact note>{t(`correct.own_${c.own}`)}</Fact>}
         {card.map((p, i) => (
           <View key={`${p.clockInId}|${p.clockOutId}`} style={s.shift}>
             <H2>{[t('correct.shift', { count: i + 1 }), siteName(p.locationId)].filter(Boolean).join(', ')}</H2>
@@ -169,6 +170,7 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
     <>
       {mode === 'assistant' && !proposed && found.shifts.some((x) => x.issue === 'auto-clock-out' || (x.issue !== 'open' && !(x.start && x.end))) && <Quiet>{t('correct.no_proposal')}</Quiet>}
       {notes.map((n) => <Fact key={n} note>{n}</Fact>)}
+      {!!c.own && <Fact note>{t(`correct.own_${c.own}`)}</Fact>}
       {shifts.map((shift, index) => (
         <Panel key={`${shift.clockInId}|${shift.clockOutId}|${index}`}>
           <H2>{t('correct.shift', { count: index + 1 })}</H2>

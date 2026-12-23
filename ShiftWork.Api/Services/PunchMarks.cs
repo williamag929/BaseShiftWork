@@ -17,7 +17,7 @@ namespace ShiftWork.Api.Services
     /// </summary>
     public static class PunchMarks
     {
-        private static readonly string[] CorrectionKeys = { "manualclockin", "manualclockout", "autoclockout", "breakminutes" };
+        private static readonly string[] CorrectionKeys = { "manualclockin", "manualclockout", "autoclockout", "breakminutes", "photoat" };
 
         private static string Name(string key) => key.ToLowerInvariant();
 

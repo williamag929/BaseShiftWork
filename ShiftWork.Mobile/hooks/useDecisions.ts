@@ -124,6 +124,7 @@ export function useDecisions() {
         { text: t('decide.complete') },
         { text: t('decide.total', { hours: num(rows.reduce((sum, r) => sum + r.totalHours, 0)) }) },
         { text: rows.map((r) => `${r.personName} ${num(r.totalHours)}`).join(', ') },
+        ...(rows.some((r) => r.ownApproval === 'self') ? [{ text: t('decide.own_self') }] : []),
       ],
       yes: t(rows.length === 1 ? 'decide.approve_one' : 'decide.approve_all', { count: rows.length }),
       approve: act(async () => {
@@ -199,6 +200,7 @@ export function useDecisions() {
     toReview: hours.data?.toReview ?? 0,
     odd: correctsHours ? hours.data?.odd ?? [] : [],
     working: hours.data?.working ?? [],
+    ownWaiting: approvesHours ? hours.data?.mine.length ?? 0 : 0,
     correctsHours,
     loading: (seesTimeOff && timeOff.isLoading) || (seesHours && hours.isLoading) || proposals.loading,
     failed: timeOff.isError || hours.isError,

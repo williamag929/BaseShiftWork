@@ -12,8 +12,14 @@ namespace ShiftWork.Api.Controllers
         private readonly IScheduleShiftSummaryService _scheduleShiftSummaryService;
         private readonly IOvertimeOutlookService _outlook;
 
-        public ScheduleShiftSummariesController(IScheduleShiftSummaryService scheduleShiftSummaryService, IOvertimeOutlookService outlook)
+        private readonly IOwnHoursService _ownHours;
+        private readonly IActingPersonService _actingPerson;
+
+        public ScheduleShiftSummariesController(IScheduleShiftSummaryService scheduleShiftSummaryService, IOvertimeOutlookService outlook,
+            IOwnHoursService ownHours, IActingPersonService actingPerson)
         {
+            _ownHours = ownHours;
+            _actingPerson = actingPerson;
             _scheduleShiftSummaryService = scheduleShiftSummaryService;
             _outlook = outlook;
         }
@@ -23,6 +29,8 @@ namespace ShiftWork.Api.Controllers
         public async Task<IActionResult> Get(string companyId, [FromQuery] DateTime startDate, [FromQuery] DateTime endDate, [FromQuery] int? locationId, [FromQuery] int? personId)
         {
             var summary = await _scheduleShiftSummaryService.GetScheduleShiftSummary(companyId, startDate, endDate, locationId, personId);
+            var own = await _ownHours.ForAsync(companyId, await _actingPerson.ResolveAsync(User, companyId));
+            foreach (var row in summary) row.OwnApproval = own.Approval(row.PersonId);
             return Ok(summary);
         }
 
