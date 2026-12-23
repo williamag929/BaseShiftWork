@@ -36,7 +36,7 @@ export class AdminPasswordDialogComponent {
 
   onVerify(): void {
     if (!this.password) {
-      this.errorMessage = 'Please enter a password';
+      this.errorMessage = $localize`:@@kiosk_admin_pwd.required:Enter the password.`;
       return;
     }
 
@@ -44,11 +44,11 @@ export class AdminPasswordDialogComponent {
     this.errorMessage = '';
 
     const companyId = this.data?.companyId || '';
-    this.http.post<{ verified: boolean }>(`${this.apiUrl}/kiosk/${companyId}/verify-admin-password`, { password: this.password })
+    this.http.post<{ verified: boolean; reason?: string | null }>(`${this.apiUrl}/kiosk/${companyId}/verify-admin-password`, { password: this.password })
       .pipe(
         catchError(err => {
           console.error('Admin password verification error:', err);
-          return of({ verified: false });
+          return of({ verified: false, reason: err.status === 429 ? 'too_many' : 'failed' });
         })
       )
       .subscribe(response => {
@@ -57,9 +57,22 @@ export class AdminPasswordDialogComponent {
         if (response.verified) {
           this.dialogRef.close(true);
         } else {
-          this.errorMessage = 'Incorrect password';
+          this.errorMessage = this.refusal(response.reason);
           this.password = '';
         }
       });
+  }
+
+  private refusal(reason?: string | null): string {
+    switch (reason) {
+      case 'not_set':
+        return $localize`:@@kiosk_admin_pwd.not_set:No password is set yet. Set one in Company Settings, Kiosk tab.`;
+      case 'too_many':
+        return $localize`:@@kiosk_admin_pwd.too_many:Too many wrong passwords. Wait 15 minutes and try again.`;
+      case 'failed':
+        return $localize`:@@kiosk_admin_pwd.failed:The password could not be checked. Try again.`;
+      default:
+        return $localize`:@@kiosk_admin_pwd.wrong:Incorrect password.`;
+    }
   }
 }

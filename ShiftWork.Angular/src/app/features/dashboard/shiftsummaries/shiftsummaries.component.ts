@@ -15,6 +15,7 @@ import { Store } from '@ngrx/store';
 import { AppState } from 'src/app/store/app.state';
 import { PermissionService } from 'src/app/core/services/permission.service';
 import { DayCorrectionComponent } from './day-correction.component';
+import { RefusedPunchesComponent } from './refused-punches.component';
 
 export interface PersonTotals { personId: number; personName: string; regular: number; overtime: number; total: number; toReview: number; }
 
@@ -23,7 +24,7 @@ export interface PersonTotals { personId: number; personName: string; regular: n
   templateUrl: './shiftsummaries.component.html',
   styleUrls: ['./shiftsummaries.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent]
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent, RefusedPunchesComponent]
 })
 export class ShiftsummariesComponent implements OnInit {
 
@@ -54,10 +55,10 @@ export class ShiftsummariesComponent implements OnInit {
   private shown = { startDate: '', endDate: '' };
   private hoursChanged = false;
   readonly statusOptions: Array<{ value: 'not_shifted'|'shifted'|'approved'|'avoid'; label: string }> = [
-    { value: 'not_shifted', label: 'Not Shifted' },
-    { value: 'shifted', label: 'Shifted' },
-    { value: 'approved', label: 'Approved' },
-    { value: 'avoid', label: 'Avoid' },
+    { value: 'not_shifted', label: $localize`:@@shift_summaries.status_not_shifted:Not Shifted` },
+    { value: 'shifted', label: $localize`:@@shift_summaries.status_shifted:Shifted` },
+    { value: 'approved', label: $localize`:@@status.approved:Approved` },
+    { value: 'avoid', label: $localize`:@@shift_summaries.status_avoid:Avoid` },
   ];
 
   constructor(
@@ -344,11 +345,11 @@ export class ShiftsummariesComponent implements OnInit {
 
   statusLabel(status?: string): string {
     switch (status) {
-      case 'approved': return 'Approved';
-      case 'avoid': return 'Avoid';
-      case 'not_shifted': return 'Not Shifted';
+      case 'approved': return $localize`:@@status.approved:Approved`;
+      case 'avoid': return $localize`:@@shift_summaries.status_avoid:Avoid`;
+      case 'not_shifted': return $localize`:@@shift_summaries.status_not_shifted:Not Shifted`;
       case 'shifted':
-      default: return 'Shifted';
+      default: return $localize`:@@shift_summaries.status_shifted:Shifted`;
     }
   }
 

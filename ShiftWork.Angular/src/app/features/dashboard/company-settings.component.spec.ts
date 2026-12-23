@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideMockStore } from '@ngrx/store/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { CompanySettingsComponent } from './company-settings.component';
 import { CompanySettingsService } from 'src/app/core/services/company-settings.service';
 import { SettingsHelperService } from 'src/app/core/services/settings-helper.service';
@@ -54,5 +54,30 @@ describe('CompanySettingsComponent', () => {
     fixture.componentInstance.saveSettings();
     expect(api.updateSettings).toHaveBeenCalledWith('c1', jasmine.objectContaining({ minimumHourlyRate: 17, defaultLanguage: 'en' }));
     expect(helper.clearCache).toHaveBeenCalled();
+  });
+
+  const openKioskTab = () => {
+    fixture.componentInstance.setActiveTab('kiosk');
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  };
+
+  it('warns that the tablet menu cannot be opened until a password is set', () => {
+    expect(openKioskTab().querySelector('#kioskAdminPasswordMissing')).not.toBeNull();
+  });
+
+  it('forgets the typed password and the warning once it is saved', () => {
+    api.updateSettings.and.returnValue(of({ kioskAdminPasswordSet: true } as any));
+    fixture.componentInstance.settings!.kioskAdminPassword = 'blue-door-42';
+    fixture.componentInstance.saveSettings();
+    expect(fixture.componentInstance.settings!.kioskAdminPassword).toBeFalsy();
+    expect(openKioskTab().querySelector('#kioskAdminPasswordMissing')).toBeNull();
+  });
+
+  it('says why a password was not accepted', () => {
+    const snack = spyOn((fixture.componentInstance as any).snackBar, 'open');
+    api.updateSettings.and.returnValue(throwError(() => ({ error: { code: 'kiosk_admin_password_weak' } })));
+    fixture.componentInstance.saveSettings();
+    expect(snack.calls.mostRecent().args[0]).toContain('at least 6 characters');
   });
 });

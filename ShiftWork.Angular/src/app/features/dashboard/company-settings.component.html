@@ -202,13 +202,17 @@
 
       <div class="form-group">
         <label for="kioskAdminPassword" i18n="@@settings.kiosk_admin_password">Kiosk Admin Password</label>
+        <p id="kioskAdminPasswordMissing" class="help-text" role="alert" *ngIf="!settings.kioskAdminPasswordSet"
+           i18n="@@settings.kiosk_admin_missing">
+          No password is set yet. The admin menu of your tablets cannot be opened until you set one.
+        </p>
         <input type="password" id="kioskAdminPassword" [(ngModel)]="settings.kioskAdminPassword"
                placeholder="Leave blank to keep current password"
                i18n-placeholder="@@settings.kiosk_admin_ph"
                autocomplete="new-password">
-        <small class="help-text" i18n="@@settings.kiosk_admin_hint">
-          This password is required to change the kiosk device location.
-          Leave blank to keep the current password unchanged.
+        <small class="help-text" i18n="@@settings.kiosk_admin_menu_hint">
+          Opens the admin menu on a tablet, where its site can be changed. At least 6 characters.
+          Leave blank to keep the current one.
         </small>
       </div>
 

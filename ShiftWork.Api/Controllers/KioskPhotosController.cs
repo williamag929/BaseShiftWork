@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Services;
@@ -42,6 +43,7 @@ namespace ShiftWork.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
+        [RequireKioskKey]
         [RequestSizeLimit(6 * 1024 * 1024)]
         public async Task<IActionResult> Upload(string companyId, IFormFile? file)
         {

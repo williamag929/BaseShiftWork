@@ -145,6 +145,8 @@ builder.Services.AddScoped<IShiftEventService, ShiftEventService>();
 builder.Services.AddScoped<INfcPunchService, NfcPunchService>();
 builder.Services.AddScoped<IScheduleShiftSummaryService, ScheduleShiftSummaryService>();
 builder.Services.AddScoped<IKioskService, KioskService>();
+builder.Services.AddScoped<IKioskDeviceService, KioskDeviceService>();
+builder.Services.AddScoped<IKioskAdminPasswordService, KioskAdminPasswordService>();
 builder.Services.AddScoped<IPtoService, PtoService>();
 builder.Services.AddScoped<ITimeOffDecisionService, TimeOffDecisionService>();
 builder.Services.AddScoped<IReplacementService, ReplacementService>();
@@ -226,6 +228,11 @@ builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 var jwtSecret = ApiToken.ResolveSecret(builder.Configuration, builder.Environment.IsDevelopment());
 var signingKeys = new SigningKeys(jwtSecret, ApiToken.ResolvePrevious(Environment.GetEnvironmentVariable(ApiToken.PreviousSecretVariable)));
 builder.Services.AddSingleton(signingKeys);
+
+// Its own secret where one is set; otherwise one derived from the sessions' key, which every server already has.
+var kioskSecret = Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.KioskSecretBox.SecretVariable);
+builder.Services.AddSingleton(new ShiftWork.Api.Helpers.KioskSecretBox(kioskSecret, signingKeys.Current, signingKeys.Previous));
+builder.Services.AddSingleton<ShiftWork.Api.Helpers.KioskClockLimiter>();
 
 // A session with an id can be ended before its token expires.
 var refuseEndedSessions = new JwtBearerEvents

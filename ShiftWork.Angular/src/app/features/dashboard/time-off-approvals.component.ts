@@ -13,10 +13,12 @@ import { PtoService } from 'src/app/core/services/pto.service';
 import { People } from 'src/app/core/models/people.model';
 import { TimeOffRequest } from 'src/app/core/models/time-off-request.model';
 
+import { StatusLabelPipe } from 'src/app/shared/pipes/status-label.pipe';
+
 @Component({
   selector: 'app-time-off-approvals',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatSnackBarModule],
+  imports: [CommonModule, FormsModule, MatSnackBarModule, StatusLabelPipe],
   templateUrl: './time-off-approvals.component.html',
   styleUrls: ['./time-off-approvals.component.css']
 })

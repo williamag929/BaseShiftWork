@@ -19,6 +19,8 @@ namespace ShiftWork.Api.Services
     {
         Task<TimesheetDayDto?> GetAsync(string companyId, int personId, DateOnly day);
         Task<TimesheetDayResult> CorrectAsync(string companyId, int personId, DateOnly day, CorrectTimesheetDayRequest request, ActingPerson actor);
+        /// <summary>Turns a held tablet punch into a punch. Null when done, else not_found, done, future or overlap.</summary>
+        Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor);
     }
 
     /// <summary>Reads and corrects the clock times of one person's day. Everything is saved together with who did it and why.</summary>
@@ -121,6 +123,69 @@ namespace ShiftWork.Api.Services
             await RefreshStatusAsync(companyId, personId);
 
             return new TimesheetDayResult(await GetAsync(companyId, personId, day));
+        }
+
+        public async Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor)
+        {
+            var held = await _context.KioskRefusedPunches
+                .FirstOrDefaultAsync(r => r.KioskRefusedPunchId == refusedPunchId && r.CompanyId == companyId);
+            if (held == null || !await _context.Persons.AnyAsync(p => p.PersonId == held.PersonId && p.CompanyId == companyId))
+                return "not_found";
+            if (held.ReviewedAt != null || await _context.ShiftEvents.AnyAsync(e => e.EventLogId == held.EventLogId)) return "done";
+            var at = DateTime.SpecifyKind(held.EventDate, DateTimeKind.Utc);
+            if (at > Now.AddMinutes(1)) return "future";
+
+            var sites = await LoadSitesAsync(companyId);
+            var siteId = held.LocationId is { } id && sites.ContainsKey(id) ? held.LocationId : null;
+            var zone = ZoneOf(sites, await _companyZone.GetAsync(companyId))(siteId);
+            var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(at, zone));
+            var near = await _workedTime.GetAsync(companyId, day.AddDays(-1), day.AddDays(1), held.PersonId);
+            if (near.Any(s => s.Shift.InUtc < at && at < s.Shift.OutUtc)) return "overlap";
+
+            var type = PunchTypes.Normalize(held.EventType);
+            // A clock-out after midnight belongs to the day its shift started.
+            if (type == PunchTypes.ClockOut && near.LastOrDefault(s => s.Shift.OutUtc == null && s.Shift.InUtc < at &&
+                    at - s.Shift.InUtc < WorkedTimeCalculator.MaxShift) is { } open)
+                day = open.Shift.Day;
+
+            var by = await NameOfAsync(actor);
+            _context.ShiftEvents.Add(new ShiftEvent
+            {
+                EventLogId = held.EventLogId, CompanyId = companyId, PersonId = held.PersonId, EventType = type, EventDate = at,
+                LocationId = siteId, PhotoUrl = held.PhotoUrl, GeoLocation = held.GeoLocation, KioskDevice = held.KioskDevice,
+                CreatedAt = Now, CreatedBy = actor.CompanyUserId ?? actor.PersonId?.ToString(CultureInfo.InvariantCulture),
+                EventObject = Mark(null, type, false, null),
+            });
+            if (held.AnswersJson != null)
+                _context.KioskAnswers.AddRange(JsonSerializer.Deserialize<List<KioskAnswerRequest>>(held.AnswersJson)!.Select(a =>
+                    new KioskAnswer { ShiftEventId = held.EventLogId, KioskQuestionId = a.KioskQuestionId, AnswerText = a.AnswerText }));
+
+            var site = siteId is { } found ? sites[found].Name + " " : "";
+            _context.PunchCorrections.Add(new PunchCorrection
+            {
+                PunchCorrectionId = Guid.NewGuid(), CompanyId = companyId, PersonId = held.PersonId, Day = day,
+                Reason = string.IsNullOrWhiteSpace(reason) ? "Accepted tablet punch" : reason.Trim(),
+                Before = string.Empty, After = type == PunchTypes.ClockIn ? $"{site}{Wall(at, zone)}–?" : $"{site}?–{Wall(at, zone)}",
+                CorrectedAt = Now, CorrectedByName = by,
+                CorrectedByPersonId = actor.PersonId, CorrectedByCompanyUserId = actor.CompanyUserId,
+            });
+            held.AcceptedAt = held.ReviewedAt = Now;
+            held.AcceptedByName = by;
+            held.AcceptedByPersonId = actor.PersonId;
+            held.AcceptedByCompanyUserId = actor.CompanyUserId;
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Somebody else accepted it at the same moment: the punch id can exist only once.
+                _context.ChangeTracker.Clear();
+                if (!await _context.ShiftEvents.AnyAsync(e => e.EventLogId == held.EventLogId)) throw;
+                return "done";
+            }
+            await RefreshStatusAsync(companyId, held.PersonId);
+            return null;
         }
 
         private DateTime Now => _time.GetUtcNow().UtcDateTime;

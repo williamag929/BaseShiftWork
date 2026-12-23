@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { NEVER, of, throwError } from 'rxjs';
+import { KioskDeviceService } from 'src/app/core/services/kiosk-device.service';
+import { ToastrService } from 'ngx-toastr';
 import { PermissionService } from 'src/app/core/services/permission.service';
 import { TimesheetDayService } from 'src/app/core/services/timesheet-day.service';
 import { provideMockStore } from '@ngrx/store/testing';
@@ -32,6 +34,8 @@ describe('ShiftsummariesComponent', () => {
         { provide: PeopleService, useValue: peopleServiceStub },
         { provide: PermissionService, useValue: { hasPermission: () => true } },
         { provide: TimesheetDayService, useValue: { get: () => NEVER } },
+        { provide: KioskDeviceService, useValue: { refusedPunches: () => of({ items: [], total: 0 }) } },
+        { provide: ToastrService, useValue: {} },
         provideMockStore({ initialState: {}, selectors: [{ selector: selectActiveCompany, value: { companyId: 'test' } }] })
       ],
       schemas: [NO_ERRORS_SCHEMA]

@@ -42,6 +42,8 @@ namespace ShiftWork.Api.Models
 
         /// <summary>When false, kiosks at this site skip the PIN screen. Default true (today's behavior).</summary>
         public bool RequirePin { get; set; } = true;
+        /// <summary>When the PIN was last turned on here; tablet punches made before did not ask for one.</summary>
+        public DateTime? RequirePinSince { get; set; }
         /// <summary>When false, kiosks at this site skip the camera. Default true (today's behavior).</summary>
         public bool RequirePhoto { get; set; } = true;
 

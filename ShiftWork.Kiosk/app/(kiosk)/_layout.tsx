@@ -1,4 +1,4 @@
-import { Stack, useRouter } from 'expo-router';
+import { Redirect, Stack, useRouter } from 'expo-router';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
@@ -90,7 +90,10 @@ function KioskHeader() {
 export default function KioskLayout() {
   const resetSession = useSessionStore((s) => s.reset);
   const companyId = useDeviceStore((s) => s.companyId);
-  const { applyServerLocale } = useTranslation();
+  const { t, applyServerLocale } = useTranslation();
+  const router = useRouter();
+  const needsActivation = useDeviceStore((s) => s.isEnrolled && !s.deviceKey);
+  const keyProblem = useDeviceStore((s) => s.keyProblem);
 
   // Reset the per-transaction session whenever we navigate back to this scope
   useEffect(() => {
@@ -108,9 +111,20 @@ export default function KioskLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId]);
 
+  if (keyProblem) return <Redirect href="/(setup)/activate" />;
+
   return (
     <View style={styles.root}>
       <KioskHeader />
+      {needsActivation && (
+        <Pressable
+          style={styles.notActivated}
+          onPress={() => router.push('/(setup)/activate')}
+          accessibilityRole="button"
+        >
+          <Text style={styles.notActivatedText}>{t('kiosk_app.not_activated')}</Text>
+        </Pressable>
+      )}
       <View style={styles.content}>
         <Stack
           screenOptions={{
@@ -177,8 +191,19 @@ const styles = StyleSheet.create({
   langText: { ...typography.label, color: colors.textMuted },
   langTextActive: { color: colors.textOnPrimary },
   adminBtn: {
-    padding: spacing.sm,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   adminBtnPressed: { opacity: 0.4 },
   content: { flex: 1 },
+  notActivated: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    backgroundColor: colors.primaryLight,
+  },
+  notActivatedText: { ...typography.label, color: colors.text, textAlign: 'center' },
 });

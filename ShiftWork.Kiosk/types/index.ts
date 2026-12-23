@@ -37,6 +37,8 @@ export interface KioskConfig {
   requirePin: boolean;
   requirePhoto: boolean;
   questionsOnClockOutOnly: boolean;
+  /** The company's key to seal PINs with (RSA, base64). Missing from older servers. */
+  pinPublicKey?: string;
 }
 
 export type ClockEventType = 'ClockIn' | 'ClockOut';
@@ -53,8 +55,9 @@ export interface KioskClockRequest {
   eventLogId?: string;
   /** ISO timestamp of the real tap. */
   eventDate?: string;
-  /** Sent at PIN sites so the server can enforce it. */
+  /** Only punches saved by earlier builds carry the PIN itself. */
   pin?: string;
+  pinProof?: string;
 }
 
 export interface KioskClockResponse {
@@ -71,15 +74,14 @@ export interface DeviceEnrollment {
   locationId: number;
   locationName: string;
   kioskDeviceId: string;
+  /** This tablet's own key, given in exchange for a one-time code. Missing until activated. */
+  deviceKey?: string;
 }
 
-// ─── User profile returned by /api/auth/user/{email} ────────────────────────
-
-export interface KioskUserProfile {
-  personId: number;
-  name: string;
-  email: string;
+export interface KioskActivation {
+  deviceKey: string;
   companyId: string;
+  name: string;
 }
 
 // ─── Per-transaction kiosk session (reset after success) ─────────────────────

@@ -1,23 +1,15 @@
-import apiClient from './api-client';
+import apiClient, { KEY_HEADER } from './api-client';
 import type {
+  KioskActivation,
   KioskConfig,
   KioskEmployee,
   KioskQuestion,
   KioskClockRequest,
   KioskClockResponse,
   KioskLocation,
-  KioskUserProfile,
 } from '@/types';
 
 export const kioskService = {
-  /** Look up a user by email to resolve their companyId automatically. */
-  async getUserByEmail(email: string): Promise<KioskUserProfile> {
-    const { data } = await apiClient.get<KioskUserProfile>(
-      `/api/auth/user/${encodeURIComponent(email)}`
-    );
-    return data;
-  },
-
   async getEmployees(companyId: string): Promise<KioskEmployee[]> {
     const { data } = await apiClient.get<KioskEmployee[]>(
       `/api/kiosk/${companyId}/employees`
@@ -32,10 +24,21 @@ export const kioskService = {
     return data;
   },
 
-  async getLocations(companyId: string): Promise<KioskLocation[]> {
+  /** `deviceKey` is for a tablet that has its key but no site yet. */
+  async getLocations(companyId: string, deviceKey?: string): Promise<KioskLocation[]> {
     const { data } = await apiClient.get<KioskLocation[]>(
-      `/api/kiosk/${companyId}/locations`
+      `/api/kiosk/${companyId}/locations`,
+      deviceKey ? { headers: { [KEY_HEADER]: deviceKey } } : undefined
     );
+    return data;
+  },
+
+  /** Exchanges a one-time code from the web for this tablet's key. */
+  async activate(code: string, expectedCompanyId?: string): Promise<KioskActivation> {
+    const { data } = await apiClient.post<KioskActivation>('/api/kiosk/activate', {
+      code,
+      expectedCompanyId,
+    });
     return data;
   },
 
@@ -79,12 +82,13 @@ export const kioskService = {
     return data.verified;
   },
 
-  async verifyAdminPassword(companyId: string, password: string): Promise<void> {
-    const { data } = await apiClient.post<{ verified: boolean }>(
-      `/api/kiosk/${companyId}/verify-admin-password`,
+  /** Asked with the tablet's own key; the server checks the password the company set. */
+  async openAdmin(companyId: string, password: string): Promise<{ verified: boolean; reason?: string | null }> {
+    const { data } = await apiClient.post<{ verified: boolean; reason?: string | null }>(
+      `/api/kiosk/${companyId}/tablet-admin`,
       { password }
     );
-    if (!data.verified) throw new Error('Invalid admin password');
+    return data;
   },
 
   async clock(

@@ -142,7 +142,7 @@
             <p class="role-description">{{ role.description }}</p>
             <div class="role-meta">
               <span class="status-chip" [class.active]="role.status === 'Active'" [class.inactive]="role.status === 'Inactive'">
-                {{ role.status }}
+                {{ role.status | statusLabel }}
               </span>
               <span class="perm-count" *ngIf="role.permissions">
                 <mat-icon>key</mat-icon>

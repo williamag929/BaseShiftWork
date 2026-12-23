@@ -3,12 +3,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.RateLimiting;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
 using ShiftWork.Api.DTOs;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using BCrypt.Net;
@@ -52,6 +55,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpGet("{companyId}/language")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<object>> GetKioskLanguage(string companyId)
         {
             if (string.IsNullOrWhiteSpace(companyId))
@@ -63,20 +67,41 @@ namespace ShiftWork.Api.Controllers
 
         [HttpGet("{companyId}/questions")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<IEnumerable<KioskQuestionDto>>> GetKioskQuestions(int companyId)
         {
             var questions = await _kioskService.GetActiveQuestionsAsync(companyId);
             return Ok(questions);
         }
 
-        [HttpPost("answers")]
+        /// <summary>Exchanges a one-time code from the web for this tablet's own key.</summary>
+        [HttpPost("activate")]
         [AllowAnonymous]
-        public async Task<IActionResult> PostKioskAnswers([FromBody] List<KioskAnswer> answers)
+        [EnableRateLimiting(RateLimitPolicies.KioskActivate)]
+        public async Task<ActionResult<KioskActivationDto>> Activate(
+            [FromBody] KioskActivateRequest request, [FromServices] IKioskDeviceService devices)
+        {
+            var result = await devices.ActivateAsync(request.Code, request.ExpectedCompanyId);
+            return result.Status switch
+            {
+                KioskActivationStatus.Ok => Ok(result.Activation),
+                KioskActivationStatus.OtherCompany => Conflict(new { code = "activation_other_company", message = "This code belongs to another company." }),
+                _ => NotFound(new { code = "activation_code_invalid", message = "The code is wrong, already used or expired." }),
+            };
+        }
+
+        /// <summary>Answers to clock-out questions, sent by the phone app after a punch.</summary>
+        [HttpPost("answers")]
+        public async Task<IActionResult> PostKioskAnswers(
+            [FromBody] List<KioskAnswer> answers, [FromServices] IKioskDeviceService devices)
         {
             if (answers == null || !answers.Any())
             {
                 return BadRequest("Answers cannot be null or empty.");
             }
+
+            if (!await devices.AnswersBelongToCallerAsync(answers, User))
+                return NotFound(new { message = "Punch or question not found." });
 
             await _kioskService.PostAnswersAsync(answers);
 
@@ -89,6 +114,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpGet("{companyId}/employees")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<IEnumerable<KioskEmployeeDto>>> GetKioskEmployees(string companyId)
         {
             if (string.IsNullOrWhiteSpace(companyId))
@@ -99,11 +125,12 @@ namespace ShiftWork.Api.Controllers
         }
 
         /// <summary>
-        /// Returns the PIN/photo switches for the site a kiosk is enrolled to.
-        /// Anonymous, like the other kiosk reads; only booleans are exposed.
+        /// Returns the PIN/photo switches for the site a kiosk is enrolled to, and the company's public key,
+        /// with which the tablet seals PINs.
         /// </summary>
         [HttpGet("{companyId}/config")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<KioskConfigDto>> GetKioskConfig(string companyId, [FromQuery] int locationId)
         {
             if (string.IsNullOrWhiteSpace(companyId))
@@ -122,6 +149,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpGet("{companyId}/locations")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<IEnumerable<KioskLocationDto>>> GetKioskLocations(string companyId)
         {
             if (string.IsNullOrWhiteSpace(companyId))
@@ -148,7 +176,9 @@ namespace ShiftWork.Api.Controllers
         /// No authentication required — the person must belong to the specified company.
         /// </summary>
         [HttpPost("{companyId}/clock")]
+        [KioskClockLimit]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<KioskClockResponse>> ClockFromKiosk(string companyId, [FromBody] KioskClockRequest request)
         {
             if (!ModelState.IsValid)
@@ -158,14 +188,24 @@ namespace ShiftWork.Api.Controllers
                 (request.EventType != "ClockIn" && request.EventType != "ClockOut"))
                 return BadRequest(new { message = "EventType must be 'ClockIn' or 'ClockOut'." });
 
+            var tablet = HttpContext?.Items[KioskKeyFilter.ActivatedTablet] as int?;
+            request.FromActivatedTablet = tablet != null;
+            // Only a tablet's own key tells tablets apart; a name in the body could be changed at every try.
+            request.TabletId = tablet?.ToString(CultureInfo.InvariantCulture);
+
             try
             {
                 var result = await _kioskService.ClockFromKioskAsync(companyId, request);
                 return Ok(result);
             }
+            catch (KioskPunchRejectedException ex) when (ex.RetryAfter is { } wait)
+            {
+                Response.Headers.RetryAfter = ((int)wait.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+                return StatusCode(ex.StatusCode, new { code = "kiosk_try_later", message = ex.Message });
+            }
             catch (KioskPunchRejectedException ex)
             {
-                return StatusCode(ex.StatusCode, new { message = ex.Message });
+                return StatusCode(ex.StatusCode, new { code = "kiosk_punch_refused", reason = ex.Reason, message = ex.Message });
             }
             catch (ArgumentException ex)
             {
@@ -184,6 +224,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpGet("{companyId}/post-clockout")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<ActionResult<PostClockoutDto>> GetPostClockout(
             string companyId,
             [FromQuery] int personId,
@@ -244,6 +285,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpPost("{companyId}/bulletins/{bulletinId:guid}/mark-read")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<IActionResult> MarkBulletinRead(string companyId, Guid bulletinId, [FromQuery] int personId)
         {
             try
@@ -263,6 +305,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpPost("{companyId}/safety/{safetyContentId:guid}/acknowledge")]
         [AllowAnonymous]
+        [RequireKioskKey]
         public async Task<IActionResult> AcknowledgeSafety(
             string companyId,
             Guid safetyContentId,
@@ -281,41 +324,41 @@ namespace ShiftWork.Api.Controllers
         }
 
         /// <summary>
-        /// Verifies the admin password for kiosk location changes.
-        /// First checks company settings, falls back to appsettings if not configured.
+        /// Opens the admin menu of a tablet: only an activated tablet may ask, with its own key, and only the
+        /// password the company set in the web opens it.
         /// </summary>
-        /// <param name="companyId">The company ID to check settings for.</param>
-        /// <param name="request">The password verification request.</param>
-        /// <returns>True if password is correct, false otherwise.</returns>
+        [HttpPost("{companyId}/tablet-admin")]
+        [AllowAnonymous]
+        [RequireKioskKey]
+        public async Task<IActionResult> OpenTabletAdmin(string companyId, [FromBody] AdminPasswordVerificationRequest request,
+            [FromServices] IKioskAdminPasswordService passwords)
+        {
+            if (HttpContext.Items[KioskKeyFilter.ActivatedTablet] is not int tablet)
+                return StatusCode(403, new { code = "kiosk_admin_needs_activation", message = "Activate this tablet first." });
+            if (string.IsNullOrWhiteSpace(request?.Password))
+                return BadRequest(new { message = "Password is required." });
+
+            return AdminAnswer(await passwords.CheckAsync(companyId, request.Password, $"tablet:{tablet}"));
+        }
+
+        /// <summary>The same password, asked by the web's kiosk screen for a signed-in administrator.</summary>
         [HttpPost("{companyId}/verify-admin-password")]
         [Authorize(Policy = "kiosk.admin")]
-        [ProducesResponseType(typeof(object), 200)]
-        [ProducesResponseType(400)]
-        public async Task<IActionResult> VerifyAdminPassword(string companyId, [FromBody] AdminPasswordVerificationRequest request)
+        public async Task<IActionResult> VerifyAdminPassword(string companyId, [FromBody] AdminPasswordVerificationRequest request,
+            [FromServices] IKioskAdminPasswordService passwords)
         {
-            if (request == null || string.IsNullOrWhiteSpace(request.Password))
-            {
+            if (string.IsNullOrWhiteSpace(request?.Password))
                 return BadRequest(new { verified = false, message = "Password is required." });
-            }
 
-            // Try to get company settings first
-            var companySettings = await _companySettingsService.GetSettingsByCompanyId(companyId);
-            
-            bool verified = false;
-            
-            if (companySettings != null && !string.IsNullOrWhiteSpace(companySettings.KioskAdminPasswordHash))
-            {
-                // Verify against hashed password in database
-                verified = BCrypt.Net.BCrypt.Verify(request.Password, companySettings.KioskAdminPasswordHash);
-            }
-            else
-            {
-                // Fallback to appsettings if not configured in database
-                var configuredPassword = _configuration["KioskSettings:AdminPassword"] ?? "admin123";
-                verified = request.Password == configuredPassword;
-            }
-
-            return Ok(new { verified });
+            return AdminAnswer(await passwords.CheckAsync(companyId, request.Password, UserClaims.GetUserId(User) ?? string.Empty));
         }
+
+        private IActionResult AdminAnswer(KioskAdminCheck check) => check switch
+        {
+            KioskAdminCheck.Ok => Ok(new AdminPasswordResultDto(true, null)),
+            KioskAdminCheck.NotSet => Ok(new AdminPasswordResultDto(false, "not_set")),
+            KioskAdminCheck.TooMany => StatusCode(429, new AdminPasswordResultDto(false, "too_many")),
+            _ => Ok(new AdminPasswordResultDto(false, "wrong")),
+        };
     }
 }

@@ -76,6 +76,8 @@ export interface CompanySettings {
 
   // ==================== Kiosk Settings ====================
   kioskModeEnabled: boolean;
+  /** The password itself is never returned. */
+  kioskAdminPasswordSet?: boolean;
   kioskPinLength: number;
   requirePhotoOnClockIn: boolean;
   showEmployeePhotosOnKiosk: boolean;

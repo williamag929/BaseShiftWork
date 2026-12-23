@@ -1,7 +1,7 @@
 
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, LOCALE_ID, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DragDropModule, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { MatIconModule } from '@angular/material/icon';
@@ -78,6 +78,7 @@ export class ScheduleGridComponent implements OnInit {
     const checked = (event.target instanceof HTMLInputElement) ? event.target.checked : false;
     this.toggleBulkPersonSelection(personId, checked);
   }
+  private readonly locale = inject(LOCALE_ID);
   showAllStats = false;
   showAddScheduleModalFlag: boolean = false;
   showAddSchedulePlaceholder: boolean = false;
@@ -1154,10 +1155,9 @@ export class ScheduleGridComponent implements OnInit {
           isCompleted
         };
       });
-      const UTC_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       days.push({
         date,
-        dayName: `${UTC_DAYS[date.getUTCDay()]} ${date.getUTCDate()}`,
+        dayName: formatDate(date, 'EEE d', this.locale, 'UTC'),
         unavailableCount: 0,
         shifts: shiftBlocks
       });
@@ -1479,7 +1479,7 @@ export class ScheduleGridComponent implements OnInit {
 
         const schedule: Schedule = {
           scheduleId: 0,
-          name: `Bulk schedule for ${date.toDateString()}`,
+          name: `Bulk schedule for ${this.utcDayLabel(date)}`,
           companyId: this.activeCompany.companyId,
           personId,
           locationId: this.bulkLocationId,
@@ -1525,6 +1525,12 @@ export class ScheduleGridComponent implements OnInit {
       // All shifts created successfully — close the bulk modal
       this.closeAddSchedulePlaceholder();
     }
+  }
+
+  /** "Mon Dec 21 2026" for a day held as UTC midnight; toDateString would give the local day before. */
+  private utcDayLabel(date: Date): string {
+    const [weekday, day, month, year] = date.toUTCString().replace(',', '').split(' ');
+    return `${weekday} ${month} ${day} ${year}`;
   }
 
   private getBulkDateRange(start: Date, end: Date): Date[] {
@@ -1756,7 +1762,7 @@ export class ScheduleGridComponent implements OnInit {
     const unpublishedCount = this.gridData.stats.unpublished;
     if (unpublishedCount === 0) return;
 
-    const confirmMsg = `Publish ${unpublishedCount} unpublished shift${unpublishedCount > 1 ? 's' : ''}?`;
+    const confirmMsg = $localize`:@@schedule_grid.publish_confirm:Publish ${unpublishedCount}:count: unpublished shift(s)?`;
     if (!confirm(confirmMsg)) return;
 
     this.loading = true;
@@ -1778,7 +1784,7 @@ export class ScheduleGridComponent implements OnInit {
 
         if (unpublishedSchedules.length === 0) {
           this.loading = false;
-          alert('No unpublished schedules found for this period.');
+          alert($localize`:@@schedule_grid.publish_none:No unpublished schedules found for this period.`);
           return;
         }
 
@@ -1795,19 +1801,19 @@ export class ScheduleGridComponent implements OnInit {
         Promise.all(updatePromises)
           .then(() => {
             this.loading = false;
-            alert(`Successfully published ${unpublishedSchedules.length} shift(s)!`);
+            alert($localize`:@@schedule_grid.publish_done:Successfully published ${unpublishedSchedules.length}:count: shift(s)!`);
             this.loadScheduleData();
           })
           .catch(err => {
             this.loading = false;
             console.error('Error publishing schedules:', err);
-            alert('Failed to publish some schedules. Please try again.');
+            alert($localize`:@@schedule_grid.publish_error:Failed to publish some schedules. Please try again.`);
           });
       },
       error: (err) => {
         this.loading = false;
         console.error('Error loading schedules:', err);
-        alert('Failed to load schedules. Please try again.');
+        alert($localize`:@@schedule_grid.publish_load_error:Failed to load schedules. Please try again.`);
       }
     });
   }

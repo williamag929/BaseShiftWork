@@ -7,9 +7,15 @@ namespace ShiftWork.Api.Services
     {
         public int StatusCode { get; }
 
-        public KioskPunchRejectedException(int statusCode, string message) : base(message)
+        public string? Reason { get; }
+
+        public TimeSpan? RetryAfter { get; }
+
+        public KioskPunchRejectedException(int statusCode, string message, string? reason = null, TimeSpan? retryAfter = null) : base(message)
         {
+            RetryAfter = retryAfter;
             StatusCode = statusCode;
+            Reason = reason;
         }
     }
 }

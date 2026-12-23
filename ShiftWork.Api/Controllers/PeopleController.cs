@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using ShiftWork.Api.Authorization;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
@@ -553,6 +554,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpPost("{personId:int}/verify-pin")]
         [AllowAnonymous]
+        [RequireKioskKey]
         [EnableRateLimiting(RateLimitPolicies.PinVerify)]
         [ProducesResponseType(typeof(PinVerificationResponse), 200)]
         [ProducesResponseType(404)]

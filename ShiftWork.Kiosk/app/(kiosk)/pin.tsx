@@ -13,11 +13,21 @@ import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { PinPad } from '@/components/ui/PinPad';
 import { kioskService } from '@/services/kiosk.service';
+import { checkPin } from '@/services/pinCheck';
+import { useConfigStore } from '@/store/configStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { useDeviceStore } from '@/store/deviceStore';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
+import { logger } from '@/utils/logger';
+
+const PIN_ERRORS = {
+  wrong: 'kiosk_app.pin_incorrect',
+  too_many: 'kiosk_app.pin_too_many',
+  failed: 'kiosk_app.pin_failed',
+  no_key: 'kiosk_app.pin_no_key',
+} as const;
 
 const KIOSK_TIMEOUT_MS = 30_000; // auto-return to home if idle for 30 s
 
@@ -73,24 +83,32 @@ export default function PinScreen() {
       setError(false);
       setErrorMsg('');
       try {
-        const verified = await kioskService.verifyPin(companyId, employee.personId, submittedPin);
-        if (verified) {
+        const locationId = useDeviceStore.getState().locationId;
+        const verify = () => kioskService.verifyPin(companyId, employee.personId, submittedPin);
+        const ensureKey = async () => {
+          if (!useConfigStore.getState().config.pinPublicKey) {
+            await useConfigStore.getState().refresh(companyId, locationId);
+          }
+          return !!useConfigStore.getState().config.pinPublicKey;
+        };
+        const result = await checkPin(verify, ensureKey);
+        if (result === 'ok' || result === 'unchecked') {
           await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          setSessionPin(submittedPin);
+          setSessionPin(submittedPin, result === 'unchecked');
           await goNext('pin');
         } else {
           await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           setError(true);
-          setErrorMsg(t('kiosk_app.pin_incorrect'));
+          setErrorMsg(t(PIN_ERRORS[result]));
           setPin('');
           resetTimeout();
         }
       } catch (err) {
-        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        logger.error('[PIN] Could not go on', err);
         setError(true);
-        const status = (err as { response?: { status?: number } })?.response?.status;
-        setErrorMsg(t(status === 429 ? 'kiosk_app.pin_too_many' : 'kiosk_app.pin_failed'));
+        setErrorMsg(t(PIN_ERRORS.failed));
         setPin('');
+        resetTimeout();
       } finally {
         setLoading(false);
       }

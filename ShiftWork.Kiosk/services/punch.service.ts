@@ -1,8 +1,10 @@
 import { useDeviceStore } from '@/store/deviceStore';
+import { useConfigStore } from '@/store/configStore';
 import type { ClockEventType, KioskAnswer, KioskEmployee } from '@/types';
 import { getLastKnownGeo } from './geo.service';
 import { outbox } from './outbox';
 import { UNDO_HOLD_MS } from './outbox.service';
+import { sealPin } from './pinProof';
 
 export interface CommitInput {
   employee: KioskEmployee;
@@ -44,6 +46,9 @@ export async function commitPunch(
 
 async function enqueueAndSchedule(input: CommitInput): Promise<{ eventLogId: string }> {
   const { companyId, locationId, kioskDeviceId } = useDeviceStore.getState();
+  const { pinPublicKey } = useConfigStore.getState().config;
+  const { pin } = input;
+  if (pin && !pinPublicKey) throw new Error('No key to seal the PIN with');
   const { eventLogId } = await outbox.enqueue({
     companyId,
     personId: input.employee.personId,
@@ -51,7 +56,11 @@ async function enqueueAndSchedule(input: CommitInput): Promise<{ eventLogId: str
     locationId: locationId || undefined,
     kioskDevice: kioskDeviceId,
     geoLocation: getLastKnownGeo() ?? undefined,
-    pin: input.pin,
+    sealPin: pin && pinPublicKey
+      ? (punch) => sealPin(pinPublicKey, {
+        ...punch, personId: input.employee.personId, eventType: input.eventType, locationId: locationId || undefined,
+      }, pin)
+      : undefined,
     answers: input.answers,
     photoUri: input.photoUri,
   });

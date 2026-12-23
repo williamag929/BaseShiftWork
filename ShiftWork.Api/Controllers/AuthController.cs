@@ -140,6 +140,7 @@ namespace ShiftWork.Api.Controllers
         /// </summary>
         [HttpPost("verify-pin")]
         [AllowAnonymous]
+        [LegacyPinKioskKey]
         [EnableRateLimiting(RateLimitPolicies.PinVerifyLegacy)]
         public async Task<IActionResult> VerifyPin([FromBody] PinVerificationRequest request)
         {

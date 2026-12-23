@@ -1,6 +1,7 @@
 jest.mock('../api-client', () => ({
   __esModule: true,
   default: { get: jest.fn(), post: jest.fn() },
+  KEY_HEADER: 'X-Kiosk-Key',
 }));
 
 import apiClient from '../api-client';
@@ -86,5 +87,16 @@ describe('kioskService.clock', () => {
     await kioskService.clock('co-1', request);
 
     expect(mockPost).toHaveBeenCalledWith('/api/kiosk/co-1/clock', request);
+  });
+});
+
+describe('kioskService.activate', () => {
+  it('sends the code, and the company an installed tablet already belongs to', async () => {
+    mockPost.mockResolvedValue({ data: { deviceKey: 'k', companyId: 'co-1', name: 'Door' } });
+
+    const activation = await kioskService.activate('ABCD-EFGH', 'co-1');
+
+    expect(mockPost).toHaveBeenCalledWith('/api/kiosk/activate', { code: 'ABCD-EFGH', expectedCompanyId: 'co-1' });
+    expect(activation.deviceKey).toBe('k');
   });
 });

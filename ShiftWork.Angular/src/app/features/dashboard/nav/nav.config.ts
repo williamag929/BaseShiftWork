@@ -73,6 +73,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { id: 'procore', label: $localize`:@@nav.item.procore:Procore`, i18nId: 'nav.item.procore', icon: 'cloud_upload', route: '/dashboard/procore' },
       { id: 'kiosks', label: $localize`:@@nav.item.kiosks:Kiosks`, i18nId: 'nav.item.kiosks', icon: 'tablet', route: '/kiosk', tourId: 'tour-nav-kiosk' },
+      { id: 'tablets', label: $localize`:@@nav.item.tablets:Tablets`, i18nId: 'nav.item.tablets', icon: 'tablet_android', route: '/dashboard/tablets', permission: 'kiosk.devices.manage' },
     ],
   },
 ];

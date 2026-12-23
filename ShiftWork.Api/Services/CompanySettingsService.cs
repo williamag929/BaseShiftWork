@@ -13,6 +13,17 @@ public class CompanySettingsService : ICompanySettingsService
         _context = context;
     }
 
+    // Tablet activation is switched on here and not as a database default, which would also switch it on for
+    // companies whose tablets are already running without it.
+    public static CompanySettings ForNewCompany(string companyId, string? timeZone) => new()
+    {
+        CompanyId = companyId,
+        DefaultTimeZone = string.IsNullOrWhiteSpace(timeZone) ? "UTC" : timeZone,
+        KioskRequireDeviceKey = true,
+        LastUpdatedAt = DateTime.UtcNow,
+        LastUpdatedBy = "System",
+    };
+
     public async Task<CompanySettings?> GetSettingsByCompanyId(string companyId)
     {
         return await _context.CompanySettings
@@ -42,6 +53,8 @@ public class CompanySettingsService : ICompanySettingsService
         settings.LastUpdatedAt = DateTime.UtcNow;
         settings.LastUpdatedBy = settings.LastUpdatedBy ?? "System";
         _context.CompanySettings.Update(settings);
+        // The settings page does not know this switch, so its save must not turn it off.
+        _context.Entry(settings).Property(s => s.KioskRequireDeviceKey).IsModified = false;
 
         // Keep Company.TimeZone in sync so ShiftEventService always has the current value.
         if (!string.IsNullOrWhiteSpace(settings.DefaultTimeZone))
