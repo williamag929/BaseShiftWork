@@ -205,8 +205,8 @@ public class KioskDeviceServiceTests
             new ShiftEvent { EventLogId = mine, CompanyId = "1", PersonId = 7, EventType = "clockout", EventDate = _now },
             new ShiftEvent { EventLogId = theirs, CompanyId = "2", PersonId = 8, EventType = "clockout", EventDate = _now });
         _context.KioskQuestions.AddRange(
-            new KioskQuestion { KioskQuestionId = 1, CompanyId = 1, QuestionText = "Q", QuestionType = "yes_no" },
-            new KioskQuestion { KioskQuestionId = 2, CompanyId = 2, QuestionText = "Q", QuestionType = "yes_no" });
+            new KioskQuestion { KioskQuestionId = 1, CompanyId = "1", QuestionText = "Q", QuestionType = "yes_no" },
+            new KioskQuestion { KioskQuestionId = 2, CompanyId = "2", QuestionText = "Q", QuestionType = "yes_no" });
         await _context.SaveChangesAsync();
         _context.Persons.Add(new Person { PersonId = 7, CompanyId = "1", Name = "Me", Email = "me@x.com", Status = "Active" });
         await _context.SaveChangesAsync();
@@ -226,7 +226,7 @@ public class KioskDeviceServiceTests
             new Person { PersonId = 7, CompanyId = "1", Name = "Me", Email = "me@x.com", Status = "Active" },
             new Person { PersonId = 8, CompanyId = "1", Name = "Them", Email = "them@x.com", Status = "Active" });
         _context.ShiftEvents.Add(new ShiftEvent { EventLogId = theirs, CompanyId = "1", PersonId = 8, EventType = "clockout", EventDate = _now });
-        _context.KioskQuestions.Add(new KioskQuestion { KioskQuestionId = 1, CompanyId = 1, QuestionText = "Q", QuestionType = "yes_no" });
+        _context.KioskQuestions.Add(new KioskQuestion { KioskQuestionId = 1, CompanyId = "1", QuestionText = "Q", QuestionType = "yes_no" });
         await _context.SaveChangesAsync();
         var answers = new List<KioskAnswer> { new() { ShiftEventId = theirs, KioskQuestionId = 1, AnswerText = "yes" } };
 

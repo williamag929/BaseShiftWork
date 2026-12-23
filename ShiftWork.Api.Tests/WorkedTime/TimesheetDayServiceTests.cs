@@ -37,6 +37,32 @@ public class TimesheetDayServiceTests : IDisposable
         _sut.CorrectAsync(CompanyId, 5, day.Day, new CorrectTimesheetDayRequest(day.Version, "Olvidó salir", shifts.ToList()), new ActingPerson(9, null));
 
     [Fact]
+    public async Task TheDay_ShowsTheAnswersGivenAtItsPunches()
+    {
+        _w.Punch(5, "clockin", Utc(1, 5, 7), SiteA);
+        _w.Punch(5, "clockout", Utc(1, 5, 15, 30), SiteA);
+        _w.Punch(9, "clockout", Utc(1, 5, 16), SiteA);
+        await _w.Db.SaveChangesAsync();
+        Guid PunchOf(int person, string type) => _w.Db.ShiftEvents.Single(e => e.PersonId == person && e.EventType == type).EventLogId;
+        _w.Db.KioskQuestions.AddRange(
+            new KioskQuestion { KioskQuestionId = 1, CompanyId = CompanyId, QuestionText = "Were you hurt today?", DisplayOrder = 2 },
+            new KioskQuestion { KioskQuestionId = 2, CompanyId = CompanyId, QuestionText = "Did you take your break?", DisplayOrder = 1 },
+            new KioskQuestion { KioskQuestionId = 3, CompanyId = "88", QuestionText = "Of another company" });
+        var mine = PunchOf(5, "clockout");
+        _w.Db.KioskAnswers.AddRange(
+            new KioskAnswer { ShiftEventId = mine, KioskQuestionId = 1, AnswerText = "No" },
+            new KioskAnswer { ShiftEventId = mine, KioskQuestionId = 2, AnswerText = "Yes" },
+            new KioskAnswer { ShiftEventId = mine, KioskQuestionId = 3, AnswerText = "x" },
+            new KioskAnswer { ShiftEventId = PunchOf(9, "clockout"), KioskQuestionId = 1, AnswerText = "Somebody else" });
+
+        var day = await Read();
+
+        // In the order the questions are asked. The text of another company's question, or of a deleted one, is not shown.
+        Assert.Equal(new (string?, string?, string)[] { ("15:30", null, "x"), ("15:30", "Did you take your break?", "Yes"), ("15:30", "Were you hurt today?", "No") },
+            day.Answers.Select(a => (a.At, a.Question, a.Answer)));
+    }
+
+    [Fact]
     public async Task AnAutomaticClockOut_BecomesTheRealTime_AndSaysWhoAndWhy()
     {
         _w.Punch(5, "clockin", Utc(1, 5, 7).AddSeconds(20), SiteA);

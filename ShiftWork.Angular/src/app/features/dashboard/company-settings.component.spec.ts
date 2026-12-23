@@ -80,4 +80,18 @@ describe('CompanySettingsComponent', () => {
     fixture.componentInstance.saveSettings();
     expect(snack.calls.mostRecent().args[0]).toContain('at least 6 characters');
   });
+
+  it('saves a changed question under its own number', () => {
+    const questions = TestBed.inject(KioskService) as any;
+    questions.updateQuestion = jasmine.createSpy('updateQuestion').and.returnValue(of({ questionId: 7, questionText: 'Hurt?' }));
+    const c = fixture.componentInstance;
+    c.kioskQuestions = [{ questionId: 8, questionText: 'Break?' }, { questionId: 7, questionText: 'Hurt today?' }] as any;
+    c.openEditQuestionForm(c.kioskQuestions[1]);
+    c.questionForm.questionText = 'Hurt?';
+
+    c.saveQuestion();
+
+    expect(questions.updateQuestion.calls.mostRecent().args[1]).toBe(7);
+    expect(c.kioskQuestions.map(q => q.questionText)).toEqual(['Break?', 'Hurt?']);
+  });
 });
