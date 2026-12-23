@@ -36,7 +36,7 @@
         <mat-form-field appearance="outline">
           <mat-label i18n="@@documents.form_type">Type</mat-label>
           <mat-select formControlName="type">
-            <mat-option *ngFor="let t of docTypes" [value]="t">{{ t }}</mat-option>
+            <mat-option *ngFor="let t of docTypes" [value]="t">{{ t | statusLabel }}</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
@@ -46,7 +46,7 @@
         <mat-form-field appearance="outline">
           <mat-label i18n="@@documents.form_access">Access Level</mat-label>
           <mat-select formControlName="accessLevel">
-            <mat-option *ngFor="let a of accessLevels" [value]="a">{{ a }}</mat-option>
+            <mat-option *ngFor="let a of accessLevels" [value]="a">{{ a | statusLabel }}</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
@@ -97,7 +97,7 @@
       <mat-label i18n="@@documents.filter_type">Type</mat-label>
       <mat-select [(ngModel)]="typeFilter" (ngModelChange)="onSearch()">
         <mat-option value="" i18n="@@documents.filter_all_types">All Types</mat-option>
-        <mat-option *ngFor="let t of docTypes" [value]="t">{{ t }}</mat-option>
+        <mat-option *ngFor="let t of docTypes" [value]="t">{{ t | statusLabel }}</mat-option>
       </mat-select>
     </mat-form-field>
     <mat-form-field appearance="outline" class="filter-field">
@@ -144,7 +144,7 @@
 
       <div class="doc-meta">
         <span class="meta-item">
-          <mat-icon>label_outline</mat-icon> {{ d.type }}
+          <mat-icon>label_outline</mat-icon> {{ d.type | statusLabel }}
         </span>
         <span class="meta-item">
           <mat-icon>history</mat-icon> v{{ d.version }}

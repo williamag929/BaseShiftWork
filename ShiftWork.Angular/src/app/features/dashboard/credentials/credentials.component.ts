@@ -15,10 +15,12 @@ import { PeopleService } from 'src/app/core/services/people.service';
 import { People } from 'src/app/core/models/people.model';
 import { PermissionService } from 'src/app/core/services/permission.service';
 
+import { StatusLabelPipe } from 'src/app/shared/pipes/status-label.pipe';
+
 @Component({
   selector: 'app-credentials',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatIconModule, MatTooltipModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatIconModule, MatTooltipModule, StatusLabelPipe],
   templateUrl: './credentials.component.html',
   styleUrls: ['./credentials.component.css']
 })
@@ -100,7 +102,7 @@ export class CredentialsComponent implements OnInit, OnDestroy {
           : result;
         this.loading = false;
       },
-      error: () => { this.errorMessage = 'Failed to load credentials. Check your connection and try again.'; this.loading = false; }
+      error: () => { this.errorMessage = $localize`:@@credentials.error_load:Failed to load credentials. Check your connection and try again.`; this.loading = false; }
     });
     return obs;
   }
@@ -114,7 +116,7 @@ export class CredentialsComponent implements OnInit, OnDestroy {
   }
 
   personName(personId: number): string {
-    return this.people.find(p => p.personId === personId)?.name ?? `Person #${personId}`;
+    return this.people.find(p => p.personId === personId)?.name ?? $localize`:@@credentials.person_number:Person #${personId}:personId:`;
   }
 
   onFileSelected(event: Event): void {
@@ -153,7 +155,7 @@ export class CredentialsComponent implements OnInit, OnDestroy {
 
   async save(): Promise<void> {
     if (this.form.invalid) {
-      this.toastr.warning('Please fill in all required fields.');
+      this.toastr.warning($localize`:@@credentials.required_fields:Please fill in all required fields.`);
       return;
     }
 
@@ -173,9 +175,9 @@ export class CredentialsComponent implements OnInit, OnDestroy {
           this.saving = false;
           this.cancelForm();
           this.loadCredentials();
-          this.toastr.success('Credential updated');
+          this.toastr.success($localize`:@@credentials.updated:Credential updated`);
         },
-        error: () => { this.saving = false; this.toastr.error('Failed to update credential'); }
+        error: () => { this.saving = false; this.toastr.error($localize`:@@credentials.error_update:Failed to update credential`); }
       });
       return;
     }
@@ -201,15 +203,15 @@ export class CredentialsComponent implements OnInit, OnDestroy {
                   this.saving = false;
                   this.cancelForm();
                   this.loadCredentials();
-                  this.toastr.success('Credential added');
+                  this.toastr.success($localize`:@@credentials.added:Credential added`);
                 },
-                error: () => { this.saving = false; this.toastr.error('Upload confirmation failed'); }
+                error: () => { this.saving = false; this.toastr.error($localize`:@@credentials.error_confirm:Upload confirmation failed`); }
               });
             },
-            error: () => { this.saving = false; this.toastr.error('S3 upload failed'); }
+            error: () => { this.saving = false; this.toastr.error($localize`:@@credentials.error_upload:The file couldn't be uploaded`); }
           });
         },
-        error: () => { this.saving = false; this.toastr.error('Failed to initiate upload'); }
+        error: () => { this.saving = false; this.toastr.error($localize`:@@credentials.error_initiate:Failed to initiate upload`); }
       });
     } else {
       this.credentialService.createCredential(this.activeCompany.companyId, createDto).subscribe({
@@ -217,9 +219,9 @@ export class CredentialsComponent implements OnInit, OnDestroy {
           this.saving = false;
           this.cancelForm();
           this.loadCredentials();
-          this.toastr.success('Credential added');
+          this.toastr.success($localize`:@@credentials.added:Credential added`);
         },
-        error: () => { this.saving = false; this.toastr.error('Failed to add credential'); }
+        error: () => { this.saving = false; this.toastr.error($localize`:@@credentials.error_add:Failed to add credential`); }
       });
     }
   }
@@ -229,9 +231,9 @@ export class CredentialsComponent implements OnInit, OnDestroy {
     this.credentialService.archiveCredential(this.activeCompany.companyId, credential.credentialId).subscribe({
       next: () => {
         this.credentials = this.credentials.filter(c => c.credentialId !== credential.credentialId);
-        this.toastr.success('Credential archived');
+        this.toastr.success($localize`:@@credentials.archived:Credential archived`);
       },
-      error: () => this.toastr.error('Failed to archive')
+      error: () => this.toastr.error($localize`:@@credentials.error_archive:Failed to archive`)
     });
   }
 
@@ -243,16 +245,8 @@ export class CredentialsComponent implements OnInit, OnDestroy {
           window.open(detail.documentViewUrl, '_blank');
         }
       },
-      error: () => this.toastr.error('Could not open document')
+      error: () => this.toastr.error($localize`:@@credentials.error_open:Could not open document`)
     });
-  }
-
-  statusLabel(status: CredentialExpiryStatus): string {
-    switch (status) {
-      case 'Expired': return 'Expired';
-      case 'ExpiringSoon': return 'Expiring Soon';
-      default: return 'Valid';
-    }
   }
 
   ngOnDestroy(): void {

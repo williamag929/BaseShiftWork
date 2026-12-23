@@ -52,7 +52,7 @@
                   {{ getLocationName(costCode.locationId) }}
                 </p>
                 <span class="status-badge" [class.active]="costCode.status === 'Active'">
-                  {{ costCode.status }}
+                  {{ costCode.status | statusLabel }}
                 </span>
                 <span class="status-badge synced" *ngIf="costCode.externalCode">
                   <i class="fa fa-link"></i> Procore
@@ -179,8 +179,8 @@
                   Status
                 </label>
                 <select id="status" class="form-select" formControlName="status">
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
+                  <option value="Active" i18n="@@common.active">Active</option>
+                  <option value="Inactive" i18n="@@common.inactive">Inactive</option>
                 </select>
                 <small class="form-hint">Set to Inactive to hide this cost code from reporting</small>
               </div>
