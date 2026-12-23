@@ -106,7 +106,7 @@ export class ScheduleGridComponent implements OnInit {
       error: (err) => {
         this.deleteInProgress = false;
         console.error('Failed to delete schedule', err);
-        alert('Failed to delete schedule');
+        alert(err?.error?.code === 'seat_must_be_filled' ? this.seatMustBeFilled : $localize`:@@schedule_grid.delete_failed:Failed to delete schedule`);
       }
     });
   }
@@ -720,7 +720,6 @@ export class ScheduleGridComponent implements OnInit {
     if (!confirm(confirmMsg)) return;
 
     const voidPromises: Promise<any>[] = [];
-    const voidedBy = this.activeCompany?.companyId ? `user@${this.activeCompany.companyId}` : 'unknown';
 
     this.selectedShifts.forEach(shiftKey => {
       const [personIdStr, timestampStr] = shiftKey.split('-');
@@ -736,8 +735,7 @@ export class ScheduleGridComponent implements OnInit {
         voidPromises.push(
           this.scheduleService.voidSchedule(
             this.activeCompany.companyId,
-            original.scheduleId,
-            voidedBy
+            original.scheduleId
           ).toPromise()
         );
       }
@@ -754,7 +752,8 @@ export class ScheduleGridComponent implements OnInit {
       .catch(err => {
         this.loading = false;
         console.error('Error voiding shifts:', err);
-        alert('Failed to void some shifts. Please check the console.');
+        alert(err?.error?.code === 'seat_must_be_filled' ? this.seatMustBeFilled : 'Failed to void some shifts. Please check the console.');
+        this.loadScheduleData();
       });
   }
 
@@ -864,6 +863,8 @@ export class ScheduleGridComponent implements OnInit {
     if (!q) return this.peopleList;
     return this.peopleList.filter(p => p.name.toLowerCase().includes(q));
   }
+
+  private readonly seatMustBeFilled = $localize`:@@schedule_grid.seat_must_be_filled:This seat must be filled. Give the shift to somebody else.`;
 
   get canReportSick(): boolean {
     return this.permissions.hasPermission('shift-events.update');

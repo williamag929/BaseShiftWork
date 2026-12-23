@@ -8140,6 +8140,14 @@ What would you like to do?</source>
         <source>The time could not be recorded.</source>
         <target>No se pudo registrar la hora.</target>
       </trans-unit>
+      <trans-unit id="schedule_grid.seat_must_be_filled" datatype="html">
+        <source>This seat must be filled. Give the shift to somebody else.</source>
+        <target>Este puesto se debe cubrir. Da el turno a otra persona.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.delete_failed" datatype="html">
+        <source>Failed to delete schedule</source>
+        <target>No se pudo eliminar el turno.</target>
+      </trans-unit>
       <trans-unit id="schedule_grid.sick_failed" datatype="html">
         <source>Failed to report sick. Please try again.</source>
         <target>No se pudo registrar la baja por enfermedad. Inténtelo de nuevo.</target>

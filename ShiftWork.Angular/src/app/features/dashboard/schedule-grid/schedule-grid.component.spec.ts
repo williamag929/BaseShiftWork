@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { provideMockStore } from '@ngrx/store/testing';
@@ -202,5 +202,18 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
     await component.createBulkSchedules();
 
     expect((create.calls.mostRecent().args[1] as any).name).toBe('Bulk schedule for Mon Dec 21 2026');
+  });
+
+  it('says why a fixed seat was not removed', async () => {
+    await setup(grid());
+    component.activeCompany = { companyId: 'co' };
+    spyOn(window, 'confirm').and.returnValue(true);
+    const alert = spyOn(window, 'alert');
+    component.onDeleteSchedule(1);
+    TestBed.inject(HttpTestingController)
+      .expectOne(r => r.method === 'DELETE')
+      .flush({ code: 'seat_must_be_filled' }, { status: 409, statusText: 'Conflict' });
+
+    expect(alert).toHaveBeenCalledWith('This seat must be filled. Give the shift to somebody else.');
   });
 });
