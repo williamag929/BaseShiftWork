@@ -18,7 +18,7 @@ public class OwnHoursTests : IDisposable
 
     public OwnHoursTests()
     {
-        _w.Db.Companies.Add(new Company { CompanyId = OtherCompany, Name = "Other", Address = "", PhoneNumber = "", Email = "o@x.com" });
+        _w.Db.Companies.Add(new Company { CompanyId = OtherCompany, Name = "Other", Address = "", PhoneNumber = "", Email = "o@x.com", TimeZone = "America/New_York" });
         _w.Db.Permissions.Add(new Permission { PermissionId = 900, Key = Permission, Name = "Approve" });
         _w.Db.Roles.Add(new Role { RoleId = 900, Name = "Approver", Description = "", CompanyId = CompanyId });
         _w.Db.Roles.Add(new Role { RoleId = 901, Name = "Worker", Description = "", CompanyId = CompanyId });
