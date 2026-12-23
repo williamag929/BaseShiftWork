@@ -60,15 +60,22 @@
           </div>
           @for (n of s.notes ?? []; track n.punch) {
             @if (n.clockCorrectedMinutes; as moved) {
-              <p class="m-0 mt-2 text-[13px] text-ink-soft">
-                @if (n.punch === 'clockin') { <ng-container i18n="@@day_correction.start">Clock-in</ng-container> } @else { <ng-container i18n="@@day_correction.end">Clock-out</ng-container> }:
-                <ng-container i18n="@@day_correction.time_corrected">time corrected by {{ abs(moved) }} min</ng-container>
+              <p class="m-0 mt-2 flex items-start gap-2 text-[13px] text-ink-soft" data-test="note">
+                <mat-icon class="!h-4 !w-4 shrink-0 !text-base" aria-hidden="true">info</mat-icon>
+                <span>
+                  @if (n.punch === 'clockin') { <ng-container i18n="@@day_correction.start">Clock-in</ng-container> } @else { <ng-container i18n="@@day_correction.end">Clock-out</ng-container> }:
+                  <ng-container i18n="@@day_correction.phone_clock">the phone's clock was wrong; the time was corrected by {{ abs(moved) }} min</ng-container>
+                </span>
               </p>
             }
             @if (n.arrivedLateHours; as hoursLate) {
-              <p class="m-0 mt-2 text-[13px] text-ink-soft">
-                @if (n.punch === 'clockin') { <ng-container i18n="@@day_correction.start">Clock-in</ng-container> } @else { <ng-container i18n="@@day_correction.end">Clock-out</ng-container> }:
-                <ng-container i18n="@@day_correction.arrived_late">arrived {{ hoursLate }} h later</ng-container>
+              <p class="m-0 mt-2 flex items-start gap-2 text-[13px] text-ink-soft" data-test="note">
+                <mat-icon class="!h-4 !w-4 shrink-0 !text-base" aria-hidden="true">info</mat-icon>
+                @if (n.punch === 'clockin') {
+                  <span i18n="@@day_correction.in_received">The clock-in was received {{ hoursLate }} h after it was made</span>
+                } @else {
+                  <span i18n="@@day_correction.out_received">The clock-out was received {{ hoursLate }} h after it was made</span>
+                }
               </p>
             }
           }

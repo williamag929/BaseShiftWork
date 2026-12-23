@@ -175,10 +175,13 @@ describe('DayCorrectionComponent', () => {
     ] }] })));
     await open();
     const text = page().querySelector('fieldset')!.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('Clock-in: time corrected by 180 min');
-    expect(text).toContain('Clock-in: arrived 5 h later');
-    expect(text).toContain('Clock-out: arrived 2 h later');
-    expect(text).not.toContain('Clock-out: time corrected');
+    expect(text).toContain("Clock-in: the phone's clock was wrong; the time was corrected by 180 min");
+    expect(text).toContain('The clock-in was received 5 h after it was made');
+    expect(text).toContain('The clock-out was received 2 h after it was made');
+    expect(text).not.toContain('Clock-out: the phone');
+    const notes = page().querySelectorAll('fieldset [data-test="note"]');
+    expect(notes.length).toBe(3);
+    notes.forEach(n => expect(n.querySelector('mat-icon')!.textContent!.trim()).toBe('info'));
   });
 
   for (const [code, says] of [['long', 'longer than 16 hours'], ['overnight', 'past midnight and the schedule did not plan that']]) {

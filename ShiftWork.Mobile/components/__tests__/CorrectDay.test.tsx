@@ -82,7 +82,7 @@ it('the assistant proposes the scheduled clock-out, and the person saves and app
   await show();
   expect(screen.getByText('Luis Vega')).toBeTruthy();
   expect(screen.getByText(`Salida ${clock(15, 30)}, como estaba en el horario`)).toBeTruthy();
-  expect(screen.getByText('Entrada: llegó 5 h más tarde')).toBeTruthy();
+  expect(screen.getByText('La marca de entrada se recibió 5 h después de hacerla')).toBeTruthy();
   expect(api.put).not.toHaveBeenCalled();
 
   await press('Guardar y aprobar');

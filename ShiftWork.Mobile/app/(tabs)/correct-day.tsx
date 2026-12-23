@@ -96,10 +96,10 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
   const asTimes = (text: string) => (text ? text.replace(/\b([01]\d|2[0-3]):[0-5]\d\b/g, time) : '–');
 
   const notes = found.shifts.flatMap((shift) => shift.notes ?? []).flatMap((n) => {
-    const punch = t(n.punch === 'clockin' ? 'correct.clock_in' : 'correct.clock_out');
+    const entry = n.punch === 'clockin';
     return [
-      ...(n.clockCorrectedMinutes ? [t('correct.moved', { punch, count: Math.abs(n.clockCorrectedMinutes) })] : []),
-      ...(n.arrivedLateHours ? [t('correct.late', { punch, count: n.arrivedLateHours })] : []),
+      ...(n.clockCorrectedMinutes ? [t('correct.moved', { punch: t(entry ? 'correct.clock_in' : 'correct.clock_out'), count: Math.abs(n.clockCorrectedMinutes) })] : []),
+      ...(n.arrivedLateHours ? [t(entry ? 'correct.received_in' : 'correct.received_out', { count: n.arrivedLateHours })] : []),
     ];
   });
 
@@ -122,7 +122,7 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
     return (
       <Draft>
         {facts.map((f) => <Fact key={f}>{f}</Fact>)}
-        {notes.map((n) => <Fact key={n} bad>{n}</Fact>)}
+        {notes.map((n) => <Fact key={n} note>{n}</Fact>)}
         {card.map((p, i) => (
           <View key={`${p.clockInId}|${p.clockOutId}`} style={s.shift}>
             <H2>{[t('correct.shift', { count: i + 1 }), siteName(p.locationId)].filter(Boolean).join(', ')}</H2>
@@ -158,7 +158,7 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
   return (
     <>
       {mode === 'assistant' && !proposed && !found.shifts.some((x) => x.issue === 'open') && <Quiet>{t('correct.no_proposal')}</Quiet>}
-      {notes.map((n) => <Fact key={n} bad>{n}</Fact>)}
+      {notes.map((n) => <Fact key={n} note>{n}</Fact>)}
       {shifts.map((shift, index) => (
         <Panel key={`${shift.clockInId}|${shift.clockOutId}|${index}`}>
           <H2>{t('correct.shift', { count: index + 1 })}</H2>

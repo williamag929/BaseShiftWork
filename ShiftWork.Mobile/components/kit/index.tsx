@@ -80,10 +80,13 @@ export function Draft({ children }: { children: ReactNode }) {
   );
 }
 
-export function Fact({ children, bad = false }: { children: ReactNode; bad?: boolean }) {
+export function Fact({ children, bad = false, note = false }: { children: ReactNode; bad?: boolean; note?: boolean }) {
+  const [icon, color] = bad ? ['warning-outline' as const, colors.danger]
+    : note ? ['information-circle-outline' as const, colors.textSecondary]
+    : ['checkmark' as const, colors.success];
   return (
     <View style={s.fact}>
-      <Ionicons name={bad ? 'warning-outline' : 'checkmark'} size={20} color={bad ? colors.danger : colors.success} />
+      <Ionicons name={icon} size={20} color={color} />
       <Text style={s.factText}>{children}</Text>
     </View>
   );

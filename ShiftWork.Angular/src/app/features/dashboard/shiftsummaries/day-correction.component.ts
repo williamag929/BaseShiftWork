@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { LocationService } from 'src/app/core/services/location.service';
 import { PeopleService } from 'src/app/core/services/people.service';
@@ -15,7 +16,7 @@ import { LzButtonDirective } from 'src/app/shared/ui/button/lz-button.directive'
 @Component({
   selector: 'app-day-correction',
   standalone: true,
-  imports: [CommonModule, FormsModule, LzButtonDirective],
+  imports: [CommonModule, FormsModule, MatIconModule, LzButtonDirective],
   templateUrl: './day-correction.component.html',
   // The build drops Tailwind's backdrop: colour when it has transparency.
   styles: 'dialog::backdrop { background: color-mix(in srgb, var(--lz-ink) 50%, transparent); }'

@@ -103,8 +103,8 @@ describe('RefusedPunchesComponent', () => {
       { ...punch, kioskRefusedPunchId: 5, source: 'tablet', arrivedLateHours: 0, reason: 'already_in' },
     ]));
 
-    for (const text of ['Phone', 'arrived 5 h later', 'The site asks for its NFC tag', 'Tablet', 'Was already clocked in']) expect(el.textContent).toContain(text);
-    expect(el.textContent).not.toContain('arrived 0');
+    for (const text of ['Phone', 'received 5 h after it was made', 'The site asks for its NFC tag', 'Tablet', 'Was already clocked in']) expect(el.textContent).toContain(text);
+    expect(el.textContent).not.toContain('received 0');
   });
 
   it('records where an accepted punch came from', () => {
