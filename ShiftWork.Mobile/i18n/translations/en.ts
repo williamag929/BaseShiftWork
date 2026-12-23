@@ -425,6 +425,8 @@ export default {
   "clock": {
     "safety_title": "Safety check",
     "safety_hint": "Answer to clock out",
+    "tag_hint": "A few questions before you go",
+    "required": "Required",
     "answer_missing": "Still to answer: {{question}}",
     "out_noted": "Your clock-out is noted.",
     "send_answers": "Send answers",

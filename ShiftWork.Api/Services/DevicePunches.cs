@@ -1,3 +1,6 @@
+using ShiftWork.Api.DTOs;
+using System.Text.Json;
+using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using ShiftWork.Api.Data;
@@ -69,6 +72,16 @@ namespace ShiftWork.Api.Services
             context.KioskRefusedPunches.Add(punch);
             await context.SaveChangesAsync();
             return true;
+        }
+
+        /// <summary>
+        /// Answers given after a punch was already held: the phone sends the punch again with them. The first ones stay.
+        /// </summary>
+        public static async Task KeepAnswersAsync(ShiftWorkContext context, KioskRefusedPunch held, int personId, IReadOnlyCollection<KioskAnswerRequest>? answers)
+        {
+            if (answers is not { Count: > 0 } || held.PersonId != personId || held.AnswersJson != null) return;
+            held.AnswersJson = JsonSerializer.Serialize(answers);
+            await context.SaveChangesAsync();
         }
 
         public static async Task<bool> RoomToHoldAsync(ShiftWorkContext context, string companyId, int personId)

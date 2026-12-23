@@ -68,8 +68,14 @@ namespace ShiftWork.Api.Services
                     throw new PhonePunchRejectedException(409, "EVENT_ID_CONFLICT", "This event id was already used for a different punch.");
                 return ToResponse(existing, repeated: false, offset);
             }
-            if (await _context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == companyId && r.EventLogId == request.EventLogId))
+            var alreadyHeld = await _context.KioskRefusedPunches
+                .FirstOrDefaultAsync(r => r.CompanyId == companyId && r.EventLogId == request.EventLogId);
+            if (alreadyHeld != null)
+            {
+                await DevicePunches.KeepAnswersAsync(_context, alreadyHeld, personId, request.Answers);
+                if (only != null) await only.CommitAsync();
                 throw Refused();
+            }
 
             var tapped = request.EventDate is { } at ? PunchTime.Utc(at) + correction : now;
             var photo = PhotoLinks.IsOurs(request.PhotoUrl, _bucket) ? request.PhotoUrl : null;

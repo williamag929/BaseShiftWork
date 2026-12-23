@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafetyQuestionnaire } from '@/components/screens/clock/SafetyQuestionnaire';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
@@ -30,7 +30,16 @@ export function TagClockOutQuestions({ companyId, entry, sentAs, children }: {
     return () => { left = true; };
   }, [ready]);
 
-  if (!questions?.length) return <>{children}</>;
+  if (questions && !questions.length) return <>{children}</>;
+
+  if (!questions) {
+    return (
+      <View style={[s.screen, s.column]}>
+        <Text style={s.title} accessibilityRole="header">{t('clock.out_noted')}</Text>
+        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('common.loading')} />
+      </View>
+    );
+  }
 
   const send = async () => {
     const open = missingAnswer(questions, answers);
@@ -42,9 +51,9 @@ export function TagClockOutQuestions({ companyId, entry, sentAs, children }: {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.column} keyboardShouldPersistTaps="handled">
-      <Text style={s.title} accessibilityRole="header">{t('clock.out_noted')}</Text>
-      <SafetyQuestionnaire questions={questions} answers={answers} onAnswersChange={(a) => { setAnswers(a); setMissing(null); }} />
-      {!!missing && <Text style={s.problem} accessibilityRole="alert">{t('clock.answer_missing', { question: missing })}</Text>}
+      <Text style={s.title} accessibilityRole="header" accessibilityLiveRegion="polite">{t('clock.out_noted')}</Text>
+      <SafetyQuestionnaire hint={t('clock.tag_hint')} questions={questions} answers={answers} onAnswersChange={(a) => { setAnswers(a); setMissing(null); }} />
+      {!!missing && <Text style={s.problem} accessibilityRole="alert" accessibilityLiveRegion="polite">{t('clock.answer_missing', { question: missing })}</Text>}
       <Button label={t('clock.send_answers')} onPress={send} size="lg" />
       {!questions.some((q) => q.isRequired) && <Button variant="ghost" label={t('decide.later')} onPress={() => setQuestions([])} />}
     </ScrollView>

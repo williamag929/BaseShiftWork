@@ -132,7 +132,7 @@ export const outbox = new PunchOutbox({
     // What the phone says the time is now: the server can tell a wrong clock from a late punch.
     const sentAt = new Date().toISOString();
     return entry.kind === 'tag'
-      ? nfcPunchService.punch(companyId, { tagKey: entry.tagKey!, personId, eventLogId, eventDate, sentAt, geoLocation, device })
+      ? nfcPunchService.punch(companyId, { tagKey: entry.tagKey!, personId, eventLogId, eventDate, sentAt, geoLocation, device, answers: entry.answers })
       : phonePunchService.punch(companyId, { eventLogId, personId, eventType: entry.eventType, eventDate, locationId: entry.locationId, geoLocation, photoUrl: entry.photoUrl, answers: entry.answers, sentAt, device });
   },
   sendAnswers: (shiftEventId, answers) => kioskService.submitKioskAnswers(answers.map((a) => ({ shiftEventId, ...a }))),

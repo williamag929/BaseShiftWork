@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using ShiftWork.Api.Data;
@@ -58,8 +59,14 @@ namespace ShiftWork.Api.Services
                 .FirstOrDefaultAsync(e => e.EventLogId == request.EventLogId);
             if (existing != null)
                 return await ExistingResultAsync(existing, companyId, personId, offset);
-            if (await _context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == companyId && r.EventLogId == request.EventLogId))
+            var alreadyHeld = await _context.KioskRefusedPunches
+                .FirstOrDefaultAsync(r => r.CompanyId == companyId && r.EventLogId == request.EventLogId);
+            if (alreadyHeld != null)
+            {
+                await DevicePunches.KeepAnswersAsync(_context, alreadyHeld, personId, request.Answers);
+                if (only != null) await only.CommitAsync();
                 throw Refused();
+            }
 
             var tapped = request.EventDate is { } at ? PunchTime.Utc(at) + correction : now;
             var location = await _context.Locations
@@ -73,6 +80,7 @@ namespace ShiftWork.Api.Services
                     CompanyId = companyId, PersonId = personId, EventLogId = request.EventLogId,
                     EventType = await TypeAtAsync(companyId, personId, tapped), EventDate = tapped, LocationId = location?.LocationId,
                     KioskDevice = DevicePunches.Cut(request.Device, 200), GeoLocation = DevicePunches.Cut(request.GeoLocation, 200),
+                    AnswersJson = request.Answers is { Count: > 0 } ? JsonSerializer.Serialize(request.Answers) : null,
                     Tablet = DevicePunches.PhoneSource, Reason = reason, RecordedAt = now,
                 });
                 if (!held) throw new NfcPunchRejectedException(429, "punch_try_later", "Too many punches at once. It will be sent again.");

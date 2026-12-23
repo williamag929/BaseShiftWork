@@ -212,6 +212,8 @@ export interface NfcPunchRequest {
   sentAt?: string;
   geoLocation?: string;
   device?: string;
+  /** Kept with a tap that is not accepted, for when the office accepts it. */
+  answers?: { kioskQuestionId: number; answerText: string }[];
 }
 
 export interface NfcPunchResult {
