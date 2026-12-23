@@ -76,7 +76,7 @@ public sealed class PunchPipelineTests : IDisposable
             new { eventLogId = Guid.NewGuid(), companyId = Company, personId = person, eventType = "clockin", eventDate = DateTime.UtcNow });
 
     [PostgresFact]
-    public async Task WithoutATabletKey_ASignedInPersonClocksOnlyThemselves()
+    public async Task WithoutATabletKey_ASignedInPersonNeedsThePermissionToCorrect()
     {
         Start();
 
@@ -85,8 +85,8 @@ public sealed class PunchPipelineTests : IDisposable
         var forThem = await Tablet(As("boss", Boss), Ben);
 
         Assert.Equal(HttpStatusCode.Forbidden, other.StatusCode);
-        Assert.Contains("other_person", await other.Content.ReadAsStringAsync());
-        Assert.Equal(HttpStatusCode.OK, own.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, own.StatusCode);
+        Assert.Contains("no_permission", await own.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, forThem.StatusCode);
     }
 

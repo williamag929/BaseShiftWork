@@ -80,8 +80,8 @@ namespace ShiftWork.Api.Services
             foreach (var (id, type) in new[] { (shift.ClockInId, PunchTypes.ClockIn), (shift.ClockOutId, PunchTypes.ClockOut) })
             {
                 if (id is not { } key || !punches.TryGetValue(key, out var punch) || punch.KioskDevice == null) continue;
+                if (PunchMarks.Read(punch.EventObject).Manual) continue;
                 var data = Data(punch.EventObject);
-                if (data.Any(p => p.Key.StartsWith("manualClock", StringComparison.OrdinalIgnoreCase))) continue;
 
                 int? moved = data["clockCorrectedSeconds"] is JsonValue value && value.TryGetValue<long>(out var seconds)
                     ? (int)Math.Round(seconds / 60.0) : null;

@@ -96,7 +96,19 @@ namespace ShiftWork.Api.Controllers
 
                 // Older app builds punch here. Their clock is trusted no further than a tablet's.
                 var typedByAManager = caller.MayCorrect && (!IsOwnPhonePunch(shiftEventDto) || correction);
-                if (!typedByAManager && (isClock || (!caller.MayCorrect && IsBreakPunch(shiftEventDto))) && shiftEventDto.EventDate != default)
+                // A break counts from the time it says, so one not made just now is for the office to look at.
+                if (!caller.MayCorrect && IsBreakPunch(shiftEventDto) && shiftEventDto.EventDate != default)
+                {
+                    var age = DateTime.UtcNow - PunchTime.Utc(shiftEventDto.EventDate);
+                    if (age.Duration() > PunchTime.KeptAfter)
+                    {
+                        return await HoldAsync(shiftEventDto,
+                            age < TimeSpan.Zero ? "future" : age > PunchTime.MaxPunchAge ? "too_old" : "break_late",
+                            BadRequest(new { code = "EVENT_DATE_INVALID", message = "A break is recorded when it is taken." }));
+                    }
+                }
+
+                if (!typedByAManager && isClock && shiftEventDto.EventDate != default)
                 {
                     try
                     {
