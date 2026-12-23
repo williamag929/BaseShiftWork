@@ -651,24 +651,63 @@ describe('the assistant on Today', () => {
     expect(screen.getAllByText('Buscar reemplazo').length).toBe(5);
   });
 
-  it('adds the hours already given in the proposal, and the overtime that comes with them', async () => {
+  const dee = { ...cal, personId: 13, name: 'Dee Paz', weekHours: 0 };
+  /** Two held lines of Ben, and what the check of the whole proposal says once somebody has two of them. */
+  const twoHeld = (people: any[], together: (draft: any, all: any[]) => any[] = () => []) => {
     found = [shift(1, 11, at(-5)), shift(2, 11, at(-2))];
     conflicts = away;
     const real = api.post.getMockImplementation()!;
     api.post.mockImplementation(async (url: string, body: any) => {
+      if (url.endsWith('candidates')) return people;
       const out: any = await real(url, body);
-      if (url.endsWith('shift-checks') && body.shifts.filter((d: any) => d.personId === 12).length > 1) {
-        out.shifts = out.shifts.map((c: any) => (c.personId === 12 ? { ...c, conflicts: [{ code: 'overtime', blocking: false, hours: 24, limit: 20 }] } : c));
+      if (url.endsWith('shift-checks')) {
+        out.shifts = out.shifts.map((c: any, i: number) => ({ ...c, conflicts: [...c.conflicts, ...together(body.shifts[i], body.shifts)] }));
       }
       return out;
     });
     mockParams = { week: at(0) };
+  };
+  const overtime = (d: any, all: any[]) => (d.personId === 12 && all.filter((x) => x.personId === 12).length > 1
+    ? [{ code: 'overtime', blocking: false, hours: 24, limit: 20 }] : []);
+  const suggestions = () => screen.queryAllByText(/^Propongo a/).map((x) => [x.props.children].flat().join(''));
+  const NOBODY = 'Nadie está libre sin problemas ese día.';
+
+  it('adds the hours already given in the proposal to the next suggestion', async () => {
+    twoHeld([cal]);
     await show(<PlanWeekScreen />);
     await settle();
+    expect(suggestions()).toEqual([expect.stringMatching(/Cal Diaz.* 8 h/), expect.stringMatching(/Cal Diaz.* 16 h/)]);
+  });
 
-    const said = screen.getAllByText(/^Propongo a Cal Diaz/).map((x) => [x.props.children].flat().join(''));
-    expect(said).toHaveLength(2);
-    expect(said[0]).toMatch(/24 h/);
-    expect(said[1]).toMatch(/24 h/);
+  it('takes the next free person when the whole proposal gives one a conflict', async () => {
+    twoHeld([cal, dee], overtime);
+    await show(<PlanWeekScreen />);
+    await settle(); await settle();
+    expect(suggestions()).toEqual([expect.stringMatching(/Cal Diaz/), expect.stringMatching(/Dee Paz/)]);
+    expect(screen.queryByText(NOBODY)).toBeNull();
+  });
+
+  it('says nobody is free rather than suggest overtime, which can still be chosen by hand', async () => {
+    twoHeld([cal], overtime);
+    await show(<PlanWeekScreen />);
+    await settle(); await settle();
+    expect(suggestions()).toEqual([expect.stringMatching(/Cal Diaz/)]);
+    expect(screen.getAllByText(NOBODY)).toHaveLength(1);
+
+    await act(async () => { fireEvent.press(screen.getAllByText('Buscar reemplazo')[1]); });
+    await settle(); await settle();
+    expect(screen.getByText(/24 h esa semana: las horas extra empiezan en 20/)).toBeTruthy();
+  });
+
+  it('drops a suggestion that breaks another line of that person, and tries each only once', async () => {
+    // Only the line Cal already has is flagged, as with a short rest before it.
+    twoHeld([cal], (d, all) => (d.personId === 12 && d.start.startsWith(at(3))
+      && all.filter((x) => x.personId === 12).length > 1 ? [{ code: 'rest', blocking: false, hours: 8, limit: 10 }] : []));
+    found = [shift(1, 11, at(-5)), shift(3, 12, at(-4))];
+    await show(<PlanWeekScreen />);
+    await settle(); await settle(); await settle();
+    expect(suggestions()).toEqual([]);
+    expect(screen.getByText(NOBODY)).toBeTruthy();
+    expect(posts('shift-checks')).toBeLessThanOrEqual(4);
   });
 });
