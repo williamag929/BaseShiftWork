@@ -191,7 +191,8 @@ export async function punchNow(punch: NewPunch): Promise<{ entry: PunchEntry; ou
 
   if (outcome.status === 'sent') await rememberClockIn(outcome.result.eventType, String(outcome.result.eventDate));
   if (outcome.status === 'refused') {
-    await outbox.dismiss(entry.eventLogId);
+    // Kept while answers to it are still to reach the office.
+    if (!outbox.getSnapshot().some((e) => e.eventLogId === entry.eventLogId && e.status === 'pending')) await outbox.dismiss(entry.eventLogId);
     await (before ? saveActiveClockInAt(before) : clearActiveClockInAt());
   }
   return { entry, outcome };
