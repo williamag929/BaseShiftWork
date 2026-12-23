@@ -18,14 +18,14 @@ import { colors } from '@/styles/tokens';
 import { apiError } from '@/utils/apiError';
 import { formatWeekday, localDay } from '@/utils/date.utils';
 import { requestDay, startOfWeek } from '@/utils/hours';
-import { draftOf, endsAt, shiftDay, toPlan, usualHours, type PlanShift } from '@/utils/shiftPlan';
+import { draftOf, endsAt, shiftDay, startsAt, toPlan, usualHours, type PlanShift } from '@/utils/shiftPlan';
 
 const BACK = '/(tabs)/team';
 
 export default function ShiftEditScreen() {
   const { t } = useTranslation();
   const { companyId } = useAuthStore();
-  const params = useLocalSearchParams<{ id?: string; day?: string; site?: string }>();
+  const params = useLocalSearchParams<{ id?: string; day?: string; site?: string; from?: string; to?: string }>();
   const id = params.id ? Number(params.id) : null;
   const saved = useQuery({
     queryKey: ['plan-history', companyId, 'one', id],
@@ -49,12 +49,20 @@ export default function ShiftEditScreen() {
 
   const used = history.data.map((p) => p.locationId);
   const locationId = Number(params.site) || used.sort((a, b) => used.filter((x) => x === b).length - used.filter((x) => x === a).length)[0] || sites.data[0]?.locationId || 0;
-  const start: PlanShift = saved.data ?? { personId: 0, locationId, areaId: 0, day, ...usualHours(history.data, locationId) };
+  const hours = params.from && params.to ? { start: params.from, end: params.to } : usualHours(history.data, locationId);
+  const start: PlanShift = saved.data ?? { personId: 0, locationId, areaId: 0, day, ...hours };
   // Another shift starts with its own choices.
-  return <Form key={`${id}|${params.day}|${params.site}|${visit}`} original={saved.data ?? null} initial={start} history={history.data} />;
+  return <Form key={`${id}|${params.day}|${params.site}|${params.from}|${visit}`} givenHours={!!params.from} original={saved.data ?? null} initial={start} history={history.data} />;
 }
 
-function Form({ original, initial, history }: { original: PlanShift | null; initial: PlanShift; history: PlanShift[] }) {
+/** The wall clock of the phone, to the five minutes before. */
+const nowText = () => {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes() - (now.getMinutes() % 5)).padStart(2, '0')}`;
+};
+const wall = (value: string) => new Date(value.slice(0, -1));
+
+function Form({ original, initial, history, givenHours }: { original: PlanShift | null; initial: PlanShift; history: PlanShift[]; givenHours: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
@@ -67,7 +75,7 @@ function Form({ original, initial, history }: { original: PlanShift | null; init
   const { data: workers } = useWorkers();
   const seats = useSeatRules();
   const [form, setForm] = useState(initial);
-  const [typedHours, setTypedHours] = useState(false);
+  const [typedHours, setTypedHours] = useState(givenHours);
   const [looking, setLooking] = useState(false);
   const [confirm, setConfirm] = useState<'save' | 'remove' | null>(null);
   const [busy, once] = useOnce();
@@ -89,18 +97,20 @@ function Form({ original, initial, history }: { original: PlanShift | null; init
   const fixed = !!seats.data?.find((x) => x.locationId === original?.locationId)?.fixedSeats;
   const away = !!original && !!before.data?.shifts[0]?.conflicts.some((c) => c.code === 'away' || c.code === 'inactive');
   const published = original?.status === 'published' || original?.status === 'locked';
-  // A draft has not filled a seat yet.
-  const mustRefill = fixed && away && published;
-  const ended = !!original && new Date(endsAt(original).slice(0, -1)) <= new Date();
-  const locked = ended ? 'plan.ended' : original?.multiDay ? 'plan.multi_day' : null;
+  // A draft is never locked. Times are the site's wall clock, read on the phone's: the server has the last word.
+  const ended = !!original && published && wall(endsAt(original)) <= new Date();
+  const underWay = !!original && published && !ended && wall(startsAt(original)) <= new Date();
+  const locked = original?.multiDay ? 'plan.multi_day' : null;
+  // A draft has not filled a seat yet, and a past one cannot be filled any more.
+  const mustRefill = fixed && away && published && !ended;
   const same = !!original && JSON.stringify(draftOf(form)) === JSON.stringify(draftOf(original));
   // Whether anybody can see it once saved, so whether there is somebody to tell.
   const seen = published || !!now.data?.publishesOnSave;
 
-  const choosing = !original || looking || (mode === 'assistant' && away);
+  const choosing = !original || ended || looking || (mode === 'assistant' && away);
   const candidates = useQuery({
     queryKey: ['shift-candidates', companyId, draftOf({ ...form, personId: original?.personId ?? 0 })],
-    enabled: !!companyId && form.locationId > 0 && mode === 'assistant' && choosing && !locked,
+    enabled: !!companyId && form.locationId > 0 && mode === 'assistant' && choosing && !locked && !ended,
     gcTime: 0,
     queryFn: () => planningService.candidates(companyId, { ...form, personId: original?.personId ?? 0 }),
   });
@@ -140,7 +150,10 @@ function Form({ original, initial, history }: { original: PlanShift | null; init
       .filter((field) => form[field] !== original[field]).map((field) => [field, form[field]]));
     return planningService.update(companyId, original.scheduleId!, changes, options);
   }, 'plan.saved');
-  const remove = (tell: boolean) => run(() => planningService.remove(companyId, original!.scheduleId!, { tell }), 'plan.removed');
+  // What is over is voided, so that it stays on record.
+  const remove = (tell: boolean) => (ended
+    ? run(() => planningService.voidShift(companyId, original!.scheduleId!, { tell }), 'plan.voided')
+    : run(() => planningService.remove(companyId, original!.scheduleId!, { tell }), 'plan.removed'));
 
   const settings = now.data ?? before.data ?? rules.data;
   const publishing = !published && !!(now.data ?? rules.data)?.publishesOnSave;
@@ -154,7 +167,8 @@ function Form({ original, initial, history }: { original: PlanShift | null; init
     return [...(tellsChanges ? [original!.personId] : []), ...(tellsNew ? [form.personId] : [])];
   };
   const mayWrite = can(original ? 'schedules.update' : 'schedules.create') && !locked;
-  const ready = form.personId > 0 && !same && !blocked && !!now.data;
+  const empty = form.start === form.end && (!original || form.start !== original.start || form.end !== original.end);
+  const ready = form.personId > 0 && !same && !empty && !blocked && !!now.data;
 
   const ask = (kind: 'save' | 'remove') => {
     const removing = kind === 'remove';
@@ -164,14 +178,14 @@ function Form({ original, initial, history }: { original: PlanShift | null; init
     const publishes = !removing && publishing;
     return (
       <Draft>
-        {removing && <H2>{t(published ? 'plan.remove_published' : 'plan.remove_draft')}</H2>}
+        {removing && <H2>{t(ended ? 'plan.void_published' : published ? 'plan.remove_published' : 'plan.remove_draft')}</H2>}
         {visible && <Fact note>{people.length ? t('plan.who_told', { names: people.map(name).join(', ') }) : t('plan.no_notices')}</Fact>}
         {people.length ? (
           <>
-            <Button label={t(removing ? 'plan.remove_tell' : publishes ? 'plan.publish_tell' : 'plan.save_tell')} onPress={() => go(true)} loading={busy} />
-            <Button variant="secondary" label={t(removing ? 'plan.remove_quiet' : publishes ? 'plan.publish_quiet' : 'plan.save_quiet')} onPress={() => go(false)} disabled={busy} />
+            <Button label={t(removing ? (ended ? 'plan.void_tell' : 'plan.remove_tell') : publishes ? 'plan.publish_tell' : 'plan.save_tell')} onPress={() => go(true)} loading={busy} />
+            <Button variant="secondary" label={t(removing ? (ended ? 'plan.void_quiet' : 'plan.remove_quiet') : publishes ? 'plan.publish_quiet' : 'plan.save_quiet')} onPress={() => go(false)} disabled={busy} />
           </>
-        ) : <Button label={t(removing ? 'plan.remove_only' : publishes ? 'plan.publish_only' : 'plan.save')} onPress={() => go(true)} loading={busy} />}
+        ) : <Button label={t(removing ? (ended ? 'plan.void_only' : 'plan.remove_only') : publishes ? 'plan.publish_only' : 'plan.save')} onPress={() => go(true)} loading={busy} />}
         <Button variant="ghost" label={t('plan.not_yet')} onPress={() => setConfirm(null)} disabled={busy} />
       </Draft>
     );
@@ -197,6 +211,20 @@ function Form({ original, initial, history }: { original: PlanShift | null; init
       {!!original && <View style={s.left}><Chip tone={published ? 'good' : 'draft'}>{t(published ? 'labels.status.published' : 'labels.status.draft')}</Chip></View>}
       {confirm ? ask(confirm) : (
         <>
+          {ended && <Fact bad>{t('plan.ended')}</Fact>}
+          {underWay && (
+            <Draft>
+              <Fact note>{t('plan.under_way')}</Fact>
+              {can('schedules.create') && (
+                <Button
+                  variant="secondary" label={t('plan.add_rest')}
+                  onPress={() => router.push({ pathname: '/(tabs)/shift-edit', params: { day: localDay(), site: original!.locationId, from: nowText(), to: original!.end } } as any)}
+                />
+              )}
+            </Draft>
+          )}
+          {!ended && (
+          <>
           <H2>{t('plan.day')}</H2>
           <Choices>
             {Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i)).map((day) => {
@@ -238,7 +266,11 @@ function Form({ original, initial, history }: { original: PlanShift | null; init
             <TimeButton label={t('plan.from')} value={form.start} onChange={(value) => hours({ start: value })} />
             <TimeButton label={t('plan.to')} value={form.end} onChange={(value) => hours({ end: value })} />
           </Choices>
-          {form.end <= form.start && <Fact note>{t('correct.next_day')} ({clockText(form.end)})</Fact>}
+          {empty && <Fact bad>{t('plan.same_times')}</Fact>}
+          {form.end < form.start && <Fact note>{t('correct.next_day')} ({clockText(form.end)})</Fact>}
+
+          </>
+          )}
 
           <H2>{t('plan.person')}</H2>
           {form.personId > 0 && <Panel><H2>{name(form.personId)}</H2></Panel>}
@@ -264,7 +296,9 @@ function Form({ original, initial, history }: { original: PlanShift | null; init
             </Choices>
           )}
           {choosing && <PersonSearch people={workers ?? []} onPick={(personId) => set({ personId })} />}
-          {!!original && can('schedules.delete') && !mustRefill && <Button variant="ghost" label={t('plan.remove')} onPress={() => setConfirm('remove')} />}
+          {!!original && can(ended ? 'schedules.update' : 'schedules.delete') && !mustRefill && (
+            <Button variant="ghost" label={t(ended ? 'plan.void' : 'plan.remove')} onPress={() => setConfirm('remove')} />
+          )}
         </>
       )}
     </Page>

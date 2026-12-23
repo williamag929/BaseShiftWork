@@ -93,7 +93,8 @@ export default function TeamScreen() {
 
   const fixed = (locationId: number) => !!seats.data?.find((x) => x.locationId === locationId)?.fixedSeats;
   const stays = ({ plan, check }: { plan: PlanShift; check: ShiftCheck }) =>
-    check.conflicts.some((c) => c.blocking || ((c.code === 'away' || c.code === 'inactive') && fixed(plan.locationId)));
+    // A rule the saved draft already breaks is shown, not enforced: the server publishes it. An empty fixed seat it does not.
+    check.conflicts.some((c) => c.code === 'unknown_person' || ((c.code === 'away' || c.code === 'inactive') && fixed(plan.locationId)));
   const ready = review?.shifts.filter((x) => !stays(x)) ?? [];
   const waiting = (review?.shifts.length ?? 0) - ready.length;
   const name = (id: number) => names?.[id] ?? t('team.unknown');
@@ -147,7 +148,7 @@ export default function TeamScreen() {
                     key={p.scheduleId} title={name(p.personId)}
                     chip={uncovered.has(p.scheduleId) ? t('plan.needs_cover') : p.status === 'unpublished' ? t('labels.status.draft') : null}
                     text={[d.sites.length > 1 ? (data ?? []).find((x: any) => x.scheduleId === p.scheduleId)?.locationName : null, hoursText(p.start, p.end)].filter(Boolean).join(', ')}
-                    onPress={!past && can('schedules.update') ? () => edit({ id: p.scheduleId }) : undefined}
+                    onPress={can('schedules.update') ? () => edit({ id: p.scheduleId }) : undefined}
                   />
                 ))}
               </Rows>

@@ -32,7 +32,7 @@ export function toPlan(s: any): PlanShift {
 export const shiftDay = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 
 export const startsAt = (p: PlanShift) => `${p.day}T${p.start}:00Z`;
-export const endsAt = (p: PlanShift) => `${p.end <= p.start ? shiftDay(p.day, 1) : p.day}T${p.end}:00Z`;
+export const endsAt = (p: PlanShift) => `${p.end < p.start ? shiftDay(p.day, 1) : p.day}T${p.end}:00Z`;
 
 export const draftOf = (p: PlanShift) => ({
   scheduleId: p.scheduleId, personId: p.personId, locationId: p.locationId, start: startsAt(p), end: endsAt(p),
