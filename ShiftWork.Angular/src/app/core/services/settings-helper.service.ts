@@ -176,14 +176,6 @@ export class SettingsHelperService {
     }
   }
 
-  getDailyOvertimeThreshold(settings: CompanySettings): number {
-    return settings.dailyOvertimeThreshold || 8.0;
-  }
-
-  getWeeklyOvertimeThreshold(settings: CompanySettings): number {
-    return settings.weeklyOvertimeThreshold || 40.0;
-  }
-
   // ==================== Time & Regional Helpers ====================
   
   getTimeZone(settings: CompanySettings): string {

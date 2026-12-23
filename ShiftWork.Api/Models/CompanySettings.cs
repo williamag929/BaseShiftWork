@@ -31,8 +31,8 @@ public class CompanySettings : BaseEntity
     public decimal WeekendOvertimePercentage { get; set; } = 150.00m;
     public TimeSpan NightShiftStartTime { get; set; } = new TimeSpan(22, 0, 0); // 10:00 PM
     public TimeSpan NightShiftEndTime { get; set; } = new TimeSpan(6, 0, 0); // 6:00 AM
-    public decimal DailyOvertimeThreshold { get; set; } = 8.0m; // hours
-    public decimal WeeklyOvertimeThreshold { get; set; } = 40.0m; // hours
+    public decimal DailyOvertimeThreshold { get; set; } = 0m; // hours; 0 = no daily limit
+    public decimal WeeklyOvertimeThreshold { get; set; } = 40.0m; // hours; 0 = no weekly limit
 
     // ==================== PTO/Leave Settings ====================
     public decimal DefaultPtoAccrualRate { get; set; } = 10.0m; // hours per month
@@ -78,6 +78,8 @@ public class CompanySettings : BaseEntity
     // ==================== System Settings ====================
     public int FiscalYearStartMonth { get; set; } = 1; // January
     public string PayrollPeriod { get; set; } = "BiWeekly"; // Weekly, BiWeekly, SemiMonthly, Monthly
+    /// <summary>A day on which a two-week pay period started.</summary>
+    public DateOnly? PayPeriodStart { get; set; }
     public string EmployeeIdPrefix { get; set; } = "EMP";
     public bool RequireTwoFactorAuth { get; set; } = false;
     public int SessionTimeout { get; set; } = 60; // minutes

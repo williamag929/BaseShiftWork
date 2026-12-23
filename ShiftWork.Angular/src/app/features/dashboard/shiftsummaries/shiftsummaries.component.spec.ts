@@ -16,7 +16,8 @@ describe('ShiftsummariesComponent', () => {
   beforeEach(async () => {
     const summaryShiftServiceStub = {
       getSummaryShifts: () => of([]),
-      upsertApproval: () => of({})
+      upsertApproval: () => of({}),
+      getPayPeriods: () => of({ current: { start: '2027-01-04', end: '2027-01-17' }, previous: { start: '2026-12-21', end: '2027-01-03' } })
     };
     const locationServiceStub = { getLocations: () => of([]) };
     const peopleServiceStub = { getPeople: () => of([]) };
@@ -44,7 +45,7 @@ describe('ShiftsummariesComponent', () => {
 
   const row = (over: Partial<SummaryShift>): SummaryShift => ({
     day: '2027-01-05T00:00:00Z', personId: 5, personName: 'Ana', locationId: 1, locationName: 'A', areaId: 0, areaName: '',
-    minStartTime: '2027-01-05T12:00:00Z', maxEndTime: '2027-01-05T20:00:00Z', breakTime: 30, totalHours: 7.5, status: 'shifted', issue: null, ...over
+    minStartTime: '2027-01-05T12:00:00Z', maxEndTime: '2027-01-05T20:00:00Z', breakTime: 30, totalHours: 7.5, regularHours: 7.5, overtimeHours: 0, status: 'shifted', issue: null, ...over
   });
 
   function show(rows: SummaryShift[]) {
@@ -52,6 +53,78 @@ describe('ShiftsummariesComponent', () => {
     component.shifts$ = of(rows);
     fixture.detectChanges();
   }
+
+  const week = () => [
+    row({ status: 'approved' }), row({ day: '2027-01-06T00:00:00Z', regularHours: 2, overtimeHours: 5.5 }),
+    row({ day: '2027-01-06T00:00:00Z', locationId: 2, regularHours: 0, overtimeHours: 1, totalHours: 1 }),
+    row({ day: '2027-01-07T00:00:00Z', status: 'avoid' }), row({ personId: 6, personName: '=Zoe', status: 'approved' })
+  ];
+
+  function saved(run: () => void): Promise<string> {
+    const blob = spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+    spyOn(HTMLAnchorElement.prototype, 'click');
+    run();
+    return (blob.calls.mostRecent().args[0] as Blob).text();
+  }
+
+  it('adds up regular and overtime hours by person, without the days not paid', () => {
+    show(week());
+    const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.totals tbody tr')).map(r => Array.from(r.querySelectorAll('td')).map(c => c.textContent));
+    expect(cells).toEqual([['=Zoe', '7.50', '0.00', '7.50', '0'], ['Ana', '9.50', '6.50', '16.00', '1']]);
+  });
+
+  it('exports the same totals, and says which days are missing', async () => {
+    show(week());
+    component.exportApprovedOnly = false;
+    const all = await saved(() => component.exportTotals());
+    expect(all).toContain('Ana,');
+    expect(all).toMatch(/Ana,.*,9\.5,6\.5,16,1/);
+    expect(all).toContain("'=Zoe");
+  });
+
+  it('exports only approved hours when asked, and still counts the days left out', async () => {
+    show(week());
+    expect(await saved(() => component.exportTotals())).toMatch(/Ana,.*,7\.5,0,7\.5,1/);
+  });
+
+  it('puts the days the hours belong to in the file, not the ones being typed', async () => {
+    spyOn(TestBed.inject(SummaryShiftService), 'getSummaryShifts').and.returnValue(of(week()));
+    component.usePeriod({ start: '2027-01-04', end: '2027-01-17' });
+    fixture.detectChanges();
+    component.filterForm.patchValue({ startDate: '2027-02-01', endDate: '2027-02-14' });
+    expect(await saved(() => component.exportTotals())).toContain('Ana,2027-01-04,2027-01-17,');
+  });
+
+  it('exports rounded hours that still add up', async () => {
+    show([row({ status: 'approved', regularHours: 1 / 6, overtimeHours: 1 / 6, totalHours: 1 / 3 })]);
+    expect(await saved(() => component.exportTotals())).toMatch(/,0\.16,0\.17,0\.33,0/);
+  });
+
+  it('splits the hours of each row in the detailed export', async () => {
+    show(week());
+    component.exportApprovedOnly = false;
+    const csv = await saved(() => component.exportToCsv());
+    expect(csv).toContain('Regular Hours,Overtime Hours,Total Hours');
+    expect(csv).toContain(',30,2,5.5,7.5');
+  });
+
+  it('asks for a whole pay period', () => {
+    const get = spyOn(TestBed.inject(SummaryShiftService), 'getSummaryShifts').and.returnValue(of([]));
+    const button = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.period-btn')[0];
+    button.click();
+    fixture.detectChanges();
+    expect(get.calls.mostRecent().args.slice(1, 3)).toEqual(['2026-12-21', '2027-01-03']);
+    expect(button.classList).toContain('active');
+  });
+
+  it('asks for the hours again, once, when days stop being paid', () => {
+    show(week());
+    const get = spyOn(TestBed.inject(SummaryShiftService), 'getSummaryShifts').and.returnValue(of([]));
+    component.onStatusChange(component.shiftsList[4], 'shifted');
+    expect(get).not.toHaveBeenCalled();
+    component.onStatusChange(component.shiftsList[0], 'avoid');
+    expect(get).toHaveBeenCalledTimes(1);
+  });
 
   it('blocks approval of the whole day when one site is unfinished', () => {
     const done = row({}), unfinished = row({ locationId: 2, issue: 'missing-clock-out', maxEndTime: null });

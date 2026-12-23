@@ -3073,6 +3073,39 @@ Option C</source>
       <trans-unit id="shift_summaries.col_break" datatype="html">
         <source>Break (min)</source>
       </trans-unit>
+      <trans-unit id="shift_summaries.previous_period" datatype="html">
+        <source>Previous pay period</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.current_period" datatype="html">
+        <source>Current pay period</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.totals_title" datatype="html">
+        <source>Hours by person</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.export_totals" datatype="html">
+        <source>Export totals</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.col_regular" datatype="html">
+        <source>Regular</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.col_overtime" datatype="html">
+        <source>Overtime</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.col_to_review" datatype="html">
+        <source>Days to approve</source>
+      </trans-unit>
+      <trans-unit id="settings.daily_ot_hint" datatype="html">
+        <source>0 = no daily limit. Hours past it are overtime at once.</source>
+      </trans-unit>
+      <trans-unit id="settings.weekly_ot_hint" datatype="html">
+        <source>Counted from the first day of the week, at every site. Check the rule for your state with your accountant.</source>
+      </trans-unit>
+      <trans-unit id="settings.pay_period_start" datatype="html">
+        <source>First day of any two-week period</source>
+      </trans-unit>
+      <trans-unit id="settings.pay_period_start_hint" datatype="html">
+        <source>For example, the first day of your last payroll. The other periods follow from it.</source>
+      </trans-unit>
       <trans-unit id="shift_summaries.col_hours" datatype="html">
         <source>Total Hours</source>
       </trans-unit>

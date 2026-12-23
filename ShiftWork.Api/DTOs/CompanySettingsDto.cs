@@ -23,7 +23,9 @@ public class CompanySettingsDto
     public decimal WeekendOvertimePercentage { get; set; }
     public TimeSpan NightShiftStartTime { get; set; }
     public TimeSpan NightShiftEndTime { get; set; }
+    [Range(0, 24)]
     public decimal DailyOvertimeThreshold { get; set; }
+    [Range(0, 168)]
     public decimal WeeklyOvertimeThreshold { get; set; }
 
     // ==================== PTO/Leave Settings ====================
@@ -71,6 +73,7 @@ public class CompanySettingsDto
     // ==================== System Settings ====================
     public int FiscalYearStartMonth { get; set; }
     public string PayrollPeriod { get; set; }
+    public DateOnly? PayPeriodStart { get; set; }
     public string EmployeeIdPrefix { get; set; }
     public bool RequireTwoFactorAuth { get; set; }
     public int SessionTimeout { get; set; }

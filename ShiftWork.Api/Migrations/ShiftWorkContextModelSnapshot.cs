@@ -714,6 +714,9 @@ namespace ShiftWork.Api.Migrations
                     b.Property<int>("PasswordExpirationDays")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly?>("PayPeriodStart")
+                        .HasColumnType("date");
+
                     b.Property<string>("PayrollPeriod")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");

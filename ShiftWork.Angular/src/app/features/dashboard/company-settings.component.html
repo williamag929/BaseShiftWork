@@ -168,12 +168,14 @@
 
       <div class="form-group">
         <label for="dailyOvertimeThreshold" i18n="@@settings.daily_ot_threshold">Daily Overtime Threshold (hours)</label>
-        <input type="number" id="dailyOvertimeThreshold" [(ngModel)]="settings.dailyOvertimeThreshold" min="0" step="0.5">
+        <input type="number" id="dailyOvertimeThreshold" [(ngModel)]="settings.dailyOvertimeThreshold" min="0" max="24" step="0.5">
+        <small i18n="@@settings.daily_ot_hint">0 = no daily limit. Hours past it are overtime at once.</small>
       </div>
 
       <div class="form-group">
         <label for="weeklyOvertimeThreshold" i18n="@@settings.weekly_ot_threshold">Weekly Overtime Threshold (hours)</label>
-        <input type="number" id="weeklyOvertimeThreshold" [(ngModel)]="settings.weeklyOvertimeThreshold" min="0" step="0.5">
+        <input type="number" id="weeklyOvertimeThreshold" [(ngModel)]="settings.weeklyOvertimeThreshold" min="0" max="168" step="0.5">
+        <small i18n="@@settings.weekly_ot_hint">Counted from the first day of the week, at every site. Check the rule for your state with your accountant.</small>
       </div>
     </div>
 
@@ -390,6 +392,12 @@
           <option value="SemiMonthly" i18n="@@settings.payroll_semimonthly">Semi-Monthly</option>
           <option value="Monthly" i18n="@@settings.payroll_monthly">Monthly</option>
         </select>
+      </div>
+
+      <div class="form-group" *ngIf="settings.payrollPeriod === 'BiWeekly'">
+        <label for="payPeriodStart" i18n="@@settings.pay_period_start">First day of any two-week period</label>
+        <input type="date" id="payPeriodStart" [ngModel]="settings.payPeriodStart" (ngModelChange)="settings.payPeriodStart = $event || null">
+        <small i18n="@@settings.pay_period_start_hint">For example, the first day of your last payroll. The other periods follow from it.</small>
       </div>
 
       <div class="form-group">
