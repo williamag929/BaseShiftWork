@@ -50,6 +50,9 @@ namespace ShiftWork.Api.Controllers
 
         private ConflictObjectResult Refused(string code) => Conflict(new { code, message = ShiftChangeRules.Message(code) });
 
+        private BadRequestObjectResult Empty() =>
+            BadRequest(new { code = ShiftChangeRules.EmptyShift, message = ShiftChangeRules.Message(ShiftChangeRules.EmptyShift) });
+
         private Task<string?> RefusalAsync(string companyId, Schedule? stored, Schedule? incoming) =>
             ShiftChangeRules.RefusalAsync(_seats, _locks, companyId, stored, incoming);
 
@@ -224,12 +227,6 @@ namespace ShiftWork.Api.Controllers
                     return BadRequest(new { code = "not_in_company", message = "That shift, person, site, area or task is not in this company." });
                 }
 
-                var validation = await _validationService.ValidateScheduleShift(companyId, scheduleShift, scheduleShiftDto.PersonId);
-                if (validation.Errors.Any() || validation.Warnings.Any())
-                {
-                    return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
-                }
-
                 if (settings.AutoApproveShifts)
                 {
                     if (string.IsNullOrWhiteSpace(scheduleShift.Status) || scheduleShift.Status.Equals("unpublished", StringComparison.OrdinalIgnoreCase))
@@ -237,10 +234,21 @@ namespace ShiftWork.Api.Controllers
                         scheduleShift.Status = "Published";
                     }
                 }
+                if (scheduleShift.StartDate == scheduleShift.EndDate)
+                {
+                    return Empty();
+                }
                 if (await RefusalAsync(companyId, null, ShiftChangeRules.AsShift(scheduleShift)) is { } refusal)
                 {
                     return Refused(refusal);
                 }
+
+                var validation = await _validationService.ValidateScheduleShift(companyId, scheduleShift, scheduleShiftDto.PersonId);
+                if (validation.Errors.Any() || validation.Warnings.Any())
+                {
+                    return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
+                }
+
                 scheduleShift.CreatedBy = SignedIn(companyId);
                 scheduleShift.CreatedAt = DateTime.UtcNow;
                 scheduleShift.UpdatedBy = null;
@@ -296,12 +304,6 @@ namespace ShiftWork.Api.Controllers
                     return BadRequest(new { code = "not_in_company", message = "That shift, person, site, area or task is not in this company." });
                 }
 
-                var validation = await _validationService.ValidateScheduleShift(companyId, scheduleShift, scheduleShiftDto.PersonId, shiftId);
-                if (validation.Errors.Any() || validation.Warnings.Any())
-                {
-                    return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
-                }
-
                 var existingShift = await _scheduleShiftService.Get(companyId, shiftId);
                 if (existingShift == null)
                 {
@@ -315,10 +317,26 @@ namespace ShiftWork.Api.Controllers
                         scheduleShift.Status = "Published";
                     }
                 }
-                if (await RefusalAsync(companyId, ShiftChangeRules.AsShift(existingShift), ShiftChangeRules.AsShift(scheduleShift)) is { } refusal)
+                var (stored, incoming) = (ShiftChangeRules.AsShift(existingShift), ShiftChangeRules.AsShift(scheduleShift));
+                if (await RefusalAsync(companyId, stored, incoming) is { } refusal)
                 {
                     return Refused(refusal);
                 }
+
+                // As for shifts: a note or a publish is not held up by what the saved row already breaks.
+                if (!ShiftChangeRules.SameWork(stored, incoming))
+                {
+                    if (scheduleShift.StartDate == scheduleShift.EndDate)
+                    {
+                        return Empty();
+                    }
+                    var validation = await _validationService.ValidateScheduleShift(companyId, scheduleShift, scheduleShiftDto.PersonId, shiftId);
+                    if (validation.Errors.Any() || validation.Warnings.Any())
+                    {
+                        return BadRequest(new { errors = validation.Errors, warnings = validation.Warnings });
+                    }
+                }
+
                 scheduleShift.CreatedBy = existingShift.CreatedBy;
                 scheduleShift.CreatedAt = existingShift.CreatedAt;
                 scheduleShift.UpdatedBy = SignedIn(companyId);
