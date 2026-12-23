@@ -78,6 +78,9 @@ namespace ShiftWork.Api.Controllers
                     shiftEventDto.EventObject = PunchMarks.Remove(shiftEventDto.EventObject);
                 }
 
+                // As on the phone's own route: only a photo uploaded here is kept, also with a refused punch.
+                if (IsOwnPhonePunch(shiftEventDto) && !PhotoLinks.IsOurs(shiftEventDto.PhotoUrl, _photoBucket)) shiftEventDto.PhotoUrl = null;
+
                 // Older app builds punch here. Their clock is trusted no further than a tablet's.
                 var typedByAManager = caller.MayCorrect && (!IsOwnPhonePunch(shiftEventDto) || IsMarkedManual(shiftEventDto));
                 if (!typedByAManager && IsClockPunch(shiftEventDto) && shiftEventDto.EventDate != default)
@@ -99,8 +102,6 @@ namespace ShiftWork.Api.Controllers
 
                 if (IsOwnPhonePunch(shiftEventDto))
                 {
-                    // As on the phone's own route: only a photo uploaded here is kept.
-                    if (!PhotoLinks.IsOurs(shiftEventDto.PhotoUrl, _photoBucket)) shiftEventDto.PhotoUrl = null;
                     await _shiftEventService.EnsureNfcNotRequiredAsync(shiftEventDto);
                 }
 
