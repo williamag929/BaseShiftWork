@@ -49,6 +49,18 @@ export function NfcPunchResultView({ state, onRetry, onDone }: Props) {
     );
   }
 
+  if (state.status === 'waiting') {
+    const time = new Date(state.eventDate).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return (
+      <View style={styles.center}>
+        <Ionicons name="time-outline" size={96} color={colors.primary} />
+        <Text style={styles.title}>{t('nfc.saved_title')}</Text>
+        <Text style={styles.subtitle}>{t('nfc.saved_text', { time })}</Text>
+        <Button label={t('nfc.done')} onPress={onDone} size="lg" fullWidth style={styles.button} />
+      </View>
+    );
+  }
+
   const canRetry = state.kind === 'offline' || state.kind === 'failed' || state.kind === 'second_step';
   return (
     <View style={styles.center}>

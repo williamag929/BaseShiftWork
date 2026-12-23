@@ -173,27 +173,17 @@ export const useClockAction = (): ClockActionData => {
     if (!companyId) { toast.error(t('clock.please_login')); return; }
     if (!personId) { toast.error(t('clock.please_login')); return; }
     try {
+      // The answers travel with the punch, so they arrive even when it is sent later.
       const result = await clockMutation.mutateAsync({
         companyId, personId, isClockedIn, photoUri, locationId: todayShift?.locationId,
+        answers: Object.entries(answers).map(([questionId, answerText]) => ({ kioskQuestionId: Number(questionId), answerText })),
       });
 
-      // Submit captured question answers (best-effort; non-blocking on the UI)
-      const answerEntries = Object.entries(answers);
-      if (answerEntries.length > 0 && result?.eventLogId) {
-        const payload = answerEntries.map(([questionId, answerText]) => ({
-          shiftEventId: result.eventLogId,
-          kioskQuestionId: Number(questionId),
-          answerText,
-        }));
-        kioskService.submitKioskAnswers(payload).catch((e) =>
-          logger.error('[useClockAction] answer submission failed:', e?.message)
-        );
-      }
-
-      // Reset answers after clock action
       setAnswers({});
+      setPhotoUri(null);
 
-      toast.success(isClockedIn ? t('clock.out_done') : t('clock.in_done'));
+      if (result?.status === 'waiting') toast.info(t('punch.saved'));
+      else toast.success(isClockedIn ? t('clock.out_done') : t('clock.in_done'));
     } catch (e: any) {
       logger.error('[useClockAction] handleClock error:', e?.message);
       toast.error(apiError(t, e, 'clock.failed'));

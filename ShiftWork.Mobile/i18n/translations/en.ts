@@ -1693,7 +1693,22 @@ export default {
     "status_open": "Open",
     "status_unscheduled": "Unscheduled"
   },
+  "punch": {
+    "saved": "Saved on this phone. It will be sent when there is signal.",
+    "waiting_one": "1 punch waiting to be sent",
+    "waiting": "{{count}} punches waiting to be sent",
+    "waiting_text": "Saved on this phone with its time. It is sent by itself when there is signal.",
+    "send_now": "Send now",
+    "refused_title": "A punch was not accepted",
+    "refused_text": "Tell your office so they can add it.",
+    "refused_nfc": "This site needs its NFC tag. Tell your office so they can add it.",
+    "seen": "OK",
+    "sign_out_waiting": "Some punches are still waiting. They stay on this phone and are sent when you sign in again.",
+    "row_waiting": "Waiting to be sent",
+  },
   "nfc": {
+    "saved_title": "Saved on this phone",
+    "saved_text": "Saved at {{time}}. It will be sent by itself when there is signal.",
     "tap_title": "Tap the NFC tag",
     "required_at_site": "Tap the NFC tag at {{site}} to clock in or out",
     "scan_button": "Scan NFC tag",

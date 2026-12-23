@@ -1693,7 +1693,22 @@ export default {
     "status_open": "Abierto",
     "status_unscheduled": "Sin programar"
   },
+  "punch": {
+    "saved": "Guardado en este teléfono. Se enviará cuando haya señal.",
+    "waiting_one": "1 fichaje por enviar",
+    "waiting": "{{count}} fichajes por enviar",
+    "waiting_text": "Guardado en este teléfono con su hora. Se envía solo cuando haya señal.",
+    "send_now": "Enviar ahora",
+    "refused_title": "Un fichaje no se aceptó",
+    "refused_text": "Avisa a tu oficina para que lo agregue.",
+    "refused_nfc": "Esta obra pide su etiqueta NFC. Avisa a tu oficina para que lo agregue.",
+    "seen": "Entendido",
+    "sign_out_waiting": "Hay fichajes sin enviar. Se quedan en este teléfono y se envían cuando vuelvas a entrar.",
+    "row_waiting": "Por enviar",
+  },
   "nfc": {
+    "saved_title": "Guardado en este teléfono",
+    "saved_text": "Guardado a las {{time}}. Se envía solo cuando haya señal.",
     "tap_title": "Toca la etiqueta NFC",
     "required_at_site": "Toca la etiqueta NFC en {{site}} para marcar entrada o salida",
     "scan_button": "Escanear etiqueta NFC",
