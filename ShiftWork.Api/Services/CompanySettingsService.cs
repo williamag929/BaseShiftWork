@@ -13,6 +13,17 @@ public class CompanySettingsService : ICompanySettingsService
         _context = context;
     }
 
+    // Tablet activation is switched on here and not as a database default, which would also switch it on for
+    // companies whose tablets are already running without it.
+    public static CompanySettings ForNewCompany(string companyId, string? timeZone) => new()
+    {
+        CompanyId = companyId,
+        DefaultTimeZone = string.IsNullOrWhiteSpace(timeZone) ? "UTC" : timeZone,
+        KioskRequireDeviceKey = true,
+        LastUpdatedAt = DateTime.UtcNow,
+        LastUpdatedBy = "System",
+    };
+
     public async Task<CompanySettings?> GetSettingsByCompanyId(string companyId)
     {
         return await _context.CompanySettings
