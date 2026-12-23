@@ -274,7 +274,7 @@ function Form({ original, initial, history, givenHours }: { original: PlanShift 
 
           <H2>{t('plan.person')}</H2>
           {form.personId > 0 && <Panel><H2>{name(form.personId)}</H2></Panel>}
-          {mustRefill && form.personId === original!.personId && <Fact bad>{t('plan.seat_must')}</Fact>}
+          {mustRefill && !underWay && form.personId === original!.personId && <Fact bad>{t('plan.seat_must')}</Fact>}
           <Conflicts conflicts={conflicts} />
           {!!original && !choosing && <Button variant="secondary" label={t('plan.find')} onPress={() => setLooking(true)} />}
           {choosing && mode === 'assistant' && (

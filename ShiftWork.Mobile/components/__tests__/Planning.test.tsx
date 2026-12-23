@@ -356,6 +356,7 @@ describe('what the review found', () => {
     mockParams = { id: '2' };
     await show(<ShiftEditScreen />);
     expect(screen.getByText(/cambia la hora final/)).toBeTruthy();
+    expect(screen.queryByText(/Este puesto se debe cubrir/)).toBeNull();
     await press('Añadir un turno para el resto');
 
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { day: '2027-03-08', site: 1, from: '11:00', to: '15:00' } });
