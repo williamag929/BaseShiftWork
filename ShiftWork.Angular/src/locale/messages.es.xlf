@@ -8200,6 +8200,10 @@ Opción C</target>
         <source>The shift starts and ends at the same time.</source>
         <target>El turno empieza y termina a la misma hora.</target>
       </trans-unit>
+      <trans-unit id="schedule_grid.shift_has_parts" datatype="html">
+        <source>Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.</source>
+        <target>Este turno tiene partes publicadas o con fichajes y no se borró. Quita antes esas partes o anula el turno.</target>
+      </trans-unit>
       <trans-unit id="schedule_grid.shift_worked" datatype="html">
         <source>Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.</source>
         <target>Ya hay fichajes en este turno. Cambia la hora final y añade otro turno para quien cubra el resto.</target>

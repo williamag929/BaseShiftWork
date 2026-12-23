@@ -10,6 +10,9 @@ namespace ShiftWork.Api.Services
         /// <summary>Whether this person and this site are the company's. Person 0 is a shift nobody has yet.</summary>
         Task<bool> HoldsAsync(string companyId, int personId, int locationId);
 
+        /// <summary>Whether the area is one of this site of the company; no area is fine.</summary>
+        Task<bool> HoldsAreaAsync(string companyId, int? areaId, int? locationId);
+
         /// <summary>Whether everything a part of a shift points at is the company's.</summary>
         Task<bool> HoldsPartAsync(string companyId, ScheduleShift part);
     }
@@ -23,6 +26,10 @@ namespace ShiftWork.Api.Services
         public async Task<bool> HoldsAsync(string companyId, int personId, int locationId) =>
             (personId == 0 || await _context.Persons.AnyAsync(p => p.CompanyId == companyId && p.PersonId == personId))
             && await _context.Locations.AnyAsync(l => l.CompanyId == companyId && l.LocationId == locationId);
+
+        public async Task<bool> HoldsAreaAsync(string companyId, int? areaId, int? locationId) =>
+            areaId is null or 0
+            || await _context.Areas.AnyAsync(a => a.CompanyId == companyId && a.AreaId == areaId && a.LocationId == locationId);
 
         public async Task<bool> HoldsPartAsync(string companyId, ScheduleShift part) =>
             await HoldsAsync(companyId, part.PersonId, part.LocationId)

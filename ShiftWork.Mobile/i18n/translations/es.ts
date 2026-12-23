@@ -2099,6 +2099,7 @@ export default {
     "hours_hint": "Según tus marcas, antes de descontar pausas."
   },
   "plan": {
+    "shift_has_parts": "Este turno tiene partes publicadas o con fichajes y no se borró. Quita antes esas partes o anula el turno.",
     "void": "Anular turno",
     "void_published": "Anular un turno publicado",
     "void_tell": "Anular y avisar",
