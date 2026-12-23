@@ -217,6 +217,7 @@ namespace ShiftWork.Api.Authorization
             ["Locations.GetActiveSiteStatus"] = c => c.Keep<ActiveSiteStatusDto>(s => c.Scope.Sees(s.LocationId)),
             ["Locations.GetNfcTagLinks"] = c => c.Keep<NfcTagLinkDto>(s => c.Scope.Sees(s.LocationId)),
             ["Locations.RegenerateNfcTag"] = c => c.RunIf(c.Scope.Sees(c.Required<int>("locationId"))),
+            ["Locations.EnsureNfcTag"] = c => c.RunIf(c.Scope.Sees(c.Required<int>("locationId"))),
             ["Areas.GetAreas"] = c => c.Keep<AreaDto>(a => c.Scope.Reads(a.LocationId)),
             ["Areas.GetArea"] = async c =>
             {

@@ -24,7 +24,7 @@ namespace ShiftWork.Api.Services
     public class SiteAccessService : ISiteAccessService
     {
         // Long enough to correct last month's hours of somebody who has since moved on.
-        private static readonly TimeSpan Lately = TimeSpan.FromDays(90);
+        internal static readonly TimeSpan Lately = TimeSpan.FromDays(90);
 
         private readonly ShiftWorkContext _db;
         private readonly IActingPersonService _acting;
@@ -55,7 +55,7 @@ namespace ShiftWork.Api.Services
             var person = (await _acting.ResolveAsync(user, companyId)).PersonId;
             var since = DateTime.UtcNow - Lately;
 
-            var people = new HashSet<int>(await PeopleAtAsync(companyId, sites, since));
+            var people = new HashSet<int>(await PeopleAtAsync(_db, companyId, sites, since));
             var own = new HashSet<int>();
             if (person is { } me)
             {
@@ -65,18 +65,18 @@ namespace ShiftWork.Api.Services
             return new SiteScope { Limited = true, Uid = member.Uid, PersonId = person, Sites = sites, OwnSites = own, People = people };
         }
 
-        private async Task<List<int>> PeopleAtAsync(string companyId, HashSet<int> sites, DateTime since)
+        internal static async Task<List<int>> PeopleAtAsync(ShiftWorkContext db, string companyId, HashSet<int> sites, DateTime since)
         {
             if (sites.Count == 0) return new List<int>();
             var ids = sites.ToList();
 
-            var scheduled = await _db.Schedules.AsNoTracking()
+            var scheduled = await db.Schedules.AsNoTracking()
                 .Where(s => s.CompanyId == companyId && s.Status != "void" && s.EndDate >= since && s.LocationId != null && ids.Contains(s.LocationId.Value))
                 .Select(s => s.PersonId).Distinct().ToListAsync();
-            var parts = await _db.ScheduleShifts.AsNoTracking()
+            var parts = await db.ScheduleShifts.AsNoTracking()
                 .Where(s => s.CompanyId == companyId && s.Status != "void" && s.EndDate >= since && ids.Contains(s.LocationId))
                 .Select(s => s.PersonId).Distinct().ToListAsync();
-            var punched = await _db.ShiftEvents.AsNoTracking()
+            var punched = await db.ShiftEvents.AsNoTracking()
                 .Where(e => e.CompanyId == companyId && e.EventDate >= since && e.LocationId != null && ids.Contains(e.LocationId.Value))
                 .Select(e => e.PersonId).Distinct().ToListAsync();
 

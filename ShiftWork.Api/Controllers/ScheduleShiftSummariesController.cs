@@ -30,7 +30,12 @@ namespace ShiftWork.Api.Controllers
         {
             var summary = await _scheduleShiftSummaryService.GetScheduleShiftSummary(companyId, startDate, endDate, locationId, personId);
             var own = await _ownHours.ForAsync(companyId, await _actingPerson.ResolveAsync(User, companyId));
-            foreach (var row in summary) row.OwnApproval = own.Approval(row.PersonId);
+            // A day's approval covers every site worked, also those a location filter left out.
+            var all = locationId == null || !summary.Any(r => own.People.Contains(r.PersonId))
+                ? summary
+                : await _scheduleShiftSummaryService.GetScheduleShiftSummary(companyId, startDate, endDate, null, personId);
+            var sites = all.Where(r => r.LocationId != 0).ToLookup(r => (r.PersonId, r.Day), r => r.LocationId);
+            foreach (var row in summary) row.OwnApproval = own.Approval(row.PersonId, sites[(row.PersonId, row.Day)].ToList());
             return Ok(summary);
         }
 

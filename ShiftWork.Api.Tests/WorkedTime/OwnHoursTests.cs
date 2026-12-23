@@ -48,7 +48,7 @@ public class OwnHoursTests : IDisposable
     private async Task<ApprovalResult> Set(ActingPerson actor, int person = 5, string status = "approved")
     {
         await _w.Db.SaveChangesAsync();
-        return await new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock, new OwnHoursService(_w.Db)).SetAsync(CompanyId,
+        return await new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock, new OwnHoursService(_w.Db, _w.Summaries())).SetAsync(CompanyId,
             new UpdateShiftSummaryApprovalRequest { PersonId = person, Day = new DateTime(2027, 1, 5), Status = status }, actor);
     }
 
@@ -153,7 +153,7 @@ public class OwnHoursTests : IDisposable
         Member("cu-marta", "marta@x.com", role: 900);
         await _w.Db.SaveChangesAsync();
 
-        var own = await new OwnHoursService(_w.Db).ForAsync(CompanyId, Ana);
+        var own = await new OwnHoursService(_w.Db, _w.Summaries()).ForAsync(CompanyId, Ana);
 
         Assert.Equal(("another", null), (own.Approval(5), own.Approval(9)));
     }
@@ -164,7 +164,7 @@ public class OwnHoursTests : IDisposable
     private async Task<OwnHours> Own(ActingPerson actor)
     {
         await _w.Db.SaveChangesAsync();
-        return await new OwnHoursService(_w.Db).ForAsync(CompanyId, actor);
+        return await new OwnHoursService(_w.Db, _w.Summaries()).ForAsync(CompanyId, actor);
     }
 
     [Theory]

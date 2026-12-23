@@ -41,7 +41,7 @@ public class TimesheetDayPhotosTests : IDisposable
         var acting = new Mock<IActingPersonService>();
         acting.Setup(a => a.ResolveAsync(It.IsAny<ClaimsPrincipal>(), CompanyId)).ReturnsAsync(new ActingPerson(null, "cu-x"));
         var days = new TimesheetDayService(_w.Db, _w.Service(), new CompanyTimeZoneService(_w.Db), new Mock<IPeopleService>().Object, _w.Planned(), _w.Clock);
-        var controller = new TimesheetDaysController(days, acting.Object, new OwnHoursService(_w.Db), authorization.Object, _configuration)
+        var controller = new TimesheetDaysController(days, acting.Object, new OwnHoursService(_w.Db, _w.Summaries()), authorization.Object, _configuration)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

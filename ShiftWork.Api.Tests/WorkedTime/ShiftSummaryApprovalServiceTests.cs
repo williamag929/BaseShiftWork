@@ -23,7 +23,7 @@ public class ShiftSummaryApprovalServiceTests : IDisposable
     private async Task<ApprovalResult> Set(string status, int person = 5)
     {
         await _w.Db.SaveChangesAsync();
-        return await new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock, new OwnHoursService(_w.Db)).SetAsync(CompanyId,
+        return await new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock, new OwnHoursService(_w.Db, _w.Summaries())).SetAsync(CompanyId,
             new UpdateShiftSummaryApprovalRequest { PersonId = person, Day = new DateTime(2027, 1, 5), Status = status }, Manager);
     }
 

@@ -467,7 +467,7 @@ public class TimesheetDayServiceTests : IDisposable
     {
         _w.Worked(5, Utc(1, 5, 7), Utc(1, 5, 15), SiteA);
         var day = await Read();
-        await new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock, new OwnHoursService(_w.Db)).SetAsync(CompanyId,
+        await new ShiftSummaryApprovalService(_w.Db, _w.Service(), _w.Clock, new OwnHoursService(_w.Db, _w.Summaries())).SetAsync(CompanyId,
             new UpdateShiftSummaryApprovalRequest { PersonId = 5, Day = new DateTime(2027, 1, 5), Status = "approved" }, new ActingPerson(9, null));
         await Save(day, Same(day.Shifts[0]) with { BreakMinutes = 0 });
 
