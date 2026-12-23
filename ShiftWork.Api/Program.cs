@@ -119,6 +119,8 @@ else
 builder.Services.AddScoped<IAreaService, AreaService>();
 builder.Services.AddScoped<ICostCodeService, CostCodeService>();
 builder.Services.AddScoped<IProcoreService, ProcoreService>();
+builder.Services.AddSingleton(new ShiftWork.Api.Helpers.ProcoreHosts(
+    Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreHosts.Variable)));
 builder.Services.AddSingleton(new ShiftWork.Api.Helpers.ProcoreSecrets(
     Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreSecrets.KeyVariable),
     Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreSecrets.PreviousKeyVariable)));
@@ -173,10 +175,7 @@ builder.Services.AddScoped<PushNotificationService>();
 builder.Services.AddScoped<IWebhookService, WebhookService>();
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient("weather");
-builder.Services.AddHttpClient("procore", client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(15);
-});
+ShiftWork.Api.Helpers.ProcoreHttp.AddProcoreClient(builder.Services);
 
 // v2 Content & Communication services
 builder.Services.AddScoped<IBulletinService, BulletinService>();
@@ -518,15 +517,7 @@ using (var scope = app.Services.CreateScope())
     var procoreSecrets = scope.ServiceProvider.GetRequiredService<ShiftWork.Api.Helpers.ProcoreSecrets>();
     if (!procoreSecrets.HasKey)
         Console.WriteLine("⚠ SECRETS_KEY is not set (at least 32 characters): Procore credentials can't be saved, and stored ones are not encrypted.");
-    try
-    {
-        ShiftWork.Api.Services.ProcoreSecretsUpgrade.RunAsync(db, procoreSecrets).GetAwaiter().GetResult();
-    }
-    catch (Exception ex)
-    {
-        // Tried again at the next start; what is not yet encrypted is still read.
-        Console.WriteLine($"⚠ Encrypting the stored Procore credentials failed: {ex.Message}");
-    }
+    ShiftWork.Api.Services.ProcoreSecretsUpgrade.AtStartAsync(db, procoreSecrets, Console.WriteLine).GetAwaiter().GetResult();
 
     try
     {

@@ -13,6 +13,8 @@ namespace ShiftWork.Api.DTOs
         public bool HasClientSecret { get; set; }
         /// <summary>The stored secret can't be opened any more, so it has to be typed again.</summary>
         public bool NeedsReconnect { get; set; }
+        /// <summary>The server has no key to keep secrets with; its administrator has to set it.</summary>
+        public bool ServerKeyMissing { get; set; }
         public string BaseUrl { get; set; }
         public string TokenUrl { get; set; }
         public bool Enabled { get; set; }
@@ -43,6 +45,8 @@ namespace ShiftWork.Api.DTOs
         /// <summary>Pushed | Skipped | Failed</summary>
         public string Status { get; set; }
         public string? Message { get; set; }
+        /// <summary>Why it failed, for the web to say it in the reader's language.</summary>
+        public string? Code { get; set; }
         public string? ProcoreProjectId { get; set; }
         public int? Workers { get; set; }
         public decimal? Hours { get; set; }

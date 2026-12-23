@@ -72,6 +72,7 @@ namespace ShiftWork.Api.Controllers
         {
             var dto = _mapper.Map<ProcoreConnectionDto>(connection);
             dto.NeedsReconnect = _procoreService.NeedsReconnect(connection);
+            dto.ServerKeyMissing = _procoreService.ServerKeyMissing;
             return dto;
         }
 

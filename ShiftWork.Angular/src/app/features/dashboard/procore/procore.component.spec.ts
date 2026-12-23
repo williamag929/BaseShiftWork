@@ -14,10 +14,12 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 describe('ProcoreComponent', () => {
   const toastr = jasmine.createSpyObj('ToastrService', ['success', 'error', 'warning']);
 
-  function open(connection: object) {
-    const api = jasmine.createSpyObj('ProcoreService', ['getConnection', 'saveConnection']);
+  let api: jasmine.SpyObj<any>;
+
+  function open(connection: object, refusal = 'secrets_key_missing') {
+    api = jasmine.createSpyObj('ProcoreService', ['getConnection', 'saveConnection', 'testConnection']);
     api.getConnection.and.returnValue(of(connection));
-    api.saveConnection.and.returnValue(throwError(() => ({ error: { code: 'secrets_key_missing' } })));
+    api.saveConnection.and.returnValue(throwError(() => ({ error: { code: refusal } })));
     TestBed.configureTestingModule({
       declarations: [ProcoreComponent],
       imports: [FormsModule, ReactiveFormsModule, StatusLabelPipe],
@@ -50,5 +52,27 @@ describe('ProcoreComponent', () => {
   it('says that the server is not ready to keep the secret', () => {
     open(connection).componentInstance.saveConnection();
     expect(toastr.error.calls.mostRecent().args[0]).toContain('SECRETS_KEY');
+  });
+
+  it('asks the administrator, not the office, when the server has no key', () => {
+    const page = open({ ...connection, serverKeyMissing: true }).nativeElement;
+    expect(page.querySelector('#procoreServerKey').textContent).toContain('SECRETS_KEY');
+    expect(page.querySelector('#procoreReconnect')).toBeNull();
+  });
+
+  for (const [code, words] of [['address_refused', 'Procore address'], ['secret_needed', 'client secret again']]) {
+    it(`says why it was not saved: ${code}`, () => {
+      open(connection, code).componentInstance.saveConnection();
+      expect(toastr.error.calls.mostRecent().args[0]).toContain(words);
+    });
+  }
+
+  it('says why the test failed in its own words, not in the ones of the server', () => {
+    const component = open(connection).componentInstance;
+    api.testConnection.and.returnValue(of({ success: false, status: 'Failed', code: 'token_refused', message: 'Token endpoint returned 401.' }));
+
+    component.testConnection();
+
+    expect(toastr.warning.calls.mostRecent().args[0]).toContain('Procore did not accept');
   });
 });

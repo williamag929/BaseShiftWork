@@ -5,6 +5,7 @@ export interface ProcoreConnection {
   hasClientSecret: boolean;
   /** The stored secret can't be opened any more. */
   needsReconnect?: boolean;
+  serverKeyMissing?: boolean;
   baseUrl: string;
   tokenUrl: string;
   enabled: boolean;
@@ -29,6 +30,7 @@ export interface ProcoreSyncResult {
   success: boolean;
   status: string;
   message?: string;
+  code?: string;
   procoreProjectId?: string;
   workers?: number;
   hours?: number;

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,18 @@ namespace ShiftWork.Api.Services
             WHERE CASE WHEN "EntityName" = 'ProcoreConnection' AND "Metadata" IS NOT NULL
                        THEN ("Metadata"::jsonb ->> 'AccessToken') IS NOT NULL ELSE false END;
             """;
+
+        public static async Task AtStartAsync(ShiftWorkContext context, ProcoreSecrets secrets, Action<string> warn)
+        {
+            try
+            {
+                await RunAsync(context, secrets);
+            }
+            catch (Exception ex)
+            {
+                warn($"⚠ Encrypting the stored Procore credentials failed: {ex.Message}");
+            }
+        }
 
         public static async Task RunAsync(ShiftWorkContext context, ProcoreSecrets secrets)
         {
