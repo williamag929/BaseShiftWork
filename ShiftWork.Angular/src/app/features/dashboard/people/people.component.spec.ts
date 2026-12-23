@@ -4,9 +4,9 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideMockStore } from '@ngrx/store/testing';
 import { ToastrService } from 'ngx-toastr';
-import { Observable, Subject, of } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { People } from 'src/app/core/models/people.model';
-import { PeopleService } from 'src/app/core/services/people.service';
+import { DuplicatePersonError, PeopleService } from 'src/app/core/services/people.service';
 import { InviteService } from 'src/app/core/services/invite.service';
 import { RoleService } from 'src/app/core/services/role.service';
 import { PlanLimitPromptService } from 'src/app/core/services/plan-limit-prompt.service';
@@ -167,5 +167,48 @@ describe('PeopleComponent (Loqzen design system)', () => {
     expect(maxInFlight).toBe(6);
     expect(getInviteStatus).toHaveBeenCalledTimes(10);
     expect(fixture.componentInstance.getInviteStatus(10)?.status).toBe('Pending');
+  });
+
+  describe('adding somebody who is already there', () => {
+    const add = async (field: 'email' | 'phone') => {
+      await setup([person({ name: 'Rosa', phoneNumber: '+1 (305) 555-0100' })]);
+      const component = fixture.componentInstance;
+      const create = jasmine.createSpy('createPerson').and.returnValues(throwError(() => new DuplicatePersonError(field)), of(person({ personId: 2 })));
+      (peopleService as any).createPerson = create;
+      component.selectedPerson = null;
+      component.personForm.patchValue({ name: 'Luis', email: 'luis@example.com', phoneNumber: '305 555 0100', address: '1 Main', city: 'Miami', state: 'FL' });
+      component.savePerson();
+      return create;
+    };
+    const toastr = () => TestBed.inject(ToastrService) as jasmine.SpyObj<ToastrService>;
+
+    it('refuses a taken email with its own message', async () => {
+      const create = await add('email');
+      expect(toastr().error).toHaveBeenCalledWith('There is already a person with that email.');
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it('says when the person with that email is inactive', async () => {
+      await setup([]);
+      const component = fixture.componentInstance;
+      (peopleService as any).createPerson = () => throwError(() => new DuplicatePersonError('email', true));
+      component.selectedPerson = null;
+      component.personForm.patchValue({ name: 'Luis', email: 'luis@example.com', address: '1 Main', city: 'Miami', state: 'FL' });
+      component.savePerson();
+      expect(toastr().error).toHaveBeenCalledWith('An inactive person has that email. Reactivate them instead.');
+    });
+
+    it('asks about a shared phone, naming who has it, and adds anyway when accepted', async () => {
+      const ask = spyOn(window, 'confirm').and.returnValue(true);
+      const create = await add('phone');
+      expect(ask).toHaveBeenCalledWith('Rosa already has that phone. Add this person anyway?');
+      expect(create.calls.mostRecent().args[2]).toBeTrue();
+    });
+
+    it('adds nothing when the question is refused', async () => {
+      spyOn(window, 'confirm').and.returnValue(false);
+      const create = await add('phone');
+      expect(create).toHaveBeenCalledTimes(1);
+    });
   });
 });

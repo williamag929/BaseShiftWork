@@ -25,6 +25,8 @@ namespace ShiftWork.Api.Services
         Task<List<ActiveSiteStatusDto>> GetActiveSiteStatusAsync(string companyId);
         /// <summary>Gives the site a new tag key (the old tag link stops working) and clears NfcLastTappedAt.</summary>
         Task<Location?> RegenerateNfcTagAsync(string companyId, int locationId);
+        /// <summary>The site's tag key, made only if it has none: a tag already on the wall keeps working.</summary>
+        Task<Location?> EnsureNfcTagAsync(string companyId, int locationId);
         /// <summary>Active sites with their tag links, for the Mobile "Write tag" screen.</summary>
         Task<List<NfcTagLinkDto>> GetNfcTagLinksAsync(string companyId);
     }
@@ -56,17 +58,41 @@ namespace ShiftWork.Api.Services
             return await _context.Locations.FirstOrDefaultAsync(l => l.CompanyId == companyId && l.LocationId == locationId);
         }
 
-        public async Task<Location> Add(Location location)
+        public Task<Location> Add(Location location) => _context.OneAtATimeAsync("locations", location.CompanyId, async () =>
         {
+            EnsureRadius(location.RatioMax);
+            EnsureTimeZone(location.TimeZone);
+            if (location.Status == "Active") await EnsureNameAsync(location.CompanyId, location.Name, location.LocationId);
+
             location.NfcTagKey = location.RequireNfc ? NfcTagKeys.NewKey() : null;
             location.NfcLastTappedAt = null;
             _context.Locations.Add(location);
             await _context.SaveChangesAsync();
             _logger.LogInformation("Location with ID {LocationId} created.", location.LocationId);
             return location;
+        });
+
+        private static void EnsureRadius(int meters)
+        {
+            if (meters is < 30 or > 5000) throw new RecordRefusedException("location_radius_invalid");
         }
 
-        public async Task<Location> Update(Location location)
+        private static void EnsureTimeZone(string? zone)
+        {
+            if (!string.IsNullOrEmpty(zone) && !TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _))
+                throw new RecordRefusedException("location_timezone_invalid");
+        }
+
+        private async Task EnsureNameAsync(string companyId, string? name, int self)
+        {
+            var wanted = (name ?? string.Empty).Trim().ToLower();
+            if (await _context.Locations.AnyAsync(l => l.CompanyId == companyId && l.LocationId != self && l.Status == "Active" && l.Name.Trim().ToLower() == wanted))
+                throw new RecordRefusedException("location_name_taken", conflict: true);
+        }
+
+        public Task<Location> Update(Location location) => _context.OneAtATimeAsync("locations", location.CompanyId, () => SaveChangesToAsync(location));
+
+        private async Task<Location> SaveChangesToAsync(Location location)
         {
             // Load existing entity from database to enable change tracking
             var existingLocation = await _context.Locations
@@ -76,6 +102,13 @@ namespace ShiftWork.Api.Services
             {
                 throw new InvalidOperationException($"Location with ID {location.LocationId} not found.");
             }
+
+            // Only what changes is checked: sites saved before these rules can still be edited.
+            if (location.RatioMax != existingLocation.RatioMax) EnsureRadius(location.RatioMax);
+            if (location.TimeZone != existingLocation.TimeZone) EnsureTimeZone(location.TimeZone);
+            var renamed = !string.Equals(location.Name?.Trim(), existingLocation.Name?.Trim(), StringComparison.OrdinalIgnoreCase);
+            if (location.Status == "Active" && (renamed || existingLocation.Status != "Active"))
+                await EnsureNameAsync(location.CompanyId, location.Name, location.LocationId);
 
             // Update properties individually so EF Core can track which fields changed
             existingLocation.Name = location.Name;
@@ -150,6 +183,17 @@ namespace ShiftWork.Api.Services
             _logger.LogInformation("NFC tag key regenerated for location {LocationId}.", locationId);
             return location;
         }
+
+        public Task<Location?> EnsureNfcTagAsync(string companyId, int locationId) => _context.OneAtATimeAsync("locations", companyId, async () =>
+        {
+            var location = await _context.Locations.FirstOrDefaultAsync(l => l.CompanyId == companyId && l.LocationId == locationId);
+            if (location != null && string.IsNullOrEmpty(location.NfcTagKey))
+            {
+                location.NfcTagKey = NfcTagKeys.NewKey();
+                await _context.SaveChangesAsync();
+            }
+            return location;
+        });
 
         public async Task<List<NfcTagLinkDto>> GetNfcTagLinksAsync(string companyId)
         {

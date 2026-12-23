@@ -1510,6 +1510,38 @@
         <source>Everyone who can be scheduled or clock in at your job sites.</source>
         <target state="translated">Todas las personas que se pueden programar o marcar entrada en tus obras.</target>
       </trans-unit>
+      <trans-unit id="people.email_invalid" datatype="html">
+        <source>That email address is not valid.</source>
+        <target>Esa dirección de correo no es válida.</target>
+      </trans-unit>
+      <trans-unit id="people.email_inactive" datatype="html">
+        <source>An inactive person has that email. Reactivate them instead.</source>
+        <target>Una persona inactiva tiene ese correo. Reactívela en su lugar.</target>
+      </trans-unit>
+      <trans-unit id="locations.name_taken" datatype="html">
+        <source>There is already an active site with that name.</source>
+        <target>Ya hay un sitio activo con ese nombre.</target>
+      </trans-unit>
+      <trans-unit id="locations.radius_invalid" datatype="html">
+        <source>The radius must be between 30 and 5000 meters.</source>
+        <target>El radio debe estar entre 30 y 5000 metros.</target>
+      </trans-unit>
+      <trans-unit id="locations.timezone_invalid" datatype="html">
+        <source>That time zone is not known.</source>
+        <target>Esa zona horaria no se conoce.</target>
+      </trans-unit>
+      <trans-unit id="people.email_taken" datatype="html">
+        <source>There is already a person with that email.</source>
+        <target state="translated">Ya hay una persona con ese correo.</target>
+      </trans-unit>
+      <trans-unit id="people.phone_shared_named" datatype="html">
+        <source><x id="name" equiv-text="owner.name"/> already has that phone. Add this person anyway?</source>
+        <target state="translated"><x id="name" equiv-text="owner.name"/> ya tiene ese teléfono. ¿Agregar a esta persona de todos modos?</target>
+      </trans-unit>
+      <trans-unit id="people.phone_shared" datatype="html">
+        <source>Another person already has that phone. Add this person anyway?</source>
+        <target state="translated">Otra persona ya tiene ese teléfono. ¿Agregar a esta persona de todos modos?</target>
+      </trans-unit>
       <trans-unit id="people.add_person" datatype="html">
         <source>Add person</source>
         <target state="translated">Agregar persona</target>

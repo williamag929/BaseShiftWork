@@ -1,8 +1,9 @@
 import '@angular/localize/init';
+import '@angular/localize/init';
 import { Component, OnInit, ViewChild, ElementRef, NgZone } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Location } from 'src/app/core/models/location.model';
-import { LocationService } from 'src/app/core/services/location.service';
+import { LocationRefusedError, LocationService } from 'src/app/core/services/location.service';
 import { AuthService } from 'src/app/core/services/auth.service';
 import { GoogleMap, MapCircle } from '@angular/google-maps';
 import { ToastrService } from 'ngx-toastr';
@@ -193,16 +194,29 @@ export class LocationsComponent implements OnInit {
           this.toastr.success('Location updated successfully.');
           this.cancelEdit();
         },
-        () => this.toastr.error('Failed to update location.')
+        err => this.saveFailed(err, 'Failed to update location.')
       );
     } else {
       const newLocation = { ...locationData, companyId: this.activeCompany.companyId } as Location;
-      this.locationService.createLocation(this.activeCompany.companyId, newLocation).subscribe((location: Location) => {
-        this.locations.push(location);
-        this.toastr.success('Location created successfully');
-        this.cancelEdit();
+      this.locationService.createLocation(this.activeCompany.companyId, newLocation).subscribe({
+        next: (location: Location) => {
+          this.locations.push(location);
+          this.toastr.success('Location created successfully');
+          this.cancelEdit();
+        },
+        error: err => this.saveFailed(err, 'Failed to create location.')
       });
     }
+  }
+
+  private saveFailed(err: unknown, otherwise: string): void {
+    const reasons: Record<string, () => string> = {
+      location_name_taken: () => $localize`:@@locations.name_taken:There is already an active site with that name.`,
+      location_radius_invalid: () => $localize`:@@locations.radius_invalid:The radius must be between 30 and 5000 meters.`,
+      location_timezone_invalid: () => $localize`:@@locations.timezone_invalid:That time zone is not known.`,
+    };
+    const reason = err instanceof LocationRefusedError ? reasons[err.code] : undefined;
+    this.toastr.error(reason ? reason() : otherwise);
   }
 
   readonly nfcTagUrlBase = 'https://t.loqzen.com/t/';
@@ -229,7 +243,11 @@ export class LocationsComponent implements OnInit {
     }
 
     this.nfcBusy = true;
-    this.locationService.regenerateNfcTag(this.activeCompany.companyId, current.locationId).subscribe({
+    // With no tag on screen, only create a missing one: this page may be older than a tag already written.
+    const request = current.nfcTagKey
+      ? this.locationService.regenerateNfcTag(this.activeCompany.companyId, current.locationId)
+      : this.locationService.ensureNfcTag(this.activeCompany.companyId, current.locationId);
+    request.subscribe({
       next: (updated) => {
         const merged = { ...current, nfcTagKey: updated.nfcTagKey, nfcLastTappedAt: updated.nfcLastTappedAt };
         // The user may have switched site or cancelled while this was in flight; don't overwrite that form.

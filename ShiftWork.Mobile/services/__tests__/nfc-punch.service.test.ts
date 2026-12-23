@@ -22,5 +22,5 @@ it('lists tag links and creates one', async () => {
   await nfcPunchService.createTagLink('co-1', 7);
 
   expect(apiClient.get).toHaveBeenCalledWith('/api/companies/co-1/locations/nfc-tags', { params: { noCacheBust: true } });
-  expect(apiClient.post).toHaveBeenCalledWith('/api/companies/co-1/locations/7/nfc-tag/regenerate');
+  expect(apiClient.post).toHaveBeenCalledWith('/api/companies/co-1/locations/7/nfc-tag');
 });
