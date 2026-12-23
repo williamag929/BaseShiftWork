@@ -133,6 +133,15 @@ describe('days with something unusual', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/(tabs)/correct-day', params: { personId: '8', day: '2027-01-04' } });
   });
 
+  it('are not "nothing needs you" on the first screen', async () => {
+    answers.claims = { permissions: [...MANAGER, 'shift-events.update'] };
+    answers.scheduleshiftsummaries = odd;
+    answers['timeoff-requests'] = [];
+    await show(<TodayScreen />);
+    expect(screen.getByText('1 decisión te espera')).toBeTruthy();
+    expect(screen.queryByText('Nada te espera')).toBeNull();
+  });
+
   it('stay a count for somebody who cannot', async () => {
     mockParams = { kind: 'hours' };
     answers.claims = { permissions: MANAGER };

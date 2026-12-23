@@ -97,11 +97,13 @@ function ManagerToday() {
   const [later, setLater] = useState<string[]>([]);
   const open = list.filter((d) => !later.includes(d.id));
   const [first] = open;
+  // A day to correct waits for this person too.
+  const waiting = open.length || odd.length;
   return (
     <>
       <Title
-        title={loading ? t('common.loading') : first ? t(open.length === 1 ? 'decide.one' : 'decide.many', { count: open.length }) : t(failed ? 'decide.not_read' : 'decide.none')}
-        text={first || loading ? formatDay(new Date()) : failed ? t('decide.pull') : t('decide.none_text')}
+        title={loading ? t('common.loading') : waiting ? t(waiting === 1 ? 'decide.one' : 'decide.many', { count: waiting }) : t(failed ? 'decide.not_read' : 'decide.none')}
+        text={waiting || loading ? formatDay(new Date()) : failed ? t('decide.pull') : t('decide.none_text')}
       />
       {loading && <ActivityIndicator color={colors.primary} />}
       {!!first && <DecisionCard decision={first} busy={busy} onLater={() => setLater((ids) => [...ids, first.id])} />}
