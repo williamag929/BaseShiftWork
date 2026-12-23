@@ -42,6 +42,14 @@ namespace ShiftWork.Api.Services
             }
 
             _context.Permissions.AddRange(toAdd);
+
+            // Only on the run that creates it: nobody loses access on the update, and an admin who takes it
+            // from a role afterwards is not overruled by the next start.
+            if (toAdd.FirstOrDefault(p => p.Key == SiteScope.AllSites) is { } allSites)
+            {
+                var roles = await _context.Roles.Select(r => r.RoleId).ToListAsync();
+                _context.RolePermissions.AddRange(roles.Select(id => new RolePermission { RoleId = id, Permission = allSites }));
+            }
             await _context.SaveChangesAsync();
         }
 
@@ -56,6 +64,7 @@ namespace ShiftWork.Api.Services
                 Create("people.delete", "People - Delete", "Delete people records"),
 
                 // Locations
+                Create(SiteScope.AllSites, "All sites", "Work with every site. Without it, a role sees and changes only the sites assigned to the person."),
                 Create("locations.read", "Locations - Read", "View locations"),
                 Create("locations.create", "Locations - Create", "Create locations"),
                 Create("locations.update", "Locations - Update", "Update locations"),

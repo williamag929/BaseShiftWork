@@ -431,10 +431,15 @@ namespace ShiftWork.Api.Services
             }
         }
 
-        public async Task<KioskRefusedPageDto> GetRefusedPunchesAsync(string companyId, int page = 1)
+        public async Task<KioskRefusedPageDto> GetRefusedPunchesAsync(string companyId, int page = 1, SiteScope? scope = null)
         {
             var open = _context.KioskRefusedPunches.AsNoTracking()
                 .Where(r => r.CompanyId == companyId && r.ReviewedAt == null);
+            if (scope is { Limited: true })
+            {
+                var (sites, people) = (scope.Sites.ToList(), scope.People.ToList());
+                open = open.Where(r => r.LocationId != null && sites.Contains(r.LocationId.Value) && people.Contains(r.PersonId));
+            }
             var punches = await open
                 .OrderByDescending(r => r.EventDate).ThenByDescending(r => r.KioskRefusedPunchId)
                 .Skip((Math.Max(page, 1) - 1) * RefusedPageSize)

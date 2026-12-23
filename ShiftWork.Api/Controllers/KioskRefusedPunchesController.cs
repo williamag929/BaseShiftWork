@@ -20,7 +20,7 @@ namespace ShiftWork.Api.Controllers
         [HttpGet]
         [Authorize(Policy = "schedule-shift-summaries.read")]
         public async Task<ActionResult<KioskRefusedPageDto>> GetAll(string companyId, [FromQuery] int page = 1) =>
-            Ok(await _kiosk.GetRefusedPunchesAsync(companyId, page));
+            Ok(await _kiosk.GetRefusedPunchesAsync(companyId, page, HttpContext.SiteScope()));
 
         [HttpPost("{refusedPunchId:int}/accept")]
         [Authorize(Policy = "shift-events.update")]

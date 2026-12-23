@@ -8,7 +8,7 @@ namespace ShiftWork.Api.Services
 {
     public interface IKioskService
     {
-        Task<KioskRefusedPageDto> GetRefusedPunchesAsync(string companyId, int page = 1);
+        Task<KioskRefusedPageDto> GetRefusedPunchesAsync(string companyId, int page = 1, SiteScope? scope = null);
 
         Task<bool> MarkRefusedPunchReviewedAsync(string companyId, int refusedPunchId);
 

@@ -341,6 +341,26 @@ public sealed class SiteScopeTests : IDisposable
     }
 
     [Fact]
+    public void EveryRuleIsForARouteThatExists()
+    {
+        var actions = typeof(SiteScopeRules).Assembly.GetTypes()
+            .Where(t => t.Name.EndsWith("Controller") && typeof(Microsoft.AspNetCore.Mvc.ControllerBase).IsAssignableFrom(t))
+            .SelectMany(t => t.GetMethods().Select(m => $"{t.Name[..^"Controller".Length]}.{m.Name}"))
+            .ToHashSet();
+
+        Assert.Empty(SiteScopeRules.All.Keys.Where(k => !actions.Contains(k)));
+    }
+
+    [Fact]
+    public async Task APageHoldsOnlyWhatHeMaySee_AndSoDoesItsTotal()
+    {
+        var page = await Read("fore", "schedules/paged?pageSize=1&page=2");
+
+        Assert.Equal(2, page.GetProperty("totalCount").GetInt32());
+        Assert.Equal(OwnShift, Assert.Single(Items(page)).GetProperty("scheduleId").GetInt32());
+    }
+
+    [Fact]
     public async Task EveryRoleThatExistedKeepsAllSitesOnce_AndARemovalStays()
     {
         using var scope = _api.Services.CreateScope();
