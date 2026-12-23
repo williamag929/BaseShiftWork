@@ -136,7 +136,7 @@ namespace ShiftWork.Api.Services.Accounts
                 account = New(request.Email, request.DisplayName, request.Language);
                 _db.Users.Add(account);
             }
-            account.PendingCompany = JsonSerializer.Serialize(new NewCompany(request.CompanyName.Trim(), request.CompanyEmail.Trim(), request.CompanyPhone, request.TimeZone));
+            account.PendingCompany = JsonSerializer.Serialize(new NewCompany(request.CompanyName.Trim(), request.CompanyEmail.Trim(), request.CompanyPhone, request.TimeZone, request.OwnerIsEmployee));
             try
             {
                 await SendVerificationAsync(account);

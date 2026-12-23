@@ -54,6 +54,28 @@ public class AccountServiceTests : IDisposable
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreatedFromThePhone_TheOwnerCanClockIn_AndTheCompanyStartsStrict(bool fromPhone)
+    {
+        await _w.Accounts.SignUpAsync(SignUp("olga@x.com") with { OwnerIsEmployee = fromPhone });
+        Assert.Equal(204, (await _w.Accounts.VerifyEmailAsync(_w.Mail.Last("verify").Token, Password)).Status);
+
+        var me = (MeDto)(await _w.Accounts.MeAsync(Row("olga@x.com").Id)).Body!;
+        var company = me.Companies.Single().CompanyId;
+        // The web stays as it was: no employee record unless the phone asked.
+        Assert.Equal(fromPhone, me.Companies.Single().PersonId != null);
+        if (fromPhone)
+        {
+            var person = _w.Db.Persons.AsNoTracking().Single(p => p.CompanyId == company);
+            Assert.Equal(("Olga", "olga@x.com", "Active", false), (person.Name, person.Email, person.Status, person.IsSandbox));
+            Assert.Equal(person.PersonId, _w.Db.CompanyUserProfiles.AsNoTracking().Single(p => p.CompanyId == company).PersonId);
+        }
+        Assert.True(me.SecondStepRequired);
+        Assert.True(_w.Db.CompanySettings.AsNoTracking().Single(c => c.CompanyId == company).KioskRequireDeviceKey);
+    }
+
+    [Theory]
     [InlineData("not-an-email", "hello@acme.test", 400)]
     [InlineData("olga@x.com", "not-an-email", 400)]
     [InlineData("olga@x.com", "A@company.com", 202)]
