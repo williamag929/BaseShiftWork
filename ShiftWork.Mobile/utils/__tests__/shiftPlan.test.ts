@@ -23,6 +23,15 @@ describe('copyWeek', () => {
   });
 });
 
+describe('copyWeek, what stays behind', () => {
+  it('does not copy a draft nor a shift of several days', () => {
+    const last = [found('2027-03-08', 1, '07:00', '15:00', 1, 'unpublished'), { ...found('2027-03-09', 2), endDate: '2027-03-12T15:00:00Z' }].map(toPlan);
+    expect(last[1].multiDay).toBe(true);
+    expect(toPlan(found('2027-03-09', 3, '22:00', '06:00')).multiDay).toBeFalsy();
+    expect(copyWeek(last, [])).toEqual([]);
+  });
+});
+
 describe('draftOf', () => {
   it('sends the wall clock of the site, with a night ending the next day', () => {
     expect(draftOf({ personId: 1, locationId: 4, areaId: 0, day: '2027-03-31', start: '22:00', end: '06:00' }))

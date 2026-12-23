@@ -274,12 +274,12 @@ describe('team', () => {
     answers['schedules/1'] = { scheduleId: 1, status: 'unpublished' };
     answers['schedules/2'] = { scheduleId: 2, status: 'unpublished' };
     api.put.mockResolvedValueOnce({}).mockRejectedValueOnce({ message: 'conflict' });
-    api.post.mockResolvedValue({ tellsPeople: true, publishesOnSave: false, shifts: [1, 2].map((scheduleId) => ({ scheduleId, personId: scheduleId, start: `${day}T07:00:00Z`, conflicts: [] })) });
+    api.post.mockResolvedValue({ tellsNew: true, tellsChanges: true, publishesOnSave: false, shifts: [1, 2].map((scheduleId) => ({ scheduleId, personId: scheduleId, start: `${day}T07:00:00Z`, conflicts: [] })) });
     await show(<TeamScreen />);
     expect(screen.getByText('3 personas')).toBeTruthy();
     await press('Publicar 1 día');
-    await press('Publicar y avisar');
+    await press(/^Publicar 2 turnos.*y avisar$|^Publicar y avisar$/);
     expect(api.put).toHaveBeenCalledTimes(2);
-    expect(useToastStore.getState().toasts[0]).toMatchObject({ type: 'error', message: '1 turno no se publicó. Busca un conflicto en la web.' });
+    expect(screen.getByText('No se pudieron publicar')).toBeTruthy();
   });
 });

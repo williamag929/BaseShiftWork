@@ -1,6 +1,10 @@
 let mockParams: any = {};
 const mockRouter = { navigate: jest.fn(), push: jest.fn(), replace: jest.fn() };
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
+const mockBlurs: (() => void)[] = [];
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter, useLocalSearchParams: () => mockParams,
+  useFocusEffect: (effect: any) => { require('react').useEffect(() => { const blur = effect(); if (blur) mockBlurs.push(blur); }, [effect]); },
+}));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), notificationAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
@@ -37,6 +41,12 @@ import { useToastStore } from '@/hooks/useToast';
 import { localDay, setDateLocale } from '@/utils/date.utils';
 import { addDays, startOfWeek } from '@/utils/hours';
 
+// A Sunday, so every day of the week on screen is still to come.
+jest.useFakeTimers({
+  now: new Date(2027, 2, 7, 9),
+  doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'hrtime'],
+});
+
 const api = apiClient as unknown as Record<'get' | 'post' | 'put' | 'delete', jest.Mock>;
 const MANAGER = ['schedules.read', 'schedules.create', 'schedules.update', 'schedules.delete', 'locations.update'];
 // The week the screens open: from Thursday on, the next one.
@@ -47,7 +57,8 @@ const shift = (scheduleId: number, personId: number, day: string, status = 'publ
 
 let found: any[];
 let conflicts: (draft: any) => any[];
-let settings: { tellsPeople: boolean; publishesOnSave: boolean };
+let settings: { tellsNew: boolean; tellsChanges: boolean; publishesOnSave: boolean; firstDayOfWeek: string };
+let saved: Record<number, any>;
 let seats: any[];
 let client: QueryClient;
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
@@ -67,18 +78,21 @@ beforeEach(() => {
   useToastStore.setState({ toasts: [] });
   found = [shift(1, 10, at(1), 'unpublished'), shift(2, 11, at(1))];
   conflicts = () => [];
-  settings = { tellsPeople: true, publishesOnSave: false };
+  settings = { tellsNew: true, tellsChanges: true, publishesOnSave: false, firstDayOfWeek: 'Sunday' };
+  saved = {};
+  mockBlurs.length = 0;
   seats = [{ locationId: 1, fixedSeats: false }];
   api.get.mockImplementation(async (url: string) => {
     if (url.includes('claims')) return { permissions: MANAGER };
     if (url.includes('schedules/search')) return found;
+    if (url.includes('shift-planning')) return settings;
     if (url.includes('seat-rules')) return seats;
     if (url.includes('locations')) return [{ locationId: 1, name: '145 Broome St', status: 'Active' }];
     if (url.includes('people')) return [{ personId: 10, name: 'Ana Ruiz', status: 'Active' }, { personId: 11, name: 'Ben Ode', status: 'Active' }, { personId: 12, name: 'Cal Diaz', status: 'Active' }];
     const one = url.match(/schedules\/(\d+)$/);
     if (one) {
       const s = found.find((x) => x.scheduleId === Number(one[1]));
-      return { ...s, locationId: s.location.locationId, areaId: 3, companyId: '1', name: 'Shift' };
+      return { ...s, locationId: s.location.locationId, areaId: 3, companyId: '1', name: 'Shift', ...saved[s.scheduleId] };
     }
     throw { statusCode: 404 };
   });
@@ -181,5 +195,197 @@ describe('copying last week', () => {
     await press('Crear 1 borrador');
     const created = api.post.mock.calls.filter((c) => c[0] === '/api/companies/1/schedules');
     expect(created.map((c) => [c[1].personId, c[1].startDate])).toEqual([[10, `${at(1)}T07:00:00Z`]]);
+  });
+});
+
+const writes = () => api.put.mock.calls.map((c) => c[1]);
+
+describe('what the review found', () => {
+  it('keeps a choice on its own shift when the proposal changes under it', async () => {
+    found = [shift(1, 10, at(-6)), shift(2, 11, at(-5))];
+    mockParams = { week: at(0) };
+    await show(<PlanWeekScreen />);
+    await act(async () => { fireEvent.press(screen.getAllByText('Incluir')[1]); });
+    // Somebody else gives Ana a shift that day meanwhile: her line goes, and Ben's stays left out.
+    found = [...found, shift(9, 10, at(1))];
+    await act(async () => { await client.invalidateQueries({ queryKey: ['plan-history'] }); });
+    await settle();
+
+    expect(screen.queryByText('Incluir')).toBeNull();
+    expect(screen.getByText('Fuera')).toBeTruthy();
+  });
+
+  it('checks a big week in calls the server takes, with a person never split between them', async () => {
+    found = Array.from({ length: 300 }, (_, i) => shift(i + 1, 100 + Math.floor(i / 3), at(1 + (i % 3)), 'unpublished'));
+    await show(<TeamScreen />);
+    await press(/^Publicar 3/);
+
+    const calls = api.post.mock.calls.filter((c) => c[0].endsWith('shift-checks')).map((c) => c[1].shifts);
+    expect(Math.max(...calls.map((c) => c.length))).toBeLessThanOrEqual(200);
+    expect(screen.getByText('Se publicarán 300 turnos.')).toBeTruthy();
+  });
+
+  it('holds back a shift somebody changed after it was reviewed, and says what the button publishes', async () => {
+    found = [shift(1, 10, at(1), 'unpublished'), shift(3, 12, at(2), 'unpublished')];
+    saved = { 3: { personId: 11 } };
+    await show(<TeamScreen />);
+    await press(/^Publicar 2/);
+    await press('Publicar 2 turnos en 145 Broome St y avisar');
+
+    expect(writes()).toHaveLength(1);
+    expect(screen.getByText(/1 cambió después de revisarlo/)).toBeTruthy();
+  });
+
+  it('stays and lists the shifts that could not be published, and why', async () => {
+    found = [shift(1, 10, at(1), 'unpublished'), shift(3, 12, at(2), 'unpublished')];
+    api.put.mockImplementation(async (url: string) => { if (url.endsWith('/3')) throw { statusCode: 409, code: 'seat_must_be_filled' }; });
+    await show(<TeamScreen />);
+    await press(/^Publicar 2/);
+    await press(/^Publicar 2 turnos/);
+
+    expect(screen.getByText('No se pudieron publicar')).toBeTruthy();
+    expect(screen.getByText(/Cal Diaz.*Este puesto se debe cubrir/)).toBeTruthy();
+  });
+
+  it('stays on the proposal when a shift is not created and does not offer the created one again', async () => {
+    found = [shift(1, 10, at(-6)), shift(2, 11, at(-5))];
+    mockParams = { week: at(0) };
+    api.post.mockImplementation(async (url: string, body: any) => {
+      if (url.endsWith('shift-checks')) return { ...settings, shifts: body.shifts.map((d: any) => ({ ...d, conflicts: [] })) };
+      if (url.endsWith('schedules') && body.personId === 11) throw { statusCode: 500 };
+      return {};
+    });
+    await show(<PlanWeekScreen />);
+    await press('Crear 2 borradores');
+
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    expect(screen.getByText('No se pudieron crear')).toBeTruthy();
+    expect(screen.getByText('Crear 1 borrador')).toBeTruthy();
+  });
+
+  it('sends only what the manager changed over what is saved now', async () => {
+    mockParams = { id: '2' };
+    await show(<ShiftEditScreen />);
+    saved = { 2: { endDate: `${at(1)}T18:00:00Z`, description: 'Traer guantes' } };
+    await press('Buscar reemplazo');
+    await press(/Cal Diaz/);
+    await press('Revisar y guardar');
+    await press('Guardar y avisar');
+
+    expect(writes()[0]).toMatchObject({ personId: 12, endDate: `${at(1)}T18:00:00Z`, description: 'Traer guantes' });
+  });
+
+  it('offers nothing to tell about when the company tells nobody of a removal', async () => {
+    settings = { ...settings, tellsChanges: false };
+    mockParams = { id: '2' };
+    await show(<ShiftEditScreen />);
+    await press('Quitar turno');
+
+    expect(screen.queryByText('Quitar y avisar')).toBeNull();
+    expect(screen.getByText(/no se avisa a nadie/)).toBeTruthy();
+  });
+
+  it('says publish, not save, when saving publishes', async () => {
+    settings = { ...settings, publishesOnSave: true };
+    mockParams = { day: at(3) };
+    await show(<ShiftEditScreen />);
+    await press(/Cal Diaz/);
+    await press('Revisar y publicar');
+
+    expect(screen.getByText('Publicar y avisar')).toBeTruthy();
+  });
+
+  it('starts afresh on the next visit', async () => {
+    mockParams = { day: at(3) };
+    await show(<ShiftEditScreen />);
+    await press(/Cal Diaz/);
+    await act(async () => { mockBlurs.forEach((blur) => blur()); });
+    await settle();
+
+    expect(screen.queryByText('Cal Diaz', { exact: true })).toBeTruthy();
+    fireEvent.press(screen.getByText('Guardar'));
+    expect(api.post.mock.calls.some((c) => c[0] === '/api/companies/1/schedules')).toBe(false);
+  });
+
+  it('leaves a worked shift and a shift of several days alone', async () => {
+    found = [shift(1, 10, at(-3)), { ...shift(2, 11, at(1)), endDate: `${at(3)}T15:00:00Z` }];
+    mockParams = { id: '1' };
+    await show(<ShiftEditScreen />);
+    expect(screen.getByText('Este turno ya terminó: queda como está.')).toBeTruthy();
+    expect(screen.queryByText('Quitar turno')).toBeNull();
+
+    mockParams = { id: '2' };
+    await show(<ShiftEditScreen />);
+    expect(screen.getByText('Este turno dura varios días: cámbialo en la web.')).toBeTruthy();
+    expect(screen.queryByText('Quitar turno')).toBeNull();
+  });
+
+  it('only shows a past week', async () => {
+    found = [shift(1, 10, at(-6), 'unpublished')];
+    await show(<TeamScreen />);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Semana anterior')); });
+    await settle();
+    await settle();
+
+    expect(screen.queryByText(/^Publicar/)).toBeNull();
+    expect(screen.queryByText('Agregar turno')).toBeNull();
+  });
+
+  it('shows a published shift of somebody who cannot come as needing somebody', async () => {
+    conflicts = (d) => (d.personId === 11 ? [{ code: 'away', blocking: false }] : []);
+    await show(<TeamScreen />);
+
+    expect(screen.getByText('Falta quien cubra: Ben Ode')).toBeTruthy();
+  });
+
+  it('takes the week from the company', async () => {
+    settings = { ...settings, firstDayOfWeek: 'Monday' };
+    await show(<TeamScreen />);
+
+    // Sunday the 7th: the last day of a week that starts on Monday, so the next one is prepared.
+    expect(screen.getByText(/lun 8 mar/)).toBeTruthy();
+  });
+
+  it('writes hours the way the language does', async () => {
+    api.post.mockImplementation(async (url: string, body: any) =>
+      url.endsWith('candidates') ? [{ personId: 12, name: 'Cal Diaz', weekHours: 37.5, workedHere: false, conflicts: [] }]
+        : { ...settings, shifts: body.shifts.map((d: any) => ({ ...d, conflicts: [] })) });
+    mockParams = { day: at(3) };
+    await show(<ShiftEditScreen />);
+
+    expect(screen.getByText('37,5 h esa semana')).toBeTruthy();
+    expect(screen.getByText('Desde: 7:00')).toBeTruthy();
+  });
+
+  it('finds by hand somebody who is not among those proposed', async () => {
+    mockParams = { day: at(3) };
+    await show(<ShiftEditScreen />);
+    await act(async () => { fireEvent.changeText(screen.getByLabelText('Buscar a otra persona'), 'ben'); });
+    await press('Ben Ode');
+    await press('Guardar');
+
+    expect(api.post.mock.calls.find((c) => c[0] === '/api/companies/1/schedules')![1]).toMatchObject({ personId: 11 });
+  });
+
+  it('asks before changing the seat rule of a whole site', async () => {
+    mockParams = { id: '2' };
+    await show(<ShiftEditScreen />);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Cambiar la regla de puestos de 145 Broome St')); });
+    expect(api.put).not.toHaveBeenCalled();
+    await press('Sí, puestos fijos');
+
+    expect(api.put).toHaveBeenCalledWith('/api/companies/1/seat-rules/1', { fixedSeats: true });
+  });
+
+  it('creates once however many times the button is pressed', async () => {
+    found = [shift(1, 10, at(-6))];
+    mockParams = { week: at(0) };
+    await show(<PlanWeekScreen />);
+    const button = screen.getByText('Crear 1 borrador');
+    await act(async () => { fireEvent.press(button); fireEvent.press(button); });
+    await settle();
+    await settle();
+
+    expect(api.post.mock.calls.filter((c) => c[0] === '/api/companies/1/schedules')).toHaveLength(1);
   });
 });

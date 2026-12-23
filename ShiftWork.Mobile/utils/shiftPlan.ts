@@ -8,6 +8,8 @@ export interface PlanShift {
   start: string;
   end: string;
   status?: string;
+  /** Longer than a day: the web makes these, and they are changed there. */
+  multiDay?: boolean;
 }
 
 /** Schedules carry the wall clock of the site written as UTC, so day and time are the text itself. */
@@ -23,6 +25,7 @@ export function toPlan(s: any): PlanShift {
     start: text(s.startDate).slice(11, 16),
     end: text(s.endDate).slice(11, 16),
     status: (s.status ?? '').toLowerCase(),
+    ...(Date.parse(text(s.endDate)) - Date.parse(text(s.startDate)) > 86_400_000 && { multiDay: true }),
   };
 }
 
@@ -55,7 +58,7 @@ export function usualHours(history: PlanShift[], locationId: number): { start: s
 export function copyWeek(last: PlanShift[], next: PlanShift[]): PlanShift[] {
   const taken = new Set(next.filter((p) => p.status !== 'void').map((p) => `${p.personId}|${p.day}`));
   return last
-    .filter((p) => p.status !== 'void')
+    .filter((p) => p.status !== 'void' && p.status !== 'unpublished' && !p.multiDay)
     .map(({ scheduleId, status, ...p }) => ({ ...p, day: shiftDay(p.day, 7) }))
     .filter((p) => !taken.has(`${p.personId}|${p.day}`))
     .sort((a, b) => a.day.localeCompare(b.day) || a.locationId - b.locationId || a.personId - b.personId);
