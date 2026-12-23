@@ -9,13 +9,13 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
 import * as Haptics from 'expo-haptics';
 import { PinPad } from '@/components/ui/PinPad';
 import { kioskService } from '@/services/kiosk.service';
-import { pinLayout } from '@/services/look';
+import { pinLayout, CONTROL_BORDER, MAX_FONT_SCALE, PAD } from '@/services/look';
 import { checkPin } from '@/services/pinCheck';
 import { useConfigStore } from '@/store/configStore';
 import { useSessionStore } from '@/store/sessionStore';
@@ -42,8 +42,9 @@ export default function PinScreen() {
   const setSessionPin = useSessionStore((s) => s.setPin);
   const resetSession = useSessionStore((s) => s.reset);
   const goNext = usePunchNavigator();
-  const { width, height } = useWindowDimensions();
-  const { sideBySide, keySize } = pinLayout(width, height);
+  const { width, height, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { sideBySide, keySize, keyGap, errorHeight } = pinLayout(width, height, insets, fontScale);
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -124,7 +125,7 @@ export default function PinScreen() {
   if (!employee) return null;
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
       <ScrollView contentContainerStyle={[styles.container, sideBySide && styles.sideBySide]}>
         {/* Employee info and cancel */}
         <View style={styles.who}>
@@ -151,6 +152,7 @@ export default function PinScreen() {
 
           <Pressable
             style={({ pressed }) => [styles.cancelBtn, pressed && { opacity: 0.6 }]}
+            accessibilityRole="button"
             onPress={() => {
               resetSession();
               router.dismissTo('/(kiosk)');
@@ -169,11 +171,20 @@ export default function PinScreen() {
             onSubmit={handleSubmit}
             error={error}
             keySize={keySize}
+            keyGap={keyGap}
             deleteLabel={t('kiosk_app.pin_delete')}
           />
 
-          {loading && <ActivityIndicator style={styles.loader} color={colors.primary} />}
-          {errorMsg !== '' && <Text style={styles.errorMsg}>{errorMsg}</Text>}
+          {/* Always there, so the keypad does not move when a message comes. */}
+          <View
+            style={[styles.errorSlot, { height: errorHeight }, sideBySide && styles.errorSlotBeside]}
+            accessibilityLiveRegion="polite"
+          >
+            {loading && <ActivityIndicator color={colors.primary} />}
+            {errorMsg !== '' && (
+              <Text style={styles.errorMsg} maxFontSizeMultiplier={MAX_FONT_SCALE}>{errorMsg}</Text>
+            )}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -182,7 +193,7 @@ export default function PinScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  container: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg, padding: spacing.md },
+  container: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg, padding: PAD.padding },
   sideBySide: { flexDirection: 'row', gap: spacing.xxxl },
   who: { alignItems: 'center', gap: spacing.md, maxWidth: 420, flexShrink: 1 },
   profileCard: { alignItems: 'center', gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.surfaceBorder, padding: spacing.md, minWidth: 280, ...shadow.card },
@@ -196,9 +207,10 @@ const styles = StyleSheet.create({
   avatarInitial: { ...typography.h1, color: colors.textOnPrimary },
   name: { ...typography.h3, color: colors.text, textAlign: 'center' },
   instruction: { ...typography.label, color: colors.textSecondary },
-  padWrapper: { alignItems: 'center', gap: spacing.md },
-  loader: { marginTop: spacing.sm },
-  errorMsg: { ...typography.body, color: colors.danger, textAlign: 'center', maxWidth: 320 },
-  cancelBtn: { minHeight: 56, minWidth: 200, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: colors.surfaceBorder },
+  padWrapper: { alignItems: 'center', gap: PAD.gap },
+  errorSlot: { alignSelf: 'center', width: '100%', minWidth: 320, maxWidth: 420, alignItems: 'center' },
+  errorSlotBeside: { width: 400 },
+  errorMsg: { ...typography.callout, lineHeight: PAD.errorLine, color: colors.danger, textAlign: 'center' },
+  cancelBtn: { minHeight: 56, minWidth: 200, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: CONTROL_BORDER },
   cancelText: { ...typography.title, color: colors.textSecondary },
 });

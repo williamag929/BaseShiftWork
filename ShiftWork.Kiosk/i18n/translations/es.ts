@@ -1573,6 +1573,8 @@ export default {
     "all_set": "Todo listo. ¡Que tengas un buen turno!",
     "done": "Listo",
     "skip_all": "Omitir todo · Listo",
+    "skip_unacknowledged": "Omitir sin reconocer",
+    "skip_note": "Un mensaje de seguridad sin tu reconocimiento queda pendiente y volverá a aparecer.",
     "bulletin_badge": "BOLETÍN {{priority}}",
     "safety_badge": "SEGURIDAD · {{type}}",
     "got_it_done": "Entendido · Listo",

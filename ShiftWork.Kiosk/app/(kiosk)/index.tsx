@@ -22,7 +22,7 @@ import { useSessionStore } from '@/store/sessionStore';
 import { useConfigStore } from '@/store/configStore';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
 import { RefusedNotice } from '@/components/RefusedNotice';
-import { gridColumns } from '@/services/look';
+import { gridColumns, CONTROL_BORDER, PLACEHOLDER } from '@/services/look';
 import { nextEventType, shouldShowLoadError } from '@/services/punchFlow';
 import { applyPendingStatus, RECENT_MARGIN_MS } from '@/services/outbox.service';
 import { useOutboxStatus } from '@/services/outbox';
@@ -162,7 +162,7 @@ export default function EmployeeListScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>{t('kiosk_app.load_employees_error')}</Text>
-        <Pressable style={styles.retryBtn} onPress={() => refetch()}>
+        <Pressable style={styles.retryBtn} onPress={() => refetch()} accessibilityRole="button">
           <Text style={styles.retryText}>{t('kiosk_app.retry')}</Text>
         </Pressable>
       </View>
@@ -178,7 +178,7 @@ export default function EmployeeListScreen() {
           <TextInput
             style={styles.searchInput}
             placeholder={t('kiosk_app.search_placeholder')}
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={PLACEHOLDER}
             value={search}
             onChangeText={setSearch}
             clearButtonMode="while-editing"
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     gap: spacing.lg,
   },
-  searchInputWrapper: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.surfaceBorder, borderRadius: radius.full, paddingHorizontal: spacing.md },
+  searchInputWrapper: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: CONTROL_BORDER, borderRadius: radius.full, paddingHorizontal: spacing.md },
   searchIcon: { marginRight: spacing.sm },
   searchInput: { flex: 1, minHeight: 56, paddingVertical: spacing.sm, color: colors.text, ...typography.body },
   tap: { ...typography.callout, color: colors.textSecondary, flexShrink: 1, maxWidth: '40%' },
