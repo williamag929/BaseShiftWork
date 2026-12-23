@@ -252,6 +252,7 @@ public sealed class SiteScopeTests : IDisposable
             ("DELETE", "timeoff-requests/2", null),
             ("POST", "timeoff-requests", new { personId = Bo, type = "PTO", startDate = Today.AddDays(40), endDate = Today.AddDays(40) }),
             ("POST", "replacement-requests", new { shiftId = BoShift }),
+            ("POST", "locations/2/nfc-tag", null),
             ("POST", "locations/2/nfc-tag/regenerate", null),
             ("POST", "kiosk-refused-punches/2/accept", new { reason = "r" }),
             ("POST", "kiosk-refused-punches/2/reviewed", null),
@@ -273,6 +274,7 @@ public sealed class SiteScopeTests : IDisposable
         await Read("fore", "schedules", "POST", Shift(0, Ana, Mine, 6));
         await Read("fore", "shift-checks", "POST", Draft(Ana, Mine));
         await Read("fore", "shift-checks/candidates", "POST", Wanted(Mine));
+        await Read("fore", "locations/1/nfc-tag", "POST", null);
         Assert.Equal("changed", Db(db => db.Schedules.Single(s => s.ScheduleId == AnaShift).Description));
     }
 

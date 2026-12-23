@@ -2,7 +2,7 @@
 .explain { margin: 0 0 16px; }
 .modes { margin-bottom: 16px; }
 .modes mat-button-toggle { min-width: 120px; min-height: 48px; }
-.card { border: 1px solid var(--lz-border, rgba(127, 127, 127, 0.3)); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.card { border: 1px solid var(--lz-line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
 .card h2 { margin: 0; font-size: 1.1rem; }
 .card p { margin: 8px 0; }
 .muted { opacity: 0.75; }

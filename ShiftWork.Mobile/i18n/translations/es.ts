@@ -1934,7 +1934,7 @@ export default {
     "by_hand": "A mano",
     "back": "Volver"
   },
-  "sites": {
+  "siteAccess": {
     "none_title": "Aún no tienes sitios asignados",
     "none_text": "Tu acceso está limitado a tus sitios, así que solo ves lo tuyo. Tus turnos y horas están todos aquí.",
     "ask": "Pide que te asignen los tuyos a {{names}}.",

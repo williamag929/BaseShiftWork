@@ -22,8 +22,8 @@ export function SitesNotice() {
   if (!runs || !data?.limited || data.siteIds.length > 0) return null;
   return (
     <Panel>
-      <Text style={{ fontSize: 19, lineHeight: 25, fontFamily: 'IBMPlexSans-SemiBold', color: colors.text }}>{t('sites.none_title')}</Text>
-      <Quiet>{t('sites.none_text')} {data.askNames.length ? t('sites.ask', { names: data.askNames.join(', ') }) : t('sites.ask_office')}</Quiet>
+      <Text style={{ fontSize: 19, lineHeight: 25, fontFamily: 'IBMPlexSans-SemiBold', color: colors.text }}>{t('siteAccess.none_title')}</Text>
+      <Quiet>{t('siteAccess.none_text')} {data.askNames.length ? t('siteAccess.ask', { names: data.askNames.join(', ') }) : t('siteAccess.ask_office')}</Quiet>
     </Panel>
   );
 }
