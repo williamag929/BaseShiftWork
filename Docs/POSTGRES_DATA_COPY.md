@@ -18,7 +18,7 @@ Practice first with a copy of the database, and write down how long it takes.
    docker compose stop api web
    ```
 
-2. Change `.env`:
+2. Change `.env`. On the server of `Docs/SERVER.md` only `SOURCE_SQLSERVER` is missing: add it to the secret, and use `loqzen` instead of `docker compose`.
 
    ```
    POSTGRES_PASSWORD=...
@@ -51,7 +51,7 @@ The tool ends with `Copied.` and the number of rows. `NOT COPIED` lines name old
 ## After
 
 - Sign in, open the timesheets of the last pay period, and compare the totals with the ones from before.
-- Remove `SOURCE_SQLSERVER` from `.env`. Leave the Deploy workflow off if the new server is another one: it enters by SSH, and `Docs/SERVER.md` says how to publish there.
+- Remove `SOURCE_SQLSERVER` from `.env` or from the secret. Leave the Deploy workflow off if the new server is another one: it enters by SSH, and `Docs/SERVER.md` says how to publish there.
 - Keep the old database, without changes, until the first backup of the new one was restored and checked.
 
 ## To go back

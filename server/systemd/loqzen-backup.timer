@@ -1,0 +1,10 @@
+[Unit]
+Description=Loqzen: a backup every night
+
+[Timer]
+# 3:15 or 4:15 in New York
+OnCalendar=*-*-* 08:15 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

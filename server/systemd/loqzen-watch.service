@@ -1,0 +1,7 @@
+[Unit]
+Description=Loqzen: numbers for the alarms
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/loqzen/server/watch.sh

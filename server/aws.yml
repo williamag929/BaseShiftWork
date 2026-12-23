@@ -1,0 +1,309 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Loqzen. One Linux server, its permissions, its keys, its backups and its alarms. See Docs/SERVER.md
+
+Parameters:
+  Email:
+    Type: String
+    Description: Who gets the alarms. AWS sends an email to confirm it.
+  ImageId:
+    Type: AWS::EC2::Image::Id
+    Description: Ubuntu 24.04. Never change it later, because AWS would replace the server.
+  VpcId: { Type: "AWS::EC2::VPC::Id" }
+  SubnetId: { Type: "AWS::EC2::Subnet::Id", Description: A public subnet. }
+  InstanceType: { Type: String, Default: t3.medium }
+  DiskGb: { Type: Number, Default: 40 }
+  DocumentsBucket: { Type: String, Description: The bucket that already holds documents and credentials. }
+  PhotosBucket: { Type: String, Description: The bucket that already holds the photos of punches and reports. }
+  AppHost: { Type: String, Default: app.loqzen.com }
+  Repository: { Type: String, Default: williamag929/BaseShiftWork }
+  Branch: { Type: String, Default: main }
+  GithubProviderArn:
+    Type: String
+    Default: ""
+    Description: Only if this account already has the provider token.actions.githubusercontent.com.
+
+Conditions:
+  NewGithubProvider: !Equals [!Ref GithubProviderArn, ""]
+
+Resources:
+  Keys:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: loqzen/production
+      Description: Every key of the server. After a change, run "loqzen up -d" in the server.
+
+  Backups:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "loqzen-backups-${AWS::AccountId}"
+      VersioningConfiguration: { Status: Enabled }
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      LifecycleConfiguration:
+        Rules:
+          - { Id: daily, Status: Enabled, Prefix: daily/, ExpirationInDays: 35, NoncurrentVersionExpiration: { NoncurrentDays: 35 } }
+          - { Id: monthly, Status: Enabled, Prefix: monthly/, ExpirationInDays: 400, NoncurrentVersionExpiration: { NoncurrentDays: 35 } }
+
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: "sts:AssumeRole" }]
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"
+      Policies:
+        - PolicyName: loqzen
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Files
+                Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: [!Sub "arn:${AWS::Partition}:s3:::${DocumentsBucket}/*", !Sub "arn:${AWS::Partition}:s3:::${PhotosBucket}/*"]
+              - Sid: AskIfTheBucketsExist
+                Effect: Allow
+                Action: ["s3:ListBucket", "s3:GetBucketAcl"]
+                Resource: [!Sub "arn:${AWS::Partition}:s3:::${DocumentsBucket}", !Sub "arn:${AWS::Partition}:s3:::${PhotosBucket}"]
+              # It can add backups and read them, not delete them.
+              - Sid: Backups
+                Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject"]
+                Resource: !Sub "${Backups.Arn}/*"
+              - Sid: BackupList
+                Effect: Allow
+                Action: "s3:ListBucket"
+                Resource: !GetAtt Backups.Arn
+              - Sid: Keys
+                Effect: Allow
+                Action: "secretsmanager:GetSecretValue"
+                Resource: !Ref Keys
+              - Sid: Numbers
+                Effect: Allow
+                Action: "cloudwatch:PutMetricData"
+                Resource: "*"
+                Condition: { StringEquals: { "cloudwatch:namespace": Loqzen } }
+              - Sid: Logs
+                Effect: Allow
+                Action: ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
+                Resource: !GetAtt Logs.Arn
+
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref ServerRole] }
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties: { LogGroupName: loqzen, RetentionInDays: 30 }
+
+  # No port 22: the server is entered with Session Manager.
+  Door:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Loqzen web
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: http and certificates }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: https }
+
+  Server:
+    Type: AWS::EC2::Instance
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref InstanceType
+      SubnetId: !Ref SubnetId
+      SecurityGroupIds: [!Ref Door]
+      IamInstanceProfile: !Ref ServerProfile
+      DisableApiTermination: true
+      # 2: the containers are one step further than the server, and the API asks for the role too.
+      MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 2 }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeType: gp3, VolumeSize: !Ref DiskGb, Encrypted: true, DeleteOnTermination: false }
+      Tags: [{ Key: Name, Value: loqzen }]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          cat > /etc/loqzen.env <<'END'
+          AWS_REGION=${AWS::Region}
+          KEYS=${Keys}
+          BACKUP_BUCKET=${Backups}
+          DOCUMENTS_BUCKET_NAME=${DocumentsBucket}
+          PHOTO_BUCKET_NAME=${PhotosBucket}
+          APP_HOST=${AppHost}
+          CERT_EMAIL=${Email}
+          REPOSITORY=${Repository}
+          BRANCH=${Branch}
+          END
+          curl -fsSL --retry 10 --retry-all-errors https://raw.githubusercontent.com/${Repository}/${Branch}/server/setup.sh -o /root/setup.sh && bash /root/setup.sh
+
+  Address:
+    Type: AWS::EC2::EIP
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties: { Domain: vpc, InstanceId: !Ref Server }
+
+  # ── Publishing from GitHub, without keys and without SSH ─────────────────────
+  # GitHub can run this and nothing else, and only from the branch above.
+  Publish:
+    Type: AWS::SSM::Document
+    Properties:
+      DocumentType: Command
+      DocumentFormat: JSON
+      Content:
+        schemaVersion: "2.2"
+        description: Publishes the last version of Loqzen
+        mainSteps:
+          - action: aws:runShellScript
+            name: publish
+            inputs: { timeoutSeconds: "2700", runCommand: ["bash /opt/loqzen/server/publish.sh"] }
+
+  GithubProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: NewGithubProvider
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  GithubRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !If [NewGithubProvider, !Ref GithubProvider, !Ref GithubProviderArn] }
+            Action: "sts:AssumeRoleWithWebIdentity"
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": !Sub "repo:${Repository}:ref:refs/heads/${Branch}"
+      Policies:
+        - PolicyName: publish
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: "ssm:SendCommand"
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:document/${Publish}"
+                  - !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${Server}"
+              - Effect: Allow
+                Action: "ssm:GetCommandInvocation"
+                Resource: "*"
+
+  # ── Alarms ───────────────────────────────────────────────────────────────────
+  Alerts:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref Email }]
+
+  DownAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: loqzen-down
+      AlarmDescription: Loqzen does not answer, or its server is off. See Docs/SERVER.md, "If something is wrong".
+      Namespace: Loqzen
+      MetricName: Healthy
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 2
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
+      AlarmActions: [!Ref Alerts]
+      OKActions: [!Ref Alerts]
+
+  BackupAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: loqzen-no-backup
+      AlarmDescription: There is no good backup of the database in the last 26 hours.
+      Namespace: Loqzen
+      MetricName: BackupOk
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 26
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
+      AlarmActions: [!Ref Alerts]
+      OKActions: [!Ref Alerts]
+
+  CertificateAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: loqzen-certificate
+      AlarmDescription: A certificate ends in less than 14 days and did not renew.
+      Namespace: Loqzen
+      MetricName: CertificateDays
+      Statistic: Minimum
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: LessThanThreshold
+      Threshold: 14
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alerts]
+
+  DiskAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: loqzen-disk
+      AlarmDescription: The disk is more than 85% full.
+      Namespace: Loqzen
+      MetricName: DiskUsed
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 85
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alerts]
+
+  MemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: loqzen-memory
+      AlarmDescription: The memory is more than 90% used for half an hour.
+      Namespace: Loqzen
+      MetricName: MemoryUsed
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 6
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 90
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alerts]
+
+  # If the machine of AWS fails, AWS moves the server to another one, with its disk and its address.
+  RecoverAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: loqzen-recover
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_System
+      Dimensions: [{ Name: InstanceId, Value: !Ref Server }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      AlarmActions: [!Ref Alerts, !Sub "arn:${AWS::Partition}:automate:${AWS::Region}:ec2:recover"]
+
+Outputs:
+  Address: { Description: "Point app, t and mcp here in the DNS.", Value: !Ref Address }
+  Server: { Value: !Ref Server }
+  GithubRole: { Description: "The role of the Deploy workflow.", Value: !GetAtt GithubRole.Arn }
+  PublishDocument: { Value: !Ref Publish }
