@@ -25,7 +25,7 @@ jest.mock('@/hooks/queries', () => ({
 }));
 jest.mock('@/hooks/useScheduleData', () => ({ useScheduleData: () => ({ isOnline: true, loading: false, error: null, shifts: mockShifts, refresh: jest.fn() }) }));
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactElement } from 'react';
 import AskScreen from '@/app/(tabs)/ask';
@@ -99,15 +99,19 @@ describe('today', () => {
       { day: '2027-01-04T00:00:00Z', personId: 8, personName: 'Rosa', totalHours: 7.5, status: 'shifted', issue: 'missing-clock-out' },
     ];
     await show(<TodayScreen />);
-    expect(screen.getByText('2 decisiones te esperan')).toBeTruthy(); // their own request is not one of them
+    // Wait for what is on the screen, not for a time: a busy machine takes longer to read.
+    const shown = (text: string | RegExp) => waitFor(() => expect(screen.getByText(text)).toBeTruthy(), { timeout: 5000 });
+    await shown('2 decisiones te esperan'); // their own request is not one of them
     expect(screen.getByText(/^Luis pide tiempo libre, lun 11 ene/)).toBeTruthy();
     expect(screen.getByText('Tiene 1 turno esos días. Habría que cubrirlo.')).toBeTruthy();
     expect(screen.getByText(/1 día tiene algo raro/)).toBeTruthy();
     await press('Rechazar');
     expect(api.patch).toHaveBeenCalledWith('/api/companies/1/timeoff-requests/3/approve', { approved: false });
+    await shown('Ahora no');
     await press('Ahora no');
-    expect(screen.getByText(/Aprobar las horas de 1 persona/)).toBeTruthy();
+    await shown(/Aprobar las horas de 1 persona/);
     await press('Aprobar');
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(api.put).toHaveBeenCalledWith('/api/companies/1/shiftsummaryapprovals', { personId: 7, day: '2027-01-04T00:00:00Z', status: 'approved' });
   });
 
