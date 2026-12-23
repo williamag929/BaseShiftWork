@@ -243,4 +243,55 @@ public class ShiftPathsTests : IDisposable
 
         Assert.Equal(200, Code(await Shifts().PutSchedule(CompanyId, _parent.ScheduleId, shift)));
     }
+
+    private ScheduleDto Stored(Action<ScheduleDto> change)
+    {
+        var dto = Mapper.Map<ScheduleDto>(_parent);
+        change(dto);
+        return dto;
+    }
+
+    private Schedule Saved(int id) => _w.NewContext().Schedules.AsNoTracking().Single(s => s.ScheduleId == id);
+
+    [Fact]
+    public async Task BringingBackAVoidedShiftRunsTheRules()
+    {
+        _parent.Status = "void";
+        _w.Schedule(Ana, Wall(3, 8, 9), Wall(3, 8, 11), SiteB);
+
+        Assert.Equal(400, Code(await Shifts().PutSchedule(CompanyId, _parent.ScheduleId, Stored(s => s.Status = "published"))));
+        Assert.Equal("void", Saved(_parent.ScheduleId).Status);
+    }
+
+    [Fact]
+    public async Task WhoVoidedAShiftIsSaidByTheServer()
+    {
+        void Forged(ScheduleDto s) { s.VoidedBy = "forged"; s.VoidedAt = Wall(1, 1, 0); }
+
+        await Shifts().PutSchedule(CompanyId, _parent.ScheduleId, Stored(Forged));
+        Assert.Null(Saved(_parent.ScheduleId).VoidedBy);
+        Assert.Null(Saved(_parent.ScheduleId).VoidedAt);
+
+        await Shifts().PutSchedule(CompanyId, _parent.ScheduleId, Stored(s => { Forged(s); s.Status = "void"; }));
+        Assert.Equal("boss@x.com", Saved(_parent.ScheduleId).VoidedBy);
+        Assert.NotEqual(Wall(1, 1, 0), Saved(_parent.ScheduleId).VoidedAt);
+    }
+
+    [Theory]
+    [InlineData("published", false, 409)]
+    [InlineData("unpublished", true, 409)]
+    [InlineData("unpublished", false, 204)]
+    public async Task ADraftShiftDoesNotTakePublishedOrWorkedPartsWithIt(string part, bool punched, int expected)
+    {
+        _parent.Status = "unpublished";
+        _part.Status = part;
+        if (punched)
+        {
+            _w.Clock.SetUtcNow(Utc(3, 8, 9));
+            _w.Punch(Ana, "clockin", Utc(3, 8, 7), SiteA);
+        }
+
+        Assert.Equal(expected, Code(await Shifts().DeleteSchedule(CompanyId, _parent.ScheduleId)));
+        Assert.Equal(expected == 409 ? 1 : 0, _w.NewContext().ScheduleShifts.Count());
+    }
 }

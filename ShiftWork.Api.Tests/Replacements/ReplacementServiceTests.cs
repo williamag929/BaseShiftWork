@@ -62,14 +62,74 @@ public class ReplacementServiceTests : IDisposable
         Assert.Equal("Open", db.ReplacementRequests.Single().Status);
     }
 
-    [Fact]
-    public async Task Accept_IsRefusedOnceTheShiftHasPunches()
+    private void AnaHasStarted()
     {
-        _w.Clock.SetUtcNow(Utc(2, 10, 9));
+        _w.Clock.SetUtcNow(Utc(2, 10, 11, 3));
         _w.Punch(5, "clockin", Utc(2, 10, 7), SiteA);
+    }
 
-        Assert.Equal(409, (await Accept()).StatusCode);
-        await AssertNothingChanged();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Accept_OfAStartedShift_GivesTheCandidateTheRest(bool clockedOut)
+    {
+        AnaHasStarted();
+        if (clockedOut) _w.Punch(5, "clockout", Utc(2, 10, 10, 40), SiteA);
+
+        Assert.Equal(200, (await Accept()).StatusCode);
+
+        await using var db = _w.NewContext();
+        var shifts = db.Schedules.OrderBy(s => s.ScheduleId).ToList();
+        Assert.Equal(2, shifts.Count);
+        Assert.Equal(("5", Wall(2, 10, 7), clockedOut ? Wall(2, 10, 10, 40) : Wall(2, 10, 15)), (shifts[0].PersonId, shifts[0].StartDate, shifts[0].EndDate));
+        Assert.Equal(("6", Wall(2, 10, 11), Wall(2, 10, 15)), (shifts[1].PersonId, shifts[1].StartDate, shifts[1].EndDate));
+        Assert.Equal((SiteA, "published", "9"), (shifts[1].LocationId, shifts[1].Status.ToLowerInvariant(), shifts[1].CreatedBy));
+        Assert.Equal("Accepted", db.ReplacementRequests.Single().Status);
+    }
+
+    [Fact]
+    public async Task Accept_TellsACandidateNothingMeantForAManager()
+    {
+        await _w.Db.SaveChangesAsync();
+        await new SeatRuleService(_w.Db, new PlannedShiftService(_w.Db, new CompanyTimeZoneService(_w.Db))).SetAsync(CompanyId, SiteA, true);
+        _w.Db.ShiftEvents.Add(new ShiftEvent { CompanyId = CompanyId, PersonId = 6, EventType = "sick", EventDate = Utc(2, 10, 6) });
+        await _w.Db.SaveChangesAsync();
+
+        var candidate = await Sut().AcceptAsync(CompanyId, 1, 6, false, new ActingPerson(6, "cu-6"));
+        var manager = await Accept();
+
+        Assert.Equal("You can't take this shift. Ask your manager.", Assert.Single(candidate.Errors));
+        Assert.Equal(ShiftChangeRules.Message(ShiftChangeRules.SeatMustBeFilled), Assert.Single(manager.Errors));
+    }
+
+    private async Task<(int? Status, object? Said)> Open(int shiftId)
+    {
+        _w.Db.CompanySettings.Single().AllowEmployeeShiftSwaps = true;
+        await _w.Db.SaveChangesAsync();
+        var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
+        var controller = new ReplacementRequestsController(_w.Db, NullLogger<ReplacementRequestsController>.Instance, mapper,
+            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new CompanySettingsService(_w.Db), Sut(), new ActingPersonService(_w.Db), FakePush.Create(_w.Db));
+        var result = (await controller.CreateReplacementRequest(CompanyId, new CreateReplacementRequestDto { ShiftId = shiftId })).Result as ObjectResult;
+        return (result?.StatusCode, result?.Value);
+    }
+
+    [Fact]
+    public async Task ARequestIsOpenedForAStartedShiftButNotForAnEndedOne()
+    {
+        AnaHasStarted();
+        Assert.Equal(201, (await Open(_shift.ScheduleId)).Status);
+
+        _w.Clock.SetUtcNow(Utc(2, 10, 15));
+        Assert.Equal((400, (object?)"This shift has already ended, so a replacement can't be asked for."), await Open(_shift.ScheduleId));
+    }
+
+    [Fact]
+    public async Task ARequestIsOnlyOpenedForTheCompanysOwnShift()
+    {
+        var theirs = _w.Schedule(50, Wall(2, 12, 7), Wall(2, 12, 15), SiteA);
+        theirs.CompanyId = "88";
+
+        Assert.Equal(404, (await Open(theirs.ScheduleId)).Status);
     }
 
     [Fact]
