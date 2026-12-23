@@ -170,6 +170,7 @@ builder.Services.AddHttpClient("procore", client =>
 builder.Services.AddScoped<IBulletinService, BulletinService>();
 builder.Services.AddScoped<IWeatherService, WeatherService>();
 builder.Services.AddScoped<IDailyReportService, DailyReportService>();
+builder.Services.AddScoped<IReportPhotoStore, ReportPhotoStore>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddScoped<ICredentialService, CredentialService>();
 builder.Services.AddScoped<ISafetyService, SafetyService>();
@@ -336,7 +337,12 @@ builder.Services.AddControllers(options => options.Filters.Add<RouteCompanyFilte
     });
 
 // Add AWS S3 client. Requires the AWSSDK.Extensions.NETCore.Setup package.
+S3PresignHelper.UseCurrentSignature();
 builder.Services.AddAWSService<IAmazonS3>();
+builder.Services.AddSingleton<PhotoLinks>();
+builder.Services.AddOptions<Microsoft.AspNetCore.Mvc.JsonOptions>().Configure<PhotoLinks>((json, links) =>
+    json.JsonSerializerOptions.TypeInfoResolver =
+        new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver { Modifiers = { links.SignPhotoUrls } });
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -434,10 +440,6 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("kiosk.admin", policy => policy.Requirements.Add(new PermissionRequirement("kiosk.admin")));
 
-    options.AddPolicy("s3.read", policy => policy.Requirements.Add(new PermissionRequirement("s3.read")));
-    options.AddPolicy("s3.write", policy => policy.Requirements.Add(new PermissionRequirement("s3.write")));
-    options.AddPolicy("s3.delete", policy => policy.Requirements.Add(new PermissionRequirement("s3.delete")));
-    options.AddPolicy("s3.manage", policy => policy.Requirements.Add(new PermissionRequirement("s3.manage")));
 
     // V2 Content & Communication
     options.AddPolicy("bulletins.read", policy => policy.Requirements.Add(new PermissionRequirement("bulletins.read")));

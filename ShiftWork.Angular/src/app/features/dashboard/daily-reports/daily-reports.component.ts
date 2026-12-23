@@ -7,7 +7,7 @@ import { AppState } from 'src/app/store/app.state';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { DailyReportService } from 'src/app/core/services/daily-report.service';
 import { LocationService } from 'src/app/core/services/location.service';
-import { DailyReport } from 'src/app/core/models/daily-report.model';
+import { DailyReport, ReportMedia } from 'src/app/core/models/daily-report.model';
 import { Location } from 'src/app/core/models/location.model';
 import { PermissionService } from 'src/app/core/services/permission.service';
 
@@ -31,8 +31,11 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
   saving = false;
   errorMessage: string | null = null;
   accessDenied = false;
+  readonly photoAlt = $localize`:@@daily_reports.photo_alt:Report photo`;
 
   private destroy$ = new Subject<void>();
+
+  isPhoto(media: ReportMedia): boolean { return !!media.mediaUrl && media.mediaType.toLowerCase() === 'photo'; }
 
   get canApprove(): boolean { return this.permissionService.hasPermission('reports.approve'); }
 

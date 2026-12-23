@@ -137,7 +137,7 @@ public class DailyReportServiceTests : IDisposable
 
         var removed = await _sut.RemoveMediaAsync(media!.MediaId, report.ReportId, CompanyB);
 
-        Assert.False(removed);
+        Assert.Null(removed);
         var stillExists = await _context.ReportMedia.AnyAsync(m => m.MediaId == media.MediaId);
         Assert.True(stillExists);
     }
@@ -151,7 +151,7 @@ public class DailyReportServiceTests : IDisposable
 
         var removed = await _sut.RemoveMediaAsync(media!.MediaId, report.ReportId, CompanyA);
 
-        Assert.True(removed);
+        Assert.Equal("reports/test/photo.jpg", removed!.MediaUrl);
         var stillExists = await _context.ReportMedia.AnyAsync(m => m.MediaId == media.MediaId);
         Assert.False(stillExists);
     }

@@ -13,6 +13,11 @@ namespace ShiftWork.Api.Helpers
     /// </summary>
     public static class S3PresignHelper
     {
+        /// <summary>
+        /// In us-east-1 the SDK still signs links the old way, which buckets created since June 2020 refuse.
+        /// </summary>
+        public static void UseCurrentSignature() => Amazon.AWSConfigsS3.UseSignatureVersion4 = true;
+
         public static string GeneratePresignedGetUrl(IAmazonS3 s3, ILogger logger, string bucketName, string s3Key, TimeSpan expiry)
         {
             try

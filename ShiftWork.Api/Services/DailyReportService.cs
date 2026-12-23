@@ -22,8 +22,10 @@ namespace ShiftWork.Api.Services
         Task<LocationDailyReport> GetOrCreateAsync(string companyId, int locationId, DateOnly date);
         Task<ReportDecision> UpdateAsync(Guid reportId, string companyId, string? notes, string status, int submittedByPersonId);
         Task<ReportDecision> ApproveAsync(Guid reportId, string companyId, ActingPerson actor);
+        Task<bool> ExistsAsync(Guid reportId, string companyId);
         Task<ReportMedia?> AddMediaAsync(Guid reportId, string companyId, int personId, string mediaType, string mediaUrl, string? caption, Guid? shiftEventId = null);
-        Task<bool> RemoveMediaAsync(Guid mediaId, Guid reportId, string companyId);
+        /// <summary>What was removed, or null when the report does not have it.</summary>
+        Task<ReportMedia?> RemoveMediaAsync(Guid mediaId, Guid reportId, string companyId);
     }
 
     public class DailyReportService : IDailyReportService
@@ -194,12 +196,12 @@ namespace ShiftWork.Api.Services
             }
         }
 
+        public Task<bool> ExistsAsync(Guid reportId, string companyId) =>
+            _context.LocationDailyReports.AnyAsync(r => r.ReportId == reportId && r.CompanyId == companyId);
+
         public async Task<ReportMedia?> AddMediaAsync(Guid reportId, string companyId, int personId, string mediaType, string mediaUrl, string? caption, Guid? shiftEventId = null)
         {
-            var belongsToCompany = await _context.LocationDailyReports
-                .AnyAsync(r => r.ReportId == reportId && r.CompanyId == companyId);
-
-            if (!belongsToCompany) return null;
+            if (!await ExistsAsync(reportId, companyId)) return null;
 
             var media = new ReportMedia
             {
@@ -217,21 +219,18 @@ namespace ShiftWork.Api.Services
             return media;
         }
 
-        public async Task<bool> RemoveMediaAsync(Guid mediaId, Guid reportId, string companyId)
+        public async Task<ReportMedia?> RemoveMediaAsync(Guid mediaId, Guid reportId, string companyId)
         {
-            var belongsToCompany = await _context.LocationDailyReports
-                .AnyAsync(r => r.ReportId == reportId && r.CompanyId == companyId);
-
-            if (!belongsToCompany) return false;
+            if (!await ExistsAsync(reportId, companyId)) return null;
 
             var media = await _context.ReportMedia
                 .FirstOrDefaultAsync(m => m.MediaId == mediaId && m.ReportId == reportId);
 
-            if (media == null) return false;
+            if (media == null) return null;
 
             _context.ReportMedia.Remove(media);
             await _context.SaveChangesAsync();
-            return true;
+            return media;
         }
 
         // A draft follows the punches during the day; the totals stop moving once it is submitted.

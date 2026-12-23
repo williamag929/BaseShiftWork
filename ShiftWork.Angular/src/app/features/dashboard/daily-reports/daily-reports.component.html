@@ -160,12 +160,14 @@
       <div class="media-grid">
         <div class="media-item" *ngFor="let m of report.media">
           <div class="media-thumb">
-            <img *ngIf="m.mediaType === 'photo'" [src]="m.mediaUrl" [alt]="m.caption" />
-            <div class="media-file-icon" *ngIf="m.mediaType !== 'photo'">
-              <mat-icon>attach_file</mat-icon>
+            <a *ngIf="isPhoto(m)" [href]="m.mediaUrl" target="_blank" rel="noopener">
+              <img [src]="m.mediaUrl" [alt]="m.caption || photoAlt" />
+            </a>
+            <div class="media-file-icon" *ngIf="!isPhoto(m)">
+              <mat-icon>sticky_note_2</mat-icon>
             </div>
           </div>
-          <span class="media-caption">{{ m.caption || m.mediaType }}</span>
+          <span class="media-caption" *ngIf="m.caption">{{ m.caption }}</span>
         </div>
       </div>
     </div>

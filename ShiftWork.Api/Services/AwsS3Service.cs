@@ -16,11 +16,7 @@ namespace ShiftWork.Api.Services
     /// </summary>
     public interface IAwsS3Service
     {
-        Task<AwsS3Response> CreateBucketAsync(string bucketName);
-        Task<AwsS3Response> DeleteBucketAsync(string bucketName);
         Task<AwsS3Response> UploadFileAsync(string bucketName, IFormFile file);
-        Task<Stream> GetObjectFromS3Async(string bucketName, string keyName);
-        Task DeleteObjectFromS3Async(string bucketName, string keyName);
     }
 
     /// <summary>
@@ -41,51 +37,15 @@ namespace ShiftWork.Api.Services
         }
 
         /// <summary>
-        /// Creates an S3 bucket.
+        /// A link that opens the file for a week, the longest S3 can sign in every region.
         /// </summary>
-        public async Task<AwsS3Response> CreateBucketAsync(string bucketName)
-        {
-            try
+        public static string LinkFor(IAmazonS3 s3, string bucketName, string key) =>
+            s3.GetPreSignedURL(new GetPreSignedUrlRequest
             {
-                var putBucketRequest = new PutBucketRequest { BucketName = bucketName, UseClientRegion = true };
-                var response = await _s3Client.PutBucketAsync(putBucketRequest);
-                _logger.LogInformation("Bucket '{BucketName}' created successfully.", bucketName);
-                return new AwsS3Response { StatusCode = (int)response.HttpStatusCode, Message = $"Bucket '{bucketName}' created." };
-            }
-            catch (AmazonS3Exception e)
-            {
-                _logger.LogError(e, "Error creating bucket '{BucketName}'.", bucketName);
-                return new AwsS3Response { StatusCode = (int)e.StatusCode, Message = e.Message };
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Unexpected error creating bucket '{BucketName}'.", bucketName);
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// Deletes an S3 bucket.
-        /// </summary>
-        public async Task<AwsS3Response> DeleteBucketAsync(string bucketName)
-        {
-            try
-            {
-                var response = await _s3Client.DeleteBucketAsync(bucketName);
-                _logger.LogInformation("Bucket '{BucketName}' deleted successfully.", bucketName);
-                return new AwsS3Response { StatusCode = (int)response.HttpStatusCode, Message = $"Bucket '{bucketName}' deleted." };
-            }
-            catch (AmazonS3Exception e)
-            {
-                _logger.LogError(e, "Error deleting bucket '{BucketName}'.", bucketName);
-                return new AwsS3Response { StatusCode = (int)e.StatusCode, Message = e.Message };
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Unexpected error deleting bucket '{BucketName}'.", bucketName);
-                throw;
-            }
-        }
+                BucketName = bucketName,
+                Key = key,
+                Expires = DateTime.UtcNow.AddDays(7).AddMinutes(-1)
+            });
 
         /// <summary>
         /// Uploads a file to an S3 bucket.
@@ -125,6 +85,7 @@ namespace ShiftWork.Api.Services
 
                 await using var memoryStream = new MemoryStream();
                 await file.CopyToAsync(memoryStream);
+                memoryStream.Position = 0;
 
                 var fileExt = Path.GetExtension(file.FileName);
                 var fileName = $"{Guid.NewGuid()}{fileExt}";
@@ -142,14 +103,7 @@ namespace ShiftWork.Api.Services
 
                 _logger.LogInformation("File '{FileName}' uploaded to bucket '{BucketName}' successfully.", fileName, bucketName);
 
-                var url = _s3Client.GetPreSignedURL(new GetPreSignedUrlRequest
-                {
-                    BucketName = bucketName,
-                    Key = fileName,
-                    Expires = DateTime.UtcNow.AddYears(1)
-                });
-
-                return new AwsS3Response { StatusCode = (int)response.HttpStatusCode, Message = url };
+                return new AwsS3Response { StatusCode = (int)response.HttpStatusCode, Message = LinkFor(_s3Client, bucketName, fileName) };
             }
             catch (AmazonS3Exception e)
             {
@@ -159,47 +113,6 @@ namespace ShiftWork.Api.Services
             catch (Exception e)
             {
                 _logger.LogError(e, "Unexpected error uploading file to bucket '{BucketName}'.", bucketName);
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// Retrieves an object from an S3 bucket.
-        /// </summary>
-        public async Task<Stream> GetObjectFromS3Async(string bucketName, string keyName)
-        {
-            try
-            {
-                var request = new Amazon.S3.Model.GetObjectRequest { BucketName = bucketName, Key = keyName };
-                var response = await _s3Client.GetObjectAsync(request);
-                return response.ResponseStream;
-            }
-            catch (AmazonS3Exception e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
-            {
-                _logger.LogWarning("Object with key '{KeyName}' not found in bucket '{BucketName}'.", keyName, bucketName);
-                return null;
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Error getting object '{KeyName}' from bucket '{BucketName}'.", keyName, bucketName);
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// Deletes an object from an S3 bucket.
-        /// </summary>
-        public async Task DeleteObjectFromS3Async(string bucketName, string keyName)
-        {
-            try
-            {
-                var deleteObjectRequest = new Amazon.S3.Model.DeleteObjectRequest { BucketName = bucketName, Key = keyName };
-                await _s3Client.DeleteObjectAsync(deleteObjectRequest);
-                _logger.LogInformation("Object '{KeyName}' deleted from bucket '{BucketName}'.", keyName, bucketName);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Error deleting object '{KeyName}' from bucket '{BucketName}'.", keyName, bucketName);
                 throw;
             }
         }
