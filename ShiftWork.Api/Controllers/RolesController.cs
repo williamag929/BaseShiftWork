@@ -219,6 +219,10 @@ namespace ShiftWork.Api.Controllers
                 responseDto.Permissions = permissionKeys.OrderBy(k => k).ToList();
                 return Ok(responseDto);
             }
+            catch (LastAdminException ex)
+            {
+                return Conflict(ex.ToResponseBody());
+            }
             catch (InvalidOperationException ex)
             {
                 return BadRequest(new { message = ex.Message });

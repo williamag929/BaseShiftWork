@@ -132,6 +132,7 @@ public class AccountMembershipTests : IDisposable
     public async Task Blocking_EndsTheSessions_WhenNoCompanyIsLeft()
     {
         SecondStep(false); // the password is enough to sign in
+        _w.User("marta", "A", "marta@x.com", AccountsWorld.Admin); // the last admin of a company can't be blocked
         await _w.SignIn("ana@x.com");
         var users = _w.Get<ICompanyUserService>();
         await users.SetActiveAsync("a", false);

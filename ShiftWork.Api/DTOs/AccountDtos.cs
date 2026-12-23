@@ -22,7 +22,7 @@ namespace ShiftWork.Api.DTOs
 
     public record AccountError(string Code);
 
-    public record SignUpRequest(string Email, string DisplayName, string CompanyName, string CompanyEmail, string TimeZone, string? CompanyPhone = null, string? Language = null);
+    public record SignUpRequest(string Email, string DisplayName, string CompanyName, string CompanyEmail, string TimeZone, string? CompanyPhone = null, string? Language = null, bool OwnerIsEmployee = false);
     public record SignInRequest(string Email, string Password, string? Client = null, string? Device = null, bool Remember = false);
     public record SignInCodeRequest(string Ticket, string Code);
     public record RenewRequest(string? RenewalToken = null);

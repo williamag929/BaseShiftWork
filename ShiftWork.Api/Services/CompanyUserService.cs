@@ -4,6 +4,7 @@ using ShiftWork.Api.Models;
 using ShiftWork.Api.Services.Accounts;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 
@@ -90,6 +91,9 @@ namespace ShiftWork.Api.Services
             var companyUser = await _context.CompanyUsers.FindAsync(uid);
             if (companyUser == null) return false;
 
+            await LastAdmin.KeepOneAsync(_context, companyUser.CompanyId, u => u.CompanyUserId == companyUser.CompanyUserId);
+            // The database does not cascade to the roles, so they go in the same save.
+            _context.UserRoles.RemoveRange(await _context.UserRoles.Where(r => r.CompanyUserId == companyUser.CompanyUserId).ToListAsync());
             _context.CompanyUsers.Remove(companyUser);
             await _context.SaveChangesAsync();
             return true;
@@ -101,6 +105,8 @@ namespace ShiftWork.Api.Services
                 .FirstOrDefaultAsync(cu => cu.CompanyUserId == companyUserId);
             if (companyUser == null) return null;
 
+            if (!isActive)
+                await LastAdmin.KeepOneAsync(_context, companyUser.CompanyId, u => u.CompanyUserId == companyUserId);
             companyUser.IsActive = isActive;
             companyUser.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();

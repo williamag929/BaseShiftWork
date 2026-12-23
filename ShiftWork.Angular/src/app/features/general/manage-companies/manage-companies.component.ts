@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { LastAdminError } from 'src/app/core/errors/last-admin.error';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { Company } from 'src/app/core/models/company.model';
@@ -133,7 +134,7 @@ export class ManageCompaniesComponent implements OnInit {
         this.loadUsersForCompany(this.selectedCompany!.companyId);
       },
       error: (err: any) => {
-        this.toastr.error('Failed to remove user.');
+        this.toastr.error(err instanceof LastAdminError ? err.message : 'Failed to remove user.');
         console.error(err);
       }
     });
@@ -150,7 +151,7 @@ export class ManageCompaniesComponent implements OnInit {
         this.togglingId = null;
       },
       error: (err: any) => {
-        this.toastr.error('Failed to update user status.');
+        this.toastr.error(err instanceof LastAdminError ? err.message : 'Failed to update user status.');
         console.error(err);
         this.togglingId = null;
       }
