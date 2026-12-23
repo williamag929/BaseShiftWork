@@ -163,6 +163,16 @@ describe('ShiftsummariesComponent', () => {
     expect(component.canApprove(component.shiftsList[2])).toBeTrue();
   });
 
+  it('says who approves a day worked at two sites instead of offering it', () => {
+    show([row({ needsBothSites: true })]);
+
+    expect(component.canApprove(component.shiftsList[0])).toBeFalse();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Worked at two sites: somebody who sees both approves it');
+    expect(el.querySelector('.correct-btn')).toBeNull();
+    expect(el.querySelector('.summary-table tbody select')).toBeNull();
+  });
+
   it('lets an automatic clock-out be approved', () => {
     show([row({ issue: 'auto-clock-out' })]);
     expect(component.canApprove(component.shiftsList[0])).toBeTrue();

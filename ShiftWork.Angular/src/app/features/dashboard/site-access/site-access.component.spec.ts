@@ -35,6 +35,10 @@ describe('SiteAccessComponent', () => {
 
   const text = (fixture: { nativeElement: HTMLElement }) => fixture.nativeElement.textContent ?? '';
 
+  it('says how long somebody stays visible after their last shift', () => {
+    expect(text(create([person()]))).toContain('People stay visible for 90 days after their last shift at one of these sites.');
+  });
+
   it('proposes the sites the person works at and saves only when told', () => {
     const fixture = create([person()]);
     expect(text(fixture)).toContain('Tower');

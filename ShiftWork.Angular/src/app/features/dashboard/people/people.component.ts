@@ -44,6 +44,10 @@ export class PeopleComponent implements OnInit {
   inviteStatuses: Map<number, InviteStatusResponse> = new Map();
   sendingInvite = false;
 
+  get limited(): boolean {
+    return this.permissions.limited;
+  }
+
   constructor(
     private peopleService: PeopleService,
     private inviteService: InviteService,

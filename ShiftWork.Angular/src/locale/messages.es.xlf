@@ -8416,6 +8416,18 @@ Opción C</target>
         <source>Your role works with some sites only. Somebody with access to every site has to do this.</source>
         <target>Tu acceso está limitado a algunos sitios. Esto lo tiene que hacer alguien con acceso a todos los sitios.</target>
       </trans-unit>
+      <trans-unit id="shift_summaries.two_sites" datatype="html">
+        <source>Worked at two sites: somebody who sees both approves it</source>
+        <target>Trabajó en dos sitios: lo aprueba quien ve los dos</target>
+      </trans-unit>
+      <trans-unit id="people.new_person_limited" datatype="html">
+        <source>Somebody new? Ask the office to give them their first shift here.</source>
+        <target>¿Falta alguien nuevo? Pide a la oficina que le ponga su primer turno aquí.</target>
+      </trans-unit>
+      <trans-unit id="siteAccess.lately" datatype="html">
+        <source>People stay visible for 90 days after their last shift at one of these sites.</source>
+        <target>Las personas se siguen viendo durante 90 días después de su último turno en uno de estos sitios.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

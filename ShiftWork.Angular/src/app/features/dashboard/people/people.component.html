@@ -22,6 +22,8 @@
     <span class="ml-auto text-ink-soft tabular-nums">{{ filteredPeople.length }} / {{ people.length }}</span>
   </div>
 
+  <p *ngIf="limited" class="text-ink-soft" i18n="@@people.new_person_limited">Somebody new? Ask the office to give them their first shift here.</p>
+
   <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
 
     <section class="min-w-0 xl:only:col-span-2">

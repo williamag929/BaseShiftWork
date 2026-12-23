@@ -5631,6 +5631,15 @@ Option C</source>
       <trans-unit id="errors.site_limited" datatype="html">
         <source>Your role works with some sites only. Somebody with access to every site has to do this.</source>
       </trans-unit>
+      <trans-unit id="shift_summaries.two_sites" datatype="html">
+        <source>Worked at two sites: somebody who sees both approves it</source>
+      </trans-unit>
+      <trans-unit id="people.new_person_limited" datatype="html">
+        <source>Somebody new? Ask the office to give them their first shift here.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.lately" datatype="html">
+        <source>People stay visible for 90 days after their last shift at one of these sites.</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

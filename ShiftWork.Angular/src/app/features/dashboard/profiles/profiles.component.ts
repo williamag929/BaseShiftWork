@@ -12,7 +12,6 @@ import { People } from 'src/app/core/models/people.model';
 import { CompanyUserProfileService } from 'src/app/core/services/company-user-profile.service';
 import { AssignRoleToPersonRequest } from 'src/app/core/models/company-user-profile.model';
 import { Router } from '@angular/router';
-import { switchMap, map } from 'rxjs/operators';
 import { ALL_SITES } from 'src/app/core/services/site-access.service';
 
 @Component({
@@ -280,6 +279,7 @@ export class ProfilesComponent implements OnInit {
         ...this.selectedRole,
         ...formValue,
         permissions: selectedPermissions,
+        knowsAllSites: true,
       };
       this.roleService.updateRole(this.activeCompany.companyId, updatedRole.roleId, updatedRole).subscribe(
         (result) => {
@@ -301,14 +301,9 @@ export class ProfilesComponent implements OnInit {
         permissions: selectedPermissions,
         companyId: this.activeCompany.companyId,
         roleId: 0,
+        knowsAllSites: true,
       };
-      console.log('newRole',newRole);
-      // Creating a role keeps no permissions on the server: they are saved right after.
-      this.roleService.createRole(this.activeCompany.companyId, newRole).pipe(
-        switchMap(role => this.roleService.updateRole(this.activeCompany.companyId, role.roleId, { ...role, permissions: selectedPermissions }).pipe(
-          map(saved => ({ ...saved, permissions: selectedPermissions }))
-        ))
-      ).subscribe({
+      this.roleService.createRole(this.activeCompany.companyId, newRole).subscribe({
         next: (role: Role) => {
           this.roles.push(role);
           this.cancelEdit();

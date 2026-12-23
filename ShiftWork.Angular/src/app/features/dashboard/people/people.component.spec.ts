@@ -69,6 +69,16 @@ describe('PeopleComponent (Loqzen design system)', () => {
     expect(getRoles).not.toHaveBeenCalled();
   });
 
+  it('tells a member limited to some sites what to do about somebody new', async () => {
+    await setup([person()], undefined, true);
+    expect(el().textContent).toContain('Somebody new? Ask the office to give them their first shift here.');
+  });
+
+  it('says nothing about somebody new to who sees every site', async () => {
+    await setup([person()]);
+    expect(el().textContent).not.toContain('Somebody new?');
+  });
+
   it('uses lz-page-header titled People with one primary action', async () => {
     await setup([person()]);
     const header = el().querySelector('lz-page-header')!;

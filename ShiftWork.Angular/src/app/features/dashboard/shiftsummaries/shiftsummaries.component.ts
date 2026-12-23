@@ -264,7 +264,7 @@ export class ShiftsummariesComponent implements OnInit {
   /** Approval covers the whole day, so one unfinished row blocks every row of that person and day. */
   canApprove(shift: SummaryShift): boolean {
     const key = this.selectionKey(shift);
-    return shift.ownApproval !== 'another' && !this.shiftsList.some(s => this.selectionKey(s) === key && !!s.issue && s.issue !== 'auto-clock-out');
+    return !shift.needsBothSites && shift.ownApproval !== 'another' && !this.shiftsList.some(s => this.selectionKey(s) === key && !!s.issue && s.issue !== 'auto-clock-out');
   }
 
   /** The clock-out time was invented, so someone has to look at the day before approving it. */
@@ -350,7 +350,7 @@ export class ShiftsummariesComponent implements OnInit {
       .map(s => this.selectionKey(s)).filter(k => this.selectedKeys.has(k))).size;
     keys.forEach(k => {
       const s = map.get(k);
-      if (s && (status !== 'approved' || (this.canApprove(s) && !this.hasAutoClockOut(s)))) this.onStatusChange(s, status);
+      if (s && !s.needsBothSites && (status !== 'approved' || (this.canApprove(s) && !this.hasAutoClockOut(s)))) this.onStatusChange(s, status);
     });
     this.ownLeftOut = leftOut;
   }

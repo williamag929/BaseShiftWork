@@ -3,6 +3,8 @@
 
   <p class="explain" i18n="@@siteAccess.explain">People whose role does not have "Every site" only see and change what is at the sites given to them here: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always see.</p>
 
+  <p class="explain" i18n="@@siteAccess.lately">People stay visible for 90 days after their last shift at one of these sites.</p>
+
   <p *ngIf="loading" i18n="@@common.loading">Loading…</p>
   <div *ngIf="failed" role="alert">
     <p i18n="@@siteAccess.loadFailed">The list could not be loaded.</p>
