@@ -22,6 +22,8 @@ namespace ShiftWork.Api.Data
             "Pin", "Password", "PasswordHash", "Token", "RefreshToken", "ApiKey", "Secret",
             "Hash", "SecurityStamp", "ConcurrencyStamp",
             "Uid", // a pending invitation keeps its token here
+            "KeyHash", "CodeHash",
+            "LastSeenAt", // a tablet touches it all day
         };
 
         // Child/log entities that have no CompanyId of their own. CompanyId is resolved by

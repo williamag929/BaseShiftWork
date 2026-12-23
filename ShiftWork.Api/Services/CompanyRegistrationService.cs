@@ -46,6 +46,7 @@ namespace ShiftWork.Api.Services
             };
             PlanCatalog.StartTrial(company, DateTime.UtcNow);
             _context.Companies.Add(company);
+            _context.CompanySettings.Add(CompanySettingsService.ForNewCompany(company.CompanyId, company.TimeZone));
             await _context.SaveChangesAsync();
 
             var user = new CompanyUser

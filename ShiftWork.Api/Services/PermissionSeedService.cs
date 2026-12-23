@@ -170,6 +170,7 @@ namespace ShiftWork.Api.Services
 
                 // Kiosk
                 Create("kiosk.admin", "Kiosk - Admin", "Access kiosk admin-only endpoints"),
+                Create("kiosk.devices.manage", "Kiosk - Tablets", "Add, list and switch off the company's tablets"),
                 Create("kiosk.questions.manage", "Kiosk - Questions Manage", "Create, edit and delete kiosk survey questions"),
 
                 // v2 Bulletins

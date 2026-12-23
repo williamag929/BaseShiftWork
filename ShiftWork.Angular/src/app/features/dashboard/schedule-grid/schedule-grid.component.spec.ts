@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { provideMockStore } from '@ngrx/store/testing';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { ScheduleGridData, ShiftBlock } from 'src/app/core/models/schedule-grid.model';
+import { of } from 'rxjs';
 import { ScheduleGridComponent } from './schedule-grid.component';
 
 describe('ScheduleGridComponent (Loqzen design system)', () => {
@@ -181,5 +182,25 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
     await setup(grid());
     const add = el().querySelector('button[aria-label="Add shift for Ana Ruiz on D1"]');
     expect(add).not.toBeNull();
+  });
+
+  it('names a bulk schedule after its own day, also west of UTC', async () => {
+    await setup(grid());
+    const create = spyOn((component as any).scheduleService, 'createSchedule').and.returnValue(of({}));
+    spyOn(component, 'loadScheduleData');
+    // What toDateString answers west of UTC for a day held as UTC midnight.
+    spyOn(Date.prototype, 'toDateString').and.returnValue('Sun Dec 20 2026');
+    component.activeCompany = { companyId: 'co-1' };
+    component.bulkLocationId = 1;
+    component.bulkAreaId = 1;
+    component.bulkStartDate = '2026-12-21';
+    component.bulkEndDate = '2026-12-21';
+    component.bulkStartTime = '09:00';
+    component.bulkEndTime = '17:00';
+    component.bulkSelectedPeopleIds = new Set([10]);
+
+    await component.createBulkSchedules();
+
+    expect((create.calls.mostRecent().args[1] as any).name).toBe('Bulk schedule for Mon Dec 21 2026');
   });
 });

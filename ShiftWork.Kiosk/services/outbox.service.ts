@@ -27,6 +27,8 @@ export interface OutboxEntry {
   attempts: number;
   /** Epoch ms. Backoff gate after a transient failure. */
   nextAttemptAt: number;
+  /** Epoch ms when the server refused it for good. */
+  failedAt?: number;
   lastError?: string;
   createdAt: number;
 }
@@ -43,6 +45,10 @@ export interface OutboxDeps {
   clock(companyId: string, request: KioskClockRequest): Promise<unknown>;
   now(): number;
   newId(): string;
+  /** False while nothing should leave the tablet. */
+  canSend?(): boolean;
+  /** The company this tablet belongs to now. */
+  companyId?(): string;
 }
 
 /** A punch that was sent but whose effect the cached employee list may not show yet. */
@@ -82,9 +88,27 @@ export class OutboxStorageError extends Error {
   }
 }
 
+/** The server turned the tablet away, not the punch. */
+function isKeyError(err: unknown): boolean {
+  const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
+  return code === 'kiosk_key_refused' || code === 'kiosk_activation_required';
+}
+
+const REFUSED_SHOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The punches to keep on the screen so that nobody believes they were recorded. */
+export function refusedToShow(entries: OutboxEntry[], companyId: string, now: number): OutboxEntry[] {
+  return entries.filter(
+    (e) => e.status === 'failed' && e.companyId === companyId && now - (e.failedAt ?? e.createdAt) < REFUSED_SHOWN_MS
+  );
+}
+
 /** 4xx (except 408/429) will never succeed on retry; everything else is transient. */
 export function isPermanentError(err: unknown): boolean {
-  const status = (err as { response?: { status?: number } })?.response?.status;
+  const response = (err as { response?: { status?: number; data?: { code?: string } } })?.response;
+  // A tablet that was switched off keeps its punches, to send them once it is activated again.
+  if (isKeyError(err)) return false;
+  const status = response?.status;
   return typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429;
 }
 
@@ -143,6 +167,13 @@ export class Outbox {
     return true;
   }
 
+  /** For starting over: drops what was never accepted or refused. */
+  async discardUnsent(): Promise<void> {
+    this.entries = this.entries.filter((e) => e.status === 'failed');
+    this.publish();
+    await this.persist();
+  }
+
   /** Sends due entries oldest first. Stops at the first transient failure to keep order. */
   async drain(): Promise<void> {
     if (this.draining) return;
@@ -151,6 +182,9 @@ export class Outbox {
       for (const id of this.entries.map((e) => e.eventLogId)) {
         const entry = this.entries.find((e) => e.eventLogId === id);
         if (!entry || entry.status !== 'pending') continue;
+        if (this.deps.canSend && !this.deps.canSend()) break;
+        // Left from before the tablet changed company: its key can't send it, so it must not block.
+        if (this.deps.companyId && entry.companyId !== this.deps.companyId()) continue;
         const now = this.deps.now();
         // Not due yet: everything behind it is newer, so wait too. This keeps punches in order.
         if (now < entry.holdUntil || now < entry.nextAttemptAt) break;
@@ -193,6 +227,11 @@ export class Outbox {
         this.patch(entry.eventLogId, { photoUrl });
       } catch (err) {
         const attempts = entry.photoAttempts + 1;
+        if (isKeyError(err)) {
+          this.retryLater(entry, err, {});
+          await this.persist();
+          return false;
+        }
         if (isPermanentError(err) || attempts >= MAX_PHOTO_ATTEMPTS) {
           photoFailed = true; // give up on the photo; never lose the time record
           this.patch(entry.eventLogId, { photoFailed: true, photoAttempts: attempts });
@@ -233,7 +272,7 @@ export class Outbox {
       return true;
     } catch (err) {
       if (isPermanentError(err)) {
-        this.patch(entry.eventLogId, { status: 'failed', lastError: errorMessage(err), pin: undefined });
+        this.patch(entry.eventLogId, { status: 'failed', failedAt: this.deps.now(), lastError: errorMessage(err), pin: undefined });
         await this.persist();
         return true; // a permanently failed punch must not block the ones behind it
       }

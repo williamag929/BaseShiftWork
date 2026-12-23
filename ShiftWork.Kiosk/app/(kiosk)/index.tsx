@@ -20,6 +20,7 @@ import { useDeviceStore } from '@/store/deviceStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { useConfigStore } from '@/store/configStore';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
+import { RefusedNotice } from '@/components/RefusedNotice';
 import { nextEventType, shouldShowLoadError } from '@/services/punchFlow';
 import { applyPendingStatus, RECENT_MARGIN_MS } from '@/services/outbox.service';
 import { useOutboxStatus } from '@/services/outbox';
@@ -168,6 +169,7 @@ export default function EmployeeListScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
+      <RefusedNotice names={new Map(employees.map((e) => [e.personId, e.name]))} />
       <View style={styles.searchRow}>
         <View style={styles.searchInputWrapper}>
           <Ionicons name="search" size={16} color={colors.textMuted} style={styles.searchIcon} />

@@ -71,15 +71,14 @@ export interface DeviceEnrollment {
   locationId: number;
   locationName: string;
   kioskDeviceId: string;
+  /** This tablet's own key, given in exchange for a one-time code. Missing until activated. */
+  deviceKey?: string;
 }
 
-// ─── User profile returned by /api/auth/user/{email} ────────────────────────
-
-export interface KioskUserProfile {
-  personId: number;
-  name: string;
-  email: string;
+export interface KioskActivation {
+  deviceKey: string;
   companyId: string;
+  name: string;
 }
 
 // ─── Per-transaction kiosk session (reset after success) ─────────────────────

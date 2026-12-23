@@ -1,7 +1,7 @@
 import {
   Outbox, OutboxDeps, OutboxEntry, NewPunch, OutboxStorageError,
   UNDO_HOLD_MS, MAX_ENTRIES, MAX_AGE_MS, applyPendingStatus,
-  RECENT_MARGIN_MS, RECENT_MAX_AGE_MS, RecentlySent,
+  RECENT_MARGIN_MS, RECENT_MAX_AGE_MS, RecentlySent, refusedToShow,
 } from '../outbox.service';
 
 function httpError(status: number) {
@@ -387,5 +387,85 @@ describe('failed entries', () => {
     outbox.refresh();
     expect(outbox.getSnapshot().overCap).toBe(false);
     expect(outbox.getSnapshot().failedCount).toBe(1);
+  });
+});
+
+function keyError(code: string, status: number) {
+  return Object.assign(new Error(code), { response: { status, data: { code } } });
+}
+
+describe('Outbox and the tablet key', () => {
+  it.each([
+    ['kiosk_key_refused', 401],
+    ['kiosk_activation_required', 503],
+  ])('does not give up on the photo over %s', async (code, status) => {
+    const { outbox, deps, punch, advance, getStored } = setup();
+    deps.uploadPhoto.mockRejectedValue(keyError(code, status));
+    await outbox.enqueue(punch({ photoUri: 'file:///p.jpg' }));
+    for (let i = 0; i < 8; i++) {
+      advance(120_000);
+      await outbox.drain();
+    }
+    expect(deps.clock).not.toHaveBeenCalled();
+    expect(getStored()[0]).toMatchObject({ status: 'pending', photoAttempts: 0 });
+    expect(getStored()[0].photoFailed).toBeUndefined();
+  });
+
+  it('sends nothing while it may not send', async () => {
+    const { outbox, deps, punch, advance } = setup();
+    let allowed = false;
+    deps.canSend = () => allowed;
+    await outbox.enqueue(punch());
+    advance(UNDO_HOLD_MS);
+    await outbox.drain();
+    expect(deps.clock).not.toHaveBeenCalled();
+    allowed = true;
+    await outbox.drain();
+    expect(deps.clock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a punch of another company does not stop the others', async () => {
+    const { outbox, deps, punch, advance } = setup();
+    deps.companyId = () => 'co-2';
+    deps.clock.mockImplementation(async (companyId: string) => {
+      if (companyId !== 'co-2') throw keyError('kiosk_key_refused', 401);
+    });
+    await outbox.enqueue(punch({ companyId: 'co-1' }));
+    await outbox.enqueue(punch({ companyId: 'co-2', personId: 8 }));
+    advance(UNDO_HOLD_MS);
+    await outbox.drain();
+    expect(deps.clock.mock.calls.map((c) => c[0])).toEqual(['co-2']);
+    expect(outbox.getSnapshot().pendingCount).toBe(1);
+  });
+
+  it('discards only the unsent punches', async () => {
+    const { outbox, deps, punch, advance, getStored } = setup();
+    deps.clock.mockRejectedValueOnce(httpError(403));
+    await outbox.enqueue(punch());
+    advance(UNDO_HOLD_MS);
+    await outbox.drain();
+    await outbox.enqueue(punch({ personId: 8 }));
+    await outbox.discardUnsent();
+    expect(getStored().map((e) => e.status)).toEqual(['failed']);
+  });
+
+  it('remembers when a punch was refused', async () => {
+    const { outbox, deps, punch, advance, getStored } = setup();
+    deps.clock.mockRejectedValueOnce(httpError(403));
+    await outbox.enqueue(punch());
+    advance(UNDO_HOLD_MS);
+    await outbox.drain();
+    expect(getStored()[0].failedAt).toBe(1_000_000 + UNDO_HOLD_MS);
+  });
+});
+
+describe('refusedToShow', () => {
+  const entry = (over: Partial<OutboxEntry>) => ({ companyId: 'co-1', status: 'failed', failedAt: 1_000, ...over }) as OutboxEntry;
+
+  it('lists this company\'s refused punches of the last 7 days', () => {
+    const week = 7 * 24 * 60 * 60 * 1000;
+    const entries = [entry({ eventLogId: 'a' }), entry({ eventLogId: 'b', companyId: 'co-2' }),
+      entry({ eventLogId: 'c', status: 'pending' }), entry({ eventLogId: 'd', failedAt: 1_000 - week })];
+    expect(refusedToShow(entries, 'co-1', 1_001).map((e) => e.eventLogId)).toEqual(['a']);
   });
 });

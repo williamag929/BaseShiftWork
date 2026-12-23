@@ -96,4 +96,6 @@ public class CompanySettings : BaseEntity
     public int KioskTimeout { get; set; } = 30; // seconds
     public bool AllowQuestionResponsesOnClockIn { get; set; } = false;
     public string? KioskAdminPasswordHash { get; set; } // BCrypt hash of admin password
+    /// <summary>When on, only tablets activated with a code can use the kiosk. Changed from the tablets page only.</summary>
+    public bool KioskRequireDeviceKey { get; set; }
 }

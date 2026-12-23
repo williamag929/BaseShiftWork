@@ -7136,6 +7136,122 @@ What would you like to do?</source>
         <source>It didn't reach them. They may not have the app, or notifications are off in Settings. Call them instead.</source>
         <target state="translated">No le llegó. Puede que no tenga la app o que las notificaciones estén apagadas en Configuración. Mejor llámalo.</target>
       </trans-unit>
+      <trans-unit id="nav.item.tablets" datatype="html">
+        <source>Tablets</source>
+        <target state="translated">Tabletas</target>
+      </trans-unit>
+      <trans-unit id="tablets.name_label" datatype="html">
+        <source>Tablet name</source>
+        <target state="translated">Nombre de la tableta</target>
+      </trans-unit>
+      <trans-unit id="tablets.name_placeholder" datatype="html">
+        <source>Front door</source>
+        <target state="translated">Puerta principal</target>
+      </trans-unit>
+      <trans-unit id="tablets.add" datatype="html">
+        <source>Add tablet</source>
+        <target state="translated">Agregar tableta</target>
+      </trans-unit>
+      <trans-unit id="tablets.code_help" datatype="html">
+        <source>Type this code on the tablet “<x id="INTERPOLATION" equiv-text="{{ newCode.name }}"/>”. It works once.</source>
+        <target state="translated">Escribe este código en la tableta “<x id="INTERPOLATION" equiv-text="{{ newCode.name }}"/>”. Sirve una sola vez.</target>
+      </trans-unit>
+      <trans-unit id="tablets.code_expires" datatype="html">
+        <source>Valid until <x id="INTERPOLATION" equiv-text="{{ newCode.expiresAt | date:&apos;shortTime&apos; }}"/>. It is not shown again.</source>
+        <target state="translated">Válido hasta las <x id="INTERPOLATION" equiv-text="{{ newCode.expiresAt | date:&apos;shortTime&apos; }}"/>. No se vuelve a mostrar.</target>
+      </trans-unit>
+      <trans-unit id="tablets.loading" datatype="html">
+        <source>Loading tablets…</source>
+        <target state="translated">Cargando tabletas…</target>
+      </trans-unit>
+      <trans-unit id="tablets.empty" datatype="html">
+        <source>No tablets yet.</source>
+        <target state="translated">Todavía no hay tabletas.</target>
+      </trans-unit>
+      <trans-unit id="tablets.last_seen" datatype="html">
+        <source>Last used <x id="INTERPOLATION" equiv-text="{{ device.lastSeenAt | date:&apos;short&apos; }}"/></source>
+        <target state="translated">Último uso: <x id="INTERPOLATION" equiv-text="{{ device.lastSeenAt | date:&apos;short&apos; }}"/></target>
+      </trans-unit>
+      <trans-unit id="tablets.never_used" datatype="html">
+        <source>Not used yet</source>
+        <target state="translated">Sin usar todavía</target>
+      </trans-unit>
+      <trans-unit id="tablets.switch_off" datatype="html">
+        <source>Switch off</source>
+        <target state="translated">Apagar</target>
+      </trans-unit>
+      <trans-unit id="tablets.required_on" datatype="html">
+        <source>Only activated tablets can clock people in.</source>
+        <target state="translated">Solo las tabletas activadas pueden registrar fichajes.</target>
+      </trans-unit>
+      <trans-unit id="tablets.required_off" datatype="html">
+        <source>Tablets without activation can still clock people in.</source>
+        <target state="translated">Las tabletas sin activar todavía pueden registrar fichajes.</target>
+      </trans-unit>
+      <trans-unit id="tablets.required_hint" datatype="html">
+        <source>Turn the requirement on once every tablet shows as active here.</source>
+        <target state="translated">Activa este requisito cuando todas las tabletas aparezcan aquí como activas.</target>
+      </trans-unit>
+      <trans-unit id="tablets.allow_all" datatype="html">
+        <source>Allow tablets without activation</source>
+        <target state="translated">Permitir tabletas sin activar</target>
+      </trans-unit>
+      <trans-unit id="tablets.require" datatype="html">
+        <source>Require activation</source>
+        <target state="translated">Exigir activación</target>
+      </trans-unit>
+      <trans-unit id="tablets.title" datatype="html">
+        <source>Tablets</source>
+        <target state="translated">Tabletas</target>
+      </trans-unit>
+      <trans-unit id="tablets.subtitle" datatype="html">
+        <source>Clock-in tablets of your company</source>
+        <target state="translated">Las tabletas de fichaje de tu empresa</target>
+      </trans-unit>
+      <trans-unit id="tablets.load_failed" datatype="html">
+        <source>Could not load the tablets.</source>
+        <target state="translated">No se pudieron cargar las tabletas.</target>
+      </trans-unit>
+      <trans-unit id="tablets.add_failed" datatype="html">
+        <source>Could not add the tablet.</source>
+        <target state="translated">No se pudo agregar la tableta.</target>
+      </trans-unit>
+      <trans-unit id="tablets.switch_off_confirm" datatype="html">
+        <source>Switch off “<x id="name" equiv-text="device.name"/>”? It stops working at once and needs a new code to work again.</source>
+        <target state="translated">¿Apagar “<x id="name" equiv-text="device.name"/>”? Deja de funcionar al momento y necesita un código nuevo para volver a usarse.</target>
+      </trans-unit>
+      <trans-unit id="tablets.switch_off_failed" datatype="html">
+        <source>Could not switch off the tablet.</source>
+        <target state="translated">No se pudo apagar la tableta.</target>
+      </trans-unit>
+      <trans-unit id="tablets.require_confirm" datatype="html">
+        <source>Tablets that are not activated can’t send punches until they get a code, and punches older than 7 days are not accepted. Continue?</source>
+        <target state="translated">Las tabletas sin activar no pueden enviar fichajes hasta que reciban un código, y los fichajes de más de 7 días no se aceptan. ¿Continuar?</target>
+      </trans-unit>
+      <trans-unit id="tablets.not_seen" datatype="html">
+        <source>Not seen for more than 3 days. Punches saved on it are only accepted up to 7 days after they were made.</source>
+        <target>Sin conectarse hace más de 3 días. Los fichajes guardados en ella solo se aceptan hasta 7 días después de hechos.</target>
+      </trans-unit>
+      <trans-unit id="tablets.require_failed" datatype="html">
+        <source>Could not save the change.</source>
+        <target state="translated">No se pudo guardar el cambio.</target>
+      </trans-unit>
+      <trans-unit id="tablets.status.active" datatype="html">
+        <source>Active</source>
+        <target state="translated">Activa</target>
+      </trans-unit>
+      <trans-unit id="tablets.status.pending" datatype="html">
+        <source>Waiting for its code</source>
+        <target state="translated">Esperando su código</target>
+      </trans-unit>
+      <trans-unit id="tablets.status.expired" datatype="html">
+        <source>Code expired</source>
+        <target state="translated">Código caducado</target>
+      </trans-unit>
+      <trans-unit id="tablets.status.off" datatype="html">
+        <source>Switched off</source>
+        <target state="translated">Apagada</target>
+      </trans-unit>
       <trans-unit id="billing.title" datatype="html">
         <source>Plan &amp; Billing</source>
         <target state="translated">Plan y facturación</target>

@@ -20,10 +20,14 @@ namespace ShiftWork.Api.Helpers
         /// <summary>Accounts: 10 requests that send an email per 15 minutes per client IP.</summary>
         public const string AccountEmail = "account-email";
 
+        /// <summary>Tablet activation: 30 codes per 15 minutes per client IP.</summary>
+        public const string KioskActivate = "kiosk-activate";
+
         public static void AddAccountPolicies(this RateLimiterOptions options)
         {
             options.AddPolicy(AccountSignIn, http => PerAddress(http, 30));
             options.AddPolicy(AccountEmail, http => PerAddress(http, 10));
+            options.AddPolicy(KioskActivate, http => PerAddress(http, 30));
         }
 
         // Without a real address the limit would stop everybody at once. The lock per email still applies.

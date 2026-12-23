@@ -1,8 +1,7 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
-  TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
@@ -14,79 +13,66 @@ import * as Device from 'expo-device';
 import * as Haptics from 'expo-haptics';
 import { useDeviceStore } from '@/store/deviceStore';
 import { kioskService } from '@/services/kiosk.service';
+import { ActivationCodeForm } from '@/components/ActivationCodeForm';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { logger } from '@/utils/logger';
 import { useTranslation } from '@/i18n';
-import type { KioskLocation } from '@/types';
+import type { KioskActivation, KioskLocation } from '@/types';
 
-type Step = 'login' | 'company' | 'location';
-
-const DEFAULT_COMPANY_ID = process.env.EXPO_PUBLIC_DEFAULT_COMPANY_ID ?? '';
+type Step = 'code' | 'location';
 
 export default function SetupScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const enroll = useDeviceStore((s) => s.enroll);
+  const { saveActivation, resetDevice, keyProblem } = useDeviceStore();
 
-  const [step, setStep] = useState<Step>('login');
-  const [email, setEmail] = useState('');
-  const [companyId, setCompanyId] = useState(DEFAULT_COMPANY_ID);
+  const [step, setStep] = useState<Step>('code');
+  const [activation, setActivation] = useState<Pick<KioskActivation, 'companyId' | 'deviceKey'> | null>(null);
   const [locations, setLocations] = useState<KioskLocation[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<KioskLocation | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  /** Look up user by email → resolve companyId and jump to location step */
-  const handleLogin = useCallback(async () => {
-    const trimmed = email.trim();
-    if (!trimmed) {
-      setError(t('kiosk_app.enter_email'));
-      return;
-    }
+  const loadLocations = useCallback(async ({ companyId, deviceKey }: Pick<KioskActivation, 'companyId' | 'deviceKey'>) => {
     setError('');
-    setLoading(true);
     try {
-      const user = await kioskService.getUserByEmail(trimmed);
-      if (!user.companyId) {
-        setError(t('kiosk_app.no_company_assigned'));
-        return;
-      }
-      setCompanyId(user.companyId);
-      // Fetch locations for the resolved company
-      const locs = await kioskService.getLocations(user.companyId);
+      const locs = await kioskService.getLocations(companyId, deviceKey);
       setLocations(locs.filter((l) => l.isActive));
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setStep('location');
-    } catch (e) {
-      logger.error('[Setup] Login lookup failed', e);
-      setError(t('kiosk_app.user_not_found'));
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    } finally {
-      setLoading(false);
-    }
-  }, [email, t]);
-
-  const handleConnectCompany = useCallback(async () => {
-    if (!companyId.trim()) {
-      setError(t('kiosk_app.enter_company_id'));
-      return;
-    }
-    setError('');
-    setLoading(true);
-    try {
-      const locs = await kioskService.getLocations(companyId.trim());
-      setLocations(locs.filter((l) => l.isActive));
-      setStep('location');
     } catch (e) {
       logger.error('[Setup] Failed to fetch locations', e);
-      setError(t('kiosk_app.connect_failed'));
-    } finally {
-      setLoading(false);
+      setError(t('kiosk_app.locations_failed'));
     }
-  }, [companyId, t]);
+  }, [t]);
+
+  // The code works once, so the key is kept even if the site list fails and can be asked for again.
+  const handleActivated = useCallback(async (result: Pick<KioskActivation, 'companyId' | 'deviceKey'>) => {
+    await saveActivation(result);
+    setActivation(result);
+    setStep('location');
+    await loadLocations(result);
+  }, [saveActivation, loadLocations]);
+
+  // Closed between the code and the site: go on from the saved key, the code is already used.
+  useEffect(() => {
+    const saved = useDeviceStore.getState();
+    if (!saved.companyId || !saved.deviceKey) return;
+    const resumed = { companyId: saved.companyId, deviceKey: saved.deviceKey };
+    setActivation(resumed);
+    setStep('location');
+    void loadLocations(resumed);
+  }, [loadLocations]);
+
+  // The saved key was switched off meanwhile: only a new code helps.
+  useEffect(() => {
+    if (!keyProblem) return;
+    setActivation(null);
+    setStep('code');
+    void resetDevice();
+  }, [keyProblem, resetDevice]);
 
   const handleActivate = useCallback(async () => {
-    if (!selectedLocation) {
+    if (!selectedLocation || !activation) {
       setError(t('kiosk_app.select_location_error'));
       return;
     }
@@ -95,7 +81,8 @@ export default function SetupScreen() {
       const deviceName = Device.deviceName ?? 'Kiosk Device';
       const kioskDeviceId = `kiosk-${Date.now()}`;
       await enroll({
-        companyId: companyId.trim(),
+        companyId: activation.companyId,
+        deviceKey: activation.deviceKey,
         locationId: selectedLocation.locationId,
         locationName: selectedLocation.name,
         kioskDeviceId: `${deviceName}-${kioskDeviceId}`,
@@ -109,89 +96,18 @@ export default function SetupScreen() {
     } finally {
       setLoading(false);
     }
-  }, [selectedLocation, companyId, enroll, router, t]);
+  }, [selectedLocation, activation, enroll, router, t]);
 
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
-          <Text style={styles.logoText}>ShiftWork Kiosk</Text>
+          <Text style={styles.logoText}>Loqzen</Text>
           <Text style={styles.subtitle}>
-            {step === 'login'
-              ? t('kiosk_app.setup_login_subtitle')
-              : step === 'company'
-                ? t('kiosk_app.setup_company_subtitle')
-                : t('kiosk_app.setup_location_subtitle')}
+            {t(step === 'code' ? 'kiosk_app.setup_code_subtitle' : 'kiosk_app.setup_location_subtitle')}
           </Text>
 
-          {step === 'login' && (
-            <>
-              <TextInput
-                style={styles.input}
-                placeholder={t('kiosk_app.email_placeholder')}
-                placeholderTextColor={colors.textMuted}
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="email-address"
-                returnKeyType="go"
-                onSubmitEditing={handleLogin}
-              />
-              <Pressable
-                style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-                onPress={handleLogin}
-                disabled={loading}
-              >
-                {loading ? (
-                  <ActivityIndicator color={colors.textOnPrimary} />
-                ) : (
-                  <Text style={styles.buttonText}>{t('kiosk_app.sign_in')}</Text>
-                )}
-              </Pressable>
-
-              <Pressable
-                style={styles.backLink}
-                onPress={() => { setStep('company'); setError(''); }}
-              >
-                <Text style={styles.backLinkText}>{t('kiosk_app.manual_company_link')}</Text>
-              </Pressable>
-            </>
-          )}
-
-          {step === 'company' && (
-            <>
-              <TextInput
-                style={styles.input}
-                placeholder={t('kiosk_app.company_id_placeholder')}
-                placeholderTextColor={colors.textMuted}
-                value={companyId}
-                onChangeText={setCompanyId}
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="go"
-                onSubmitEditing={handleConnectCompany}
-              />
-              <Pressable
-                style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-                onPress={handleConnectCompany}
-                disabled={loading}
-              >
-                {loading ? (
-                  <ActivityIndicator color={colors.textOnPrimary} />
-                ) : (
-                  <Text style={styles.buttonText}>{t('kiosk_app.connect')}</Text>
-                )}
-              </Pressable>
-
-              <Pressable
-                style={styles.backLink}
-                onPress={() => { setStep('login'); setError(''); }}
-              >
-                <Text style={styles.backLinkText}>{t('kiosk_app.email_signin_link')}</Text>
-              </Pressable>
-            </>
-          )}
+          {step === 'code' && <ActivationCodeForm onActivated={handleActivated} />}
 
           {step === 'location' && (
             <>
@@ -232,9 +148,9 @@ export default function SetupScreen() {
 
               <Pressable
                 style={styles.backLink}
-                onPress={() => { setStep('login'); setError(''); setSelectedLocation(null); }}
+                onPress={() => activation && loadLocations(activation)}
               >
-                <Text style={styles.backLinkText}>{t('kiosk_app.start_over')}</Text>
+                <Text style={styles.backLinkText}>{t('kiosk_app.retry')}</Text>
               </Pressable>
             </>
           )}
@@ -261,16 +177,6 @@ const styles = StyleSheet.create({
   logoText: { ...typography.h1, color: colors.primary, textAlign: 'center', marginBottom: spacing.xs },
   subtitle: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginBottom: spacing.md },
   sectionLabel: { ...typography.label, color: colors.textMuted, marginTop: spacing.sm },
-  input: {
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    color: colors.text,
-    ...typography.body,
-  },
   button: {
     backgroundColor: colors.primary,
     borderRadius: radius.md,
@@ -292,7 +198,7 @@ const styles = StyleSheet.create({
   locationRowPressed: { opacity: 0.8 },
   locationName: { ...typography.title, color: colors.text },
   locationAddress: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
-  backLink: { alignSelf: 'center', marginTop: spacing.sm },
+  backLink: { alignSelf: 'center', marginTop: spacing.sm, minHeight: 48, justifyContent: 'center' },
   backLinkText: { ...typography.label, color: colors.primary },
   error: { ...typography.caption, color: colors.danger, textAlign: 'center', marginTop: spacing.xs },
 });

@@ -36,6 +36,7 @@ namespace ShiftWork.Api.Data
         public DbSet<ShiftEvent> ShiftEvents { get; set; }
         public DbSet<KioskQuestion> KioskQuestions { get; set; }
         public DbSet<KioskAnswer> KioskAnswers { get; set; }
+        public DbSet<KioskDevice> KioskDevices { get; set; }
         public DbSet<ReplacementRequest> ReplacementRequests { get; set; }
         public DbSet<TimeOffRequest> TimeOffRequests { get; set; }
         public DbSet<PTOLedger> PTOLedgers { get; set; }
@@ -108,6 +109,14 @@ namespace ShiftWork.Api.Data
             modelBuilder.Entity<CompanyUser>().ToTable("CompanyUsers");
             modelBuilder.Entity<KioskQuestion>().ToTable("KioskQuestions");
             modelBuilder.Entity<KioskAnswer>().ToTable("KioskAnswers");
+            modelBuilder.Entity<KioskDevice>(e =>
+            {
+                e.ToTable("KioskDevices");
+                e.HasIndex(d => d.KeyHash).IsUnique();
+                e.HasIndex(d => d.CodeHash).IsUnique();
+                e.HasIndex(d => d.CompanyId);
+                e.HasOne<Company>().WithMany().HasForeignKey(d => d.CompanyId).OnDelete(DeleteBehavior.Cascade);
+            });
             modelBuilder.Entity<AuditHistory>().ToTable("AuditHistories");
             modelBuilder.Entity<Permission>().ToTable("Permissions");
             modelBuilder.Entity<RolePermission>().ToTable("RolePermissions");
