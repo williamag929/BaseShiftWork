@@ -4,7 +4,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Fact } from '@/components/kit';
 import { Text } from '@/components/ui/Text';
 import { useTranslation } from '@/i18n';
-import type { Conflict } from '@/services/planning.service';
+import type { Candidate, Conflict } from '@/services/planning.service';
 import { colors } from '@/styles/tokens';
 import { formatDay, formatTime } from '@/utils/date.utils';
 import { requestDay } from '@/utils/hours';
@@ -44,19 +44,22 @@ export function TimeButton({ label, value, onChange }: { label: string; value: s
   );
 }
 
+export function conflictText(t: (key: string, vars?: any) => string, c: Conflict): string {
+  return t(`plan.conflict_${c.code}`, {
+    hours: c.hours ?? '', limit: c.limit ?? '', name: c.name ?? '', date: c.date ? formatDay(requestDay(c.date.slice(0, 10))) : '',
+  });
+}
+
 export function Conflicts({ conflicts }: { conflicts: Conflict[] }) {
   const { t } = useTranslation();
-  return (
-    <>
-      {conflicts.map((c) => (
-        <Fact key={c.code} bad>
-          {t(`plan.conflict_${c.code}`, {
-            hours: c.hours ?? '', limit: c.limit ?? '', name: c.name ?? '', date: c.date ? formatDay(requestDay(c.date)) : '',
-          })}
-        </Fact>
-      ))}
-    </>
-  );
+  return <>{conflicts.map((c) => <Fact key={c.code} bad>{conflictText(t, c)}</Fact>)}</>;
+}
+
+/** Who could take a shift, in one line. The hours are left out when a conflict already says them. */
+export function candidateText(t: (key: string, vars?: any) => string, c: Candidate): string {
+  const hoursSaid = c.conflicts.some((x) => x.code === 'overtime' || x.code === 'weekly_max');
+  return [c.workedHere ? t('plan.knows_site') : null, hoursSaid ? null : t('plan.week_hours', { hours: c.weekHours }), ...c.conflicts.map((x) => conflictText(t, x))]
+    .filter(Boolean).join(' · ');
 }
 
 const s = StyleSheet.create({

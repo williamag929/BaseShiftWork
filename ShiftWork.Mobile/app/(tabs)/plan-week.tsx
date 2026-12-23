@@ -3,7 +3,7 @@ import { ActivityIndicator } from 'react-native';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Draft, Fact, H2, Page, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
-import { Choice, Choices, Conflicts, hoursText } from '@/components/planning';
+import { candidateText, Choice, Choices, Conflicts, hoursText } from '@/components/planning';
 import { Button } from '@/components/ui';
 import { usePeopleNames } from '@/hooks/useContent';
 import { useShiftHistory, useShiftsChanged, useSites } from '@/hooks/usePlanning';
@@ -113,7 +113,7 @@ function Proposal({ week }: { week: string }) {
                       <Rows>
                         {candidates.data.map((c) => (
                           <Row
-                            key={c.personId} title={c.name} text={t('plan.week_hours', { hours: c.weekHours })}
+                            key={c.personId} title={c.name} text={candidateText(t, c)}
                             onPress={() => { setReplaced((r) => ({ ...r, [i]: c.personId })); setChosen(({ [i]: _, ...rest }) => rest); setLooking(null); }}
                           />
                         ))}

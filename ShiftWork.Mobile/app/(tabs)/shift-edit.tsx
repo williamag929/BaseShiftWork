@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Chip, Draft, Fact, H2, Page, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
-import { Choice, Choices, clockText, Conflicts, hoursText, TimeButton } from '@/components/planning';
+import { candidateText, Choice, Choices, clockText, Conflicts, hoursText, TimeButton } from '@/components/planning';
 import { Button } from '@/components/ui';
 import { useAccess } from '@/hooks/useAccess';
 import { usePeopleNames } from '@/hooks/useContent';
@@ -218,7 +218,7 @@ function Form({ original, initial, history }: { original: PlanShift | null; init
                 {candidates.data.map((c, i) => (
                   <Row
                     key={c.personId} title={c.name} done={c.personId === form.personId} chip={i === 0 ? t('plan.suggested') : null}
-                    text={[c.workedHere ? t('plan.knows_site') : null, t('plan.week_hours', { hours: c.weekHours }), ...c.conflicts.map((x) => t(`plan.conflict_${x.code}`, { hours: x.hours ?? '', limit: x.limit ?? '', name: x.name ?? '', date: x.date?.slice(0, 10) ?? '' }))].filter(Boolean).join(' · ')}
+                    text={candidateText(t, c)}
                     onPress={() => set({ personId: c.personId })}
                   />
                 ))}
