@@ -1510,6 +1510,7 @@ export default {
     "upgrade": "Upgrade to Pro"
   },
   "kiosk_app": {
+    "nfc_hint": "With the Loqzen app: hold your phone to the tag next to this tablet",
     "pin_delete": "Delete last digit",
     "priority_urgent": "URGENT",
     "priority_high": "HIGH",
