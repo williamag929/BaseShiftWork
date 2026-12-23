@@ -18,9 +18,8 @@ import { AppState } from 'src/app/store/app.state';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { ScheduleDetail } from 'src/app/core/models/schedule-detail.model';
 import { ToastrService } from 'ngx-toastr';
-import { KioskAnswer } from '../core/models/kiosk-answer.model';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { QuestionDialogComponent } from '../question-dialog/question-dialog.component';
+import { askClockOutQuestions, saveClockOutAnswers } from '../question-dialog/clock-out-questions';
 import { AwsS3Service } from 'src/app/core/services/aws-s3.service';
 import { WakeLockService } from '../core/services/wake-lock.service';
 import { Company } from 'src/app/core/models/company.model';
@@ -207,19 +206,9 @@ export class PhotoScheduleComponent implements OnInit, OnDestroy {
     if (this.scheduling || !this.activeCompany) return;
 
     if (action === ScheduleAction.END_SHIFT) {
-      this.kioskService.getKioskQuestions(this.activeCompany.companyId).subscribe(questions => {
-        if (questions && questions.length > 0) {
-          const dialogRef = this.dialog.open(QuestionDialogComponent, {
-            width: '400px',
-            data: { questions }
-          });
-
-          dialogRef.afterClosed().subscribe((answers: { [key: string]: string } | null) => {
-            // Proceed even if answers are null (user skipped/cancelled); end shift should still work
-            this.startScheduling(action, answers || undefined);
-          });
-        } else {
-          this.startScheduling(action);
+      askClockOutQuestions(this.kioskService, this.dialog, this.toastr, this.activeCompany.companyId).subscribe(answers => {
+        if (answers) {
+          this.startScheduling(action, answers);
         }
       });
     } else {
@@ -367,16 +356,7 @@ export class PhotoScheduleComponent implements OnInit, OnDestroy {
 
                   console.log('Scheduling flow completed successfully for person:', this.selectedEmployee?.personId);
                   if (answers) {
-                    const kioskAnswers: KioskAnswer[] = Object.keys(answers).map(key => ({
-                      kioskAnswerId: 0,
-                      shiftEventId: event.eventLogId,
-                      kioskQuestionId: parseInt(key, 10),
-                      answerText: answers[key]
-                    }));
-                    this.kioskService.postKioskAnswers(kioskAnswers).subscribe({
-                      next: () => console.log('Kiosk answers submitted'),
-                      error: (e) => console.error('Error submitting kiosk answers', e)
-                    });
+                    saveClockOutAnswers(this.kioskService, this.toastr, event.eventLogId, answers);
                   }
                 },
                 error: (err: any) => {

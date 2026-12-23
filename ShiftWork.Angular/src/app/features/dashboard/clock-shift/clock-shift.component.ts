@@ -14,9 +14,8 @@ import { ScheduleDetail } from 'src/app/core/models/schedule-detail.model';
 import { ToastrService } from 'ngx-toastr';
 import { AwsS3Service } from 'src/app/core/services/aws-s3.service';
 import { MatDialog } from '@angular/material/dialog';
-import { QuestionDialogComponent } from '../../kiosk/question-dialog/question-dialog.component';
+import { askClockOutQuestions, saveClockOutAnswers } from '../../kiosk/question-dialog/clock-out-questions';
 import { KioskService } from '../../kiosk/core/services/kiosk.service';
-import { KioskAnswer } from '../../kiosk/core/models/kiosk-answer.model';
 import { TimerService } from '../../kiosk/core/services/timer.service';
 import { Location } from 'src/app/core/models/location.model';
 import { AuthService } from 'src/app/core/services/auth.service';
@@ -120,20 +119,9 @@ export class ClockShiftComponent implements OnInit, OnDestroy {
     if (this.scheduling || !this.activeCompany) return;
 
     if (action === ScheduleAction.END_SHIFT) {
-      this.kioskService.getKioskQuestions(this.activeCompany.companyId).subscribe(questions => {
-        if (questions && questions.length > 0) {
-          const dialogRef = this.dialog.open(QuestionDialogComponent, {
-            width: '400px',
-            data: { questions }
-          });
-
-          dialogRef.afterClosed().subscribe(answers => {
-            if (answers) {
-              this.proceedWithAction(action, answers);
-            }
-          });
-        } else {
-          this.proceedWithAction(action);
+      askClockOutQuestions(this.kioskService, this.dialog, this.toastr, this.activeCompany.companyId).subscribe(answers => {
+        if (answers) {
+          this.proceedWithAction(action, answers);
         }
       });
     } else {
@@ -224,13 +212,7 @@ export class ClockShiftComponent implements OnInit, OnDestroy {
                 next: (event) => {
                   this.toastr.success('Shift event created successfully');
                   if (answers) {
-                    const kioskAnswers: KioskAnswer[] = Object.keys(answers).map(key => ({
-                      kioskAnswerId: 0,
-                      shiftEventId: event.eventLogId,
-                      kioskQuestionId: parseInt(key, 10),
-                      answerText: answers[key]
-                    }));
-                    this.kioskService.postKioskAnswers(kioskAnswers).subscribe();
+                    saveClockOutAnswers(this.kioskService, this.toastr, event.eventLogId, answers);
                   }
                 },
                 error: (err) => this.toastr.error('Error creating shift event')

@@ -70,7 +70,8 @@ namespace ShiftWork.Api.Services
                 s.Shift.ClockInId, s.Shift.ClockOutId, s.LocationId,
                 Wall(s.Shift.InUtc, zone(s.Shift.LocationId)), Wall(s.Shift.OutUtc, zone(s.Shift.LocationId)),
                 BreakOf(s), s.Shift.BreakAutoDeducted, s.Shift.WorkedMinutes, ScheduleShiftSummaryService.IssueFor(new[] { s.Shift }),
-                NotesOf(s.Shift, punches))).ToList(), corrections);
+                NotesOf(s.Shift, punches))).ToList(), corrections,
+                await AnswersAsync(companyId, shifts, zone));
         }
 
         // Only what a device sent and nobody has typed over: a time entered by hand is always "late".
@@ -89,6 +90,24 @@ namespace ShiftWork.Api.Services
                 if (moved != null || hours >= 1) notes.Add(new PunchNoteDto(type, moved, hours >= 1 ? hours : null));
             }
             return notes;
+        }
+
+        private async Task<List<TimesheetAnswerDto>> AnswersAsync(string companyId, IReadOnlyList<AttributedShift> shifts, Func<int?, TimeZoneInfo> zone)
+        {
+            var times = shifts
+                .SelectMany(s => new[] { (Id: s.Shift.ClockInId, Utc: s.Shift.InUtc, Site: s.Shift.LocationId), (Id: s.Shift.ClockOutId, Utc: s.Shift.OutUtc, Site: s.Shift.LocationId) })
+                .Where(p => p.Id != null)
+                .ToDictionary(p => p.Id!.Value, p => (p.Utc, Wall: Wall(p.Utc, zone(p.Site))));
+            var punches = times.Keys.ToList();
+            var answers = await _context.KioskAnswers.AsNoTracking().Where(a => punches.Contains(a.ShiftEventId)).ToListAsync();
+            var questions = await KioskAnswers.QuestionsAsync(_context, answers.Select(a => a.KioskQuestionId));
+            return answers
+                .Select(a => (Answer: a, Question: questions.GetValueOrDefault(a.KioskQuestionId), At: times[a.ShiftEventId]))
+                .Where(a => a.Question == null || KioskAnswers.SameCompany(a.Question.CompanyId, companyId))
+                // By the instant, not the clock reading: a night shift ends at an earlier hour than it starts.
+                .OrderBy(a => a.At.Utc).ThenBy(a => a.Question?.DisplayOrder ?? int.MinValue).ThenBy(a => a.Answer.KioskAnswerId)
+                .Select(a => new TimesheetAnswerDto(a.At.Wall, a.Answer.QuestionText ?? a.Question?.QuestionText, a.Answer.AnswerText, a.Question?.QuestionType))
+                .ToList();
         }
 
         public async Task<TimesheetDayResult> CorrectAsync(string companyId, int personId, DateOnly day, CorrectTimesheetDayRequest request, ActingPerson actor)
@@ -181,8 +200,7 @@ namespace ShiftWork.Api.Services
                 EventObject = Mark(null, type, false, null),
             });
             if (held.AnswersJson != null)
-                _context.KioskAnswers.AddRange(JsonSerializer.Deserialize<List<KioskAnswerRequest>>(held.AnswersJson)!.Select(a =>
-                    new KioskAnswer { ShiftEventId = held.EventLogId, KioskQuestionId = a.KioskQuestionId, AnswerText = a.AnswerText }));
+                await KioskAnswers.AddAsync(_context, companyId, held.EventLogId, JsonSerializer.Deserialize<List<GivenAnswer>>(held.AnswersJson)!);
 
             var site = siteId is { } found ? sites[found].Name + " " : "";
             _context.PunchCorrections.Add(new PunchCorrection
