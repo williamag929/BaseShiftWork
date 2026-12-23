@@ -105,6 +105,10 @@ describe('missingAnswer', () => {
     expect(missingAnswer([q(2, 'text')], { 2: 'ok' })).toBeUndefined();
   });
 
+  it('never waits for a stored question of a type the screen cannot ask', () => {
+    expect(missingAnswer([q(1, 'rating' as 'text')], {})).toBeUndefined();
+  });
+
   it('never waits for a choice question that offers nothing to choose', () => {
     expect(missingAnswer([q(1, 'multiple_choice'), q(2, 'multiple_choice', true, [])], {})).toBeUndefined();
     expect(missingAnswer([q(3, 'multiple_choice', true, ['A', 'B'])], {})?.questionId).toBe(3);

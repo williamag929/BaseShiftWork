@@ -40,9 +40,13 @@ export function nextStep(from: 'start' | PunchStep, ctx: FlowContext): PunchStep
 }
 
 /** The first required question still to answer. A choice question stored without choices can't be answered. */
+// A question the screen shows nothing to answer with must not hold a clock-out.
+const answerable = (q: KioskQuestion): boolean =>
+  q.questionType === 'yes_no' || q.questionType === 'text' || (q.questionType === 'multiple_choice' && !!q.options?.length);
+
 export function missingAnswer(questions: KioskQuestion[], answers: Record<number, string>): KioskQuestion | undefined {
   return questions.find((q) =>
-    q.isRequired && (q.questionType !== 'multiple_choice' || !!q.options?.length) && !answers[q.questionId]?.trim());
+    q.isRequired && answerable(q) && !answers[q.questionId]?.trim());
 }
 
 /** The post-clock-out screen needs the network; skip it when the kiosk looks offline. */

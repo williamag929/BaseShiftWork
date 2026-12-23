@@ -119,6 +119,11 @@ else
 builder.Services.AddScoped<IAreaService, AreaService>();
 builder.Services.AddScoped<ICostCodeService, CostCodeService>();
 builder.Services.AddScoped<IProcoreService, ProcoreService>();
+builder.Services.AddSingleton(new ShiftWork.Api.Helpers.ProcoreHosts(
+    Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreHosts.Variable)));
+builder.Services.AddSingleton(new ShiftWork.Api.Helpers.ProcoreSecrets(
+    Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreSecrets.KeyVariable),
+    Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreSecrets.PreviousKeyVariable)));
 builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<IPeopleService, PeopleService>();
@@ -143,6 +148,7 @@ builder.Services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
 builder.Services.AddScoped<ICompanyUserService, CompanyUserService>();
 builder.Services.AddScoped<IShiftEventService, ShiftEventService>();
 builder.Services.AddScoped<INfcPunchService, NfcPunchService>();
+builder.Services.AddScoped<IPhonePunchService, PhonePunchService>();
 builder.Services.AddScoped<IScheduleShiftSummaryService, ScheduleShiftSummaryService>();
 builder.Services.AddScoped<IKioskService, KioskService>();
 builder.Services.AddScoped<IKioskDeviceService, KioskDeviceService>();
@@ -170,10 +176,7 @@ builder.Services.AddScoped<PushNotificationService>();
 builder.Services.AddScoped<IWebhookService, WebhookService>();
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient("weather");
-builder.Services.AddHttpClient("procore", client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(15);
-});
+ShiftWork.Api.Helpers.ProcoreHttp.AddProcoreClient(builder.Services);
 
 // v2 Content & Communication services
 builder.Services.AddScoped<IBulletinService, BulletinService>();
@@ -511,6 +514,11 @@ using (var scope = app.Services.CreateScope())
         Console.WriteLine($"⚠ Database migration failed: {ex.Message}");
         throw;
     }
+
+    var procoreSecrets = scope.ServiceProvider.GetRequiredService<ShiftWork.Api.Helpers.ProcoreSecrets>();
+    if (!procoreSecrets.HasKey)
+        Console.WriteLine("⚠ SECRETS_KEY is not set (at least 32 characters): Procore credentials can't be saved, and stored ones are not encrypted.");
+    ShiftWork.Api.Services.ProcoreSecretsUpgrade.AtStartAsync(db, procoreSecrets, Console.WriteLine).GetAwaiter().GetResult();
 
     try
     {

@@ -103,6 +103,8 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
     return Math.max(0, elapsed + (elapsed <= 0 ? 1440 : 0) - (s.breakMinutes ?? 0)) / 60;
   }
 
+  readonly abs = Math.abs;
+
   endsNextDay(s: TimesheetShift): boolean {
     return !!s.start && !!s.end && s.end <= s.start;
   }

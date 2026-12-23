@@ -57,7 +57,7 @@ export default function NfcTapScreen() {
     <>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
       <NfcPunchResultView
-        state={tagKey ? state : { status: 'error', kind: 'unknown_tag' }}
+        state={tagKey ? state : { status: 'error', kind: 'not_loqzen' }}
         onRetry={() => { if (tagKey) punch(tagKey); }}
         onDone={done}
       />

@@ -1,6 +1,7 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { API_BASE_URL } from './api-base';
+import { KEYCHAIN, keychainReady, unlockForBackground as unlock } from '@/utils/keychain';
 
 /** What the API answers when a session starts or is renewed. */
 export interface SessionTokens {
@@ -19,7 +20,6 @@ const KEY = 'account_session';
 const OLDER_KEY = 'auth_token';
 // The access token lives 15 minutes. Counted with this phone's clock, because it may not agree with the server's.
 const RENEW_AFTER_MS = 14 * 60_000;
-const OPTIONS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 
 // The server ends a session that asks too many times with one token, so a slow one isn't asked again right away.
 // Having no signal fails at once and doesn't count: the punch must go out as soon as there is some.
@@ -29,20 +29,24 @@ const PAUSE_MS = 30_000;
 let pausedUntil = 0;
 let renewing: Promise<RenewResult> | null = null;
 
+/** Everything a kept punch needs to be sent while the phone is locked. */
+export const unlockForBackground = (): Promise<void> => unlock([KEY, OLDER_KEY, 'user_data', 'company_id']);
+
 const read = async (): Promise<Stored | null> => {
-  const text = await SecureStore.getItemAsync(KEY, OPTIONS);
+  await keychainReady();
+  const text = await SecureStore.getItemAsync(KEY, KEYCHAIN);
   return text ? (JSON.parse(text) as Stored) : null;
 };
 
 export const save = async (tokens: SessionTokens): Promise<void> => {
   pausedUntil = 0;
   const stored: Stored = { access: tokens.accessToken, renewal: tokens.renewalToken, renewAt: Date.now() + RENEW_AFTER_MS };
-  await SecureStore.setItemAsync(KEY, JSON.stringify(stored), OPTIONS);
+  await SecureStore.setItemAsync(KEY, JSON.stringify(stored), KEYCHAIN);
   await SecureStore.deleteItemAsync(OLDER_KEY);
 };
 
 export const clear = async (): Promise<void> => {
-  await SecureStore.deleteItemAsync(KEY, OPTIONS);
+  await SecureStore.deleteItemAsync(KEY, KEYCHAIN);
   await SecureStore.deleteItemAsync(OLDER_KEY);
 };
 

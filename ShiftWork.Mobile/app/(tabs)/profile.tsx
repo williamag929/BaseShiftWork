@@ -14,6 +14,7 @@ import { peopleService } from '@/services/people.service';
 import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/styles/tokens';
 import { addDays, startOfWeek, workedHours } from '@/utils/hours';
+import { useWaitingPunches } from '@/hooks/useWaitingPunches';
 
 export default function ProfileScreen() {
   const { t, locale, setLocale } = useTranslation();
@@ -33,7 +34,8 @@ export default function ProfileScreen() {
     // The server keeps it for notifications and other devices; without signal the phone still changes.
     if (companyId && personId) peopleService.partialUpdatePerson(companyId, personId, { preferredLanguage: code }).catch(() => {});
   };
-  const leave = () => Alert.alert(t('profile.sign_out'), undefined, [
+  const unsent = useWaitingPunches(companyId, personId).some((x) => x.status === 'pending');
+  const leave = () => Alert.alert(t('profile.sign_out'), unsent ? t('punch.sign_out_waiting') : undefined, [
     { text: t('common.cancel'), style: 'cancel' },
     { text: t('profile.sign_out'), style: 'destructive', onPress: async () => { setLeaving(true); await signOut(); router.replace('/(auth)/login' as any); } },
   ]);

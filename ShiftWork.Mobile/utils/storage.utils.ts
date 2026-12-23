@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import { KEYCHAIN, keychainReady } from './keychain';
 
 const USER_KEY = 'user_data';
 const COMPANY_KEY = 'company_id';
@@ -8,13 +9,14 @@ const ACTIVE_CLOCKIN_AT_KEY = 'active_clockin_at';
  * Save user data
  */
 export const saveUserData = async (userData: any): Promise<void> => {
-  await SecureStore.setItemAsync(USER_KEY, JSON.stringify(userData));
+  await SecureStore.setItemAsync(USER_KEY, JSON.stringify(userData), KEYCHAIN);
 };
 
 /**
  * Get saved user data
  */
 export const getUserData = async (): Promise<any | null> => {
+  await keychainReady();
   const data = await SecureStore.getItemAsync(USER_KEY);
   return data ? JSON.parse(data) : null;
 };
@@ -30,13 +32,14 @@ export const removeUserData = async (): Promise<void> => {
  * Save company ID
  */
 export const saveCompanyId = async (companyId: string): Promise<void> => {
-  await SecureStore.setItemAsync(COMPANY_KEY, companyId);
+  await SecureStore.setItemAsync(COMPANY_KEY, companyId, KEYCHAIN);
 };
 
 /**
  * Get saved company ID
  */
 export const getCompanyId = async (): Promise<string | null> => {
+  await keychainReady();
   return await SecureStore.getItemAsync(COMPANY_KEY);
 };
 
@@ -59,7 +62,7 @@ export const clearAllStorage = async (): Promise<void> => {
  * Persist timestamp when user clocks in so we can show elapsed time across restarts/offline
  */
 export const saveActiveClockInAt = async (isoDate: string): Promise<void> => {
-  await SecureStore.setItemAsync(ACTIVE_CLOCKIN_AT_KEY, isoDate);
+  await SecureStore.setItemAsync(ACTIVE_CLOCKIN_AT_KEY, isoDate, KEYCHAIN);
 };
 
 export const getActiveClockInAt = async (): Promise<string | null> => {

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using ShiftWork.Api.Tests.TestHelpers;
 using ShiftWork.Api.Controllers;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Services;
@@ -14,7 +15,7 @@ public class NfcPunchControllerTests
 {
     private readonly Mock<INfcPunchService> _service = new();
 
-    private NfcPunchController Sut(params Claim[] claims) => new(_service.Object, NullLogger<NfcPunchController>.Instance)
+    private NfcPunchController Sut(params Claim[] claims) => new(_service.Object, NullLogger<NfcPunchController>.Instance, TestAuthorization.Allowing())
     {
         ControllerContext = new ControllerContext
         {
@@ -31,13 +32,13 @@ public class NfcPunchControllerTests
 
         var obj = Assert.IsType<ObjectResult>(result.Result);
         Assert.Equal(403, obj.StatusCode);
-        _service.Verify(s => s.PunchAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<NfcPunchRequest>()), Times.Never);
+        _service.Verify(s => s.PunchAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<NfcPunchRequest>(), It.IsAny<bool>()), Times.Never);
     }
 
     [Fact]
     public async Task Success_Is200_ForTheCallersPersonId()
     {
-        _service.Setup(s => s.PunchAsync("co", 5, It.IsAny<NfcPunchRequest>()))
+        _service.Setup(s => s.PunchAsync("co", 5, It.IsAny<NfcPunchRequest>(), It.IsAny<bool>()))
             .ReturnsAsync(new NfcPunchResponse { EventType = "clockin", LocationName = "North Tower" });
 
         var result = await Sut(new Claim("personId", "5")).Punch("co", Tap());
@@ -49,7 +50,7 @@ public class NfcPunchControllerTests
     [Fact]
     public async Task Rejection_MapsStatusAndCode()
     {
-        _service.Setup(s => s.PunchAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<NfcPunchRequest>()))
+        _service.Setup(s => s.PunchAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<NfcPunchRequest>(), It.IsAny<bool>()))
             .ThrowsAsync(new NfcPunchRejectedException(404, "TAG_NOT_FOUND", "nope"));
 
         var result = await Sut(new Claim("personId", "5")).Punch("co", Tap());
