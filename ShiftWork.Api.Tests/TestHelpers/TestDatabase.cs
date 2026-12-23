@@ -97,7 +97,8 @@ public static class TestDatabase
         new NpgsqlConnectionStringBuilder(Server) 
         {
             Database = database, Options = options,
-            // Every test has its own database, so a connection kept for reuse is one the server can't give the next test.
+            // Every test has its own database. A pool for each would keep idle connections open until the server,
+            // which takes 100, has none left.
             Pooling = false, Timeout = 60,
         }.ConnectionString;
 
