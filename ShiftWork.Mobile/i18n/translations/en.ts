@@ -1976,6 +1976,9 @@ export default {
     "report": "People, hours and weather already filled in"
   },
   "correct": {
+    "own_another": "These are your hours: someone else has to approve them. You can still correct them.",
+    "own_self": "Nobody else can approve your hours. The record will say you approved them yourself.",
+    "error_own_hours": "The time was saved. Someone else has to approve your own hours.",
     "title": "Correct hours",
     "odd_title": "Days with something unusual",
     "not_allowed": "You don't have permission to correct hours.",
@@ -2047,6 +2050,9 @@ export default {
     "discard_leave": "Leave without saving"
   },
   "decide": {
+    "own_one": "1 day of yours has to be approved by someone else.",
+    "own": "{{count}} days of yours have to be approved by someone else.",
+    "own_self": "Includes your own hours. Nobody else can approve them, and the record will say so.",
     "one": "1 decision needs you",
     "many": "{{count}} decisions need you",
     "none": "Nothing needs you",

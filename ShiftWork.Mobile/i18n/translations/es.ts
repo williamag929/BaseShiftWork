@@ -1976,6 +1976,9 @@ export default {
     "report": "Personas, horas y clima ya llenos"
   },
   "correct": {
+    "own_another": "Son tus horas: las tiene que aprobar otra persona. Puedes corregirlas.",
+    "own_self": "Nadie más puede aprobar tus horas. Quedará registrado que las aprobaste tú.",
+    "error_own_hours": "La hora se guardó. Otra persona tiene que aprobar tus propias horas.",
     "title": "Corregir horas",
     "odd_title": "Días con algo raro",
     "not_allowed": "No tienes permiso para corregir horas.",
@@ -2047,6 +2050,9 @@ export default {
     "discard_leave": "Salir sin guardar"
   },
   "decide": {
+    "own_one": "1 día tuyo lo tiene que aprobar otra persona.",
+    "own": "{{count}} días tuyos los tiene que aprobar otra persona.",
+    "own_self": "Incluye tus horas. Nadie más puede aprobarlas y quedará registrado.",
     "one": "1 decisión te espera",
     "many": "{{count}} decisiones te esperan",
     "none": "Nada te espera",

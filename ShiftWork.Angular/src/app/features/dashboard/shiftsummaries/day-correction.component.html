@@ -58,6 +58,25 @@
               <button lzButton variant="quiet" type="button" (click)="remove($index)" i18n="@@day_correction.remove">Remove</button>
             </div>
           </div>
+          @if (hasPhoto(s)) {
+            <div class="mt-3 flex flex-wrap gap-4">
+              @for (p of s.photos; track p.punch) {
+                <div class="flex flex-col gap-1 text-[13px] text-ink-soft" data-photo>
+                  @if (p.punch === 'clockin') { <span i18n="@@day_correction.start">Clock-in</span> } @else { <span i18n="@@day_correction.end">Clock-out</span> }
+                  @if (!p.photoUrl) {
+                    <span class="flex h-16 w-16 items-center justify-center rounded-control border border-dashed border-line-strong text-center" i18n="@@day_correction.no_photo">No photo</span>
+                  } @else if (brokenPhotos.has(p.photoUrl)) {
+                    <span class="flex min-h-16 w-24 items-center justify-center rounded-control border border-line-strong p-1 text-center text-danger-ink" i18n="@@day_correction.photo_failed">The photo couldn't be loaded</span>
+                  } @else {
+                    <button type="button" class="h-16 w-16 cursor-pointer overflow-hidden rounded-control border border-line-strong p-0" (click)="enlarge(p.photoUrl, p.punch)">
+                      <img loading="lazy" class="h-full w-full object-cover" [src]="p.photoUrl" [alt]="photoAlt(p.punch)" (error)="brokenPhotos.add(p.photoUrl)">
+                    </button>
+                  }
+                  @if (p.photoUrl && p.takenAt) { <span i18n="@@day_correction.photo_taken">Photo taken at {{ p.takenAt }}</span> }
+                </div>
+              }
+            </div>
+          }
           @for (n of s.notes ?? []; track n.punch) {
             @if (n.clockCorrectedMinutes; as moved) {
               <p class="m-0 mt-2 flex items-start gap-2 text-[13px] text-ink-soft" data-test="note">
@@ -101,6 +120,8 @@
         <button lzButton variant="secondary" type="button" [disabled]="busy" (click)="save(d.approve, true)" i18n="@@day_correction.confirm_yes">Yes, the times are right</button>
       </div>
     }
+    @if (ownHours === 'another') { <p class="m-0 text-ink-soft" i18n="@@day_correction.own_another">These are your own hours: someone else has to approve them. You can still correct them.</p> }
+    @if (ownHours === 'self') { <p class="m-0 text-ink-soft" i18n="@@day_correction.own_self">Nobody else can approve your hours. The record will say you approved them yourself.</p> }
     @if (problem) { <p class="m-0 text-danger-ink" role="alert">{{ problem }}</p> }
 
     <div class="flex flex-wrap justify-end gap-2">
@@ -146,5 +167,12 @@
         }
       </section>
     }
+  </div>
+</dialog>
+
+<dialog #photoDialog data-large class="m-auto max-h-[90vh] max-w-[90vw] rounded-dialog border-0 bg-paper p-4 text-ink shadow-overlay" [attr.aria-label]="large?.alt" (close)="large = null">
+  @if (large; as photo) { <img class="max-h-[70vh] max-w-full" [src]="photo.url" [alt]="photo.alt"> }
+  <div class="mt-3 flex justify-end">
+    <button lzButton variant="secondary" type="button" (click)="photoDialog.close()" i18n="@@day_correction.close_photo">Close photo</button>
   </div>
 </dialog>

@@ -336,3 +336,42 @@ describe('access limited to some sites', () => {
     expect(screen.queryByText('Aún no tienes sitios asignados')).toBeNull();
   });
 });
+
+describe('hours of the person deciding', () => {
+  // The signed-in person is 5.
+  const own = (ownApproval: string) => ({ day: '2027-01-04T00:00:00Z', personId: 5, personName: 'Ana', totalHours: 8, status: 'shifted', ownApproval });
+  const luis = { day: '2027-01-04T00:00:00Z', personId: 7, personName: 'Luis', totalHours: 6, status: 'shifted' };
+  const approver = ['shift-summary-approvals.update', 'schedule-shift-summaries.read'];
+
+  it('are left out of the approval and counted when somebody else can approve them', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: approver };
+    answers.scheduleshiftsummaries = [own('another'), luis];
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText('1 día tuyo lo tiene que aprobar otra persona.')).toBeTruthy();
+    await press('Aprobar');
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls.map((c) => c[1].personId)).toEqual([7]);
+  });
+
+  it('can be approved when nobody else can, and the card says it will show', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: approver };
+    answers.scheduleshiftsummaries = [own('self')];
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText('Incluye tus horas. Nadie más puede aprobarlas y quedará registrado.')).toBeTruthy();
+    await press('Aprobar');
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0][1].personId).toBe(5);
+  });
+
+  it('stay in the list to correct when something is wrong, without an approve button', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: [...approver, 'shift-events.update'] };
+    answers.scheduleshiftsummaries = [{ ...own('another'), issue: 'auto-clock-out' }];
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText(/^Ana,/)).toBeTruthy();
+    expect(screen.queryByText('Aprobar')).toBeNull();
+    expect(screen.queryByText('1 día tuyo lo tiene que aprobar otra persona.')).toBeNull();
+  });
+});
