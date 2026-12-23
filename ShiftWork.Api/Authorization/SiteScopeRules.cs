@@ -23,7 +23,7 @@ namespace ShiftWork.Api.Authorization
         {
             // Shifts
             ["Schedules.GetSchedules"] = c => c.KeepOrNotFound<ScheduleDto>(s => c.Scope.ReadsRecord(s.LocationId, s.PersonId)),
-            ["Schedules.SearchSchedules"] = c => c.KeepOrNotFound<ScheduleDetailDto>(s => c.Scope.ReadsRecord(s.LocationId, s.PersonId)),
+            ["Schedules.SearchSchedules"] = c => c.KeepOrNotFound<ScheduleDetailDto>(s => c.Scope.ReadsRecord(s.Location?.LocationId, s.PersonId)),
             ["Schedules.GetSchedulesPaged"] = SchedulesPaged,
             ["Schedules.GetSchedule"] = async c => await c.RunIf(await ReadsShift(c, c.Required<int>("scheduleId"))),
             ["Schedules.PostSchedule"] = c =>
@@ -73,7 +73,7 @@ namespace ShiftWork.Api.Authorization
                 foreach (var draft in c.Required<ShiftCheckRequest>("request").Shifts ?? new())
                 {
                     if (!c.Scope.Changes(draft.LocationId, draft.PersonId)
-                        || (draft.ScheduleId is > 0 and var stored && !await ChangesShift(c, stored.Value)))
+                        || (draft.ScheduleId is > 0 and var stored && !await ChangesShift(c, stored)))
                     {
                         c.Answer(new NotFoundResult());
                         return;
@@ -84,7 +84,7 @@ namespace ShiftWork.Api.Authorization
             ["ShiftPlanning.Candidates"] = async c =>
             {
                 var draft = c.Required<ShiftDraftDto>("shift");
-                if (!c.Scope.Sees(draft.LocationId) || (draft.ScheduleId is > 0 and var stored && !await ChangesShift(c, stored.Value)))
+                if (!c.Scope.Sees(draft.LocationId) || (draft.ScheduleId is > 0 and var stored && !await ChangesShift(c, stored)))
                     c.Answer(new NotFoundResult());
                 else await c.Keep<ShiftCandidateDto>(p => c.Scope.SeesPerson(p.PersonId));
             },

@@ -437,8 +437,8 @@ namespace ShiftWork.Api.Services
                 .Where(r => r.CompanyId == companyId && r.ReviewedAt == null);
             if (scope is { Limited: true })
             {
-                var (sites, people) = (scope.Sites.ToList(), scope.People.ToList());
-                open = open.Where(r => r.LocationId != null && sites.Contains(r.LocationId.Value) && people.Contains(r.PersonId));
+                var (allowed, people) = (scope.Sites.ToList(), scope.People.ToList());
+                open = open.Where(r => r.LocationId != null && allowed.Contains(r.LocationId.Value) && people.Contains(r.PersonId));
             }
             var punches = await open
                 .OrderByDescending(r => r.EventDate).ThenByDescending(r => r.KioskRefusedPunchId)
