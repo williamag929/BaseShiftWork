@@ -2045,6 +2045,7 @@ export default {
     "discard_leave": "Salir sin guardar"
   },
   "decide": {
+    "part_not_read": "No pude leer todo. Tira hacia abajo para intentarlo otra vez.",
     "own_one": "1 día tuyo lo tiene que aprobar otra persona.",
     "own": "{{count}} días tuyos los tiene que aprobar otra persona.",
     "own_self": "Incluye tus horas. Nadie más puede aprobarlas y quedará registrado.",
@@ -2113,6 +2114,28 @@ export default {
     "site_not_allowed": "No tienes permiso para agregar sitios.",
     "example_person": "Invita a ana@empresa.com",
     "example_site": "Nuevo sitio Torre Norte"
+  },
+  "propose": {
+    "cover": "Cubrir a {{name}}, {{day}}",
+    "suggest": "Propongo a {{name}}: {{why}}",
+    "nobody": "Nadie está libre sin problemas ese día.",
+    "choose": "Elegir a alguien",
+    "other": "Elegir a otra persona",
+    "give": "Dar el turno a {{name}}",
+    "give_tell": "Dar el turno a {{name}} y avisar",
+    "give_quiet": "Dar sin avisar",
+    "put": "Poner a {{name}}",
+    "given": "El turno ahora es de {{name}}",
+    "changed": "El turno cambió. No se guardó nada: míralo otra vez.",
+    "week": "Puedo preparar la próxima semana: {{count}} turnos",
+    "week_one": "Puedo preparar la próxima semana: 1 turno",
+    "week_from": "Copiada de esta semana, con las mismas personas y horas",
+    "week_trouble": "Con algo en medio: {{names}}",
+    "week_nothing": "No se crea ni se envía nada hasta que la revises.",
+    "week_open": "Revisar la semana",
+    "week_closed": "No trabajamos esa semana",
+    "cannot": "{{name}} ya no puede: {{why}}. No se guardó nada.",
+    "unread": "No pude buscar a quién proponer."
   },
   "plan": {
     "shift_has_parts": "Este turno tiene partes publicadas o con fichajes y no se borró. Quita antes esas partes o anula el turno.",

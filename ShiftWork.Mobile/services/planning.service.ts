@@ -77,7 +77,9 @@ export const planningService = {
     if (publish && (saved.status ?? '').toLowerCase() !== 'unpublished') return 'skipped';
     const now = saved.startDate ? toPlan(saved) : undefined;
     if (reviewed && now && (now.personId !== reviewed.personId || now.locationId !== reviewed.locationId
-      || now.day !== reviewed.day || now.start !== reviewed.start || now.end !== reviewed.end)) return 'changed';
+      || now.day !== reviewed.day || now.start !== reviewed.start || now.end !== reviewed.end
+      // Voided or unpublished meanwhile.
+      || (reviewed.status !== undefined && now.status !== reviewed.status))) return 'changed';
     const moved = shift.day !== undefined || shift.start !== undefined || shift.end !== undefined;
     const times = moved ? { ...now, ...shift } as PlanShift : null;
     await apiClient.put(`${base(companyId)}/schedules/${scheduleId}`, {

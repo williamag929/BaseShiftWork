@@ -1,9 +1,10 @@
 let mockParams: any = {};
 const mockRouter = { navigate: jest.fn(), push: jest.fn(), replace: jest.fn() };
 const mockBlurs: (() => void)[] = [];
+const mockFocus = new Set<any>();
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter, useLocalSearchParams: () => mockParams,
-  useFocusEffect: (effect: any) => { require('react').useEffect(() => { const blur = effect(); if (blur) mockBlurs.push(blur); }, [effect]); },
+  useFocusEffect: (effect: any) => { require('react').useEffect(() => { mockFocus.add(effect); const blur = effect(); if (blur) mockBlurs.push(blur); }, [effect]); },
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), notificationAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
@@ -35,6 +36,7 @@ import { type ReactElement } from 'react';
 import PlanWeekScreen from '@/app/(tabs)/plan-week';
 import ShiftEditScreen from '@/app/(tabs)/shift-edit';
 import TeamScreen from '@/app/(tabs)/team';
+import TodayScreen from '@/app/(tabs)/dashboard';
 import { apiClient } from '@/services/api-client';
 import { useModeStore } from '@/store/modeStore';
 import { useToastStore } from '@/hooks/useToast';
@@ -81,6 +83,7 @@ beforeEach(() => {
   settings = { tellsNew: true, tellsChanges: true, publishesOnSave: false, firstDayOfWeek: 'Sunday' };
   saved = {};
   mockBlurs.length = 0;
+  mockFocus.clear();
   seats = [{ locationId: 1, fixedSeats: false }];
   api.get.mockImplementation(async (url: string) => {
     if (url.includes('claims')) return { permissions: MANAGER };
@@ -444,5 +447,267 @@ describe('what the review found', () => {
     await settle();
 
     expect(api.post.mock.calls.filter((c) => c[0] === '/api/companies/1/schedules')).toHaveLength(1);
+  });
+});
+
+describe('the assistant on Today', () => {
+  const away = (d: any) => (d.personId === 11 ? [{ code: 'away', blocking: false }] : []);
+
+  it('proposes who covers a shift, says why and who is told, and waits for the tap', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    await show(<TodayScreen />);
+
+    expect(screen.getByText(/^Cubrir a Ben Ode/)).toBeTruthy();
+    expect(screen.getByText('Ese día tiene permiso o está de baja')).toBeTruthy();
+    expect(screen.getByText('Propongo a Cal Diaz: ya trabajó aquí · 8 h esa semana')).toBeTruthy();
+    expect(screen.getByText('A quién se avisa: Ben Ode, Cal Diaz')).toBeTruthy();
+    expect(api.put).not.toHaveBeenCalled();
+
+    await press('Dar el turno a Cal Diaz y avisar');
+    expect(api.put.mock.calls[0][0]).toBe('/api/companies/1/schedules/2');
+    expect(api.put.mock.calls[0][1]).toMatchObject({ personId: 12, status: 'published' });
+    expect(api.put.mock.calls[0][2]).toEqual({ params: { acceptWarnings: false, tell: true } });
+  });
+
+  it('can give the shift without telling, or leave the choice to the person', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    await show(<TodayScreen />);
+    await press('Elegir a otra persona');
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { id: 2 } });
+
+    await press('Dar sin avisar');
+    expect(api.put.mock.calls[0][2]).toEqual({ params: { acceptWarnings: false, tell: false } });
+  });
+
+  it('changes nothing when the shift is no longer the one on the card', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    await show(<TodayScreen />);
+    saved[2] = { personId: 10 };
+
+    await press('Dar el turno a Cal Diaz y avisar');
+    expect(api.put).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.map((x) => x.message)).toContain('El turno cambió. No se guardó nada: míralo otra vez.');
+  });
+
+  it('prepares next week from this one, late in the week, and only opens it to be reviewed', async () => {
+    jest.setSystemTime(new Date(2027, 2, 11, 9));
+    found = [shift(1, 10, at(1)), shift(2, 11, at(2))];
+    conflicts = (d) => (d.start > at(7) ? away(d) : []);
+    await show(<TodayScreen />);
+
+    expect(screen.getByText(/^Puedo preparar la próxima semana: 2 turnos/)).toBeTruthy();
+    expect(screen.getByText('Con algo en medio: Ben Ode')).toBeTruthy();
+    await press('Revisar la semana');
+    expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/(tabs)/plan-week', params: { week: at(7) } });
+    expect(api.post.mock.calls.some((c) => c[0] === '/api/companies/1/schedules')).toBe(false);
+    jest.setSystemTime(new Date(2027, 2, 7, 9));
+  });
+
+  it('proposes nothing by hand', async () => {
+    useModeStore.setState({ mode: 'hand' });
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    await show(<TodayScreen />);
+    expect(screen.queryByText(/^Cubrir a/)).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('proposes a replacement in the week, taken only when the person says so', async () => {
+    found = [shift(2, 11, at(-6))];
+    conflicts = away;
+    mockParams = { week: at(0) };
+    await show(<PlanWeekScreen />);
+
+    expect(screen.getByText('Propongo a Cal Diaz: ya trabajó aquí · 8 h esa semana')).toBeTruthy();
+    expect(screen.queryByText(/· Cal Diaz$/)).toBeNull();
+    await press('Poner a Cal Diaz');
+    expect(screen.getByText(/· Cal Diaz$/)).toBeTruthy();
+    await press('Crear 1 borrador');
+    const created = api.post.mock.calls.filter((c) => c[0] === '/api/companies/1/schedules');
+    expect(created.map((c) => c[1].personId)).toEqual([12]);
+  });
+
+  const posts = (end: string) => api.post.mock.calls.filter((c) => c[0].endsWith(end)).length;
+  const cal = { personId: 12, name: 'Cal Diaz', weekHours: 8, workedHere: true, conflicts: [] };
+  const toasts = () => useToastStore.getState().toasts.map((x) => x.message);
+  const answer = (end: string, make: (body: any) => any) => {
+    const real = api.post.getMockImplementation()!;
+    api.post.mockImplementation(async (url: string, body: any) => (url.endsWith(end) ? make(body) : real(url, body)));
+  };
+  const thursday = () => jest.setSystemTime(new Date(2027, 2, 11, 9));
+  afterEach(() => jest.setSystemTime(new Date(2027, 2, 7, 9)));
+
+  it('checks the proposed person again before saving, says why it stopped and proposes the next one', async () => {
+    found = [shift(2, 11, at(1))];
+    let taken = false;
+    conflicts = (d) => (d.personId === 11 || (taken && d.personId === 12) ? [{ code: 'away', blocking: false }] : []);
+    answer('candidates', () => (taken ? [{ ...cal, personId: 13, name: 'Dee Paz' }] : [cal]));
+    await show(<TodayScreen />);
+    taken = true;
+
+    await press('Dar el turno a Cal Diaz y avisar');
+    expect(api.put).not.toHaveBeenCalled();
+    expect(toasts()).toEqual(['Cal Diaz ya no puede: Ese día tiene permiso o está de baja. No se guardó nada.']);
+    expect(screen.getByText(/^Propongo a Dee Paz/)).toBeTruthy();
+  });
+
+  it.each(['void', 'unpublished'])('says it changed when the shift is %s meanwhile', async (status) => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    await show(<TodayScreen />);
+    saved[2] = { status };
+
+    await press('Dar el turno a Cal Diaz y avisar');
+    expect(api.put).not.toHaveBeenCalled();
+    expect(toasts()).toEqual(['El turno cambió. No se guardó nada: míralo otra vez.']);
+  });
+
+  it('shows the fourth uncovered shift too, and looks for people only for the card on screen', async () => {
+    found = [4, 2, 1, 3].map((n) => shift(n, 11, at(n)));
+    conflicts = away;
+    await show(<TodayScreen />);
+    expect(posts('candidates')).toBe(1);
+    expect(screen.getByText('4 decisiones te esperan')).toBeTruthy();
+    for (let i = 0; i < 3; i++) await press('Ahora no');
+    expect(screen.getByText(new RegExp(`^Cubrir a Ben Ode`))).toBeTruthy();
+    expect(screen.getByText('Propongo a Cal Diaz: ya trabajó aquí · 8 h esa semana')).toBeTruthy();
+    expect(posts('candidates')).toBe(4);
+  });
+
+  it('checks cover once per visit, and again only when the shifts changed', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    await show(<TodayScreen />);
+    expect(posts('shift-checks')).toBe(1);
+
+    // What a push or another write does.
+    await act(async () => { await client.invalidateQueries(); });
+    await settle();
+    expect([posts('shift-checks'), posts('candidates')]).toEqual([1, 1]);
+
+    found = [shift(2, 11, at(2))];
+    await act(async () => { await client.invalidateQueries(); });
+    await settle(); await settle();
+    expect(posts('shift-checks')).toBe(2);
+
+    await act(async () => { mockFocus.forEach((focus) => focus()); });
+    await settle(); await settle();
+    expect(posts('shift-checks')).toBe(3);
+  });
+
+  it('counts "already started" with the clock of the site', async () => {
+    found = [{ ...shift(2, 11, localDay()), startDate: `${localDay()}T12:00:00Z` }];
+    conflicts = away;
+    const real = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => (url.includes('locations')
+      ? [{ locationId: 1, name: '145 Broome St', status: 'Active', timeZone: 'Pacific/Kiritimati' }] : real(url)));
+    await show(<TodayScreen />);
+    expect(screen.queryByText(/^Cubrir a/)).toBeNull();
+  });
+
+  it('shows no week card when the company\'s week could not be read', async () => {
+    thursday();
+    found = [shift(1, 10, at(1))];
+    const real = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => { if (url.includes('shift-planning')) throw { statusCode: 500 }; return real(url); });
+    await show(<TodayScreen />);
+    expect(screen.queryByText(/^Puedo preparar/)).toBeNull();
+    expect(screen.getByText('No pude leer todo. Tira hacia abajo para intentarlo otra vez.')).toBeTruthy();
+  });
+
+  it('says so when the shifts could not be read, also beside other cards', async () => {
+    const real = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => { if (url.includes('schedules/search')) throw { statusCode: 500 }; return real(url); });
+    await show(<TodayScreen />);
+    expect(screen.getByText('No pude leer todo. Tira hacia abajo para intentarlo otra vez.')).toBeTruthy();
+  });
+
+  it('does not bring back a week the company does not work', async () => {
+    thursday();
+    const storage = require('@react-native-async-storage/async-storage');
+    const kept = new Map<string, string>();
+    storage.getItem.mockImplementation(async (key: string) => kept.get(key) ?? null);
+    storage.setItem.mockImplementation(async (key: string, value: string) => { kept.set(key, value); });
+    found = [shift(1, 10, at(1))];
+    await show(<TodayScreen />);
+    await press('No trabajamos esa semana');
+    expect(screen.queryByText(/^Puedo preparar/)).toBeNull();
+
+    screen.unmount();
+    await show(<TodayScreen />);
+    expect(screen.queryByText(/^Puedo preparar/)).toBeNull();
+    storage.getItem.mockResolvedValue(null);
+  });
+
+  it('asks for people only for the first held lines of a week', async () => {
+    found = [-6, -5, -4, -3, -2].map((n, i) => shift(i + 1, 11, at(n)));
+    conflicts = away;
+    mockParams = { week: at(0) };
+    await show(<PlanWeekScreen />);
+    expect(posts('candidates')).toBe(3);
+    expect(screen.getAllByText('Buscar reemplazo').length).toBe(5);
+  });
+
+  const dee = { ...cal, personId: 13, name: 'Dee Paz', weekHours: 0 };
+  /** Two held lines of Ben, and what the check of the whole proposal says once somebody has two of them. */
+  const twoHeld = (people: any[], together: (draft: any, all: any[]) => any[] = () => []) => {
+    found = [shift(1, 11, at(-5)), shift(2, 11, at(-2))];
+    conflicts = away;
+    const real = api.post.getMockImplementation()!;
+    api.post.mockImplementation(async (url: string, body: any) => {
+      if (url.endsWith('candidates')) return people;
+      const out: any = await real(url, body);
+      if (url.endsWith('shift-checks')) {
+        out.shifts = out.shifts.map((c: any, i: number) => ({ ...c, conflicts: [...c.conflicts, ...together(body.shifts[i], body.shifts)] }));
+      }
+      return out;
+    });
+    mockParams = { week: at(0) };
+  };
+  const overtime = (d: any, all: any[]) => (d.personId === 12 && all.filter((x) => x.personId === 12).length > 1
+    ? [{ code: 'overtime', blocking: false, hours: 24, limit: 20 }] : []);
+  const suggestions = () => screen.queryAllByText(/^Propongo a/).map((x) => [x.props.children].flat().join(''));
+  const NOBODY = 'Nadie está libre sin problemas ese día.';
+
+  it('adds the hours already given in the proposal to the next suggestion', async () => {
+    twoHeld([cal]);
+    await show(<PlanWeekScreen />);
+    await settle();
+    expect(suggestions()).toEqual([expect.stringMatching(/Cal Diaz.* 8 h/), expect.stringMatching(/Cal Diaz.* 16 h/)]);
+  });
+
+  it('takes the next free person when the whole proposal gives one a conflict', async () => {
+    twoHeld([cal, dee], overtime);
+    await show(<PlanWeekScreen />);
+    await settle(); await settle();
+    expect(suggestions()).toEqual([expect.stringMatching(/Cal Diaz/), expect.stringMatching(/Dee Paz/)]);
+    expect(screen.queryByText(NOBODY)).toBeNull();
+  });
+
+  it('says nobody is free rather than suggest overtime, which can still be chosen by hand', async () => {
+    twoHeld([cal], overtime);
+    await show(<PlanWeekScreen />);
+    await settle(); await settle();
+    expect(suggestions()).toEqual([expect.stringMatching(/Cal Diaz/)]);
+    expect(screen.getAllByText(NOBODY)).toHaveLength(1);
+
+    await act(async () => { fireEvent.press(screen.getAllByText('Buscar reemplazo')[1]); });
+    await settle(); await settle();
+    expect(screen.getByText(/24 h esa semana: las horas extra empiezan en 20/)).toBeTruthy();
+  });
+
+  it('drops a suggestion that breaks another line of that person, and tries each only once', async () => {
+    // Only the line Cal already has is flagged, as with a short rest before it.
+    twoHeld([cal], (d, all) => (d.personId === 12 && d.start.startsWith(at(3))
+      && all.filter((x) => x.personId === 12).length > 1 ? [{ code: 'rest', blocking: false, hours: 8, limit: 10 }] : []));
+    found = [shift(1, 11, at(-5)), shift(3, 12, at(-4))];
+    await show(<PlanWeekScreen />);
+    await settle(); await settle(); await settle();
+    expect(suggestions()).toEqual([]);
+    expect(screen.getByText(NOBODY)).toBeTruthy();
+    expect(posts('shift-checks')).toBeLessThanOrEqual(4);
   });
 });
