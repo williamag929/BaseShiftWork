@@ -2038,5 +2038,32 @@ export default {
     "failed_one": "1 shift wasn't published. Look for a conflict on the web.",
     "week_before": "Week before",
     "week_after": "Week after"
+  },
+  "create_company": {
+    "title": "Create your company",
+    "name": "Your name",
+    "email": "Your email",
+    "company": "Company name",
+    "other_email": "Use another email for the company",
+    "company_email": "Company email",
+    "what_happens": "When you press the button",
+    "your_email": "your email",
+    "your_company": "your company",
+    "step_link": "We send a link to {{email}}. You open it and choose your password.",
+    "step_company": "Loqzen creates {{company}} with a 14-day trial and example data. You are its admin and can clock in.",
+    "step_time": "It uses this phone's time zone (now {{time}}). You can change it on the web.",
+    "step_safe": "New tablets need an activation code, and your first sign-in asks you to set up a second step with an authenticator app.",
+    "send": "Send me the link",
+    "back": "Back to sign in",
+    "name_needed": "Write your name.",
+    "email_needed": "Write a valid email.",
+    "company_needed": "Write the company name.",
+    "company_email_needed": "Write a valid company email.",
+    "sent_title": "Check your email",
+    "sent": "We sent a link to {{email}}. Open it to choose your password, then come back and sign in. If you already had an account, the email says how to get in.",
+    "confirmed": "I chose my password: sign in",
+    "resend": "Send it again",
+    "resend_wait": "Send it again in {{seconds}} s",
+    "correct": "Use another email"
   }
 } as const;

@@ -2038,5 +2038,32 @@ export default {
     "failed_one": "1 turno no se publicó. Busca un conflicto en la web.",
     "week_before": "Semana anterior",
     "week_after": "Semana siguiente"
+  },
+  "create_company": {
+    "title": "Crea tu empresa",
+    "name": "Tu nombre",
+    "email": "Tu correo",
+    "company": "Nombre de la empresa",
+    "other_email": "Usar otro correo para la empresa",
+    "company_email": "Correo de la empresa",
+    "what_happens": "Al tocar el botón",
+    "your_email": "tu correo",
+    "your_company": "tu empresa",
+    "step_link": "Te enviamos un enlace a {{email}}. Lo abres y eliges tu contraseña.",
+    "step_company": "Loqzen crea {{company}} con 14 días de prueba y datos de ejemplo. Quedas como administrador y puedes marcar.",
+    "step_time": "Usa la hora de este teléfono (ahora {{time}}). Puedes cambiarla en la web.",
+    "step_safe": "Las tabletas nuevas necesitan un código de activación, y al entrar por primera vez configuras un segundo paso con una app de autenticación.",
+    "send": "Envíame el enlace",
+    "back": "Volver a entrar",
+    "name_needed": "Escribe tu nombre.",
+    "email_needed": "Escribe un correo válido.",
+    "company_needed": "Escribe el nombre de la empresa.",
+    "company_email_needed": "Escribe un correo válido para la empresa.",
+    "sent_title": "Revisa tu correo",
+    "sent": "Te enviamos un enlace a {{email}}. Ábrelo para elegir tu contraseña y vuelve a entrar. Si ya tenías cuenta, el correo te dice cómo entrar.",
+    "confirmed": "Ya elegí mi contraseña: entrar",
+    "resend": "Enviarlo otra vez",
+    "resend_wait": "Enviarlo otra vez en {{seconds}} s",
+    "correct": "Usar otro correo"
   }
 } as const;
