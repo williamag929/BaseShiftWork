@@ -19,7 +19,7 @@ export function OddDays({ days }: { days: DayHours[] }) {
             key={`${d.personId}|${d.day}`} icon="alert-circle-outline"
             title={`${d.personName}, ${formatDay(requestDay(`${d.day.slice(0, 10)}T00:00:00Z`))}`}
             text={t(`correct.issue_${d.issue ?? 'changed'}`)}
-            onPress={() => router.navigate({ pathname: '/(tabs)/correct-day', params: { personId: String(d.personId), day: d.day.slice(0, 10) } } as any)}
+            onPress={() => router.navigate({ pathname: '/(tabs)/correct-day', params: { personId: String(d.personId), day: d.day.slice(0, 10), issue: d.issue ?? 'changed' } } as any)}
           />
         ))}
       </Rows>

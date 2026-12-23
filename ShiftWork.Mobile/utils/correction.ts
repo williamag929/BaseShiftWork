@@ -15,9 +15,22 @@ export interface TimesheetDay {
 
 const textOf = (date: Date | string) => (typeof date === 'string' ? date : date.toISOString());
 
+const minutesOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+
+/** Minutes from clock-in to clock-out; a clock-out not after the clock-in is read as the next day. */
+export const spanOf = (s: DayShift) => (s.start && s.end ? (minutesOf(s.end) - minutesOf(s.start) + 1440 - 1) % 1440 + 1 : null);
+
+/** As on the server: more than this is not believed without a second yes. */
+const MAX_PROPOSED = 16 * 60;
+
+const goesPastMidnight = (p: ScheduleShiftDto) =>
+  textOf(p.endDate).slice(0, 10) > textOf(p.startDate).slice(0, 10) || textOf(p.endDate).slice(11, 16) <= textOf(p.startDate).slice(11, 16);
+
 /** The day with what the schedule says where something is missing or was set by the system. Null when it can't tell. */
 export function propose(shifts: DayShift[], schedule: ScheduleShiftDto[], day: string): DayShift[] | null {
   const planned = schedule.filter((p) => !isDraft(p) && textOf(p.startDate).slice(0, 10) === day);
+  // Somebody still working has nothing wrong yet, and their day is not over.
+  if (shifts.some((s) => s.issue === 'open')) return null;
   let changed = false;
   const proposed: DayShift[] = [];
   for (const shift of shifts) {
@@ -28,8 +41,12 @@ export function propose(shifts: DayShift[], schedule: ScheduleShiftDto[], day: s
     if (!match) return null;
     const start = shift.start ?? textOf(match.startDate).slice(11, 16);
     const end = shift.end && !auto ? shift.end : textOf(match.endDate).slice(11, 16);
-    changed ||= start !== shift.start || end !== shift.end;
-    proposed.push({ ...shift, start, end });
+    const filled = { ...shift, start, end };
+    if (start !== shift.start || end !== shift.end) {
+      if ((end <= start && !goesPastMidnight(match)) || spanOf(filled)! > MAX_PROPOSED) return null;
+      changed = true;
+    }
+    proposed.push(filled);
   }
   return changed ? proposed : null;
 }

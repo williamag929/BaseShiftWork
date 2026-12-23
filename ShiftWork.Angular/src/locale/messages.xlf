@@ -2810,6 +2810,15 @@
       <trans-unit id="settings.pay_period_start_hint" datatype="html">
         <source>For example, the first day of your last payroll. The other periods follow from it.</source>
       </trans-unit>
+      <trans-unit id="day_correction.confirm_long" datatype="html">
+        <source>A shift is longer than 16 hours. Check the times before saving.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_overnight" datatype="html">
+        <source>A shift runs past midnight and the schedule did not plan that. Check the times before saving.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_yes" datatype="html">
+        <source>Yes, the times are right</source>
+      </trans-unit>
       <trans-unit id="day_correction.title_add" datatype="html">
         <source>Add hours</source>
         <target state="translated">Agregar horas no marcadas</target>

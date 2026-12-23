@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { type MutableRefObject, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Draft, Fact, H2, Input, Page, Panel, Quiet, Title } from '@/components/kit';
 import { Button } from '@/components/ui';
@@ -9,7 +9,7 @@ import { useDayCorrection } from '@/hooks/useDayCorrection';
 import { useTranslation } from '@/i18n';
 import { useModeStore } from '@/store/modeStore';
 import { colors } from '@/styles/tokens';
-import { complete, endsNextDay, type DayShift, type TimesheetDay } from '@/utils/correction';
+import { complete, endsNextDay, spanOf, toRequest, type DayShift, type TimesheetDay } from '@/utils/correction';
 import { formatDay, formatScheduleTime } from '@/utils/date.utils';
 import { requestDay } from '@/utils/hours';
 
@@ -17,23 +17,60 @@ type Correction = ReturnType<typeof useDayCorrection>;
 
 export default function CorrectDayScreen() {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ personId: string; day: string }>();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ personId: string; day: string; issue?: string }>();
   const day = String(params.day ?? '');
-  const c = useDayCorrection(Number(params.personId), day);
+  const changed = params.issue === 'changed';
+  const c = useDayCorrection(Number(params.personId), day, changed);
+  const mode = useModeStore((m) => m.mode);
+  const dirty = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  const [round, setRound] = useState(0);
+  const toList = () => router.navigate({ pathname: '/(tabs)/approvals', params: { kind: 'hours' } } as any);
+  const leave = () => {
+    setLeaving(false);
+    setRound((n) => n + 1);
+    c.dropDoubt();
+    toList();
+  };
   return (
-    <Page back="/(tabs)/dashboard">
+    <Page back="/(tabs)/approvals" onBack={() => (dirty.current ? setLeaving(true) : toList())}>
       <Title title={c.day?.personName ?? t('correct.title')} text={day ? formatDay(requestDay(`${day}T00:00:00Z`)) : null} />
+      {leaving && (
+        <Panel>
+          <H2>{t('correct.discard_title')}</H2>
+          <Button variant="secondary" label={t('correct.discard_stay')} onPress={() => setLeaving(false)} />
+          <Button variant="ghost" label={t('correct.discard_leave')} onPress={leave} />
+        </Panel>
+      )}
       {!c.allowed && <Quiet>{t('correct.not_allowed')}</Quiet>}
-      {c.loading && <ActivityIndicator color={colors.primary} />}
-      {c.failed && <Button variant="secondary" label={t('correct.try_again')} onPress={() => c.refetch()} />}
-      {/* A new version of the day starts the form again. */}
-      {!!c.day && <Form key={`${c.day.personId}|${c.day.day}|${c.day.version}`} c={c} found={c.day} />}
-      {!!c.problem && <Text style={s.problem} accessibilityRole="alert">{c.problem}</Text>}
+      {c.loading && (
+        <>
+          <Quiet>{t('correct.loading')}</Quiet>
+          <ActivityIndicator color={colors.primary} />
+        </>
+      )}
+      {c.failed && (
+        <>
+          <Text style={s.problem} accessibilityRole="alert">{t('correct.load_failed')}</Text>
+          <Button variant="secondary" label={t('correct.try_again')} onPress={() => c.refetch()} />
+        </>
+      )}
+      {/* A new version of the day, or the other way of working, starts the form again. */}
+      {!!c.day && <Form key={`${c.day.personId}|${c.day.day}|${c.day.version}|${mode}|${round}`} c={c} found={c.day} changed={changed} dirty={dirty} />}
+      {!!c.doubt && (
+        <Panel>
+          <Text style={s.problem} accessibilityRole="alert" accessibilityLiveRegion="polite">{t(`correct.confirm_${c.doubt.code}`)}</Text>
+          <Button variant="secondary" label={t('correct.confirm_no')} onPress={c.dropDoubt} disabled={c.busy} />
+          <Button variant="ghost" label={t('correct.confirm_yes')} onPress={() => c.save(c.doubt!.shifts, c.doubt!.reason, c.doubt!.approve, true)} loading={c.busy} />
+        </Panel>
+      )}
+      {!!c.problem && <Text style={s.problem} accessibilityRole="alert" accessibilityLiveRegion="polite">{c.problem}</Text>}
     </Page>
   );
 }
 
-function Form({ c, found }: { c: Correction; found: TimesheetDay }) {
+function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay; changed: boolean; dirty: MutableRefObject<boolean> }) {
   const { t } = useTranslation();
   const mode = useModeStore((m) => m.mode);
   const [changing, setChanging] = useState(false);
@@ -43,10 +80,19 @@ function Form({ c, found }: { c: Correction; found: TimesheetDay }) {
     if (!proposed || !first) return '';
     return t(first.issue === 'auto-clock-out' ? 'correct.why_auto' : first.start ? 'correct.why_out' : 'correct.why_in');
   };
-  const [shifts, setShifts] = useState<DayShift[]>(() => proposed ?? found.shifts);
-  const [reason, setReason] = useState(usual);
+  const [initial] = useState(() => ({ shifts: proposed ?? found.shifts, reason: usual() }));
+  const [shifts, setShifts] = useState<DayShift[]>(initial.shifts);
+  const [reason, setReason] = useState(initial.reason);
+  const same = JSON.stringify(toRequest(shifts)) === JSON.stringify(toRequest(found.shifts));
+  dirty.current = reason !== initial.reason || JSON.stringify(toRequest(shifts)) !== JSON.stringify(toRequest(initial.shifts));
+  // What was asked about is no longer what is on the screen.
+  const touched = <T,>(change: (value: T) => void) => (value: T) => { c.dropDoubt(); change(value); };
   const time = (hm: string) => formatScheduleTime(`${found.day}T${hm}:00Z`);
-  const set = (index: number, change: Partial<DayShift>) => setShifts((all) => all.map((x, i) => (i === index ? { ...x, ...change } : x)));
+  const edit = touched(setShifts);
+  const set = (index: number, change: Partial<DayShift>) => edit((all) => all.map((x, i) => (i === index ? { ...x, ...change } : x)));
+
+  // The server writes what it kept as 24 h text; here times read as everywhere else in the app.
+  const asTimes = (text: string) => (text ? text.replace(/\b([01]\d|2[0-3]):[0-5]\d\b/g, time) : '–');
 
   const notes = found.shifts.flatMap((shift) => shift.notes ?? []).flatMap((n) => {
     const punch = t(n.punch === 'clockin' ? 'correct.clock_in' : 'correct.clock_out');
@@ -56,21 +102,52 @@ function Form({ c, found }: { c: Correction; found: TimesheetDay }) {
     ];
   });
 
-  if (proposed && !changing) {
-    const facts = proposed.flatMap((p, i) => {
+  const siteName = (id: number | null) => c.sites.find((x) => x.locationId === id)?.name;
+  const asItIs = changed && complete(found.shifts) && c.canApprove && mode === 'assistant';
+
+  if ((proposed || asItIs) && !changing) {
+    const card = proposed ?? found.shifts;
+    const facts = (proposed ?? []).flatMap((p, i) => {
       const was = found.shifts[i];
       return [
         ...(p.start !== was.start ? [t('correct.proposed_in', { time: time(p.start!) })] : []),
         ...(p.end !== was.end ? [t('correct.proposed_out', { time: time(p.end!) })] : []),
       ];
     });
+    const worked = (p: DayShift) => Math.max(0, (spanOf(p) ?? 0) - (p.breakMinutes ?? 0));
+    const length = (minutes: number) => t('correct.hours_value', { h: Math.floor(minutes / 60), m: minutes % 60 });
+    const total = card.reduce((sum, p) => sum + worked(p), 0);
+    const said = (hm: string | null) => (hm ? time(hm) : t('correct.no_punch'));
     return (
       <Draft>
         {facts.map((f) => <Fact key={f}>{f}</Fact>)}
         {notes.map((n) => <Fact key={n} bad>{n}</Fact>)}
-        <Quiet>{t('correct.reason_kept', { reason })}</Quiet>
+        {card.map((p, i) => (
+          <View key={`${p.clockInId}|${p.clockOutId}`} style={s.shift}>
+            <H2>{[t('correct.shift', { count: i + 1 }), siteName(p.locationId)].filter(Boolean).join(', ')}</H2>
+            <View style={s.line} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <Text style={s.head} />
+              <Text style={s.head}>{t('correct.recorded')}</Text>
+              {!!proposed && <Text style={s.head}>{t('correct.proposed')}</Text>}
+            </View>
+            {([['correct.clock_in', 'start'], ['correct.clock_out', 'end']] as const).map(([name, end]) => (
+              <View
+                key={end} style={s.line} accessible
+                accessibilityLabel={t(proposed ? 'correct.both' : 'correct.one', { punch: t(name), recorded: said(found.shifts[i][end]), proposed: said(p[end]) })}
+              >
+                <Text style={s.cell}>{t(name)}</Text>
+                <Text style={s.cell}>{said(found.shifts[i][end])}</Text>
+                {!!proposed && <Text style={[s.cell, p[end] !== found.shifts[i][end] && s.new]}>{said(p[end])}</Text>}
+              </View>
+            ))}
+            <Quiet>{t(p.breakMinutes === null ? 'correct.hours_rule' : 'correct.hours_break', { hours: length(worked(p)), count: p.breakMinutes ?? 0 })}</Quiet>
+            {endsNextDay(p) && <Fact bad>{t('correct.next_day')}</Fact>}
+          </View>
+        ))}
+        <Text style={s.total}>{t(card.some((p) => p.breakMinutes === null) ? 'correct.total_before' : 'correct.total', { hours: length(total) })}</Text>
+        {!!proposed && <Quiet>{t('correct.reason_kept', { reason })}</Quiet>}
         {c.canApprove
-          ? <Button label={t('correct.save_approve')} onPress={() => c.save(shifts, reason, true)} loading={c.busy} />
+          ? <Button label={t(same ? 'correct.approve' : 'correct.save_approve')} onPress={() => c.save(shifts, reason, true)} loading={c.busy} />
           : <Button label={t('correct.save')} onPress={() => c.save(shifts, reason, false)} loading={c.busy} />}
         <Button variant="ghost" label={t('correct.change')} onPress={() => setChanging(true)} disabled={c.busy} />
       </Draft>
@@ -84,43 +161,45 @@ function Form({ c, found }: { c: Correction; found: TimesheetDay }) {
       {shifts.map((shift, index) => (
         <Panel key={`${shift.clockInId}|${shift.clockOutId}|${index}`}>
           <H2>{t('correct.shift', { count: index + 1 })}</H2>
-          <View style={s.chips} accessibilityLabel={t('correct.site')}>
+          <Quiet>{t('correct.site')}</Quiet>
+          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={t('correct.site')}>
             {c.sites.map((site) => (
-              <Choice key={site.locationId} label={site.name} on={shift.locationId === site.locationId} onPress={() => set(index, { locationId: site.locationId })} />
+              <Choice key={site.locationId} label={site.name} spoken={`${t('correct.site')} ${site.name}`} on={shift.locationId === site.locationId} onPress={() => set(index, { locationId: site.locationId })} />
             ))}
           </View>
           <Time label={t('correct.clock_in')} value={shift.start} text={shift.start ? time(shift.start) : null} onChange={(start) => set(index, { start })} />
           <Time label={t('correct.clock_out')} value={shift.end} text={shift.end ? time(shift.end) : null} onChange={(end) => set(index, { end })} />
           {endsNextDay(shift) && <Quiet>{t('correct.next_day')}</Quiet>}
+          {shift.issue === 'open' && <Quiet>{t('correct.still_working')}</Quiet>}
           {shift.issue === 'auto-clock-out' && <Quiet>{t('correct.auto_out')}</Quiet>}
           <Input
             label={t('correct.break')} keyboardType="number-pad" placeholder={t('correct.break_auto')}
             value={shift.breakMinutes === null ? '' : String(shift.breakMinutes)}
             onChangeText={(text) => set(index, { breakMinutes: /\d/.test(text) ? Number(text.replace(/\D/g, '')) : null })}
           />
-          <Button variant="ghost" label={t('correct.remove')} onPress={() => setShifts((all) => all.filter((_, i) => i !== index))} />
+          <Button variant="ghost" label={t('correct.remove')} onPress={() => edit((all) => all.filter((_, i) => i !== index))} />
         </Panel>
       ))}
       <Button
         variant="secondary" label={t('correct.add')}
-        onPress={() => setShifts((all) => [...all, { clockInId: null, clockOutId: null, locationId: all[0]?.locationId ?? (c.sites.length === 1 ? c.sites[0].locationId : null), start: null, end: null, breakMinutes: null }])}
+        onPress={() => edit((all) => [...all, { clockInId: null, clockOutId: null, locationId: all[0]?.locationId ?? (c.sites.length === 1 ? c.sites[0].locationId : null), start: null, end: null, breakMinutes: null }])}
       />
-      <Input label={t('correct.reason')} placeholder={t('correct.reason_example')} value={reason} onChangeText={setReason} maxLength={500} />
-      {c.canApprove && <Button label={t('correct.save_approve')} onPress={() => c.save(shifts, reason, true)} loading={c.busy} disabled={!complete(shifts) && shifts.length > 0} />}
+      <Input label={t('correct.reason')} placeholder={t('correct.reason_example')} value={reason} onChangeText={touched(setReason)} maxLength={500} />
+      {c.canApprove && <Button label={t(changed && same ? 'correct.approve' : 'correct.save_approve')} onPress={() => c.save(shifts, reason, true)} loading={c.busy} disabled={!complete(shifts)} />}
       <Button variant={c.canApprove ? 'secondary' : 'primary'} label={t('correct.save')} onPress={() => c.save(shifts, reason, false)} disabled={c.busy} />
       {found.corrections.length > 0 && (
         <>
           <H2>{t('correct.history')}</H2>
-          {found.corrections.map((x) => <Quiet key={x.at}>{`${x.by}, ${formatDay(new Date(x.at))}: ${x.reason}\n${x.before || '–'} → ${x.after || '–'}`}</Quiet>)}
+          {found.corrections.map((x) => <Quiet key={x.at}>{`${x.by}, ${formatDay(new Date(x.at))}: ${x.reason}\n${asTimes(x.before)} → ${asTimes(x.after)}`}</Quiet>)}
         </>
       )}
     </>
   );
 }
 
-function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+function Choice({ label, spoken, on, onPress }: { label: string; spoken: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable style={[s.chip, on && s.chipOn]} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+    <Pressable style={[s.chip, on && s.chipOn]} onPress={onPress} accessibilityRole="radio" accessibilityLabel={spoken} accessibilityState={{ checked: on }}>
       <Text style={[s.chipText, on && s.chipTextOn]}>{label}</Text>
     </Pressable>
   );
@@ -140,7 +219,7 @@ function Time({ label, value, text, onChange }: { label: string; value: string |
       </Pressable>
       {open && (
         <DateTimePicker
-          value={at} mode="time"
+          value={at} mode="time" is24Hour={false}
           onChange={(event: { type?: string }, date?: Date) => {
             setOpen(Platform.OS === 'ios');
             if (date && event.type !== 'dismissed') onChange(`${two(date.getHours())}:${two(date.getMinutes())}`);
@@ -158,6 +237,12 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 15, fontWeight: '500', color: colors.text },
   chipTextOn: { color: colors.onPrimary },
+  shift: { gap: 6 },
+  line: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  head: { flex: 1, fontSize: 13, color: colors.muted },
+  cell: { flex: 1, fontSize: 15, color: colors.text },
+  new: { fontFamily: 'IBMPlexSans-SemiBold' },
+  total: { fontSize: 16, fontFamily: 'IBMPlexSans-SemiBold', color: colors.text },
   time: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: colors.inputLine, borderRadius: 8, backgroundColor: colors.surface },
   timeText: { fontSize: 16, color: colors.text },
 });

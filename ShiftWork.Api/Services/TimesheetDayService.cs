@@ -12,7 +12,7 @@ using ShiftWork.Api.Models;
 
 namespace ShiftWork.Api.Services
 {
-    /// <param name="Problem">not_found, changed, reason, times, future, overlap, break, location or nothing; null when saved.</param>
+    /// <param name="Problem">not_found, changed, reason, times, future, overlap, break, location, long, overnight or nothing; null when saved.</param>
     public record TimesheetDayResult(TimesheetDayDto? Day, string? Problem = null);
 
     public interface ITimesheetDayService
@@ -27,6 +27,7 @@ namespace ShiftWork.Api.Services
     public class TimesheetDayService : ITimesheetDayService
     {
         private const string TimeFormat = "HH:mm";
+        private static readonly TimeSpan MaxUnconfirmed = TimeSpan.FromHours(16);
 
         private readonly ShiftWorkContext _context;
         private readonly IWorkedTimeService _workedTime;
@@ -126,6 +127,8 @@ namespace ShiftWork.Api.Services
             }
             if (Overlap(rows.Select(r => (r.In, r.Out)).Concat(near.Where(s => s.Shift.Day != day).Select(s => (s.Shift.InUtc, s.Shift.OutUtc))))) return Refuse("overlap");
 
+            if (!request.Confirmed && await DoubtAsync(companyId, personId, rows) is { } doubt) return Refuse(doubt);
+
             if (!await ApplyAsync(companyId, personId, before, rows, actor)) return Refuse("nothing");
 
             string Describe(int? site, DateTime? start, DateTime? end, TimeZoneInfo tz, int? pause) =>
@@ -147,6 +150,27 @@ namespace ShiftWork.Api.Services
             await RefreshStatusAsync(companyId, personId);
 
             return new TimesheetDayResult(await GetAsync(companyId, personId, day));
+        }
+
+        /// <summary>Times typed now that are more likely a slip than a shift: they need a second yes.</summary>
+        private async Task<string?> DoubtAsync(string companyId, int personId, IReadOnlyList<Edited> rows)
+        {
+            var typed = rows.Where(r => r.In != null && r.Out != null && (r.In != r.Was?.Shift.InUtc || r.Out != r.Was?.Shift.OutUtc)).ToList();
+            if (typed.Any(r => r.Out - r.In > MaxUnconfirmed)) return "long";
+            foreach (var row in typed)
+            {
+                var start = TimeZoneInfo.ConvertTimeFromUtc(row.In!.Value, row.Zone).Date;
+                if (start == TimeZoneInfo.ConvertTimeFromUtc(row.Out!.Value, row.Zone).Date) continue;
+                // The schedule keeps the site's wall time as if it were UTC.
+                var from = DateTime.SpecifyKind(start, DateTimeKind.Utc);
+                var to = from.AddDays(1);
+                var planned = await _context.ScheduleShifts.AsNoTracking()
+                    .Where(s => s.CompanyId == companyId && s.PersonId == personId && s.StartDate >= from && s.StartDate < to && s.EndDate >= to)
+                    .Select(s => s.Status)
+                    .ToListAsync();
+                if (!planned.Any(status => !string.Equals(status, "unpublished", StringComparison.OrdinalIgnoreCase))) return "overnight";
+            }
+            return null;
         }
 
         public async Task<string?> AcceptTabletPunchAsync(string companyId, int refusedPunchId, string reason, ActingPerson actor)

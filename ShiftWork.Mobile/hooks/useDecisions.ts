@@ -133,6 +133,8 @@ export function useDecisions() {
     state: { time_off: timeOff, hours },
     toReview: hours.data?.toReview ?? 0,
     odd: correctsHours ? hours.data?.odd ?? [] : [],
+    working: hours.data?.working ?? [],
+    correctsHours,
     loading: (seesTimeOff && timeOff.isLoading) || (seesHours && hours.isLoading),
     failed: timeOff.isError || hours.isError,
   };

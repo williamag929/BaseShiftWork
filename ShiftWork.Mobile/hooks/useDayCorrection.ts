@@ -12,10 +12,12 @@ import { complete, propose, toRequest, type DayShift, type TimesheetDay } from '
 import { localDay } from '@/utils/date.utils';
 import { addDays, requestDay } from '@/utils/hours';
 
+/** The server saves these only after the person has said the hours are right. */
+const DOUBTS = ['long', 'overnight'];
 const REASONS = ['changed', 'times', 'future', 'overlap', 'break', 'location', 'reason', 'nothing', 'not_linked'];
 
 /** One person's day as the web reads and saves it, with what the schedule would put where something is missing. */
-export function useDayCorrection(personId: number, day: string) {
+export function useDayCorrection(personId: number, day: string, changedAfterApproval = false) {
   const { t } = useTranslation();
   const toast = useToast();
   const router = useRouter();
@@ -26,8 +28,9 @@ export function useDayCorrection(personId: number, day: string) {
   const canApprove = can('shift-summary-approvals.update');
   const url = `/api/companies/${companyId}/timesheet-days/${personId}/${day}`;
 
+  const key = ['timesheet-day', companyId, personId, day];
   const read = useQuery({
-    queryKey: ['timesheet-day', companyId, personId, day],
+    queryKey: key,
     enabled: allowed,
     // Typing is not to be replaced by a refresh in the background.
     staleTime: Infinity,
@@ -47,34 +50,46 @@ export function useDayCorrection(personId: number, day: string) {
 
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  // What went wrong, or what is being asked, belongs to the day it happened on.
+  const [problem, setProblemAt] = useState<{ url: string; text: string } | null>(null);
+  const [doubt, setDoubt] = useState<{ url: string; code: string; shifts: DayShift[]; reason: string; approve: boolean } | null>(null);
+  const setProblem = (text: string | null) => setProblemAt(text ? { url, text } : null);
 
-  const save = async (shifts: DayShift[], reason: string, approve: boolean) => {
+  const save = async (shifts: DayShift[], reason: string, approve: boolean, confirmed = false) => {
     const found = read.data?.day;
     if (saving.current || !found) return;
     const why = reason.trim();
+    const same = JSON.stringify(toRequest(shifts)) === JSON.stringify(toRequest(found.shifts));
+    // Changed after it was approved: the times may well be right, and only the approval is missing.
+    const onlyApprove = same && approve && changedAfterApproval;
     const missing = shifts.some((s) => !s.start && !s.end) || (approve && !complete(shifts)) ? 'times'
-      : JSON.stringify(toRequest(shifts)) === JSON.stringify(toRequest(found.shifts)) ? 'nothing'
+      : onlyApprove ? null
+      : same ? 'nothing'
       : why.length < 3 ? 'reason' : null;
     if (missing) { setProblem(t(`correct.error_${missing}`)); return; }
 
     saving.current = true;
     setBusy(true);
     setProblem(null);
+    setDoubt(null);
     try {
-      try {
-        await apiClient.put(url, { version: found.version, reason: why, shifts: toRequest(shifts) });
-      } catch (e: any) {
-        setProblem(t(e?.statusCode === 0 ? 'errors.network' : REASONS.includes(e?.code) ? `correct.error_${e.code}` : 'correct.error_save'));
-        if (e?.code === 'changed') await read.refetch();
-        return;
+      if (!onlyApprove) {
+        try {
+          const saved = await apiClient.put<TimesheetDay>(url, { version: found.version, reason: why, shifts: toRequest(shifts), ...(confirmed ? { confirmed } : {}) });
+          // What the server kept is what the screen holds from now on.
+          client.setQueryData(key, { day: saved, proposed: null });
+        } catch (e: any) {
+          if (DOUBTS.includes(e?.code)) { setDoubt({ url, code: e.code, shifts, reason: why, approve }); return; }
+          setProblem(t(e?.statusCode === 0 ? 'errors.network' : REASONS.includes(e?.code) ? `correct.error_${e.code}` : 'correct.error_save'));
+          if (e?.code === 'changed') await read.refetch();
+          return;
+        }
       }
       client.invalidateQueries({ queryKey: ['decisions-hours'] });
       if (approve) {
         try {
           await apiClient.put(`/api/companies/${companyId}/shiftsummaryapprovals`, { personId, day: `${day}T00:00:00Z`, status: 'approved' });
         } catch {
-          await read.refetch();
           setProblem(t('correct.error_approve'));
           return;
         }
@@ -88,7 +103,10 @@ export function useDayCorrection(personId: number, day: string) {
   };
 
   return {
-    allowed, canApprove, busy, problem, save,
+    allowed, canApprove, busy, save,
+    problem: problem?.url === url ? problem.text : null,
+    doubt: doubt?.url === url ? doubt : null,
+    dropDoubt: () => setDoubt(null),
     day: read.data?.day, proposed: read.data?.proposed, sites: sites.data ?? [],
     loading: read.isLoading, failed: read.isError, refetch: read.refetch,
   };

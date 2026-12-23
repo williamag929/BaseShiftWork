@@ -3794,6 +3794,18 @@
         <source>For example, the first day of your last payroll. The other periods follow from it.</source>
         <target state="translated">Por ejemplo, el primer día de tu última nómina. Los demás períodos se calculan desde ahí.</target>
       </trans-unit>
+      <trans-unit id="day_correction.confirm_long" datatype="html">
+        <source>A shift is longer than 16 hours. Check the times before saving.</source>
+        <target state="translated">Un turno dura más de 16 horas. Revisa las horas antes de guardar.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_overnight" datatype="html">
+        <source>A shift runs past midnight and the schedule did not plan that. Check the times before saving.</source>
+        <target state="translated">Un turno pasa de la medianoche y el horario no lo tenía. Revisa las horas antes de guardar.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_yes" datatype="html">
+        <source>Yes, the times are right</source>
+        <target state="translated">Sí, las horas están bien</target>
+      </trans-unit>
       <trans-unit id="day_correction.title_add" datatype="html">
         <source>Add hours</source>
         <target state="translated">Agregar horas</target>

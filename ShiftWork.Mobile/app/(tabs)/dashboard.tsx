@@ -45,8 +45,11 @@ function EmployeeToday() {
   const router = useRouter();
   const talk = usePendingSafety().data?.[0];
   const bulletins = useUnreadBulletins().data ?? [];
+  // Who may correct hours need not be a manager.
+  const { odd } = useDecisions();
   return (
     <>
+      <OddDays days={odd} />
       <ClockPanel />
       {!!talk && (
         <Panel>
@@ -135,12 +138,13 @@ function ByHand() {
   const waiting = (kind: 'time_off' | 'hours') => {
     const n = decisions.list.filter((d) => d.kind === kind).length;
     const { isError, data } = decisions.state[kind];
-    return { text: isError ? t('today.not_read') : data && !n ? t('hand.nothing') : null, chip: count(n) };
+    const all = n + (kind === 'hours' ? decisions.odd.length : 0);
+    return { text: isError ? t('today.not_read') : data && !all ? t('hand.nothing') : null, chip: count(all) };
   };
   return (
     <>
       <ClockPanel />
-      {manages && (
+      {(manages || decisions.correctsHours) && (
         <>
           <H2>{t('hand.waiting')}</H2>
           <Rows>

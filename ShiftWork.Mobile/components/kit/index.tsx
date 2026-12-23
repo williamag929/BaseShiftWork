@@ -30,8 +30,8 @@ function ModeSwitch() {
 }
 
 /** Every screen of the app: the band with the name and the switch, and one column that scrolls. */
-export function Page({ children, foot, back, refreshing = false, onRefresh }: {
-  children: ReactNode; foot?: ReactNode; back?: string; refreshing?: boolean; onRefresh?: () => void;
+export function Page({ children, foot, back, onBack, refreshing = false, onRefresh }: {
+  children: ReactNode; foot?: ReactNode; back?: string; onBack?: () => void; refreshing?: boolean; onRefresh?: () => void;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -50,7 +50,7 @@ export function Page({ children, foot, back, refreshing = false, onRefresh }: {
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}
       >
         {!!back && (
-          <Pressable style={s.back} onPress={() => router.navigate(back as any)} accessibilityRole="button">
+          <Pressable style={s.back} onPress={onBack ?? (() => router.navigate(back as any))} accessibilityRole="button">
             <Text style={s.link}>{t('kit.back')}</Text>
           </Pressable>
         )}

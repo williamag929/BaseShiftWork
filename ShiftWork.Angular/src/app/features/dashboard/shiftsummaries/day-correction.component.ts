@@ -41,6 +41,7 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
   busy = false;
   problem = '';
   private original = '';
+  private asked: { code: string; approve: boolean; times: string } | null = null;
   private saved = false;
   private loading?: Subscription;
 
@@ -69,6 +70,11 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
     this.problem = '';
     if (this.personId == null || !this.day) return;
     this.loading = this.days.get(this.companyId, this.personId, this.day).subscribe({ next: d => this.show(d), error: () => this.fail('load') });
+  }
+
+  /** Hours the server would only save after a yes, while they are still the ones it asked about. */
+  get doubt(): { code: string; approve: boolean } | null {
+    return this.asked?.times === JSON.stringify(this.shifts) ? this.asked : null;
   }
 
   get canApprove(): boolean {
@@ -109,17 +115,20 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
     return !!s.start && !!s.end && s.end <= s.start;
   }
 
-  async save(approve: boolean): Promise<void> {
+  async save(approve: boolean, confirmed = false): Promise<void> {
     if (!this.ready || !this.data || this.personId == null) return;
     this.busy = true;
     this.problem = '';
+    this.asked = null;
     try {
-      this.show(await firstValueFrom(this.days.correct(this.companyId, this.personId, this.day, this.data.version, this.reason.trim(), this.shifts)));
+      this.show(await firstValueFrom(this.days.correct(this.companyId, this.personId, this.day, this.data.version, this.reason.trim(), this.shifts, confirmed)));
       this.saved = true;
       this.reason = '';
     } catch (e: any) {
       this.busy = false;
-      this.fail(e?.error?.code ?? 'save');
+      const code = e?.error?.code ?? 'save';
+      if (code === 'long' || code === 'overnight') this.asked = { code, approve, times: JSON.stringify(this.shifts) };
+      else this.fail(code);
       return;
     }
     try {

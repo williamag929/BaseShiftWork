@@ -23,7 +23,7 @@ export function teamWeek(shifts: ScheduleShiftDto[]): TeamDay[] {
 }
 
 /** Person-days with nothing unusual, ready for one tap. An approval covers the whole day, so one odd row holds the day back. */
-export function hoursToApprove(rows: DayHours[], me: number | null): { ready: DayHours[]; odd: DayHours[]; toReview: number } {
+export function hoursToApprove(rows: DayHours[], me: number | null): { ready: DayHours[]; odd: DayHours[]; toReview: number; working: DayHours[] } {
   const days = new Map<string, DayHours[]>();
   for (const r of rows) {
     const key = `${r.personId}|${r.day.slice(0, 10)}`;
@@ -31,13 +31,16 @@ export function hoursToApprove(rows: DayHours[], me: number | null): { ready: Da
   }
   const ready: DayHours[] = [];
   const odd: DayHours[] = [];
+  const working: DayHours[] = [];
   for (const group of days.values()) {
     const [first] = group;
     const totalHours = group.reduce((sum, r) => sum + r.totalHours, 0);
     if (first.personId === me) continue;
+    // Still at work is not something wrong: it can't be approved yet, and there is nothing to correct.
+    if (group.some((r) => r.issue === 'open')) { working.push({ ...first, totalHours }); continue; }
     const unusual = group.find((r) => r.issue || r.changedAfterApproval);
     if (unusual) odd.push({ ...unusual, totalHours });
     else if (totalHours > 0 && group.every((r) => r.status === 'shifted')) ready.push({ ...first, totalHours });
   }
-  return { ready, odd, toReview: odd.length };
+  return { ready, odd, toReview: odd.length, working };
 }

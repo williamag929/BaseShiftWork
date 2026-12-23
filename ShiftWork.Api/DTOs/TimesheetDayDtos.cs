@@ -25,5 +25,6 @@ namespace ShiftWork.Api.DTOs
     public record CorrectedShiftDto(Guid? ClockInId, Guid? ClockOutId, int? LocationId, string? Start, string? End, int? BreakMinutes);
 
     /// <param name="Shifts">Every shift the day should have. One that is left out is removed.</param>
-    public record CorrectTimesheetDayRequest(string Version, [MaxLength(500)] string? Reason, List<CorrectedShiftDto>? Shifts);
+    /// <param name="Confirmed">The person was asked about hours that look wrong and said they are right.</param>
+    public record CorrectTimesheetDayRequest(string Version, [MaxLength(500)] string? Reason, List<CorrectedShiftDto>? Shifts, bool Confirmed = false);
 }

@@ -85,6 +85,15 @@
       </label>
     }
 
+    @if (doubt; as d) {
+      <div class="flex flex-col items-start gap-2 rounded-control border border-line-strong p-3">
+        <p class="m-0 text-danger-ink" role="alert">
+          @if (d.code === 'long') { <ng-container i18n="@@day_correction.confirm_long">A shift is longer than 16 hours. Check the times before saving.</ng-container> }
+          @else { <ng-container i18n="@@day_correction.confirm_overnight">A shift runs past midnight and the schedule did not plan that. Check the times before saving.</ng-container> }
+        </p>
+        <button lzButton variant="secondary" type="button" [disabled]="busy" (click)="save(d.approve, true)" i18n="@@day_correction.confirm_yes">Yes, the times are right</button>
+      </div>
+    }
     @if (problem) { <p class="m-0 text-danger-ink" role="alert">{{ problem }}</p> }
 
     <div class="flex flex-wrap justify-end gap-2">
