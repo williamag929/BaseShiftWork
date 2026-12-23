@@ -155,7 +155,7 @@ export default function NewSiteScreen() {
           {place.accuracy !== null && <Quiet>{t('sites.accuracy', { meters: place.accuracy })}</Quiet>}
           {!!place.typedPlace && (
             <Panel>
-              <Fact>{place.typedPlace.text ? t('sites.point_at', { place: place.typedPlace.text }) : t('sites.point_unknown')}</Fact>
+              <Fact bad={!place.typedPlace.text}>{place.typedPlace.text ? t('sites.point_at', { place: place.typedPlace.text }) : t('sites.point_unknown')}</Fact>
               {place.typedPlace.mismatch && <Fact bad>{t('sites.point_elsewhere')}</Fact>}
             </Panel>
           )}
