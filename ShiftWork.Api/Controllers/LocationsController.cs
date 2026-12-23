@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
 using System;
@@ -119,6 +120,21 @@ namespace ShiftWork.Api.Controllers
             }
         }
 
+        /// <summary>The site's tag link, created only if it has none.</summary>
+        [HttpPost("{locationId}/nfc-tag")]
+        [Authorize(Policy = "locations.update")]
+        [ProducesResponseType(typeof(LocationDto), 200)]
+        [ProducesResponseType(404)]
+        public async Task<ActionResult<LocationDto>> EnsureNfcTag(string companyId, int locationId)
+        {
+            var location = await _locationService.EnsureNfcTagAsync(companyId, locationId);
+            if (location == null) return NotFound($"Location with ID {locationId} not found.");
+
+            _memoryCache.Remove($"locations_{companyId}");
+            _memoryCache.Remove($"location_{companyId}_{locationId}");
+            return Ok(_mapper.Map<LocationDto>(location));
+        }
+
         /// <summary>Creates a new tag key for the site. The previous tag link stops working immediately.</summary>
         [HttpPost("{locationId}/nfc-tag/regenerate")]
         [Authorize(Policy = "locations.update")]
@@ -226,6 +242,10 @@ namespace ShiftWork.Api.Controllers
 
                 return CreatedAtAction(nameof(GetLocation), new { companyId, locationId = createdLocation.LocationId }, createdLocationDto);
             }
+            catch (RecordRefusedException ex)
+            {
+                return ex.Conflict ? Conflict(ex.ToResponseBody()) : BadRequest(ex.ToResponseBody());
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating location for company {CompanyId}.", companyId);
@@ -282,6 +302,10 @@ namespace ShiftWork.Api.Controllers
                 }
 
                 return Ok(updatedLocationDto);
+            }
+            catch (RecordRefusedException ex)
+            {
+                return ex.Conflict ? Conflict(ex.ToResponseBody()) : BadRequest(ex.ToResponseBody());
             }
             catch (Exception ex)
             {
