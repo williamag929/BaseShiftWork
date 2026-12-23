@@ -12,8 +12,6 @@ using ShiftWork.Api.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using System.Linq;
 using System.Threading.Tasks;
 using BCrypt.Net;
@@ -190,11 +188,10 @@ namespace ShiftWork.Api.Controllers
                 (request.EventType != "ClockIn" && request.EventType != "ClockOut"))
                 return BadRequest(new { message = "EventType must be 'ClockIn' or 'ClockOut'." });
 
-            request.FromActivatedTablet = HttpContext?.Items.ContainsKey(KioskKeyFilter.ActivatedTablet) == true;
+            var tablet = HttpContext?.Items[KioskKeyFilter.ActivatedTablet] as int?;
+            request.FromActivatedTablet = tablet != null;
             // Only a tablet's own key tells tablets apart; a name in the body could be changed at every try.
-            request.TabletId = request.FromActivatedTablet
-                ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(HttpContext!.Request.Headers[KioskKeyFilter.Header].ToString())))
-                : null;
+            request.TabletId = tablet?.ToString(CultureInfo.InvariantCulture);
 
             try
             {
@@ -336,13 +333,12 @@ namespace ShiftWork.Api.Controllers
         public async Task<IActionResult> OpenTabletAdmin(string companyId, [FromBody] AdminPasswordVerificationRequest request,
             [FromServices] IKioskAdminPasswordService passwords)
         {
-            if (!HttpContext.Items.ContainsKey(KioskKeyFilter.ActivatedTablet))
+            if (HttpContext.Items[KioskKeyFilter.ActivatedTablet] is not int tablet)
                 return StatusCode(403, new { code = "kiosk_admin_needs_activation", message = "Activate this tablet first." });
             if (string.IsNullOrWhiteSpace(request?.Password))
                 return BadRequest(new { message = "Password is required." });
 
-            return AdminAnswer(await passwords.CheckAsync(companyId, request.Password,
-                HttpContext.Request.Headers[KioskKeyFilter.Header].ToString()));
+            return AdminAnswer(await passwords.CheckAsync(companyId, request.Password, $"tablet:{tablet}"));
         }
 
         /// <summary>The same password, asked by the web's kiosk screen for a signed-in administrator.</summary>

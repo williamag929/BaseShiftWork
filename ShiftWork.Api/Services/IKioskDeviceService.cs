@@ -24,6 +24,8 @@ namespace ShiftWork.Api.Services
         /// <summary>Whether a kiosk request about this company may go on.</summary>
         Task<KioskAccess> CheckAsync(string companyId, string? key, ClaimsPrincipal user, int? locationId = null);
 
+        Task<int?> IdOfKeyAsync(string key);
+
         Task<bool> AnswersBelongToCallerAsync(IReadOnlyCollection<KioskAnswer> answers, ClaimsPrincipal user);
         Task<string?> CompanyOfPersonAsync(int personId);
     }

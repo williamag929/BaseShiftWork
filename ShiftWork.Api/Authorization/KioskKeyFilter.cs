@@ -17,21 +17,30 @@ namespace ShiftWork.Api.Authorization
     public sealed class KioskKeyFilter : IAsyncAuthorizationFilter
     {
         public const string Header = "X-Kiosk-Key";
-        /// <summary>HttpContext item set when the call came with the key of an activated tablet.</summary>
+        /// <summary>HttpContext item: the id of the activated tablet whose key came with the call.</summary>
         public const string ActivatedTablet = "kiosk.activated-tablet";
 
         private readonly IKioskDeviceService _devices;
 
         public KioskKeyFilter(IKioskDeviceService devices) => _devices = devices;
 
+        /// <summary>With two keys, what was checked and what is read later need not be the same one.</summary>
+        public static bool HasSeveralKeys(HttpContext http) => http.Request.Headers[Header].Count > 1;
+
         public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
         {
             var http = context.HttpContext;
+            if (HasSeveralKeys(http))
+            {
+                context.Result = Refusal(KioskAccess.KeyRefused, http);
+                return;
+            }
             var companyId = context.RouteData.Values["companyId"]?.ToString() ?? string.Empty;
             int? locationId = int.TryParse(http.Request.Query["locationId"], out var site) ? site : null;
             var key = http.Request.Headers[Header].FirstOrDefault();
             var access = await _devices.CheckAsync(companyId, key, http.User, locationId);
-            if (access == KioskAccess.Allowed && !string.IsNullOrEmpty(key)) http.Items[ActivatedTablet] = true;
+            if (access == KioskAccess.Allowed && !string.IsNullOrEmpty(key) && await _devices.IdOfKeyAsync(key) is { } tablet)
+                http.Items[ActivatedTablet] = tablet;
             context.Result = Refusal(access, http);
         }
 
@@ -68,7 +77,10 @@ namespace ShiftWork.Api.Authorization
             if (companyId != null)
             {
                 var http = context.HttpContext;
-                context.Result = KioskKeyFilter.Refusal(await _devices.CheckAsync(companyId, http.Request.Headers[KioskKeyFilter.Header].FirstOrDefault(), http.User), http);
+                var access = KioskKeyFilter.HasSeveralKeys(http)
+                    ? KioskAccess.KeyRefused
+                    : await _devices.CheckAsync(companyId, http.Request.Headers[KioskKeyFilter.Header].FirstOrDefault(), http.User);
+                context.Result = KioskKeyFilter.Refusal(access, http);
                 if (context.Result != null) return;
             }
             await next();

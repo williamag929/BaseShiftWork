@@ -166,6 +166,12 @@ namespace ShiftWork.Api.Services
             return await GetRequireKeyAsync(companyId) ? KioskAccess.ActivationRequired : KioskAccess.Allowed;
         }
 
+        public Task<int?> IdOfKeyAsync(string key)
+        {
+            var hash = Hash(key);
+            return _context.KioskDevices.Where(d => d.KeyHash == hash).Select(d => (int?)d.KioskDeviceId).FirstOrDefaultAsync();
+        }
+
         private async Task SeenAsync(KioskDevice device, int? locationId)
         {
             var now = _now();

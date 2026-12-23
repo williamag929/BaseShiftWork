@@ -24,6 +24,7 @@ public class KioskAccessFilterTests
     private async Task<IActionResult?> Run(KioskAccess answer, string? key = "k", string? authorization = null, string[]? headers = null)
     {
         _devices.Setup(d => d.CheckAsync("company-a", key, It.IsAny<System.Security.Claims.ClaimsPrincipal>(), 3)).ReturnsAsync(answer);
+        _devices.Setup(d => d.IdOfKeyAsync("k")).ReturnsAsync(5);
         var http = _lastRequest = new DefaultHttpContext();
         if (key != null) http.Request.Headers[KioskKeyFilter.Header] = headers ?? new[] { key };
         if (authorization != null) http.Request.Headers.Authorization = authorization;
@@ -59,7 +60,7 @@ public class KioskAccessFilterTests
     {
         await Run(KioskAccess.Allowed, key);
 
-        Assert.Equal(expected, _lastRequest!.Items.ContainsKey(KioskKeyFilter.ActivatedTablet));
+        Assert.Equal(expected ? (object)5 : null, _lastRequest!.Items[KioskKeyFilter.ActivatedTablet]);
     }
 
     [Fact]

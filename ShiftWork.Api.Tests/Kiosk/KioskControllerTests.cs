@@ -145,7 +145,7 @@ public class KioskControllerTests
     public async Task ClockFromKiosk_TellsTheServiceWhetherAnActivatedTabletIsCalling(bool activated)
     {
         var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
-        if (activated) http.Items[ShiftWork.Api.Authorization.KioskKeyFilter.ActivatedTablet] = true;
+        if (activated) http.Items[ShiftWork.Api.Authorization.KioskKeyFilter.ActivatedTablet] = 5;
         _sut.ControllerContext = new ControllerContext { HttpContext = http };
         var request = new KioskClockRequest { PersonId = 1, EventType = "ClockIn" };
 

@@ -183,7 +183,7 @@ public class KioskAdminPasswordTests : IDisposable
         if (activatedTablet)
         {
             http.Request.Headers[KioskKeyFilter.Header] = "a-key";
-            http.Items[KioskKeyFilter.ActivatedTablet] = true;
+            http.Items[KioskKeyFilter.ActivatedTablet] = 5;
         }
         return new KioskController(kiosk ?? new Mock<IKioskService>().Object, new ConfigurationBuilder().Build(), settings.Object,
             new Mock<ILocationService>().Object, new Mock<IBulletinService>().Object, new Mock<ISafetyService>().Object,

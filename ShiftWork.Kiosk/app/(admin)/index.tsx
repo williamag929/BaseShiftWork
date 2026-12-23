@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -21,7 +21,8 @@ import { useTranslation } from '@/i18n';
 import { OutboxStatusCard } from '@/components/OutboxStatusCard';
 import { outbox } from '@/services/outbox';
 import { startOver } from '@/services/startOver';
-import { openAdmin } from '@/services/adminAccess';
+import { openAdmin, tabletRefusal } from '@/services/adminAccess';
+import { watchAdminIdle } from '@/services/adminLock';
 import type { KioskLocation } from '@/types';
 
 const ACCESS_ERRORS = {
@@ -29,6 +30,7 @@ const ACCESS_ERRORS = {
   not_set: 'kiosk_app.admin_no_password',
   too_many: 'kiosk_app.admin_too_many',
   not_activated: 'kiosk_app.admin_needs_activation',
+  key_refused: 'kiosk_app.admin_key_refused',
   no_connection: 'kiosk_app.admin_no_connection',
   failed: 'kiosk_app.admin_failed',
 } as const;
@@ -46,12 +48,38 @@ export default function AdminScreen() {
   const [authError, setAuthError] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<KioskLocation | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const unlocked = useRef(false);
+  const idle = useRef<ReturnType<typeof watchAdminIdle> | null>(null);
+  const open = step !== 'password';
 
-  const { data: locations = [], isLoading: locationsLoading, isError: locationsFailed, refetch } = useQuery({
+  useEffect(() => {
+    unlocked.current = open;
+    if (!open) return undefined;
+    idle.current = watchAdminIdle(() => {
+      // Also read by a confirmation that was left on screen.
+      unlocked.current = false;
+      setStep('password');
+      setPassword('');
+      setSelectedLocation(null);
+      setSaveFailed(false);
+    });
+    return () => idle.current?.stop();
+  }, [open]);
+
+  const { data: locations = [], isLoading: locationsLoading, isError: locationsFailed, error: locationsError, refetch } = useQuery({
     queryKey: ['kiosk-locations', companyId],
     queryFn: () => kioskService.getLocations(companyId),
     enabled: step === 'changeLocation',
   });
+
+  const activeLocations = locations.filter((loc) => loc.isActive);
+  const refusal = tabletRefusal(locationsError);
+  const locationsProblem = locationsFailed
+    ? t(refusal ? ACCESS_ERRORS[refusal] : 'kiosk_app.locations_failed')
+    : activeLocations.length === 0
+      ? t('kiosk_app.no_locations')
+      : null;
 
   const handleVerifyPassword = useCallback(async () => {
     if (!password.trim()) return;
@@ -75,6 +103,7 @@ export default function AdminScreen() {
   const handleChangeLocation = useCallback(async () => {
     if (!selectedLocation) return;
     setSaving(true);
+    setSaveFailed(false);
     try {
       await enroll({
         companyId,
@@ -85,6 +114,7 @@ export default function AdminScreen() {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace('/(kiosk)');
     } catch {
+      setSaveFailed(true);
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setSaving(false);
@@ -95,11 +125,11 @@ export default function AdminScreen() {
     await startOver(outbox, async () => {
       await resetDevice();
       router.replace('/(setup)');
-    }, t);
+    }, t, { always: true, allowed: () => unlocked.current });
   }, [resetDevice, router, t]);
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} onTouchStart={() => idle.current?.touched()}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.closeBtn}>
           <Ionicons name="close" size={28} color={colors.text} />
@@ -107,7 +137,12 @@ export default function AdminScreen() {
         <Text style={styles.title}>{t('kiosk_app.admin_settings')}</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        onScroll={() => idle.current?.touched()}
+        scrollEventThrottle={1000}
+      >
 
         {/* ── Step 1: Password gate ── */}
         {step === 'password' && (
@@ -184,16 +219,16 @@ export default function AdminScreen() {
 
             {locationsLoading ? (
               <ActivityIndicator color={colors.primary} size="large" style={{ marginTop: spacing.xl }} />
-            ) : locationsFailed ? (
+            ) : locationsProblem ? (
               <>
-                <Text style={styles.error}>{t('kiosk_app.locations_failed')}</Text>
+                <Text style={styles.error}>{locationsProblem}</Text>
                 <Pressable style={styles.primaryBtn} onPress={() => void refetch()} accessibilityRole="button">
                   <Text style={styles.primaryBtnText}>{t('kiosk_app.retry')}</Text>
                 </Pressable>
               </>
             ) : (
               <>
-                {locations.filter((loc) => loc.isActive).map((loc) => (
+                {activeLocations.map((loc) => (
                   <Pressable
                     key={loc.locationId}
                     style={({ pressed }) => [
@@ -216,6 +251,8 @@ export default function AdminScreen() {
                     )}
                   </Pressable>
                 ))}
+
+                {saveFailed && <Text style={styles.error}>{t('kiosk_app.site_save_failed')}</Text>}
 
                 <Pressable
                   style={({ pressed }) => [
