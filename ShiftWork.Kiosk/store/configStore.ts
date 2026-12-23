@@ -4,7 +4,7 @@ import { kioskService } from '@/services/kiosk.service';
 import { STRICT_DEFAULT_CONFIG } from '@/services/punchFlow';
 import { getJson, setJson } from '@/utils/localStore';
 
-const cacheKey = (companyId: string, locationId: number) =>
+export const configCacheKey = (companyId: string, locationId: number) =>
   `kiosk_config_v1_${companyId}_${locationId}`;
 
 interface ConfigState {
@@ -21,7 +21,7 @@ export const useConfigStore = create<ConfigState>((set) => ({
 
   loadCached: async (companyId, locationId) => {
     set({ config: STRICT_DEFAULT_CONFIG });
-    const cached = await getJson<KioskConfig>(cacheKey(companyId, locationId));
+    const cached = await getJson<KioskConfig>(configCacheKey(companyId, locationId));
     if (cached) set({ config: cached });
   },
 
@@ -29,7 +29,7 @@ export const useConfigStore = create<ConfigState>((set) => ({
     try {
       const config = await kioskService.getConfig(companyId, locationId);
       set({ config });
-      await setJson(cacheKey(companyId, locationId), config).catch(() => undefined);
+      await setJson(configCacheKey(companyId, locationId), config).catch(() => undefined);
     } catch {
       // Offline or server error: keep the cached (or strict) config.
     }

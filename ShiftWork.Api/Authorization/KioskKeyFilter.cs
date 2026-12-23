@@ -17,6 +17,8 @@ namespace ShiftWork.Api.Authorization
     public sealed class KioskKeyFilter : IAsyncAuthorizationFilter
     {
         public const string Header = "X-Kiosk-Key";
+        /// <summary>HttpContext item set when the call came with the key of an activated tablet.</summary>
+        public const string ActivatedTablet = "kiosk.activated-tablet";
 
         private readonly IKioskDeviceService _devices;
 
@@ -27,7 +29,10 @@ namespace ShiftWork.Api.Authorization
             var http = context.HttpContext;
             var companyId = context.RouteData.Values["companyId"]?.ToString() ?? string.Empty;
             int? locationId = int.TryParse(http.Request.Query["locationId"], out var site) ? site : null;
-            context.Result = Refusal(await _devices.CheckAsync(companyId, http.Request.Headers[Header].FirstOrDefault(), http.User, locationId), http);
+            var key = http.Request.Headers[Header].FirstOrDefault();
+            var access = await _devices.CheckAsync(companyId, key, http.User, locationId);
+            if (access == KioskAccess.Allowed && !string.IsNullOrEmpty(key)) http.Items[ActivatedTablet] = true;
+            context.Result = Refusal(access, http);
         }
 
         public static IActionResult? Refusal(KioskAccess access, HttpContext http) => access switch

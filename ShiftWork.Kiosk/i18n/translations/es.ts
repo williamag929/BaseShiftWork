@@ -1604,6 +1604,8 @@ export default {
     "tablet_activation_required": "Tu empresa solo permite tabletas activadas. Los fichajes sin enviar se quedan en ella y se aceptan hasta 7 días después de hechos. Escribe un código nuevo para continuar.",
     "refused_title": "No se aceptaron {{count}} fichajes. Avisa a tu supervisor.",
     "refused_in": "Entrada",
+    "pin_checked_later": "Sin conexión: tu PIN se revisará más tarde.",
+    "pin_no_key": "Tu fichaje no quedó registrado: esta tableta no está lista. Conéctala a internet e inténtalo de nuevo, o avisa a tu supervisor.",
     "refused_out": "Salida",
     "start_over_title": "¿Empezar de nuevo?",
     "start_over_lose": "Hay {{count}} fichajes sin enviar. Si empiezas de nuevo se pierden.",

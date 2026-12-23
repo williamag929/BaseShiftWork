@@ -15,7 +15,12 @@ export interface OutboxEntry {
   /** ISO timestamp of the real tap. */
   eventDate: string;
   geoLocation?: string;
+  /** Saved by earlier builds; sealed or dropped as soon as possible. */
   pin?: string;
+  /** The sealed PIN, see pinProof.ts. */
+  pinProof?: string;
+  /** The server asked for this person's punches to be sent later. */
+  waiting?: boolean;
   answers?: KioskAnswer[];
   photoUri?: string;
   photoUrl?: string;
@@ -35,8 +40,11 @@ export interface OutboxEntry {
 
 export type NewPunch = Pick<
   OutboxEntry,
-  'companyId' | 'personId' | 'eventType' | 'locationId' | 'kioskDevice' | 'geoLocation' | 'pin' | 'answers' | 'photoUri'
->;
+  'companyId' | 'personId' | 'eventType' | 'locationId' | 'kioskDevice' | 'geoLocation' | 'answers' | 'photoUri'
+> & {
+  /** Seals the PIN for the id and time the punch gets, so the PIN itself is never stored. */
+  sealPin?: (punch: { eventLogId: string; eventDate: string }) => string;
+};
 
 export interface OutboxDeps {
   load(): Promise<OutboxEntry[]>;
@@ -49,6 +57,8 @@ export interface OutboxDeps {
   canSend?(): boolean;
   /** The company this tablet belongs to now. */
   companyId?(): string;
+  /** A proof for a PIN that an earlier build saved in clear, when the site's key is known. */
+  sealPin?(entry: OutboxEntry): Promise<string | undefined>;
 }
 
 /** A punch that was sent but whose effect the cached employee list may not show yet. */
@@ -127,15 +137,20 @@ export class Outbox {
   async init(): Promise<void> {
     const loaded = await this.deps.load();
     this.entries = loaded.map((e) => (e.status === 'sending' ? { ...e, status: 'pending' as const } : e));
+    await this.sealSaved();
     this.publish();
   }
 
   async enqueue(punch: NewPunch): Promise<{ eventLogId: string; eventDate: string }> {
     const now = this.deps.now();
+    const { sealPin, ...rest } = punch;
+    const eventLogId = this.deps.newId();
+    const eventDate = new Date(now).toISOString();
     const entry: OutboxEntry = {
-      ...punch,
-      eventLogId: this.deps.newId(),
-      eventDate: new Date(now).toISOString(),
+      ...rest,
+      pinProof: sealPin?.({ eventLogId, eventDate }),
+      eventLogId,
+      eventDate,
       photoAttempts: 0,
       status: 'pending',
       holdUntil: now + UNDO_HOLD_MS,
@@ -174,22 +189,33 @@ export class Outbox {
     await this.persist();
   }
 
-  /** Sends due entries oldest first. Stops at the first transient failure to keep order. */
+  /**
+   * Sends due entries oldest first. Stops at the first transient failure to keep order. A person the server told
+   * to wait holds up only their own punches.
+   */
   async drain(): Promise<void> {
     if (this.draining) return;
     this.draining = true;
     try {
+      await this.sealSaved();
+      const waiting = new Set<number>();
       for (const id of this.entries.map((e) => e.eventLogId)) {
         const entry = this.entries.find((e) => e.eventLogId === id);
         if (!entry || entry.status !== 'pending') continue;
         if (this.deps.canSend && !this.deps.canSend()) break;
         // Left from before the tablet changed company: its key can't send it, so it must not block.
         if (this.deps.companyId && entry.companyId !== this.deps.companyId()) continue;
+        if (waiting.has(entry.personId)) continue;
         const now = this.deps.now();
+        if (entry.waiting && now < entry.nextAttemptAt) {
+          waiting.add(entry.personId);
+          continue;
+        }
         // Not due yet: everything behind it is newer, so wait too. This keeps punches in order.
         if (now < entry.holdUntil || now < entry.nextAttemptAt) break;
         const ok = await this.sendOne(entry);
         if (!ok) break;
+        if (this.entries.some((e) => e.eventLogId === id && e.waiting)) waiting.add(entry.personId);
       }
     } finally {
       this.draining = false;
@@ -227,6 +253,7 @@ export class Outbox {
         this.patch(entry.eventLogId, { photoUrl });
       } catch (err) {
         const attempts = entry.photoAttempts + 1;
+        if (await this.toldToWait(entry, err)) return true;
         if (isKeyError(err)) {
           this.retryLater(entry, err, {});
           await this.persist();
@@ -252,6 +279,7 @@ export class Outbox {
         geoLocation: entry.geoLocation,
         answers: entry.answers,
         pin: entry.pin,
+        pinProof: entry.pinProof,
         eventLogId: entry.eventLogId,
         eventDate: entry.eventDate,
         photoUrl: photoFailed ? undefined : photoUrl,
@@ -272,13 +300,39 @@ export class Outbox {
       return true;
     } catch (err) {
       if (isPermanentError(err)) {
-        this.patch(entry.eventLogId, { status: 'failed', failedAt: this.deps.now(), lastError: errorMessage(err), pin: undefined });
+        this.patch(entry.eventLogId, {
+          status: 'failed', failedAt: this.deps.now(), lastError: errorMessage(err),
+          pin: undefined, pinProof: undefined,
+        });
         await this.persist();
         return true; // a permanently failed punch must not block the ones behind it
       }
+      if (await this.toldToWait(entry, err)) return true;
       this.retryLater(entry, err, {});
       await this.persist();
       return false;
+    }
+  }
+
+  /** A 429 keeps the punch for as long as the server says, without counting against it. */
+  private async toldToWait(entry: OutboxEntry, err: unknown): Promise<boolean> {
+    const response = (err as { response?: { status?: number; headers?: Record<string, string> } })?.response;
+    if (response?.status !== 429) return false;
+    const seconds = Number(response.headers?.['retry-after']) || 60;
+    this.patch(entry.eventLogId, {
+      status: 'pending', waiting: true, nextAttemptAt: this.deps.now() + seconds * 1000, lastError: errorMessage(err),
+    });
+    await this.persist();
+    return true;
+  }
+
+  private async sealSaved(): Promise<void> {
+    if (!this.deps.sealPin) return;
+    for (const entry of this.entries.filter((e) => e.pin)) {
+      const pinProof = await this.deps.sealPin(entry).catch(() => undefined);
+      if (!pinProof) continue;
+      this.patch(entry.eventLogId, { pin: undefined, pinProof });
+      await this.persist();
     }
   }
 
@@ -288,6 +342,7 @@ export class Outbox {
     this.patch(entry.eventLogId, {
       ...extra,
       status: 'pending',
+      waiting: false,
       attempts,
       nextAttemptAt: this.deps.now() + backoff,
       lastError: errorMessage(err),

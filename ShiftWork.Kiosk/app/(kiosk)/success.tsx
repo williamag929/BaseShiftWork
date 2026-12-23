@@ -26,6 +26,7 @@ export default function SuccessScreen() {
   const clockType = useSessionStore((s) => s.clockType);
   const eventLogId = useSessionStore((s) => s.eventLogId);
   const commitError = useSessionStore((s) => s.commitError);
+  const pinUnchecked = useSessionStore((s) => s.pinUnchecked);
   const resetSession = useSessionStore((s) => s.reset);
 
   const [undone, setUndone] = useState(false);
@@ -166,6 +167,7 @@ export default function SuccessScreen() {
           <>
             <Text style={styles.label}>{label}</Text>
             <Text style={styles.time}>{eventTime}</Text>
+            {pinUnchecked && <Text style={styles.label}>{t('kiosk_app.pin_checked_later')}</Text>}
             {canUndo && (
             <Pressable
               style={({ pressed }) => [styles.undoBtn, pressed && { opacity: 0.7 }]}

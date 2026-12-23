@@ -54,6 +54,8 @@ services:
       JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env (openssl rand -base64 48)}"
       # Optional. The key before the current one, for the 30 days after changing it.
       JWT_SECRET_KEY_PREVIOUS: "${JWT_SECRET_KEY_PREVIOUS:-}"
+      # Optional. Encrypts the tablets' PIN keys; without it a key derived from JWT_SECRET_KEY is used.
+      KIOSK_KEY_SECRET: "${KIOSK_KEY_SECRET:-}"
       # Optional. Proxies in front of the API, as addresses or ranges separated by commas.
       TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
       # Email (SMTP)

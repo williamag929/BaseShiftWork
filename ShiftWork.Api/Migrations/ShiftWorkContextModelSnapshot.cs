@@ -1489,6 +1489,28 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("KioskDevices", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.KioskPinKey", b =>
+                {
+                    b.Property<string>("CompanyId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("PrivateKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.HasKey("CompanyId");
+
+                    b.ToTable("KioskPinKeys", (string)null);
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.KioskQuestion", b =>
                 {
                     b.Property<int>("KioskQuestionId")
@@ -1526,6 +1548,100 @@ namespace ShiftWork.Api.Migrations
                     b.HasKey("KioskQuestionId");
 
                     b.ToTable("KioskQuestions", (string)null);
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.KioskRefusedPunch", b =>
+                {
+                    b.Property<int>("KioskRefusedPunchId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("KioskRefusedPunchId"));
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("AcceptedByCompanyUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("AcceptedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<int?>("AcceptedByPersonId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AnswersJson")
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime>("EventDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid>("EventLogId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("GeoLocation")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("KioskDevice")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PersonId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Tablet")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.HasKey("KioskRefusedPunchId");
+
+                    b.HasIndex("CompanyId", "EventLogId")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "PersonId", "RecordedAt");
+
+                    b.ToTable("KioskRefusedPunches", (string)null);
                 });
 
             modelBuilder.Entity("ShiftWork.Api.Models.Location", b =>
@@ -1616,6 +1732,9 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<bool>("RequirePin")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("RequirePinSince")
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Settings")
                         .HasColumnType("text")
@@ -1861,6 +1980,9 @@ namespace ShiftWork.Api.Migrations
                     b.Property<string>("Pin")
                         .HasColumnType("text")
                         .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime?>("PinChangedAt")
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("PreferredLanguage")
                         .HasColumnType("text")
@@ -3142,6 +3264,24 @@ namespace ShiftWork.Api.Migrations
                 });
 
             modelBuilder.Entity("ShiftWork.Api.Models.KioskDevice", b =>
+                {
+                    b.HasOne("ShiftWork.Api.Models.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.KioskPinKey", b =>
+                {
+                    b.HasOne("ShiftWork.Api.Models.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.KioskRefusedPunch", b =>
                 {
                     b.HasOne("ShiftWork.Api.Models.Company", null)
                         .WithMany()

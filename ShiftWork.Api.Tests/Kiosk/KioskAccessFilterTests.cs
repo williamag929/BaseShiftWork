@@ -17,11 +17,12 @@ namespace ShiftWork.Api.Tests.Kiosk;
 public class KioskAccessFilterTests
 {
     private readonly Mock<IKioskDeviceService> _devices = new();
+    private HttpContext? _lastRequest;
 
     private async Task<IActionResult?> Run(KioskAccess answer, string? key = "k", string? authorization = null)
     {
         _devices.Setup(d => d.CheckAsync("company-a", key, It.IsAny<System.Security.Claims.ClaimsPrincipal>(), 3)).ReturnsAsync(answer);
-        var http = new DefaultHttpContext();
+        var http = _lastRequest = new DefaultHttpContext();
         if (key != null) http.Request.Headers[KioskKeyFilter.Header] = key;
         if (authorization != null) http.Request.Headers.Authorization = authorization;
         http.Request.QueryString = new QueryString("?locationId=3");
@@ -48,6 +49,16 @@ public class KioskAccessFilterTests
     [Fact]
     public async Task AnExpiredSessionWithoutAKey_Is401() =>
         Assert.Equal(401, Assert.IsType<ObjectResult>(await Run(KioskAccess.ActivationRequired, key: null, authorization: "Bearer expired")).StatusCode);
+
+    [Theory]
+    [InlineData("k", true)]
+    [InlineData(null, false)]
+    public async Task MarksARequestThatCameWithATabletKey(string? key, bool expected)
+    {
+        await Run(KioskAccess.Allowed, key);
+
+        Assert.Equal(expected, _lastRequest!.Items.ContainsKey(KioskKeyFilter.ActivatedTablet));
+    }
 
     [Fact]
     public void EveryAnonymousKioskEndpointOfACompany_ChecksTheTabletKey()

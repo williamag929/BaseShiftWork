@@ -380,7 +380,7 @@ public class ClockInOutIntegrationTests : IDisposable
     [Fact]
     public async Task Isolation_Kiosk_CannotUseAnotherCompanysSite()
     {
-        await Assert.ThrowsAsync<ArgumentException>(
+        await Assert.ThrowsAsync<KioskPunchRejectedException>(
             () => Kiosk().ClockFromKioskAsync(CoA, KioskPunch(AnaId, "clockin", SiteB, AnaPin)));
         Assert.Equal(0, await EventCount(AnaId));
     }

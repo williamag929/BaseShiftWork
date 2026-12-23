@@ -4,6 +4,14 @@ jest.mock('../outbox', () => ({
 jest.mock('../geo.service', () => ({
   getLastKnownGeo: jest.fn(),
 }));
+let mockPinKey: string | undefined = 'server-key';
+jest.mock('@/store/configStore', () => ({
+  useConfigStore: { getState: () => ({ config: { pinPublicKey: mockPinKey } }) },
+}));
+jest.mock('../pinProof', () => ({
+  sealPin: (key: string, p: { eventLogId: string; personId: number; eventType: string; eventDate: string; locationId?: number }) =>
+    `${key}:${p.eventLogId}:${p.personId}:${p.eventType}:${p.eventDate}:${p.locationId}`,
+}));
 jest.mock('@/store/deviceStore', () => ({
   useDeviceStore: {
     getState: () => ({ companyId: 'co-1', locationId: 3, kioskDeviceId: 'kiosk-1' }),
@@ -25,6 +33,7 @@ const ben = { personId: 8, name: 'Ben' };
 beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers();
+  mockPinKey = 'server-key';
   let n = 0;
   enqueue.mockImplementation(async () => ({ eventLogId: `e${++n}`, eventDate: 'x' }));
   geo.mockReturnValue('40.1,-73.9');
@@ -49,10 +58,26 @@ describe('commitPunch', () => {
       locationId: 3,
       kioskDevice: 'kiosk-1',
       geoLocation: '40.1,-73.9',
-      pin: '1234',
+      sealPin: expect.any(Function),
       answers,
       photoUri: 'file:///p.jpg',
     });
+  });
+
+  it('hands the outbox a way to seal the PIN, not the PIN', async () => {
+    await commitPunch({ employee: ana, eventType: 'ClockIn', pin: '8317' });
+
+    const call = enqueue.mock.calls[0][0];
+    expect(JSON.stringify(call)).not.toContain('8317');
+    expect(call.sealPin({ eventLogId: 'e9', eventDate: 't' })).toBe('server-key:e9:7:ClockIn:t:3');
+  });
+
+  it('does not record a punch whose PIN it cannot seal', async () => {
+    mockPinKey = undefined;
+
+    await expect(commitPunch({ employee: ana, eventType: 'ClockIn', pin: '8317' })).rejects.toThrow();
+
+    expect(enqueue).not.toHaveBeenCalled();
   });
 
   it('leaves out the location and pin when there are none', async () => {
@@ -62,7 +87,7 @@ describe('commitPunch', () => {
 
     const call = enqueue.mock.calls[0][0];
     expect(call.geoLocation).toBeUndefined();
-    expect(call.pin).toBeUndefined();
+    expect(call.sealPin).toBeUndefined();
     expect(call.photoUri).toBeUndefined();
   });
 

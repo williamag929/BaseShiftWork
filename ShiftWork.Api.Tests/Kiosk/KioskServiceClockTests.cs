@@ -134,7 +134,7 @@ public class KioskServiceClockTests : IDisposable
     {
         var request = Request();
         request.EventDate = DateTime.UtcNow.AddDays(-8);
-        await Assert.ThrowsAsync<ArgumentException>(() => Sut(false).ClockFromKioskAsync(CompanyId, request));
+        await Assert.ThrowsAsync<KioskPunchRejectedException>(() => Sut(false).ClockFromKioskAsync(CompanyId, request));
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public class KioskServiceClockTests : IDisposable
     {
         var request = Request();
         request.EventDate = DateTime.UtcNow.AddMinutes(10);
-        await Assert.ThrowsAsync<ArgumentException>(() => Sut(false).ClockFromKioskAsync(CompanyId, request));
+        await Assert.ThrowsAsync<KioskPunchRejectedException>(() => Sut(false).ClockFromKioskAsync(CompanyId, request));
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public class KioskServiceClockTests : IDisposable
     [Fact]
     public async Task WithEnforcement_ALocationFromAnotherCompany_IsRejected()
     {
-        await Assert.ThrowsAsync<ArgumentException>(
+        await Assert.ThrowsAsync<KioskPunchRejectedException>(
             () => Sut(true).ClockFromKioskAsync(CompanyId, Request(locationId: 12)));
     }
 }

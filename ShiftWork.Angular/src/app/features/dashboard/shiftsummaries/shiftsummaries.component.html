@@ -14,6 +14,8 @@
   </div>
 
   <div class="content-wrapper">
+    <app-refused-punches *ngIf="activeCompany" [companyId]="activeCompany.companyId" />
+
     <!-- Filters Card -->
     <div class="filters-card">
       <div class="card-header">

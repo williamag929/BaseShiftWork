@@ -1,0 +1,85 @@
+import { TestBed } from '@angular/core/testing';
+import { ToastrService } from 'ngx-toastr';
+import { of, throwError } from 'rxjs';
+import { KioskDeviceService, RefusedPunch } from 'src/app/core/services/kiosk-device.service';
+import { PermissionService } from 'src/app/core/services/permission.service';
+import { RefusedPunchesComponent } from './refused-punches.component';
+
+describe('RefusedPunchesComponent', () => {
+  const punch: RefusedPunch = {
+    kioskRefusedPunchId: 4, personId: 7, personName: 'Ana', eventType: 'clockin', reason: 'wrong_pin',
+    eventDate: '2026-12-23T13:05:00Z', localTime: '2026-12-23T08:05', locationName: 'Yard',
+  };
+  let api: jasmine.SpyObj<KioskDeviceService>;
+
+  const page = (items: RefusedPunch[], total = items.length) => of({ items, total });
+
+  function create(list = page([punch]), canReview = true) {
+    api = jasmine.createSpyObj<KioskDeviceService>('KioskDeviceService', ['refusedPunches', 'markReviewed', 'acceptRefused']);
+    api.refusedPunches.and.returnValue(list);
+    api.markReviewed.and.returnValue(of(undefined));
+    api.acceptRefused.and.returnValue(of(undefined));
+    TestBed.configureTestingModule({
+      imports: [RefusedPunchesComponent],
+      providers: [
+        { provide: KioskDeviceService, useValue: api },
+        { provide: PermissionService, useValue: { hasPermission: () => canReview } },
+        { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['error']) },
+      ],
+    });
+    const fixture = TestBed.createComponent(RefusedPunchesComponent);
+    fixture.componentRef.setInput('companyId', 'co-1');
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows who tried to clock, when at the site, where and why it was not accepted', () => {
+    const { el } = create();
+
+    expect(api.refusedPunches).toHaveBeenCalledWith('co-1', 1);
+    for (const text of ['Ana', 'Clock in', '8:05', 'Yard', 'Wrong PIN']) expect(el.textContent).toContain(text);
+  });
+
+  it('takes a punch off the list once the office has looked at it', () => {
+    const { fixture, el } = create();
+
+    (el.querySelector('[data-test="reviewed"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(api.markReviewed).toHaveBeenCalledWith('co-1', 4);
+    expect(el.textContent).not.toContain('Ana');
+  });
+
+  it('accepts a punch as worked time and takes it off the list', () => {
+    const { fixture, el } = create();
+
+    (el.querySelector('[data-test="accept"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(api.acceptRefused).toHaveBeenCalledWith('co-1', 4, jasmine.any(String));
+    expect(el.textContent).not.toContain('Ana');
+  });
+
+  it('shows the next page when there are more', () => {
+    const { fixture, el } = create(page([punch], 2));
+    api.refusedPunches.and.returnValue(page([{ ...punch, kioskRefusedPunchId: 5, personName: 'Ben' }], 2));
+
+    (el.querySelector('[data-test="more"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(api.refusedPunches).toHaveBeenCalledWith('co-1', 2);
+    expect(el.textContent).toContain('Ana');
+    expect(el.textContent).toContain('Ben');
+    expect(el.querySelector('[data-test="more"]')).toBeNull();
+  });
+
+  it('is not there when nothing was refused, or the person may not see it', () => {
+    expect(create(page([])).el.textContent!.trim()).toBe('');
+    TestBed.resetTestingModule();
+    expect(create(throwError(() => new Error('403'))).el.textContent!.trim()).toBe('');
+  });
+
+  it('offers no button to who may not correct hours', () => {
+    expect(create(page([punch]), false).el.querySelector('[data-test="reviewed"]')).toBeNull();
+  });
+});

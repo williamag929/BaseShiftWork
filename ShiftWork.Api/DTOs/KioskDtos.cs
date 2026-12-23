@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace ShiftWork.Api.DTOs
 {
@@ -88,6 +89,8 @@ namespace ShiftWork.Api.DTOs
         public bool RequirePhoto { get; set; } = true;
         /// <summary>Kiosk questions are shown after a clock-out only.</summary>
         public bool QuestionsOnClockOutOnly { get; set; } = true;
+        /// <summary>RSA public key (base64, SubjectPublicKeyInfo) the tablet seals PINs with.</summary>
+        public string? PinPublicKey { get; set; }
     }
 
     /// <summary>
@@ -107,8 +110,16 @@ namespace ShiftWork.Api.DTOs
         public Guid? EventLogId { get; set; }
         /// <summary>When the employee actually tapped (UTC). Defaults to server time. Max 7 days old, not in the future.</summary>
         public DateTime? EventDate { get; set; }
-        /// <summary>The employee's PIN. Required at PIN sites once KioskSettings:EnforcePinOnClock is on.</summary>
+        /// <summary>The employee's PIN, sent by earlier tablet builds.</summary>
         public string? Pin { get; set; }
+        /// <summary>RSA-OAEP-SHA256 of "eventLogId|personId|pin", base64, so the tablet never keeps the PIN.</summary>
+        public string? PinProof { get; set; }
+        /// <summary>Set by the server when the call carries the key of an activated tablet.</summary>
+        [JsonIgnore]
+        public bool FromActivatedTablet { get; set; }
+        /// <summary>Set by the server: which tablet wrong PINs are counted against.</summary>
+        [JsonIgnore]
+        public string? TabletId { get; set; }
     }
 
     /// <summary>
@@ -118,6 +129,26 @@ namespace ShiftWork.Api.DTOs
     {
         public int KioskQuestionId { get; set; }
         public string AnswerText { get; set; } = string.Empty;
+    }
+
+    public record AcceptRefusedPunchRequest(string Reason);
+
+    public record KioskRefusedPageDto(List<KioskRefusedPunchDto> Items, int Total);
+
+    /// <summary>A refused tablet punch, as the office sees it.</summary>
+    public class KioskRefusedPunchDto
+    {
+        public int KioskRefusedPunchId { get; set; }
+        public int PersonId { get; set; }
+        public string PersonName { get; set; } = string.Empty;
+        public string EventType { get; set; } = string.Empty;
+        public DateTime EventDate { get; set; }
+        /// <summary>The tap in the site's own wall time (yyyy-MM-ddTHH:mm), when the site has a known time zone.</summary>
+        public string? LocalTime { get; set; }
+        public string? LocationName { get; set; }
+        public string? PhotoUrl { get; set; }
+        /// <summary>wrong_pin, no_pin, missing_pin, pin_changed, unverifiable, too_old, future or unknown_site.</summary>
+        public string Reason { get; set; } = string.Empty;
     }
 
     /// <summary>
