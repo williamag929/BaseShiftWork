@@ -74,9 +74,15 @@ namespace ShiftWork.Api.Services
                 s.Shift.ClockInId, s.Shift.ClockOutId, s.LocationId,
                 Wall(s.Shift.InUtc, zone(s.Shift.LocationId)), Wall(s.Shift.OutUtc, zone(s.Shift.LocationId)),
                 BreakOf(s), s.Shift.BreakAutoDeducted, s.Shift.WorkedMinutes, ScheduleShiftSummaryService.IssueFor(new[] { s.Shift }),
-                NotesOf(s.Shift, punches))).ToList(), corrections,
+                NotesOf(s.Shift, punches), PhotosOf(s.Shift, punches))).ToList(), corrections,
                 await AnswersAsync(companyId, shifts, zone));
         }
+
+        private static List<PunchPhotoDto> PhotosOf(WorkedShift shift, IReadOnlyDictionary<Guid, ShiftEvent> punches) =>
+            new[] { (shift.ClockInId, PunchTypes.ClockIn), (shift.ClockOutId, PunchTypes.ClockOut) }
+                .Where(p => p.Item1 is { } id && punches.ContainsKey(id))
+                .Select(p => new PunchPhotoDto(p.Item2, punches[p.Item1!.Value].PhotoUrl))
+                .ToList();
 
         // Only what a device sent and nobody has typed over: a time entered by hand is always "late".
         private static List<PunchNoteDto> NotesOf(WorkedShift shift, IReadOnlyDictionary<Guid, ShiftEvent> punches)

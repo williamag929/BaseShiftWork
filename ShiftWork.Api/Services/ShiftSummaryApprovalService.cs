@@ -11,7 +11,7 @@ using ShiftWork.Api.Models;
 
 namespace ShiftWork.Api.Services
 {
-    public record ApprovalResult(int StatusCode, string? Error)
+    public record ApprovalResult(int StatusCode, string? Error, string? Code = null)
     {
         public bool Ok => StatusCode == 200;
     }
@@ -30,9 +30,11 @@ namespace ShiftWork.Api.Services
         private readonly ShiftWorkContext _context;
         private readonly IWorkedTimeService _workedTime;
         private readonly TimeProvider _time;
+        private readonly IOwnHoursService _own;
 
-        public ShiftSummaryApprovalService(ShiftWorkContext context, IWorkedTimeService workedTime, TimeProvider time)
+        public ShiftSummaryApprovalService(ShiftWorkContext context, IWorkedTimeService workedTime, TimeProvider time, IOwnHoursService own)
         {
+            _own = own;
             _context = context;
             _workedTime = workedTime;
             _time = time;
@@ -47,8 +49,15 @@ namespace ShiftWork.Api.Services
 
             int? minutes = null;
             string? fingerprint = null;
+            var approver = actor.PersonId;
             if (request.Status == Approved)
             {
+                var own = (await _own.ForAsync(companyId, actor)).Approval(request.PersonId);
+                if (own == OwnHours.Another)
+                    return new ApprovalResult(403, "Someone else has to approve your own hours.", "own_hours");
+                // The record says it was the same person, whichever of their logins was used.
+                if (own == OwnHours.Self) approver = request.PersonId;
+
                 var day = DateOnly.FromDateTime(request.Day);
                 var shifts = await _workedTime.GetAsync(companyId, day, day, request.PersonId);
                 if (shifts.Count == 0 || HasUnfinished(shifts))
@@ -67,7 +76,7 @@ namespace ShiftWork.Api.Services
             }
 
             row.Status = request.Status;
-            row.ApprovedBy = actor.PersonId;
+            row.ApprovedBy = approver;
             row.ApprovedByCompanyUserId = actor.CompanyUserId;
             row.ApprovedAt = request.Status == Approved ? _time.GetUtcNow().UtcDateTime : null;
             row.ApprovedMinutes = minutes;
