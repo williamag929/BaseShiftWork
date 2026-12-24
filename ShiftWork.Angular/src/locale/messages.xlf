@@ -5883,6 +5883,9 @@ Option C</source>
       <trans-unit id="account.delete.closes" datatype="html">
         <source>You are the only person in <x id="COMPANY"/>. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</source>
       </trans-unit>
+      <trans-unit id="account.delete.records_title" datatype="html">
+        <source>Records that will be erased</source>
+      </trans-unit>
       <trans-unit id="account.delete.check_again" datatype="html">
         <source>Check again</source>
       </trans-unit>

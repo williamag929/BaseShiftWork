@@ -17,6 +17,17 @@
       <p class="reason" i18n="@@account.delete.closes">You are the only person in {{ closing // i18n(ph="company") }}. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</p>
     }
 
+    @if (preview.records?.length) {
+      <section>
+        <h2 i18n="@@account.delete.records_title">Records that will be erased</h2>
+        <ul>
+          @for (record of preview.records; track $index) {
+            <li>{{ record.name }} ({{ record.companyName }})</li>
+          }
+        </ul>
+      </section>
+    }
+
     <app-deletion-facts></app-deletion-facts>
 
     @if (preview.blockers.length) {

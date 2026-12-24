@@ -16,6 +16,8 @@ export interface SecondStepNeeded { secondStep: true; ticket: string }
 export interface DeletionPreview {
   secondStepOn: boolean; companies: string[]; closingCompanies: string[];
   blockers: { code: 'clocked_in' | 'only_admin'; companyName: string }[];
+  /** The employee records that would be erased, when there is more than one. */
+  records?: { name: string; companyName: string }[];
 }
 export interface AccountDevice { sessionId: string; client: string; device: string | null; createdAt: string; lastUsedAt: string; current: boolean }
 

@@ -81,8 +81,12 @@ namespace ShiftWork.Api.Services.Accounts
             var account = await _db.Users.FindAsync(accountId);
             if (account == null) return AccountResult.WrongSignIn;
             var plan = await PlanAsync(accountId);
+            var records = plan.Companies
+                .SelectMany(c => plan.People.Where(p => p.CompanyId == c.CompanyId).OrderBy(p => p.PersonId).Select(p => new DeletionRecord(p.Name, c.Name)))
+                .ToList();
             return AccountResult.Ok(new DeletionPreview(account.TwoFactorEnabled,
-                plan.Companies.Select(c => c.Name).ToList(), plan.Closing.Select(c => c.Name).ToList(), plan.Blockers));
+                plan.Companies.Select(c => c.Name).ToList(), plan.Closing.Select(c => c.Name).ToList(), plan.Blockers,
+                records.Count > 1 ? records : new()));
         }
 
         public async Task<AccountResult> DeleteAsync(Guid accountId, string password, string? code)
@@ -126,7 +130,7 @@ namespace ShiftWork.Api.Services.Accounts
                 _db.PendingDepartureNotices.AddRange(plan.People
                     .Where(p => p.Status != Inactive && !p.IsSandbox && plan.Closing.All(c => c.CompanyId != p.CompanyId))
                     .Select(p => new { p.CompanyId, p.Name }).Distinct()
-                    .Select(p => new PendingDepartureNotice { CompanyId = p.CompanyId, Name = p.Name, CreatedAt = Now }));
+                    .Select(p => new PendingDepartureNotice { CompanyId = p.CompanyId, Name = p.Name, CreatedAt = Now, NextAttemptAt = Now }));
                 await _db.SaveChangesAsync();
                 await transaction.CommitAsync();
             }
@@ -146,10 +150,6 @@ namespace ShiftWork.Api.Services.Accounts
             var people = await _db.Persons.AsNoTracking().Where(p => p.AccountId == accountId).ToListAsync();
             var users = await _db.CompanyUsers.AsNoTracking().Where(u => u.AccountId == accountId).ToListAsync();
             var ids = people.Select(p => p.CompanyId).Concat(users.Select(u => u.CompanyId)).Distinct().ToList();
-            // A second record of theirs that was never linked, told by the address they proved is theirs.
-            var account = await _db.Users.AsNoTracking().Where(a => a.Id == accountId).Select(a => new { a.Email, a.EmailConfirmed }).FirstOrDefaultAsync();
-            if (account is { EmailConfirmed: true, Email: { Length: > 0 } address })
-                people.AddRange(await _db.Persons.AsNoTracking().Where(p => p.AccountId == null && p.Email == address && ids.Contains(p.CompanyId)).ToListAsync());
             var companies = (await _db.Companies.AsNoTracking().Where(c => ids.Contains(c.CompanyId)).ToListAsync())
                 .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
             var closing = new List<Company>();
@@ -163,7 +163,7 @@ namespace ShiftWork.Api.Services.Accounts
                 }
 
                 if (company.ClosedAt != null || !await IsTheOnlyAdminAsync(company.CompanyId, accountId)) continue;
-                if (await HasOtherPeopleAsync(company.CompanyId, accountId, people.Select(p => p.PersonId).ToList())) blockers.Add(new DeletionBlocker("only_admin", company.Name));
+                if (await HasOtherPeopleAsync(company.CompanyId, accountId)) blockers.Add(new DeletionBlocker("only_admin", company.Name));
                 else closing.Add(company);
             }
             return new Plan(people, users, companies, closing, blockers);
@@ -190,9 +190,10 @@ namespace ShiftWork.Api.Services.Accounts
             }
         }
 
-        private async Task<bool> HasOtherPeopleAsync(string companyId, Guid accountId, List<int> theirs)
+        // A record linked to no account is somebody else, whatever address it was registered with.
+        private async Task<bool> HasOtherPeopleAsync(string companyId, Guid accountId)
         {
-            if (await _db.Persons.AnyAsync(p => p.CompanyId == companyId && p.Status != Inactive && !p.IsSandbox && !theirs.Contains(p.PersonId) && (p.AccountId == null || p.AccountId != accountId)))
+            if (await _db.Persons.AnyAsync(p => p.CompanyId == companyId && p.Status != Inactive && !p.IsSandbox && (p.AccountId == null || p.AccountId != accountId)))
                 return true;
             // Somebody only invited has never signed in, so there is nobody to leave without a company.
             var others = await _db.CompanyUsers.AsNoTracking()
@@ -312,10 +313,11 @@ namespace ShiftWork.Api.Services.Accounts
                         .SetProperty(p => p.Floor, (string?)null).SetProperty(p => p.Pin, (string?)null).SetProperty(p => p.PhotoUrl, (string?)null)
                         .SetProperty(p => p.PasswordHash, (string?)null).SetProperty(p => p.AccountId, (Guid?)null)
                         .SetProperty(p => p.PreferredLanguage, (string?)null).SetProperty(p => p.StatusShiftWork, (string?)null).SetProperty(p => p.ErasedAt, (DateTime?)now)
+                        .SetProperty(p => p.ReturnedAt, (DateTime?)null)
                         .SetProperty(p => p.Status, Inactive).SetProperty(p => p.LastUpdatedAt, (DateTime?)now).SetProperty(p => p.LastUpdatedBy, "System"));
 
                 if (confirmed) await ReplaceEmailAsync(companyId, email, shown);
-                if (closing) await CloseAsync(companyId, email, now);
+                if (closing) await CloseAsync(companyId, now);
 
                 foreach (var personId in personIds)
                     _db.AuditHistories.Add(new AuditHistory
@@ -338,27 +340,10 @@ namespace ShiftWork.Api.Services.Accounts
             await _db.UserLogins.Where(l => l.UserId == accountId).ExecuteDeleteAsync();
             await _db.Users.Where(a => a.Id == accountId).ExecuteDeleteAsync();
 
-            await KeepSharedAsync(photoBucket, photos);
+            // Whether another record still shows a photo is looked at after the commit, with nothing locked.
             foreach (var (bucket, key) in photos.Select(k => (photoBucket, k)).Concat(documents.Select(k => (documentBucket, k))))
                 _db.PendingFileDeletions.Add(new PendingFileDeletion { Bucket = bucket, Key = key, CreatedAt = now, NextAttemptAt = now });
             await _db.SaveChangesAsync();
-        }
-
-        /// <summary>A photo another record still shows, in any company, is not the person's alone, and stays.</summary>
-        private async Task KeepSharedAsync(string bucket, HashSet<string> photos)
-        {
-            if (photos.Count == 0) return;
-            var still = new[]
-            {
-                _db.ShiftEvents.Where(e => e.PhotoUrl != null).Select(e => e.PhotoUrl),
-                _db.Persons.Where(p => p.PhotoUrl != null).Select(p => p.PhotoUrl),
-                _db.KioskRefusedPunches.Where(r => r.PhotoUrl != null).Select(r => r.PhotoUrl),
-                _db.CompanyUsers.Where(u => u.PhotoURL != null).Select(u => u.PhotoURL),
-                _db.Companies.Where(c => c.LogoUrl != null).Select(c => c.LogoUrl),
-            };
-            foreach (var links in still)
-                await foreach (var url in links.AsAsyncEnumerable())
-                    if (PhotoLinks.KeyOf(url, bucket) is { } key) photos.Remove(key);
         }
 
         /// <summary>Several records keep who did something as an email. It becomes the name.</summary>
@@ -416,11 +401,12 @@ namespace ShiftWork.Api.Services.Accounts
             }
         }
 
-        private async Task CloseAsync(string companyId, string email, DateTime now)
+        private async Task CloseAsync(string companyId, DateTime now)
         {
             await _db.Companies.Where(c => c.CompanyId == companyId).ExecuteUpdateAsync(s => s.SetProperty(c => c.ClosedAt, (DateTime?)now)
                 .SetProperty(c => c.SubscriptionStatus, c => c.StripeSubscriptionId == null ? c.SubscriptionStatus : "canceled")
-                .SetProperty(c => c.Email, c => c.Email == email ? "" : c.Email));
+                // Free for whoever signs up next: an address can have one company.
+                .SetProperty(c => c.Email, ""));
             await _db.KioskDevices.Where(d => d.CompanyId == companyId && d.RevokedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(d => d.RevokedAt, (DateTime?)now).SetProperty(d => d.CodeHash, (string?)null));
             await _db.Invitations.Where(i => i.CompanyId == companyId).ExecuteDeleteAsync();
@@ -511,12 +497,13 @@ namespace ShiftWork.Api.Services.Accounts
             {
                 var others = (await _db.Persons.AsNoTracking().Where(p => p.CompanyId == companyId && !personIds.Contains(p.PersonId) && p.Email == address)
                     .Select(p => p.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var hadByOthers = await history.AnyAsync(a => a.EntityName == nameof(Person) && a.FieldName == "Email" && a.OldValue == address && !personRecords.Contains(a.EntityId));
                 var pattern = Contains($"\"Email\":{JsonSerializer.Serialize(address)}");
                 foreach (var row in await history.Where(a => a.EntityName == nameof(Person) && a.Metadata != null && EF.Functions.ILike(EF.Functions.Collate(a.Metadata, "C"), pattern, "\\")).ToListAsync())
                 {
                     // A creation saved before it had an id. A numbered one is another record's and stays as it is.
                     var named = ValueOf(row.Metadata, "Name") ?? "";
-                    if (row.EntityId.StartsWith('-') && (ownNames.Contains(named) || others.Count == 0)) Keep(row, theirs: true);
+                    if (row.EntityId.StartsWith('-') && (ownNames.Contains(named) || (others.Count == 0 && !hadByOthers))) Keep(row, theirs: true);
                 }
             }
 

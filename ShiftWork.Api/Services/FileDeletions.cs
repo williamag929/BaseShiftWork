@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.Helpers;
+using ShiftWork.Api.Models;
 
 namespace ShiftWork.Api.Services
 {
@@ -45,13 +47,20 @@ namespace ShiftWork.Api.Services
         {
             var now = _clock.GetUtcNow().UtcDateTime;
             var due = await _db.PendingFileDeletions.Where(f => f.NextAttemptAt <= now).OrderBy(f => f.NextAttemptAt).Take(AtOnce).ToListAsync(cancel);
+            // The storage key, and whether it is a photo that another record may still show. Without a bucket the
+            // row is an address a late punch named, which proves nothing about whose file it is.
+            (string Bucket, string? Key, bool Photo) Read(PendingFileDeletion file)
+            {
+                if (file.Bucket.Length == 0) return (_bucket, PhotoLinks.KeyOf(file.Key, _bucket), true);
+                return (file.Bucket, file.Key, file.Bucket == _bucket && !file.Key.Contains('/'));
+            }
+            var shown = await ShownAsync(due.Select(Read).Where(f => f.Photo && f.Key != null).Select(f => f.Key!).ToHashSet(StringComparer.Ordinal), cancel);
             foreach (var file in due)
             {
                 try
                 {
-                    // Without a bucket it is an address a late punch named, which proves nothing about whose file it is.
-                    var (bucket, key) = file.Bucket.Length > 0 ? (file.Bucket, file.Key) : (_bucket, PhotoLinks.KeyOf(file.Key, _bucket));
-                    if (key != null && (file.Bucket.Length > 0 || !await IsShownAsync(key, cancel)))
+                    var (bucket, key, photo) = Read(file);
+                    if (key != null && !(photo && shown.Contains(key)))
                         await _s3.DeleteObjectAsync(bucket, key, cancel);
                     _db.PendingFileDeletions.Remove(file);
                 }
@@ -74,21 +83,29 @@ namespace ShiftWork.Api.Services
             return due.Count;
         }
 
-        private async Task<bool> IsShownAsync(string key, CancellationToken cancel)
+        /// <summary>Which of these photos some record still shows, in any company.</summary>
+        private async Task<HashSet<string>> ShownAsync(HashSet<string> keys, CancellationToken cancel)
         {
-            var written = Uri.EscapeDataString(key);
-            var links = new[]
-            {
-                _db.ShiftEvents.Where(e => e.PhotoUrl != null).Select(e => e.PhotoUrl!),
-                _db.KioskRefusedPunches.Where(r => r.PhotoUrl != null).Select(r => r.PhotoUrl!),
-                _db.Persons.Where(p => p.PhotoUrl != null).Select(p => p.PhotoUrl!),
-                _db.CompanyUsers.Where(u => u.PhotoURL != null).Select(u => u.PhotoURL!),
-                _db.Companies.Where(c => c.LogoUrl != null).Select(c => c.LogoUrl!),
-            };
-            foreach (var source in links)
+            var shown = new HashSet<string>(StringComparer.Ordinal);
+            if (keys.Count == 0) return shown;
+            // The database narrows the links down to those that name one of the keys, as written or escaped.
+            var patterns = keys.SelectMany(k => new[] { k, Uri.EscapeDataString(k) }).Distinct()
+                .Select(k => "%" + k.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%").ToArray();
+            var sources = _db.Database.IsNpgsql()
+                ? new[] { ("ShiftEvents", "PhotoUrl"), ("KioskRefusedPunches", "PhotoUrl"), ("People", "PhotoUrl"), ("CompanyUsers", "PhotoURL"), ("Companies", "LogoUrl") }
+                    .Select(t => _db.Database.SqlQueryRaw<string>($"SELECT \"{t.Item2}\" AS \"Value\" FROM \"{t.Item1}\" WHERE \"{t.Item2}\" COLLATE \"C\" LIKE ANY ({{0}})", new object[] { patterns }))
+                : new[]
+                {
+                    _db.ShiftEvents.Where(e => e.PhotoUrl != null).Select(e => e.PhotoUrl!),
+                    _db.KioskRefusedPunches.Where(r => r.PhotoUrl != null).Select(r => r.PhotoUrl!),
+                    _db.Persons.Where(p => p.PhotoUrl != null).Select(p => p.PhotoUrl!),
+                    _db.CompanyUsers.Where(u => u.PhotoURL != null).Select(u => u.PhotoURL!),
+                    _db.Companies.Where(c => c.LogoUrl != null).Select(c => c.LogoUrl!),
+                };
+            foreach (var source in sources)
                 await foreach (var url in source.AsAsyncEnumerable().WithCancellation(cancel))
-                    if ((url.Contains(key, StringComparison.Ordinal) || url.Contains(written, StringComparison.Ordinal)) && PhotoLinks.KeyOf(url, _bucket) == key) return true;
-            return false;
+                    if (PhotoLinks.KeyOf(url, _bucket) is { } key && keys.Contains(key)) shown.Add(key);
+            return shown;
         }
     }
 }

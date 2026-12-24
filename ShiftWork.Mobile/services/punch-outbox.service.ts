@@ -156,7 +156,8 @@ export class PunchOutbox {
 
   /** Forgets everything but what is asked to stay, on the phone too. */
   async keep(stays: (entry: PunchEntry) => boolean): Promise<void> {
-    await this.init().catch(() => undefined);
+    // Saving a list that was never read would lose what the phone holds.
+    await this.init();
     this.publish(this.entries.filter(stays));
     await this.persist();
   }

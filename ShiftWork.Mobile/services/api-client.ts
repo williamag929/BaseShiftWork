@@ -197,7 +197,7 @@ class ApiClient {
     this.ending ??= (async () => {
       const deleted = await deletionSent();
       // Loaded here: the wipe reaches services that are built on this client.
-      if (deleted) await (require('./wipe') as typeof import('./wipe')).wipeDevice(deleted);
+      if (deleted) await (require('./wipe') as typeof import('./wipe')).wipeDevice(deleted, { keepPending: true });
       else await useAuthStore.getState().forget();
       router.replace('/(auth)/login' as any);
     })().finally(() => { this.ending = null; });

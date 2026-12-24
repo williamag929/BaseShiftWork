@@ -8752,6 +8752,10 @@ Opción C</target>
         <source>You are the only person in <x id="COMPANY"/>. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</source>
         <target state="translated">Eres la única persona de <x id="COMPANY"/>. Al borrar tu cuenta también se cierra la empresa: nadie podrá entrar a ella y su suscripción se cancela.</target>
       </trans-unit>
+      <trans-unit id="account.delete.records_title" datatype="html">
+        <source>Records that will be erased</source>
+        <target state="translated">Fichas que se borrarán</target>
+      </trans-unit>
       <trans-unit id="account.delete.check_again" datatype="html">
         <source>Check again</source>
         <target state="translated">Volver a revisar</target>

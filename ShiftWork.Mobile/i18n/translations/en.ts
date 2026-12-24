@@ -1783,6 +1783,7 @@ export default {
       "entry": "Delete account",
       "title": "Delete account",
       "intro": "This erases your account and the details of the employee records linked to it. It cannot be undone.",
+      "records_title": "Records that will be erased",
       "erased_title": "What is erased",
       "erased": {
         "account": "Your account, password and signed-in devices",

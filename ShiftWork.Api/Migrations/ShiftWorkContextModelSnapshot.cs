@@ -1919,6 +1919,9 @@ namespace ShiftWork.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint");
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("PendingDepartureNoticeId"));
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
                     b.Property<string>("CompanyId")
                         .IsRequired()
                         .HasMaxLength(450)
@@ -1931,6 +1934,10 @@ namespace ShiftWork.Api.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)")
                         .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp without time zone");
+
                     b.HasKey("PendingDepartureNoticeId");
 
                     b.ToTable("PendingDepartureNotices", (string)null);
@@ -2145,6 +2152,9 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<int?>("RoleId")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ReturnedAt")
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("State")
                         .HasColumnType("text")

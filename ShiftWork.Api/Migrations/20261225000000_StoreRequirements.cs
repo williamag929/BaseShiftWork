@@ -1,6 +1,4 @@
-using System;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -9,109 +7,118 @@ namespace ShiftWork.Api.Migrations
     /// <inheritdoc />
     public partial class StoreRequirements : Migration
     {
+        // Every statement can run again: a database that has an earlier form of this migration gets what it lacks.
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<DateTime>(
-                name: "ClosedAt",
-                table: "Companies",
-                type: "timestamp without time zone",
-                nullable: true);
+            migrationBuilder.Sql("""
+                ALTER TABLE "Companies" ADD COLUMN IF NOT EXISTS "ClosedAt" timestamp without time zone;
+                """);
 
-            migrationBuilder.AddColumn<DateTime>(
-                name: "ErasedAt",
-                table: "People",
-                type: "timestamp without time zone",
-                nullable: true);
+            migrationBuilder.Sql("""
+                ALTER TABLE "People" ADD COLUMN IF NOT EXISTS "ErasedAt" timestamp without time zone;
+                """);
 
-            migrationBuilder.CreateTable(
-                name: "PendingDepartureNotices",
-                columns: table => new
-                {
-                    PendingDepartureNoticeId = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
-                    CompanyId = table.Column<string>(type: "character varying(450)", maxLength: 450, nullable: false, collation: "loqzen_ignore_case"),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                    Name = table.Column<string>(type: "character varying(450)", maxLength: 450, nullable: false, collation: "loqzen_ignore_case")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_PendingDepartureNotices", x => x.PendingDepartureNoticeId);
-                });
+            migrationBuilder.Sql("""
+                ALTER TABLE "People" ADD COLUMN IF NOT EXISTS "ReturnedAt" timestamp without time zone;
+                """);
 
-            migrationBuilder.CreateTable(
-                name: "ErrorReports",
-                columns: table => new
-                {
-                    ErrorReportId = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
-                    App = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false, collation: "loqzen_ignore_case"),
-                    AppVersion = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, collation: "loqzen_ignore_case"),
-                    CompanyId = table.Column<string>(type: "character varying(450)", maxLength: 450, nullable: true, collation: "loqzen_ignore_case"),
-                    Count = table.Column<int>(type: "integer", nullable: false),
-                    DeviceModel = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true, collation: "loqzen_ignore_case"),
-                    Fatal = table.Column<bool>(type: "boolean", nullable: false),
-                    Fingerprint = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, collation: "loqzen_ignore_case"),
-                    FirstSeen = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                    LastSeen = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                    Message = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false, collation: "loqzen_ignore_case"),
-                    OsVersion = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, collation: "loqzen_ignore_case"),
-                    Platform = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false, collation: "loqzen_ignore_case"),
-                    Screen = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true, collation: "loqzen_ignore_case"),
-                    Stack = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true, collation: "loqzen_ignore_case")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ErrorReports", x => x.ErrorReportId);
-                });
+            migrationBuilder.Sql("""
+                CREATE TABLE IF NOT EXISTS "PendingDepartureNotices" (
+                    "PendingDepartureNoticeId" bigint GENERATED ALWAYS AS IDENTITY,
+                    "Attempts" integer NOT NULL,
+                    "CompanyId" character varying(450) COLLATE loqzen_ignore_case NOT NULL,
+                    "CreatedAt" timestamp without time zone NOT NULL,
+                    "Name" character varying(450) COLLATE loqzen_ignore_case NOT NULL,
+                    "NextAttemptAt" timestamp without time zone NOT NULL,
+                    CONSTRAINT "PK_PendingDepartureNotices" PRIMARY KEY ("PendingDepartureNoticeId")
+                );
+                """);
 
-            migrationBuilder.CreateTable(
-                name: "PendingFileDeletions",
-                columns: table => new
-                {
-                    PendingFileDeletionId = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
-                    Attempts = table.Column<int>(type: "integer", nullable: false),
-                    Bucket = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false, collation: "loqzen_ignore_case"),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                    Key = table.Column<string>(type: "character varying(1024)", maxLength: 1024, nullable: false, collation: "loqzen_ignore_case"),
-                    NextAttemptAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_PendingFileDeletions", x => x.PendingFileDeletionId);
-                });
+            migrationBuilder.Sql("""
+                CREATE TABLE IF NOT EXISTS "ErrorReports" (
+                    "ErrorReportId" bigint GENERATED ALWAYS AS IDENTITY,
+                    "App" character varying(10) COLLATE loqzen_ignore_case NOT NULL,
+                    "AppVersion" character varying(30) COLLATE loqzen_ignore_case NOT NULL,
+                    "CompanyId" character varying(450) COLLATE loqzen_ignore_case,
+                    "Count" integer NOT NULL,
+                    "DeviceModel" character varying(100) COLLATE loqzen_ignore_case,
+                    "Fatal" boolean NOT NULL,
+                    "Fingerprint" character varying(64) COLLATE loqzen_ignore_case NOT NULL,
+                    "FirstSeen" timestamp without time zone NOT NULL,
+                    "LastSeen" timestamp without time zone NOT NULL,
+                    "Message" character varying(500) COLLATE loqzen_ignore_case NOT NULL,
+                    "OsVersion" character varying(30) COLLATE loqzen_ignore_case,
+                    "Platform" character varying(20) COLLATE loqzen_ignore_case NOT NULL,
+                    "Screen" character varying(200) COLLATE loqzen_ignore_case,
+                    "Stack" character varying(4000) COLLATE loqzen_ignore_case,
+                    CONSTRAINT "PK_ErrorReports" PRIMARY KEY ("ErrorReportId")
+                );
+                """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_ErrorReports_Fingerprint_AppVersion",
-                table: "ErrorReports",
-                columns: new[] { "Fingerprint", "AppVersion" },
-                unique: true);
+            migrationBuilder.Sql("""
+                CREATE TABLE IF NOT EXISTS "PendingFileDeletions" (
+                    "PendingFileDeletionId" bigint GENERATED ALWAYS AS IDENTITY,
+                    "Attempts" integer NOT NULL,
+                    "Bucket" character varying(100) COLLATE loqzen_ignore_case NOT NULL,
+                    "CreatedAt" timestamp without time zone NOT NULL,
+                    "Key" character varying(1024) COLLATE loqzen_ignore_case NOT NULL,
+                    "NextAttemptAt" timestamp without time zone NOT NULL,
+                    CONSTRAINT "PK_PendingFileDeletions" PRIMARY KEY ("PendingFileDeletionId")
+                );
+                """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_ErrorReports_FirstSeen",
-                table: "ErrorReports",
-                column: "FirstSeen");
+            migrationBuilder.Sql("""
+                ALTER TABLE "PendingDepartureNotices" ADD COLUMN IF NOT EXISTS "Attempts" integer NOT NULL DEFAULT 0;
+                """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_ErrorReports_LastSeen",
-                table: "ErrorReports",
-                column: "LastSeen");
+            migrationBuilder.Sql("""
+                ALTER TABLE "PendingDepartureNotices" ADD COLUMN IF NOT EXISTS "NextAttemptAt" timestamp without time zone NOT NULL DEFAULT TIMESTAMP '2000-01-01';
+                """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_PendingFileDeletions_NextAttemptAt",
-                table: "PendingFileDeletions",
-                column: "NextAttemptAt");
+            migrationBuilder.Sql("""
+                ALTER TABLE "PendingDepartureNotices" ALTER COLUMN "Attempts" DROP DEFAULT;
+                ALTER TABLE "PendingDepartureNotices" ALTER COLUMN "NextAttemptAt" DROP DEFAULT;
+                """);
+
+            migrationBuilder.Sql("""
+                CREATE UNIQUE INDEX IF NOT EXISTS "IX_ErrorReports_Fingerprint_AppVersion" ON "ErrorReports" ("Fingerprint", "AppVersion");
+                """);
+
+            migrationBuilder.Sql("""
+                CREATE INDEX IF NOT EXISTS "IX_ErrorReports_FirstSeen" ON "ErrorReports" ("FirstSeen");
+                """);
+
+            migrationBuilder.Sql("""
+                CREATE INDEX IF NOT EXISTS "IX_ErrorReports_LastSeen" ON "ErrorReports" ("LastSeen");
+                """);
+
+            migrationBuilder.Sql("""
+                CREATE INDEX IF NOT EXISTS "IX_PendingFileDeletions_NextAttemptAt" ON "PendingFileDeletions" ("NextAttemptAt");
+                """);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(name: "ErrorReports");
-            migrationBuilder.DropTable(name: "PendingDepartureNotices");
-            migrationBuilder.DropColumn(name: "ErasedAt", table: "People");
-            migrationBuilder.DropTable(name: "PendingFileDeletions");
-            migrationBuilder.DropColumn(name: "ClosedAt", table: "Companies");
+            migrationBuilder.Sql("""
+                DROP TABLE IF EXISTS "ErrorReports";
+                """);
+            migrationBuilder.Sql("""
+                DROP TABLE IF EXISTS "PendingDepartureNotices";
+                """);
+            migrationBuilder.Sql("""
+                DROP TABLE IF EXISTS "PendingFileDeletions";
+                """);
+            migrationBuilder.Sql("""
+                ALTER TABLE "People" DROP COLUMN IF EXISTS "ErasedAt";
+                """);
+            migrationBuilder.Sql("""
+                ALTER TABLE "People" DROP COLUMN IF EXISTS "ReturnedAt";
+                """);
+            migrationBuilder.Sql("""
+                ALTER TABLE "Companies" DROP COLUMN IF EXISTS "ClosedAt";
+                """);
         }
     }
 }

@@ -17,10 +17,11 @@ namespace ShiftWork.Api.Data
     /// </summary>
     internal static class ErasedPeople
     {
-        private sealed record Gone(string CompanyId, int PersonId, DateTime ErasedAt, bool Inactive)
+        // Until they are back everything is covered; once back, only what happened before, whatever their status becomes.
+        private sealed record Gone(string CompanyId, int PersonId, DateTime ErasedAt, DateTime? ReturnedAt, bool Inactive)
         {
             public bool Covers(string? companyId, int personId, DateTime at) =>
-                personId == PersonId && string.Equals(companyId, CompanyId, StringComparison.OrdinalIgnoreCase) && (Inactive || at <= ErasedAt);
+                personId == PersonId && string.Equals(companyId, CompanyId, StringComparison.OrdinalIgnoreCase) && (ReturnedAt is { } back ? at < back : Inactive || at <= ErasedAt);
         }
 
         public static async Task ForgetAsync(ShiftWorkContext db, bool sync, CancellationToken cancel = default)
@@ -43,8 +44,8 @@ namespace ShiftWork.Api.Data
             var ids = answered.Values.Select(p => p.PersonId).Concat(held.Select(h => h.PersonId)).Distinct().ToList();
             if (ids.Count == 0) return;
             var gone = (await Read(db.Persons.AsNoTracking().Where(p => ids.Contains(p.PersonId) && p.ErasedAt != null)
-                    .Select(p => new { p.CompanyId, p.PersonId, p.ErasedAt, p.Status })))
-                .Select(p => new Gone(p.CompanyId, p.PersonId, p.ErasedAt!.Value, p.Status == "Inactive")).ToList();
+                    .Select(p => new { p.CompanyId, p.PersonId, p.ErasedAt, p.ReturnedAt, p.Status })))
+                .Select(p => new Gone(p.CompanyId, p.PersonId, p.ErasedAt!.Value, p.ReturnedAt, p.Status == "Inactive")).ToList();
             if (gone.Count == 0) return;
 
             bool Erased(string? company, int person, DateTime at) => gone.Any(g => g.Covers(company, person, at));

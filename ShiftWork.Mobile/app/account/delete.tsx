@@ -111,6 +111,12 @@ export default function DeleteAccountScreen() {
           {!blocked && data.closingCompanies.length > 0 && (
             <Text style={styles.warning}>{t('account.delete.closes', { company: data.closingCompanies.join(', ') })}</Text>
           )}
+          {!!data.records?.length && (
+            <View style={styles.card}>
+              <Text style={styles.heading} accessibilityRole="header">{t('account.delete.records_title')}</Text>
+              {data.records.map((r, i) => <Text key={i} style={styles.point}>{`${r.name} (${r.companyName})`}</Text>)}
+            </View>
+          )}
           <Points title={t('account.delete.erased_title')} keys={ERASED} prefix="account.delete.erased" />
           <Points title={t('account.delete.kept_title')} keys={KEPT} prefix="account.delete.kept" />
           {blocked ? (

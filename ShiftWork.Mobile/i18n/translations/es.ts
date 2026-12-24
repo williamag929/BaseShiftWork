@@ -1783,6 +1783,7 @@ export default {
       "entry": "Borrar cuenta",
       "title": "Borrar cuenta",
       "intro": "Esto borra tu cuenta y los datos de las fichas de empleado vinculadas a ella. No se puede deshacer.",
+      "records_title": "Fichas que se borrarán",
       "erased_title": "Qué se borra",
       "erased": {
         "account": "Tu cuenta, tu contraseña y tus dispositivos conectados",

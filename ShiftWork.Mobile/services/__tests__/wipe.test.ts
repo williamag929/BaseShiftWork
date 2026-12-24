@@ -10,7 +10,7 @@ const mockDeleted: string[] = [];
 let mockFiles: string[] = [];
 jest.mock('expo-file-system', () => {
   class File { name: string; constructor(name: string) { this.name = name; } delete() { mockDeleted.push(this.name); } }
-  return { Paths: { document: 'doc', cache: 'cache' }, File, Directory: class { constructor(private where: string) {} list() { return this.where === 'doc' ? mockFiles.map((n) => new File(n)) : []; } } };
+  return { Paths: { document: 'doc', cache: 'cache' }, File, Directory: class { mockWhere: string; constructor(mockPath: string) { this.mockWhere = mockPath; } list() { return this.mockWhere === 'doc' ? mockFiles.map((n) => new File(n)) : []; } } };
 });
 
 // The shared mock keeps nothing; this one does.

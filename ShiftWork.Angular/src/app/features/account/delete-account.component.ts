@@ -12,6 +12,7 @@ import { DeletionFactsComponent } from './deletion-facts.component';
 interface Preview {
   secondStepOn: boolean; companies: string[]; closingCompanies: string[];
   blockers: { code: 'clocked_in' | 'only_admin'; companyName: string }[];
+  records?: { name: string; companyName: string }[];
 }
 
 /** Deletes the signed-in account. Open to everybody, whatever their permissions. */

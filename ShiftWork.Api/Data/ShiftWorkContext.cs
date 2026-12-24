@@ -44,6 +44,7 @@ namespace ShiftWork.Api.Data
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
             StampPinRules();
+            StampReturns();
             ErasedPeople.ForgetAsync(this, sync: true).GetAwaiter().GetResult();
             var access = SiteScopeCache.Touches(ChangeTracker);
             var written = base.SaveChanges(acceptAllChangesOnSuccess);
@@ -54,11 +55,19 @@ namespace ShiftWork.Api.Data
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {
             StampPinRules();
+            StampReturns();
             await ErasedPeople.ForgetAsync(this, sync: false, cancellationToken);
             var access = SiteScopeCache.Touches(ChangeTracker);
             var written = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
             if (access) SiteScopeCache.Changed();
             return written;
+        }
+
+        private void StampReturns()
+        {
+            foreach (var person in ChangeTracker.Entries<Person>().Where(e => e.State == EntityState.Modified && e.Entity.ErasedAt != null))
+                if (person.Property(p => p.Status).OriginalValue == "Inactive" && person.Entity.Status != "Inactive")
+                    person.Entity.ReturnedAt ??= DateTime.UtcNow;
         }
 
         // Saved here, whoever changes them, because a tablet punch is judged by the rules at its tap.
