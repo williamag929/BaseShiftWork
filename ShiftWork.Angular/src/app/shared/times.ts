@@ -21,7 +21,7 @@ export function dayTime(value: When, locale: string, timeZone?: string): string 
 
 /** Rewrites every HH:mm of a text the server wrote. */
 export const wallTimes = (text: string | null | undefined, locale: string): string =>
-  (text ?? '').replace(/\b([01]\d|2[0-3]):([0-5]\d)\b/g, (_, hours, minutes) => clockTime(new Date(2000, 0, 1, +hours, +minutes), locale));
+  (text ?? '').replace(/\b([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b/g, (_, hours, minutes) => clockTime(new Date(2000, 0, 1, +hours, +minutes), locale));
 
 @Pipe({ name: 'lzTime' })
 export class TimePipe implements PipeTransform {

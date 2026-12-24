@@ -21,5 +21,6 @@ describe('times as people read them', () => {
   it('rewrite the wall clock the server writes, and leave the rest', () => {
     expect(wallTimes('07:00-15:30, 30 min', 'en-US')).toMatch(/^7:00\sAM-3:30\sPM, 30 min$/);
     expect(wallTimes(null, 'en-US')).toBe('');
+    expect(wallTimes('09:00:00 - 13:30:00', 'en-US')).toMatch(/^9:00\sAM - 1:30\sPM$/);
   });
 });
