@@ -3500,7 +3500,7 @@
       </trans-unit>
       <trans-unit id="time_off_approvals.pto_balance" datatype="html">
         <source>PTO Balance</source>
-        <target state="translated">Saldo de PTO</target>
+        <target state="translated">Saldo de tiempo libre</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.insufficient" datatype="html">
         <source>Insufficient</source>
@@ -7886,7 +7886,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="type.pto" datatype="html">
         <source>PTO</source>
-        <target state="translated">PTO</target>
+        <target state="translated">Tiempo libre</target>
       </trans-unit>
       <trans-unit id="type.personal" datatype="html">
         <source>Personal day</source>
@@ -8427,6 +8427,98 @@ Opción C</target>
       <trans-unit id="siteAccess.lately" datatype="html">
         <source>People stay visible for 90 days after their last shift at one of these sites.</source>
         <target>Las personas se siguen viendo durante 90 días después de su último turno en uno de estos sitios.</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.clear_title" datatype="html">
+        <source>Clear all filters</source>
+        <target state="translated">Borrar todos los filtros</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.per_page_10" datatype="html">
+        <source>10 / page</source>
+        <target state="translated">10 / página</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.per_page_20" datatype="html">
+        <source>20 / page</source>
+        <target state="translated">20 / página</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.per_page_50" datatype="html">
+        <source>50 / page</source>
+        <target state="translated">50 / página</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.hours_value" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ r.hoursRequested }}"/> hrs</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ r.hoursRequested }}"/> horas</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.balance_value" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ getPtoBalance(r.personId) }}"/> hrs</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ getPtoBalance(r.personId) }}"/> horas</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_btn" datatype="html">
+        <source>Undo approval</source>
+        <target state="translated">Deshacer aprobación</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.page_number" datatype="html">
+        <source>Page <x id="INTERPOLATION" equiv-text="{{ page }}"/></source>
+        <target state="translated">Página <x id="INTERPOLATION" equiv-text="{{ page }}"/></target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.load_failed" datatype="html">
+        <source>Failed to load time-off requests</source>
+        <target state="translated">No se pudieron cargar los pedidos de tiempo libre</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.approved_for" datatype="html">
+        <source>Approved time off for <x id="name" equiv-text="request.personName || request.personId"/>.</source>
+        <target state="translated">Tiempo libre aprobado para <x id="name" equiv-text="request.personName || request.personId"/>.</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.approve_failed" datatype="html">
+        <source>Failed to approve request.</source>
+        <target state="translated">No se pudo aprobar el pedido.</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.deny_no_notes" datatype="html">
+        <source>Deny without notes?</source>
+        <target state="translated">¿Rechazar sin notas?</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.denied_for" datatype="html">
+        <source>Denied time off for <x id="name" equiv-text="request.personName || request.personId"/>.</source>
+        <target state="translated">Tiempo libre rechazado para <x id="name" equiv-text="request.personName || request.personId"/>.</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.deny_failed" datatype="html">
+        <source>Failed to deny request.</source>
+        <target state="translated">No se pudo rechazar el pedido.</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_confirm" datatype="html">
+        <source>Undo the approval for <x id="name" equiv-text="name"/>? The hours go back to their balance and they are told. What is written in the notes is kept as the reason.</source>
+        <target state="translated">¿Deshacer la aprobación de <x id="name" equiv-text="name"/>? Las horas vuelven a su saldo y se le avisa. Lo escrito en las notas queda como motivo.</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.given_away" datatype="html">
+        <source>Their shift on <x id="day" equiv-text="day"/> is already <x id="name" equiv-text="s.personName"/>&apos;s.</source>
+        <target state="translated">Su turno del <x id="day" equiv-text="day"/> ya es de <x id="name" equiv-text="s.personName"/>.</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undone" datatype="html">
+        <source>Approval undone.</source>
+        <target state="translated">Aprobación deshecha.</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_failed" datatype="html">
+        <source>Failed to undo the approval.</source>
+        <target state="translated">No se pudo deshacer la aprobación.</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Cerrar</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_over" datatype="html">
+        <source>Those days are over. Undo it only if the person did work.</source>
+        <target state="translated">Esos días ya pasaron. Deshazlo solo si la persona sí trabajó.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_own_only" datatype="html">
+        <source>You can ask for time off only for yourself. Somebody who approves time off can ask for others.</source>
+        <target state="translated">Solo puedes pedir tiempo libre para ti. Quien aprueba los permisos puede pedirlo por otros.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_failed" datatype="html">
+        <source>Failed to submit time off request. Please try again.</source>
+        <target state="translated">No se pudo enviar el pedido de tiempo libre. Intenta otra vez.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_sent" datatype="html">
+        <source>Time off request submitted successfully</source>
+        <target state="translated">Pedido de tiempo libre enviado</target>
       </trans-unit>
     </body>
   </file>

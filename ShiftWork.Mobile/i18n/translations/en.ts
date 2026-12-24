@@ -1215,6 +1215,9 @@ export default {
     "next_btn": "Next"
   },
   "schedule": {
+    "time_off": "Time off",
+    "off_hours": "Off from {{from}} to {{to}}",
+    "shift_off": "You have this shift off ({{type}}).",
     "error": "Error loading schedule.",
     "offline_cached": "Offline · cached data",
     "mine": "Your schedule",
@@ -1527,6 +1530,11 @@ export default {
     "note_placeholder": "Enter note text..."
   },
   "time_off": {
+    "cancel": "Cancel request",
+    "keep": "Keep it",
+    "cancel_title": "Cancel this request?",
+    "cancelled": "Request cancelled.",
+    "cancel_failed": "The request wasn't cancelled. Try again.",
     "end_before_start": "The end date has to be after the start date.",
     "sent": "Request sent. Your manager will answer it.",
     "send_failed": "The request wasn't sent. Try again.",
@@ -1546,6 +1554,15 @@ export default {
     "would_use": "You'd use",
     "would_keep": "You'd have left",
     "yours": "Your requests"
+  },
+  "approved": {
+    "days_over": "Those days are over. Undo it only if the person did work.",
+    "title": "Approved and coming up",
+    "undo": "Undo approval",
+    "confirm_title": "Undo the approval for {{name}}?",
+    "confirm_text": "{{days}}. The hours go back to their balance and they are told.",
+    "undone": "Approval undone.",
+    "given": "Their shift on {{day}} is already {{name}}'s."
   },
   "tabs": {
     "home": "Home",
@@ -1943,6 +1960,7 @@ export default {
     "ask_office": "Ask the office to assign yours."
   },
   "today": {
+    "day_off": "You're off today",
     "starts": "You start at {{time}}",
     "started": "Your shift began at {{time}}",
     "until": "Until {{time}}",
@@ -2052,6 +2070,7 @@ export default {
     "discard_leave": "Leave without saving"
   },
   "decide": {
+    "balance": "{{left}} hours left; would leave {{after}}",
     "part_not_read": "I couldn't read everything. Pull down to try again.",
     "own_one": "1 day of yours has to be approved by someone else.",
     "own": "{{count}} days of yours have to be approved by someone else.",

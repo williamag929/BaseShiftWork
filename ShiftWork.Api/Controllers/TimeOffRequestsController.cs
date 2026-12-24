@@ -37,6 +37,12 @@ namespace ShiftWork.Api.Controllers
             _actingPerson = actingPerson;
         }
 
+        private async Task<bool> MayDecideAsync(IAuthorizationService authorization) =>
+            (await authorization.AuthorizeAsync(User, "timeoff-requests.approve")).Succeeded;
+
+        private async Task<bool> IsOwnOrMayDecideAsync(string companyId, int personId, IAuthorizationService authorization) =>
+            (await _actingPerson.ResolveAsync(User, companyId)).PersonId == personId || await MayDecideAsync(authorization);
+
         /// <summary>
         /// Get all time off requests for a company with optional filters
         /// </summary>
@@ -49,7 +55,8 @@ namespace ShiftWork.Api.Controllers
             [FromQuery] int? personId = null,
             [FromQuery] string? status = null,
             [FromQuery] DateTime? startDate = null,
-            [FromQuery] DateTime? endDate = null)
+            [FromQuery] DateTime? endDate = null,
+            [FromServices] IAuthorizationService? authorization = null)
         {
             try
             {
@@ -57,6 +64,14 @@ namespace ShiftWork.Api.Controllers
                     .Include(t => t.Person)
                     .Include(t => t.Approver)
                     .Where(t => t.CompanyId == companyId);
+
+                var mayDecide = authorization != null && await MayDecideAsync(authorization);
+                if (!mayDecide)
+                {
+                    // Nobody's id is 0: a caller who is no person and may not decide sees nothing.
+                    var own = (await _actingPerson.ResolveAsync(User, companyId)).PersonId ?? 0;
+                    query = query.Where(t => t.PersonId == own);
+                }
 
                 if (personId.HasValue)
                 {
@@ -80,6 +95,10 @@ namespace ShiftWork.Api.Controllers
 
                 var requests = await query.OrderByDescending(t => t.CreatedAt).ToListAsync();
 
+                var balances = mayDecide
+                    ? await _decisions.PendingBalancesAsync(companyId, requests)
+                    : null;
+
                 var dtos = requests.Select(r => new TimeOffRequestDto
                 {
                     TimeOffRequestId = r.TimeOffRequestId,
@@ -101,7 +120,8 @@ namespace ShiftWork.Api.Controllers
                     ApprovalNotes = r.ApprovalNotes,
                     HoursRequested = r.HoursRequested,
                     PtoBalanceBefore = r.PtoBalanceBefore,
-                    PtoBalanceAfter = r.PtoBalanceAfter
+                    PtoBalanceAfter = r.PtoBalanceAfter,
+                    PtoBalanceNow = r.Status == "Pending" && balances != null && balances.TryGetValue(r.PersonId, out var balance) ? balance : null
                 });
 
                 return Ok(dtos);
@@ -121,7 +141,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(TimeOffRequestDto), 200)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<TimeOffRequestDto>> GetTimeOffRequest(string companyId, int requestId)
+        public async Task<ActionResult<TimeOffRequestDto>> GetTimeOffRequest(string companyId, int requestId, [FromServices] IAuthorizationService authorization)
         {
             try
             {
@@ -130,7 +150,7 @@ namespace ShiftWork.Api.Controllers
                     .Include(t => t.Approver)
                     .FirstOrDefaultAsync(t => t.CompanyId == companyId && t.TimeOffRequestId == requestId);
 
-                if (request == null)
+                if (request == null || !await IsOwnOrMayDecideAsync(companyId, request.PersonId, authorization))
                 {
                     return NotFound();
                 }
@@ -176,11 +196,16 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(TimeOffRequestDto), 201)]
         [ProducesResponseType(400)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<TimeOffRequestDto>> CreateTimeOffRequest(string companyId, [FromBody] CreateTimeOffRequestDto dto)
+        public async Task<ActionResult<TimeOffRequestDto>> CreateTimeOffRequest(string companyId, [FromBody] CreateTimeOffRequestDto dto, [FromServices] IAuthorizationService authorization)
         {
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
+            }
+
+            if (!await IsOwnOrMayDecideAsync(companyId, dto.PersonId, authorization))
+            {
+                return StatusCode(403, "Only who decides time off can ask for somebody else.");
             }
 
             try
@@ -330,41 +355,60 @@ namespace ShiftWork.Api.Controllers
         }
 
         /// <summary>
-        /// Cancel a time off request (only if pending or by the requester)
+        /// Cancel a request that is still waiting: one's own, or anybody's for who decides time off.
         /// </summary>
         [HttpDelete("{requestId}")]
-        [Authorize(Policy = "timeoff-requests.delete")]
+        [Authorize(Policy = "timeoff-requests.cancel")]
         [ProducesResponseType(204)]
+        [ProducesResponseType(403)]
         [ProducesResponseType(404)]
-        [ProducesResponseType(400)]
-        [ProducesResponseType(500)]
-        public async Task<IActionResult> CancelTimeOffRequest(string companyId, int requestId)
+        [ProducesResponseType(409)]
+        public async Task<IActionResult> CancelTimeOffRequest(string companyId, int requestId, [FromServices] IAuthorizationService authorization)
         {
+            var actor = await _actingPerson.ResolveAsync(User, companyId);
+            var mayDecide = (await authorization.AuthorizeAsync(User, "timeoff-requests.approve")).Succeeded;
+            var result = await _decisions.CancelAsync(companyId, requestId, actor, mayDecide);
+            if (result.Request != null) return NoContent();
+            return result.StatusCode == 404 ? NotFound() : StatusCode(result.StatusCode, result.Error);
+        }
+
+        /// <summary>
+        /// Take back an approval. The answer names the shifts that somebody else has by now.
+        /// </summary>
+        [HttpPost("{requestId}/undo")]
+        [Authorize(Policy = "timeoff-requests.approve")]
+        [ProducesResponseType(typeof(UndoTimeOffResultDto), 200)]
+        [ProducesResponseType(404)]
+        [ProducesResponseType(409)]
+        public async Task<ActionResult<UndoTimeOffResultDto>> UndoTimeOffRequest(string companyId, int requestId, [FromBody] UndoTimeOffRequestDto dto)
+        {
+            var actor = await _actingPerson.ResolveAsync(User, companyId);
+            if (!actor.IsKnown) return StatusCode(403, "Your account is not linked to this company.");
+
+            var undo = await _decisions.UndoAsync(companyId, requestId, dto.Reason, dto.Confirm, actor, HttpContext.SiteScope());
+            if (undo.Request == null)
+            {
+                if (undo.StatusCode == 404) return NotFound();
+                return StatusCode(undo.StatusCode, undo.Code == null ? undo.Error : new { code = undo.Code, message = undo.Error });
+            }
+
+            // The change is saved, so a notification that fails must not look like a failure.
             try
             {
-                var request = await _context.TimeOffRequests
-                    .FirstOrDefaultAsync(t => t.CompanyId == companyId && t.TimeOffRequestId == requestId);
-
-                if (request == null)
-                {
-                    return NotFound();
-                }
-
-                if (request.Status == "Approved")
-                {
-                    return BadRequest("Cannot cancel an approved request. Please contact your manager.");
-                }
-
-                request.Status = "Cancelled";
-                await _context.SaveChangesAsync();
-
-                return NoContent();
+                var (firstDay, lastDay) = await _decisions.CalendarDaysAsync(companyId, undo.Request.StartDate, undo.Request.EndDate);
+                await _push.NotifyTimeOffUndoneAsync(companyId, undo.Request.PersonId, firstDay, lastDay);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error cancelling time off request {RequestId}", requestId);
-                return StatusCode(500, "An internal server error occurred.");
+                _logger.LogWarning(ex, "Failed to send time-off notification for request {RequestId}", requestId);
             }
+
+            return Ok(new UndoTimeOffResultDto
+            {
+                TimeOffRequestId = requestId,
+                Status = undo.Request.Status,
+                GivenAway = undo.GivenAway.Select(s => new GivenAwayShiftDto { Start = s.Start, PersonName = s.PersonName }).ToList()
+            });
         }
     }
 }

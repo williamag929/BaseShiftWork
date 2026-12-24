@@ -58,7 +58,7 @@ public class ShiftPathsTests : IDisposable
         var db = _w.NewContext();
         var settings = new CompanySettingsService(db);
         var zone = new CompanyTimeZoneService(db);
-        return new(new ScheduleShiftService(db, NullLogger<ScheduleShiftService>.Instance, new ShiftNotices(_w.Clock)), settings,
+        return new(new ScheduleShiftService(db, NullLogger<ScheduleShiftService>.Instance, new ShiftNotices(_w.Clock), new PlannedShiftService(db, new CompanyTimeZoneService(db))), settings,
             new ScheduleValidationService(db, settings), Mapper, new MemoryCache(new MemoryCacheOptions()),
             NullLogger<ScheduleShiftsController>.Instance, new CompanyBoundsService(db),
             new SeatRuleService(db, new PlannedShiftService(db, zone)), new ShiftLockService(db, settings, zone, _w.Clock))

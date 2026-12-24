@@ -252,6 +252,7 @@ public sealed class SiteScopeTests : IDisposable
             ("PUT", "shiftsummaryapprovals", new { personId = Bo, day = Today.AddDays(-1), status = "approved" }),
             ("PATCH", "timeoff-requests/2/approve", new { approved = true }),
             ("DELETE", "timeoff-requests/2", null),
+            ("POST", "timeoff-requests/2/undo", new { reason = "r" }),
             ("POST", "timeoff-requests", new { personId = Bo, type = "PTO", startDate = Today.AddDays(40), endDate = Today.AddDays(40) }),
             ("POST", "replacement-requests", new { shiftId = BoShift }),
             ("POST", "locations/2/nfc-tag", null),

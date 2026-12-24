@@ -440,6 +440,8 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("timeoff-requests.create", policy => policy.Requirements.Add(new PermissionRequirement("timeoff-requests.create")));
     options.AddPolicy("timeoff-requests.approve", policy => policy.Requirements.Add(new PermissionRequirement("timeoff-requests.approve")));
     options.AddPolicy("timeoff-requests.delete", policy => policy.Requirements.Add(new PermissionRequirement("timeoff-requests.delete")));
+    // Whose request it is decides which of these is enough.
+    options.AddPolicy("timeoff-requests.cancel", policy => policy.Requirements.Add(new PermissionRequirement("timeoff-requests.create", "timeoff-requests.delete", "timeoff-requests.approve")));
 
     options.AddPolicy("pto.read", policy => policy.Requirements.Add(new PermissionRequirement("pto.read")));
     options.AddPolicy("pto.update", policy => policy.Requirements.Add(new PermissionRequirement("pto.update")));

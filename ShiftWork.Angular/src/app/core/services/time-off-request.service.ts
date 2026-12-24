@@ -5,6 +5,12 @@ import { catchError } from 'rxjs/operators';
 import { TimeOffRequest, CreateTimeOffRequest } from '../models/time-off-request.model';
 import { environment } from '../../../environments/environment';
 
+export interface UndoTimeOffResult {
+  timeOffRequestId: number;
+  status: string;
+  givenAway: { start: string; personName: string }[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -52,7 +58,7 @@ export class TimeOffRequestService {
       `${this.apiUrl}/companies/${companyId}/timeoff-requests`,
       request,
       this.getHttpOptions()
-    ).pipe(catchError(this.handleError));
+    );
   }
 
   approveTimeOffRequest(
@@ -66,6 +72,15 @@ export class TimeOffRequestService {
       { approved, notes },
       this.getHttpOptions()
     ).pipe(catchError(this.handleError));
+  }
+
+  /** `confirm` is needed once the days are over. The error is passed on as it came, for its code. */
+  undoTimeOffRequest(companyId: string, requestId: number, reason?: string, confirm = false): Observable<UndoTimeOffResult> {
+    return this.http.post<UndoTimeOffResult>(
+      `${this.apiUrl}/companies/${companyId}/timeoff-requests/${requestId}/undo`,
+      { reason, confirm },
+      this.getHttpOptions()
+    );
   }
 
   cancelTimeOffRequest(companyId: string, requestId: number): Observable<void> {

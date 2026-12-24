@@ -5640,6 +5640,75 @@ Option C</source>
       <trans-unit id="siteAccess.lately" datatype="html">
         <source>People stay visible for 90 days after their last shift at one of these sites.</source>
       </trans-unit>
+      <trans-unit id="time_off_approvals.clear_title" datatype="html">
+        <source>Clear all filters</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.per_page_10" datatype="html">
+        <source>10 / page</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.per_page_20" datatype="html">
+        <source>20 / page</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.per_page_50" datatype="html">
+        <source>50 / page</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.hours_value" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ r.hoursRequested }}"/> hrs</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.balance_value" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ getPtoBalance(r.personId) }}"/> hrs</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_btn" datatype="html">
+        <source>Undo approval</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.page_number" datatype="html">
+        <source>Page <x id="INTERPOLATION" equiv-text="{{ page }}"/></source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.load_failed" datatype="html">
+        <source>Failed to load time-off requests</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.approved_for" datatype="html">
+        <source>Approved time off for <x id="name" equiv-text="request.personName || request.personId"/>.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.approve_failed" datatype="html">
+        <source>Failed to approve request.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.deny_no_notes" datatype="html">
+        <source>Deny without notes?</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.denied_for" datatype="html">
+        <source>Denied time off for <x id="name" equiv-text="request.personName || request.personId"/>.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.deny_failed" datatype="html">
+        <source>Failed to deny request.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_confirm" datatype="html">
+        <source>Undo the approval for <x id="name" equiv-text="name"/>? The hours go back to their balance and they are told. What is written in the notes is kept as the reason.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.given_away" datatype="html">
+        <source>Their shift on <x id="day" equiv-text="day"/> is already <x id="name" equiv-text="s.personName"/>&apos;s.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undone" datatype="html">
+        <source>Approval undone.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_failed" datatype="html">
+        <source>Failed to undo the approval.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.close" datatype="html">
+        <source>Close</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_over" datatype="html">
+        <source>Those days are over. Undo it only if the person did work.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_own_only" datatype="html">
+        <source>You can ask for time off only for yourself. Somebody who approves time off can ask for others.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_failed" datatype="html">
+        <source>Failed to submit time off request. Please try again.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_sent" datatype="html">
+        <source>Time off request submitted successfully</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { Controller } from 'react-hook-form';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { H2, Input, Page, Pair, Panel, Row, Rows, Title } from '@/components/kit';
@@ -6,9 +8,12 @@ import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { useTimeOffRequests } from '@/hooks/queries';
 import { useTimeOffForm } from '@/hooks/useTimeOffForm';
+import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/i18n';
+import { timeOffRequestService } from '@/services/time-off-request.service';
 import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/styles/tokens';
+import { apiError } from '@/utils/apiError';
 import { formatDay } from '@/utils/date.utils';
 import { requestDay } from '@/utils/hours';
 import { labelOf } from '@/utils/labels';
@@ -23,6 +28,32 @@ export default function TimeOffRequestScreen() {
   const { control, handleSubmit, watch, formState: { errors } } = f.form;
   const { data: mine = [] } = useTimeOffRequests(companyId, personId);
   const [type, start, end] = [watch('type'), watch('startDate'), watch('endDate')];
+  const toast = useToast();
+  const client = useQueryClient();
+  const [cancelling, setCancelling] = useState(false);
+  const inFlight = useRef(false);
+  const cancel = (id: number, days: string) => Alert.alert(t('time_off.cancel_title'), days, [
+    { text: t('time_off.keep'), style: 'cancel' },
+    {
+      text: t('time_off.cancel'),
+      style: 'destructive',
+      onPress: async () => {
+        if (inFlight.current) return;
+        inFlight.current = true;
+        setCancelling(true);
+        try {
+          await timeOffRequestService.cancelTimeOffRequest(companyId!, personId!, id);
+          toast.success(t('time_off.cancelled'));
+        } catch (error) {
+          toast.error(apiError(t, error, 'time_off.cancel_failed'));
+        } finally {
+          await client.invalidateQueries({ queryKey: ['timeOffRequests'] });
+          inFlight.current = false;
+          setCancelling(false);
+        }
+      },
+    },
+  ]);
   const usesBalance = type === 'PTO' || type === 'Vacation';
   const day = (label: string, value: Date, open: () => void) => (
     <View style={s.half}>
@@ -66,7 +97,13 @@ export default function TimeOffRequestScreen() {
           <Rows>
             {mine.map((r) => {
               const [from, to] = [formatDay(requestDay(r.startDate)), formatDay(requestDay(r.endDate))];
-              return <Row key={r.timeOffRequestId} title={from === to ? from : t('decide.days', { from, to })} text={`${labelOf(t, 'time_off_type', r.type)}, ${labelOf(t, 'status', r.status).toLowerCase()}`} />;
+              const days = from === to ? from : t('decide.days', { from, to });
+              return (
+                <View key={r.timeOffRequestId} style={s.request}>
+                  <Row title={days} text={`${labelOf(t, 'time_off_type', r.type)}, ${labelOf(t, 'status', r.status).toLowerCase()}`} />
+                  {r.status === 'Pending' && <Button variant="ghost" label={t('time_off.cancel')} onPress={() => cancel(r.timeOffRequestId, days)} disabled={cancelling} />}
+                </View>
+              );
             })}
           </Rows>
         </>
@@ -76,6 +113,7 @@ export default function TimeOffRequestScreen() {
 }
 
 const s = StyleSheet.create({
+  request: { backgroundColor: colors.surface },
   label: { fontSize: 16, fontWeight: '500', color: colors.text },
   types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   type: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderWidth: 1, borderColor: colors.inputLine, borderRadius: 8, backgroundColor: colors.surface },

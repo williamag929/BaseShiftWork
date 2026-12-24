@@ -11,6 +11,7 @@ import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { useClockAction } from '@/hooks/useClockAction';
 import { useCompanyTimeZone } from '@/hooks/queries';
+import { useMyLeave } from '@/hooks/useMyLeave';
 import { useNfcAvailability } from '@/hooks/useNfcAvailability';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/i18n';
@@ -19,6 +20,7 @@ import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/styles/tokens';
 import { formatScheduleTime, formatTime, localDay } from '@/utils/date.utils';
 import { hasStarted } from '@/utils/shift.utils';
+import { leaveOn, offHours, offOf } from '@/utils/timeOff';
 
 /** The clock lives inside Today: one round button, and only what this site asks for around it. */
 export function ClockPanel() {
@@ -35,9 +37,16 @@ export function ClockPanel() {
   const last = c.events[0];
   const left = !c.isClockedIn && last?.eventType === 'clockout' && localDay(new Date(last.eventDate)) === localDay();
   const minutes = Math.floor(c.elapsedSeconds / 60);
+  const leaves = useMyLeave();
+  const off = shift ? offOf(shift, leaves) : null;
+  const leave = off ? off.leave : leaveOn(leaves, localDay())[0];
+  const dayOff = off ? off.full : !!leave && leave.from === undefined;
+  // Who came in anyway still needs to know where, and until when.
+  const resting = dayOff && !c.isClockedIn && !left;
 
   const title = c.isClockedIn ? t('today.so_far', { h: Math.floor(minutes / 60), m: minutes % 60 })
     : left ? t('today.left', { time: formatTime(last.eventDate) })
+    : dayOff ? t('today.day_off')
     : shift ? t(hasStarted(shift) ? 'today.started' : 'today.starts', { time: formatScheduleTime(shift.startDate, zone) })
     : c.shiftLoading ? t('common.loading')
     : t(c.shiftFailed ? 'today.shift_unknown' : 'today.no_shift');
@@ -61,8 +70,9 @@ export function ClockPanel() {
         <View style={s.text}>
           {c.isClockedIn && <Chip tone="good">{t('clock.status_in')}</Chip>}
           <H1>{title}</H1>
-          {!!site && <Quiet>{site}</Quiet>}
-          {!!shift && !left && <Quiet>{t('today.until', { time: formatScheduleTime(shift.endDate, zone) })}</Quiet>}
+          {!!site && !resting && <Quiet>{site}</Quiet>}
+          {!!leave && !dayOff && leave.from !== undefined && <Quiet>{offHours(t, leave)}</Quiet>}
+          {!!shift && !left && !resting && <Quiet>{t('today.until', { time: formatScheduleTime(shift.endDate, zone) })}</Quiet>}
         </View>
         {!c.siteRequiresNfc && !c.safetyQuestions && (
           <Pressable

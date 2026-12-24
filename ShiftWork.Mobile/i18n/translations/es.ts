@@ -1215,6 +1215,9 @@ export default {
     "next_btn": "Siguiente"
   },
   "schedule": {
+    "time_off": "Tiempo libre",
+    "off_hours": "Libre de {{from}} a {{to}}",
+    "shift_off": "Tienes este turno libre ({{type}}).",
     "error": "Error al cargar el horario.",
     "offline_cached": "Sin conexión · datos en caché",
     "mine": "Tu horario",
@@ -1527,6 +1530,11 @@ export default {
     "note_placeholder": "Ingresa el texto de la nota..."
   },
   "time_off": {
+    "cancel": "Cancelar pedido",
+    "keep": "No, dejarlo",
+    "cancel_title": "¿Cancelar este pedido?",
+    "cancelled": "Pedido cancelado.",
+    "cancel_failed": "El pedido no se canceló. Intenta otra vez.",
     "end_before_start": "La fecha final tiene que ser después de la inicial.",
     "sent": "Pedido enviado. Tu gerente lo responderá.",
     "send_failed": "El pedido no se envió. Intenta otra vez.",
@@ -1546,6 +1554,15 @@ export default {
     "would_use": "Usarías",
     "would_keep": "Te quedarían",
     "yours": "Tus pedidos"
+  },
+  "approved": {
+    "days_over": "Esos días ya pasaron. Deshazlo solo si la persona sí trabajó.",
+    "title": "Aprobados próximos",
+    "undo": "Deshacer aprobación",
+    "confirm_title": "¿Deshacer la aprobación de {{name}}?",
+    "confirm_text": "{{days}}. Las horas vuelven a su saldo y se le avisa.",
+    "undone": "Aprobación deshecha.",
+    "given": "Su turno del {{day}} ya es de {{name}}."
   },
   "tabs": {
     "home": "Inicio",
@@ -1943,6 +1960,7 @@ export default {
     "ask_office": "Pide a la oficina que te asigne los tuyos."
   },
   "today": {
+    "day_off": "Hoy tienes libre",
     "starts": "Empiezas a las {{time}}",
     "started": "Tu turno empezó a las {{time}}",
     "until": "Hasta las {{time}}",
@@ -2052,6 +2070,7 @@ export default {
     "discard_leave": "Salir sin guardar"
   },
   "decide": {
+    "balance": "Le quedan {{left}} horas; quedaría en {{after}}",
     "part_not_read": "No pude leer todo. Tira hacia abajo para intentarlo otra vez.",
     "own_one": "1 día tuyo lo tiene que aprobar otra persona.",
     "own": "{{count}} días tuyos los tiene que aprobar otra persona.",

@@ -82,6 +82,8 @@ public class EndpointExposureTests
     [InlineData(typeof(PeopleController), "LinkUserToPerson", "people.create")]
     [InlineData(typeof(PeopleController), "RegisterUser", "people.create")]
     [InlineData(typeof(ScheduleShiftsController), "GetReplacementCandidatesByWindow", "schedule-shifts.read")]
+    [InlineData(typeof(TimeOffRequestsController), "UndoTimeOffRequest", "timeoff-requests.approve")]
+    [InlineData(typeof(TimeOffRequestsController), "CancelTimeOffRequest", "timeoff-requests.cancel")]
     public void FormerlyOpenEndpoints_RequireTheirPermission(Type controller, string action, string policy)
     {
         var method = controller.GetMethods().Single(m => m.Name == action);

@@ -23,6 +23,10 @@
     "title": "Ausencia no aprobada",
     "body": "Tu ausencia del {{start}} al {{end}} no fue aprobada"
   },
+  "time_off_undone": {
+    "title": "Tu ausencia ya no está aprobada",
+    "body": "Se deshizo la aprobación de tu ausencia del {{start}} al {{end}}"
+  },
   "bulletin_posted": {
     "title": "{{title}}",
     "body": "Nuevo boletín de {{type}} publicado"

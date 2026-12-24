@@ -96,7 +96,7 @@ export function useDecisions(later?: string[]) {
         toast.error(e instanceof Told ? e.message : apiError(t, e, 'decide.failed'));
       } finally {
         // An approved day off can leave a shift without anybody, so the proposals are read again too.
-        await Promise.all(['decisions-time-off', 'decisions-hours', 'plan-history'].map((key) => client.invalidateQueries({ queryKey: [key] })));
+        await Promise.all(['decisions-time-off', 'decisions-approved', 'decisions-hours', 'plan-history'].map((key) => client.invalidateQueries({ queryKey: [key] })));
         acting.current = false;
         setBusy(false);
       }
@@ -109,6 +109,7 @@ export function useDecisions(later?: string[]) {
         title: t('decide.time_off', { name, days }),
         facts: [
           { text: [labelOf(t, 'time_off_type', r.type), r.hoursRequested ? t('decide.hours', { hours: num(r.hoursRequested) }) : ''].filter(Boolean).join(', ') },
+          ...(r.ptoBalanceNow == null || r.hoursRequested == null ? [] : [{ text: t('decide.balance', { left: num(r.ptoBalanceNow), after: num(r.ptoBalanceNow - r.hoursRequested) }), bad: r.ptoBalanceNow < r.hoursRequested }]),
           ...(r.reason ? [{ text: t('decide.reason', { reason: r.reason }) }] : []),
           ...(r.shifts === null ? [] : [r.shifts ? { text: t(r.shifts === 1 ? 'decide.has_shift' : 'decide.has_shifts', { count: r.shifts }), bad: true } : { text: t('decide.no_shifts') }]),
         ],
