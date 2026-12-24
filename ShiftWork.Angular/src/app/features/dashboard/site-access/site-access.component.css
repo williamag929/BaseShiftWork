@@ -1,0 +1,12 @@
+.page { max-width: 720px; margin: 0 auto; padding: 16px; }
+.explain { margin: 0 0 16px; }
+.modes { margin-bottom: 16px; }
+.modes mat-button-toggle { min-width: 120px; min-height: 48px; }
+.card { border: 1px solid var(--lz-line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.card h2 { margin: 0; font-size: 1.1rem; }
+.card p { margin: 8px 0; }
+.muted { opacity: 0.75; }
+.warn { font-weight: 600; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 8px; }
+.choices mat-checkbox { min-height: 48px; display: flex; align-items: center; }
+.tall { min-height: 48px; }

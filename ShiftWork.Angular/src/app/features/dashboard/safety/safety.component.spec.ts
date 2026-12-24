@@ -33,7 +33,7 @@ describe('SafetyComponent', () => {
 
   beforeEach(async () => {
     safetySvc = jasmine.createSpyObj('SafetyService', ['getContents', 'acknowledge', 'createContent', 'archiveContent', 'getAcknowledgmentStatus']);
-    permSvc = jasmine.createSpyObj('PermissionService', ['hasPermission']);
+    permSvc = jasmine.createSpyObj('PermissionService', ['hasPermission'], { permissions$: of(null), limited: false });
     permSvc.hasPermission.and.returnValue(true);
 
     safetySvc.getContents.and.returnValue(of(pagedResult([])));

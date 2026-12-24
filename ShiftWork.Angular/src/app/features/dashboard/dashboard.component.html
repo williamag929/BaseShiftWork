@@ -69,14 +69,16 @@
           <span i18n="@@nav.account.change_company">Change company</span>
         </a>
       }
-      <a mat-menu-item routerLink="/dashboard/company-settings">
-        <mat-icon>settings</mat-icon>
-        <span i18n="@@nav.account.company_settings">Company settings</span>
-      </a>
-      <a mat-menu-item routerLink="/dashboard/billing">
-        <mat-icon>credit_card</mat-icon>
-        <span i18n="@@nav.account.billing">Billing</span>
-      </a>
+      @if (!limited) {
+        <a mat-menu-item routerLink="/dashboard/company-settings">
+          <mat-icon>settings</mat-icon>
+          <span i18n="@@nav.account.company_settings">Company settings</span>
+        </a>
+        <a mat-menu-item routerLink="/dashboard/billing">
+          <mat-icon>credit_card</mat-icon>
+          <span i18n="@@nav.account.billing">Billing</span>
+        </a>
+      }
       @if (hasPermission('company-users.read')) {
         <a mat-menu-item routerLink="/admin/company-users">
           <mat-icon>admin_panel_settings</mat-icon>
@@ -155,7 +157,7 @@
 
     <mat-sidenav-content class="bg-canvas">
       <main class="p-6 lg:p-8">
-        @if (billingBanner$ | async; as banner) {
+        @if (!limited && (billingBanner$ | async); as banner) {
           <div class="mb-4 flex flex-wrap items-center gap-3 rounded-panel border border-line bg-paper p-3 text-ink" role="status">
             <mat-icon>{{ banner === 'limit' ? 'group_off' : 'schedule' }}</mat-icon>
             @if (banner === 'trial') {

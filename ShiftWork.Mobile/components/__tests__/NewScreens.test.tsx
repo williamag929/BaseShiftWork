@@ -311,11 +311,57 @@ describe('team', () => {
   });
 });
 
+describe('access limited to some sites', () => {
+  const noSites = { limited: true, siteIds: [], askNames: ['Marta', 'Luis'] };
+
+  it('tells somebody who runs a crew, and has no site, why nobody shows and who can fix it', async () => {
+    answers.claims = { permissions: MANAGER };
+    answers['users/me/sites'] = noSites;
+    await show(<TodayScreen />);
+    expect(screen.getByText('Aún no tienes sitios asignados')).toBeTruthy();
+    expect(screen.getByText(/Pídele a Marta, Luis que te asigne tus sitios\./)).toBeTruthy();
+    expect(screen.getByText('RELOJ')).toBeTruthy();
+  });
+
+  it('by hand, does not offer what only somebody with every site may do', async () => {
+    useModeStore.setState({ mode: 'hand' });
+    answers.claims = { permissions: ['people.create', 'people.update', 'locations.create', 'locations.update'] };
+    answers['users/me/sites'] = { ...noSites, siteIds: [9] };
+    await show(<TodayScreen />);
+    expect(screen.queryByText('Personas')).toBeNull();
+    expect(screen.getByText('Sitios')).toBeTruthy(); // the tags of their own sites
+  });
+
+  it('says nothing to an employee, who only has their own to see', async () => {
+    answers['users/me/sites'] = noSites;
+    await show(<TodayScreen />);
+    expect(screen.queryByText('Aún no tienes sitios asignados')).toBeNull();
+  });
+
+  it('says nothing once there is a site', async () => {
+    answers.claims = { permissions: MANAGER };
+    answers['users/me/sites'] = { ...noSites, siteIds: [9] };
+    await show(<TodayScreen />);
+    expect(screen.queryByText('Aún no tienes sitios asignados')).toBeNull();
+  });
+});
+
 describe('hours of the person deciding', () => {
   // The signed-in person is 5.
   const own = (ownApproval: string) => ({ day: '2027-01-04T00:00:00Z', personId: 5, personName: 'Ana', totalHours: 8, status: 'shifted', ownApproval });
   const luis = { day: '2027-01-04T00:00:00Z', personId: 7, personName: 'Luis', totalHours: 6, status: 'shifted' };
   const approver = ['shift-summary-approvals.update', 'schedule-shift-summaries.read'];
+
+  it('says who approves a day worked at two sites, and offers nothing on it', async () => {
+    mockParams = { kind: 'hours' };
+    answers.claims = { permissions: approver };
+    answers.scheduleshiftsummaries = [{ ...luis, needsBothSites: true }, { ...luis, personId: 8, personName: 'Mar', issue: 'missing-clock-out', needsBothSites: true }];
+    await show(<ApprovalsScreen />);
+    expect(screen.getByText(/^Luis, .*Trabajó en dos sitios: lo aprueba quien ve los dos\.$/)).toBeTruthy();
+    expect(screen.getByText(/^Mar, .*Trabajó en dos sitios/)).toBeTruthy();
+    expect(screen.queryByText('Aprobar')).toBeNull();
+    expect(screen.queryByText(/Falta|Corregir/)).toBeNull();
+  });
 
   it('are left out of the approval and counted when somebody else can approve them', async () => {
     mockParams = { kind: 'hours' };

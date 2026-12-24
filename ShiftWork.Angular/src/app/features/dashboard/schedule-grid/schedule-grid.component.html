@@ -643,7 +643,7 @@
               <span class="ml-1.5 inline-block size-[9px] rounded-full bg-danger" title="Time off"></span>
               <ng-container i18n="@@schedule_grid.avail_timeoff">Time off</ng-container>
             </span>
-            <button lzButton variant="quiet" class="ml-auto" type="button" (click)="toggleNewCrewForm()" title="Create a new crew">
+            <button *appEverySite lzButton variant="quiet" class="ml-auto" type="button" (click)="toggleNewCrewForm()" title="Create a new crew">
               <ng-container *ngIf="showNewCrewForm" i18n="@@schedule_grid.bulk_cancel_crew">✕ Cancel</ng-container>
               <ng-container *ngIf="!showNewCrewForm" i18n="@@schedule_grid.bulk_new_crew">+ New crew</ng-container>
             </button>

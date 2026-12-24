@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, forkJoin, of, throwError } from 'rxjs';
 import { catchError, tap, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { UserClaims } from '../models/user-claims.model';
+import { NEEDS_EVERY_SITE } from './site-limit';
 
 @Injectable({
   providedIn: 'root'
@@ -12,6 +13,12 @@ export class PermissionService {
   private readonly apiUrl = environment.apiUrl;
   private permissionsSubject = new BehaviorSubject<UserClaims | null>(null);
   private cachedVersion = 0;
+  private limitedToSites = false;
+
+  /** The member only works with the sites given to them. */
+  get limited(): boolean {
+    return this.limitedToSites;
+  }
 
   public permissions$ = this.permissionsSubject.asObservable();
 
@@ -22,9 +29,15 @@ export class PermissionService {
    * Caches the result and uses permissionsVersion for invalidation
    */
   loadUserClaims(companyId: string): Observable<UserClaims> {
-    return this.http.get<UserClaims>(
-      `${this.apiUrl}/companies/${companyId}/users/me/claims`
-    ).pipe(
+    const me = `${this.apiUrl}/companies/${companyId}/users/me`;
+    return forkJoin({
+      claims: this.http.get<UserClaims>(`${me}/claims`),
+      sites: this.http.get<{ limited: boolean }>(`${me}/sites`).pipe(catchError(() => of(null))),
+    }).pipe(
+      map(({ claims, sites }) => {
+        this.limitedToSites = !!sites?.limited;
+        return this.limitedToSites ? { ...claims, permissions: claims.permissions.filter(p => !NEEDS_EVERY_SITE.has(p)) } : claims;
+      }),
       tap(claims => {
         this.permissionsSubject.next(claims);
         this.cachedVersion = claims.permissionsVersion;
@@ -101,6 +114,7 @@ export class PermissionService {
    * Clear cached claims (e.g., on logout)
    */
   clearClaims(): void {
+    this.limitedToSites = false;
     this.permissionsSubject.next(null);
     this.cachedVersion = 0;
   }

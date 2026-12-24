@@ -165,6 +165,7 @@ builder.Services.AddScoped<IScheduleValidationService, ScheduleValidationService
 builder.Services.AddScoped<ICompanyTimeZoneService, CompanyTimeZoneService>();
 builder.Services.AddScoped<IWorkedTimeService, WorkedTimeService>();
 builder.Services.AddScoped<IActingPersonService, ActingPersonService>();
+builder.Services.AddScoped<ISiteAccessService, SiteAccessService>();
 builder.Services.AddScoped<IPunchCallerService, PunchCallerService>();
 builder.Services.AddScoped<IPlannedShiftService, PlannedShiftService>();
 builder.Services.AddScoped<IOvertimeOutlookService, OvertimeOutlookService>();
@@ -347,7 +348,12 @@ builder.Services.AddCors(options =>
                       });
 });
 
-builder.Services.AddControllers(options => options.Filters.Add<RouteCompanyFilter>())
+builder.Services.AddControllers(options =>
+    {
+        options.Filters.Add<RouteCompanyFilter>();
+        // A type filter does not take its order from the class.
+        options.Filters.Add<SiteScopeFilter>(SiteScopeFilter.RunsAt);
+    })
     .AddJsonOptions(options =>
     {
         // camelCase for all API responses so Angular/Mobile clients can use their

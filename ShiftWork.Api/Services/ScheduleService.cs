@@ -18,6 +18,8 @@ namespace ShiftWork.Api.Services
         Task<Schedule> Get(string companyId, int scheduleId);
         Task<IEnumerable<Schedule>> GetSchedules(string companyId, int? personId, int? locationId, DateTime? startDate, DateTime? endDate, string searchQuery);
         Task<(IEnumerable<Schedule> Items, int TotalCount)> GetSchedulesPaged(string companyId, int? personId, int? locationId, DateTime? startDate, DateTime? endDate, string searchQuery, int page, int pageSize, bool includeVoided = false);
+        /// <summary>The same page, of what a site-limited member may read.</summary>
+        Task<(IEnumerable<Schedule> Items, int TotalCount)> GetSchedulesPagedFor(SiteScope scope, string companyId, int? personId, int? locationId, DateTime? startDate, DateTime? endDate, string searchQuery, int page, int pageSize, bool includeVoided);
         Task<Schedule> Add(Schedule schedule, bool tell = true);
         Task<Schedule> Update(Schedule schedule, bool tell = true);
         Task<bool> Delete(string companyId, int scheduleId, bool tell = true);
@@ -90,12 +92,22 @@ namespace ShiftWork.Api.Services
             return (IEnumerable<Schedule>)result;
         }
 
-        public async Task<(IEnumerable<Schedule> Items, int TotalCount)> GetSchedulesPaged(string companyId, int? personId, int? locationId, DateTime? startDate, DateTime? endDate, string searchQuery, int page, int pageSize, bool includeVoided = false)
+        public Task<(IEnumerable<Schedule> Items, int TotalCount)> GetSchedulesPaged(string companyId, int? personId, int? locationId, DateTime? startDate, DateTime? endDate, string searchQuery, int page, int pageSize, bool includeVoided = false) =>
+            GetSchedulesPagedFor(SiteScope.Everything, companyId, personId, locationId, startDate, endDate, searchQuery, page, pageSize, includeVoided);
+
+        public async Task<(IEnumerable<Schedule> Items, int TotalCount)> GetSchedulesPagedFor(SiteScope scope, string companyId, int? personId, int? locationId, DateTime? startDate, DateTime? endDate, string searchQuery, int page, int pageSize, bool includeVoided)
         {
             var query = _context.Schedules
                 .Include(s => s.Location)
                 .Include(s => s.Area)
                 .Where(s => s.CompanyId == companyId);
+
+            if (scope.Limited)
+            {
+                var own = scope.PersonId?.ToString() ?? string.Empty;
+                var sites = scope.Sites.ToList();
+                query = query.Where(s => s.PersonId == own || (s.LocationId != null && sites.Contains(s.LocationId.Value)));
+            }
 
             if (!includeVoided)
             {

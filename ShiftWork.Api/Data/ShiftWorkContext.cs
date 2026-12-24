@@ -1,3 +1,4 @@
+using ShiftWork.Api.Services;
 using System;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -43,13 +44,19 @@ namespace ShiftWork.Api.Data
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
             StampPinRules();
-            return base.SaveChanges(acceptAllChangesOnSuccess);
+            var access = SiteScopeCache.Touches(ChangeTracker);
+            var written = base.SaveChanges(acceptAllChangesOnSuccess);
+            if (access) SiteScopeCache.Changed();
+            return written;
         }
 
-        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {
             StampPinRules();
-            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            var access = SiteScopeCache.Touches(ChangeTracker);
+            var written = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            if (access) SiteScopeCache.Changed();
+            return written;
         }
 
         // Saved here, whoever changes them, because a tablet punch is judged by the rules at its tap.
@@ -72,6 +79,7 @@ namespace ShiftWork.Api.Data
         public DbSet<Permission> Permissions { get; set; }
         public DbSet<RolePermission> RolePermissions { get; set; }
         public DbSet<UserRole> UserRoles { get; set; }
+        public DbSet<UserLocationScope> UserLocationScopes { get; set; }
 
         // v2 Content & Communication
         public DbSet<Bulletin> Bulletins { get; set; }
@@ -192,6 +200,22 @@ namespace ShiftWork.Api.Data
 
             modelBuilder.Entity<UserRole>()
                 .HasIndex(ur => new { ur.CompanyId, ur.CompanyUserId });
+
+            // Who is seen at a site-limited member's sites, and where they have worked.
+            // Declared so that the composites below do not replace it.
+            modelBuilder.Entity<Schedule>().HasIndex(s => s.CompanyId);
+            modelBuilder.Entity<Schedule>().HasIndex(s => new { s.CompanyId, s.LocationId, s.EndDate });
+            modelBuilder.Entity<Schedule>().HasIndex(s => new { s.CompanyId, s.PersonId });
+            modelBuilder.Entity<ScheduleShift>().HasIndex(s => new { s.CompanyId, s.LocationId, s.EndDate });
+            modelBuilder.Entity<ShiftEvent>().HasIndex(e => new { e.CompanyId, e.LocationId, e.EventDate });
+
+            modelBuilder.Entity<UserLocationScope>(e =>
+            {
+                e.ToTable("UserLocationScopes");
+                e.HasIndex(s => new { s.CompanyId, s.CompanyUserId, s.LocationId }).IsUnique();
+                e.HasOne<CompanyUser>().WithMany().HasForeignKey(s => s.CompanyUserId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne<Location>().WithMany().HasForeignKey(s => s.LocationId).OnDelete(DeleteBehavior.Cascade);
+            });
 
             // Analytics read paths scan by company + date; these indexes keep aggregation fast.
             modelBuilder.Entity<ShiftEvent>()

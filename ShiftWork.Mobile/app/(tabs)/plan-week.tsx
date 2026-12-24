@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { mySitesQuery, plansAt } from '@/hooks/useAccess';
 import { Draft, Fact, H2, Page, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
 import { candidateText, Choice, Choices, Conflicts, hoursText, PersonSearch, refusalText } from '@/components/planning';
 import { Button } from '@/components/ui';
@@ -41,7 +42,9 @@ function Proposal({ week }: { week: string }) {
   const router = useRouter();
   const toast = useToast();
   const changed = useShiftsChanged();
-  const { companyId } = useAuthStore();
+  const { companyId, personId } = useAuthStore();
+  // Nothing is proposed until it is known which sites are theirs to plan.
+  const mine = useQuery({ ...mySitesQuery(companyId, personId), enabled: !!companyId, staleTime: 60_000 });
   const { data: names } = usePeopleNames();
   const { data: sites } = useSites();
   const { data: workers } = useWorkers();
@@ -49,9 +52,10 @@ function Proposal({ week }: { week: string }) {
   const [made, setMade] = useState<string[]>([]);
   const proposed = useMemo(() => {
     const within = (from: string) => (p: PlanShift) => p.day >= from && p.day < shiftDay(from, 7);
-    return copyWeek((history.data ?? []).filter(within(shiftDay(week, -7))), (history.data ?? []).filter(within(week)))
+    if (mine.isPending) return [];
+    return copyWeek((history.data ?? []).filter(within(shiftDay(week, -7))).filter(plansAt(mine.data)), (history.data ?? []).filter(within(week)))
       .filter((p) => !made.includes(keyOf(p)));
-  }, [history.data, week, made]);
+  }, [history.data, week, made, mine.data, mine.isPending]);
   const [replaced, setReplaced] = useState<Record<string, number>>({});
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const [looking, setLooking] = useState<string | null>(null);
@@ -204,7 +208,7 @@ function Proposal({ week }: { week: string }) {
         </Panel>
       )}
       {history.isError || check.isError ? <Quiet>{t('schedule.error')}</Quiet>
-        : !history.data || (shifts.length > 0 && !check.data) ? <ActivityIndicator color={colors.primary} />
+        : !history.data || mine.isPending || (shifts.length > 0 && !check.data) ? <ActivityIndicator color={colors.primary} />
         : !shifts.length ? <Quiet>{t('plan.proposal_empty')}</Quiet> : (
           <>
             <Draft><Fact note>{t(publishes ? 'plan.proposal_text_publishes' : 'plan.proposal_text')}</Fact></Draft>

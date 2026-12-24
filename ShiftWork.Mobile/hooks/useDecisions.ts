@@ -215,6 +215,7 @@ export function useDecisions(later?: string[]) {
     toReview: hours.data?.toReview ?? 0,
     odd: correctsHours ? hours.data?.odd ?? [] : [],
     working: hours.data?.working ?? [],
+    both: hours.data?.both ?? [],
     ownWaiting: approvesHours ? hours.data?.mine.length ?? 0 : 0,
     correctsHours,
     loading: (seesTimeOff && timeOff.isLoading) || (seesHours && hours.isLoading) || proposals.loading,

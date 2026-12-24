@@ -30,9 +30,10 @@ jest.mock('@/hooks/queries', () => ({
 }));
 jest.mock('@/hooks/useScheduleData', () => ({ useScheduleData: () => ({ isOnline: true, loading: false, error: null, shifts: mockShifts, refresh: jest.fn() }) }));
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactElement } from 'react';
+import { PersonSearch } from '@/components/planning';
 import PlanWeekScreen from '@/app/(tabs)/plan-week';
 import ShiftEditScreen from '@/app/(tabs)/shift-edit';
 import TeamScreen from '@/app/(tabs)/team';
@@ -528,6 +529,59 @@ describe('the assistant on Today', () => {
     await press('Crear 1 borrador');
     const created = api.post.mock.calls.filter((c) => c[0] === '/api/companies/1/schedules');
     expect(created.map((c) => c[1].personId)).toEqual([12]);
+  });
+
+  describe('when the role is limited to some sites', () => {
+    // Their own shifts elsewhere are readable, and the server refuses a check or a plan that names that site.
+    const limitTo = (...siteIds: number[]) => {
+      const real = api.get.getMockImplementation()!;
+      api.get.mockImplementation(async (url: string) => (url.includes('users/me/sites') ? { limited: true, siteIds, askNames: [] } : real(url)));
+    };
+    const asked = () => api.post.mock.calls.filter((c) => c[0].endsWith('shift-checks')).flatMap((c) => c[1].shifts.map((d: any) => d.locationId));
+    const away = (d: any) => (d.personId === 11 || d.personId === 5 ? [{ code: 'away', blocking: false }] : []);
+
+    it('proposes cover only at their sites', async () => {
+      limitTo(1);
+      found = [shift(2, 11, at(1)), shift(3, 5, at(2), 'published', 2)];
+      conflicts = away;
+      await show(<TodayScreen />);
+
+      expect(screen.getByText(/^Cubrir a Ben Ode/)).toBeTruthy();
+      expect(screen.getByText('1 decisión te espera')).toBeTruthy();
+      expect(asked()).not.toContain(2);
+    });
+
+    it('prepares next week only from their sites', async () => {
+      jest.setSystemTime(new Date(2027, 2, 11, 9));
+      limitTo(1);
+      // Their own shift already next week, elsewhere, does not count as that week being done.
+      found = [shift(1, 10, at(1)), shift(2, 5, at(2), 'published', 2), shift(3, 5, at(8), 'published', 2)];
+      conflicts = () => [];
+      await show(<TodayScreen />);
+
+      expect(screen.getByText(/^Puedo preparar la próxima semana: 1 turno/)).toBeTruthy();
+      expect(asked()).not.toContain(2);
+      jest.setSystemTime(new Date(2027, 2, 7, 9));
+    });
+
+    it('says where somebody new comes from when the search finds nobody', async () => {
+      limitTo(1);
+      await show(<PersonSearch people={[{ personId: 11, name: 'Ben Ode' }]} onPick={jest.fn()} />);
+      await act(async () => { fireEvent.changeText(screen.getByLabelText('Buscar a otra persona'), 'zoe'); });
+
+      await waitFor(() => expect(screen.getByText(/Pide a la oficina que le ponga su primer turno aquí\./)).toBeTruthy());
+    });
+
+    it('copies only their sites into the proposed week', async () => {
+      limitTo(1);
+      found = [shift(1, 10, at(-6)), shift(2, 5, at(-5), 'published', 2)];
+      conflicts = () => [];
+      mockParams = { week: at(0) };
+      await show(<PlanWeekScreen />);
+
+      expect(screen.getByText('Crear 1 borrador')).toBeTruthy();
+      expect(asked()).not.toContain(2);
+    });
   });
 
   const posts = (end: string) => api.post.mock.calls.filter((c) => c[0].endsWith(end)).length;

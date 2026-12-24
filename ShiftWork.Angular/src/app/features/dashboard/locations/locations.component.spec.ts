@@ -10,7 +10,7 @@ describe('LocationsComponent NFC tag', () => {
     service.regenerateNfcTag.calls.reset();
     service.ensureNfcTag.and.returnValue(of({ nfcTagKey: 'there' }));
     service.regenerateNfcTag.and.returnValue(of({ nfcTagKey: 'new' }));
-    const it = new LocationsComponent(service, {} as any, {} as any, toastr, { select: () => of(null) } as any, {} as any);
+    const it = new LocationsComponent(service, {} as any, {} as any, toastr, { select: () => of(null) } as any, {} as any, {} as any);
     it.activeCompany = { companyId: '1' };
     it.selectedLocation = { locationId: 2, nfcTagKey } as any;
     return it;

@@ -41,6 +41,7 @@ import {
   LzSummaryStripComponent,
 } from './ui';
 import { StatusLabelPipe } from './pipes/status-label.pipe';
+import { EverySiteDirective } from '../core/directives/every-site.directive';
 
 @NgModule({
   imports: [
@@ -92,7 +93,8 @@ import { StatusLabelPipe } from './pipes/status-label.pipe';
     LzShiftBlockComponent,
     LzStatusChipComponent,
     LzSummaryStripComponent,
-    StatusLabelPipe
+    StatusLabelPipe,
+    EverySiteDirective
   ],
   exports: [
     CommonModule,
@@ -136,6 +138,7 @@ MatSidenavModule,
     LzStatusChipComponent,
     LzSummaryStripComponent,
     StatusLabelPipe,
+    EverySiteDirective,
   ]
 })
 export class SharedModule { }

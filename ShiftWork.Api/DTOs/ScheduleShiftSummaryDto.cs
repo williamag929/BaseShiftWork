@@ -21,6 +21,8 @@ namespace ShiftWork.Api.DTOs
         public double OvertimeHours { get; set; }
         public bool BreakAutoDeducted { get; set; }
         public int ShiftCount { get; set; }
+        /// <summary>The day was also worked at a site the reader is not assigned to: they cannot approve or correct it.</summary>
+        public bool NeedsBothSites { get; set; }
 
         /// <summary>null, open, missing-clock-out, missing-clock-in or auto-clock-out.</summary>
         public string? Issue { get; set; }

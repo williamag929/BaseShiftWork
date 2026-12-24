@@ -1,3 +1,5 @@
+import { useMySites } from '@/hooks/useAccess';
+import { Quiet } from '@/components/kit';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -77,9 +79,12 @@ export function PersonSearch({ people, onPick }: { people: { personId: number; n
   const [typed, setTyped] = useState('');
   const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const found = typed.trim() ? people.filter((p) => plain(p.name).includes(plain(typed.trim()))).slice(0, 8) : [];
+  const nobody = !!typed.trim() && !found.length;
+  const mine = useMySites(nobody);
   return (
     <>
       <Input label={t('plan.search_person')} value={typed} onChangeText={setTyped} autoCorrect={false} />
+      {nobody && mine?.limited && <Quiet>{t('siteAccess.new_person')}</Quiet>}
       {found.length > 0 && (
         <Choices>{found.map((p) => <Choice key={p.personId} label={p.name} on={false} onPress={() => { setTyped(''); onPick(p.personId); }} />)}</Choices>
       )}

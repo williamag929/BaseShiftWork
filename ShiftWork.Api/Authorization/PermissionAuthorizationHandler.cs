@@ -42,28 +42,7 @@ namespace ShiftWork.Api.Authorization
                 return;
             }
 
-            var uid = UserClaims.GetUserId(context.User);
-            if (string.IsNullOrWhiteSpace(uid))
-            {
-                return;
-            }
-
-            var companyUser = await _context.CompanyUsers
-                .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Uid == uid && u.CompanyId == companyId);
-
-            // Fallback: API JWT tokens use personId as NameIdentifier, not CompanyUser.Uid.
-            // Match by email so invite-accepted users can pass authorization.
-            if (companyUser == null)
-            {
-                var email = UserClaims.EmailFor(context.User, companyId);
-                if (!string.IsNullOrWhiteSpace(email))
-                {
-                    companyUser = await _context.CompanyUsers
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(u => u.Email == email && u.CompanyId == companyId);
-                }
-            }
+            var companyUser = await CompanyMember.FindAsync(_context, context.User, companyId);
 
             if (companyUser is not { IsActive: true })
             {

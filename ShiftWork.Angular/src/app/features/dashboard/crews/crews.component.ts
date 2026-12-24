@@ -1,3 +1,4 @@
+import { PermissionService } from 'src/app/core/services/permission.service';
 import { Component, OnInit } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
@@ -47,7 +48,8 @@ export class CrewsComponent implements OnInit {
   constructor(
     private store: Store<AppState>,
     private crewService: CrewService,
-    private peopleService: PeopleService
+    private peopleService: PeopleService,
+    public permissions: PermissionService
   ) {
     this.activeCompany$ = this.store.select(selectActiveCompany);
   }

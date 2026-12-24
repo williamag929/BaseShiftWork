@@ -43,6 +43,9 @@ namespace ShiftWork.Api.Controllers
                 var personId = GetPersonId();
                 var docs = await _documents.GetDocumentsAsync(companyId, personId, locationId, type, search);
                 var totalCount = docs.Count;
+                // Before paging, so the page and the total are of what may be seen.
+                var sites = HttpContext.SiteScope();
+                docs = docs.Where(d => sites.ReadsContent(d.LocationId)).ToList();
                 var paged = docs.Skip((page - 1) * pageSize).Take(pageSize);
 
                 return Ok(new PagedResultDto<DocumentDto>
