@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { PayrollExportService, PayrollPreview } from 'src/app/core/services/payroll-export.service';
 import { PayrollChoice, PayrollExportComponent } from './payroll-export.component';
@@ -11,6 +12,7 @@ describe('PayrollExportComponent', () => {
     fileName: 'loqzen-payroll-Acme-2026-12-21_2027-01-03-by-day.csv', rows: [{}], people: 4, regularHours: 310.5, overtimeHours: 6.25, timeOffHours: 16,
     leftOut: [], avoidedDays: 0, avoidedHours: 0, timeOffNotIncluded: [], withoutEmployeeNumber: [], hoursWithoutCostCode: 0,
     autoBreakShifts: 0, autoBreakHours: 0, fingerprint: 'F1', partial: false, timeOffHidden: false, overtimeMayChange: false, approvedWithoutHours: 0, workedOnTimeOff: 0, samplePeopleLeftOut: 0, periodNotOver: false,
+    paidTimeOffTypes: ['Vacation', 'PTO'],
     ...over,
   });
 
@@ -20,7 +22,7 @@ describe('PayrollExportComponent', () => {
     service = jasmine.createSpyObj<PayrollExportService>('PayrollExportService', ['preview', 'file']);
     service.preview.and.returnValue(answer);
     service.file.and.returnValue(of(new Blob(['x'])));
-    await TestBed.configureTestingModule({ imports: [PayrollExportComponent], providers: [{ provide: PayrollExportService, useValue: service }] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [PayrollExportComponent], providers: [provideRouter([]), { provide: PayrollExportService, useValue: service }] }).compileComponents();
     fixture = TestBed.createComponent(PayrollExportComponent);
     fixture.componentRef.setInput('companyId', 'c1');
     fixture.componentRef.setInput('periods', periods);
@@ -70,7 +72,7 @@ describe('PayrollExportComponent', () => {
         { personId: 6, personName: 'Bo', day: '2026-12-23', reason: 'missing-clock-out' },
       ],
       avoidedDays: 1, avoidedHours: 8, hoursWithoutCostCode: 12.5, withoutEmployeeNumber: [{ personId: 6, personName: 'Bo' }],
-      timeOffNotIncluded: [{ personId: 5, personName: 'Ana', from: '2026-12-28', to: '2026-12-28', type: 'Sick', reason: 'pay-unknown' }],
+      timeOffNotIncluded: [{ personId: 5, personName: 'Ana', from: '2026-12-28', to: '2026-12-28', type: 'Sick', reason: 'not-paid-setting' }],
       overtimeMayChange: true, periodNotOver: true,
     })));
 
@@ -80,7 +82,7 @@ describe('PayrollExportComponent', () => {
     expect(text()).toContain('marked not to be paid');
     expect(text()).toContain('Without employee number: 1');
     expect(text()).toContain('Hours without cost code: 12.50');
-    expect(text()).toContain('the data does not say it is paid');
+    expect(text()).toContain("not paid by your company's settings");
     expect(text()).toContain('Overtime may change');
     expect(text()).toContain('period has not ended');
     expect(el().querySelector<HTMLButtonElement>('[data-download]')!.disabled).toBeFalse();
@@ -142,6 +144,13 @@ describe('PayrollExportComponent', () => {
     expect(service.preview).toHaveBeenCalledTimes(2);
     expect(el().querySelector('[data-people]')!.textContent).toContain('5');
     expect(el().querySelector('[role=alert]')!.textContent).toContain('changed since you saw them');
+  });
+
+  it('says which time off types are paid, with a way to the setting', async () => {
+    await setup(of(preview({ paidTimeOffTypes: ['Vacation', 'Sick'] })));
+
+    expect(text()).toContain('Time off paid by your company\'s settings: Vacation, Sick.');
+    expect(el().querySelector('[data-paid-types] a')!.getAttribute('href')).toBe('/dashboard/company-settings?tab=hours');
   });
 
   it('says when the preview could not be loaded', async () => {

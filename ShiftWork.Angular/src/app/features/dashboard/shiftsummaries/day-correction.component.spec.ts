@@ -307,4 +307,20 @@ describe('DayCorrectionComponent', () => {
     await type('end', '16:00');
     expect(button('Yes, the times are right')).toBeUndefined();
   });
+
+  it('lets the company\'s rule decide a break again once the times are changed', async () => {
+    days.get.and.callFake(() => of(day({ shifts: [{ ...day().shifts[0], breakByRule: true }] })));
+    await open();
+    const shown = () => page().querySelector<HTMLInputElement>('[name=break0]')!.value;
+    expect(shown()).toBe('30');
+
+    await type('end', '12:00');
+
+    expect([c.shifts[0].breakMinutes, shown()]).toEqual([null, '']);
+    expect(page().textContent).toContain('decides the break when you save');
+
+    await type('end', '19:00');
+
+    expect(c.shifts[0].breakMinutes).toBe(30);
+  });
 });
