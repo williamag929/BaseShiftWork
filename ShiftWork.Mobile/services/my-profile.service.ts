@@ -8,8 +8,10 @@ export interface MyProfile {
   preferredLanguage: string | null;
   photoUrl: string | null;
   employeeNumber: string | null;
+  /** The name is the company's payroll record; only who may edit people changes it. */
+  canEditName?: boolean;
 }
-export type MyProfileChanges = Partial<Pick<MyProfile, 'name' | 'phoneNumber' | 'preferredLanguage'>>;
+export type MyProfileChanges = Partial<Pick<MyProfile, 'name' | 'phoneNumber' | 'preferredLanguage' | 'photoUrl'>>;
 
 const url = (companyId: string) => `/api/companies/${companyId}/my-profile`;
 

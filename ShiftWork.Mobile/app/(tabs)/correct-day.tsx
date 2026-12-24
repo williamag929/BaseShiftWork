@@ -191,7 +191,10 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
           <Input
             label={t('correct.break')} keyboardType="number-pad" placeholder={t('correct.break_auto')}
             value={shift.breakMinutes === null ? '' : String(shift.breakMinutes)}
-            onChangeText={(text) => set(index, { breakMinutes: /\d/.test(text) ? Number(text.replace(/\D/g, '')) : null })}
+            onChangeText={(text) => {
+              const typed = /\d/.test(text);
+              set(index, { breakMinutes: typed ? Number(text.replace(/\D/g, '')) : null, breakTyped: typed });
+            }}
           />
           <Button variant="ghost" label={t('correct.remove')} onPress={() => edit((all) => underRule(found.shifts, all.filter((_, i) => i !== index)))} />
         </Panel>

@@ -118,8 +118,8 @@ export function useProfile(): UseProfileReturn {
       setUploadingPhoto(true);
       const uploadedUrl = await uploadPhoto(uri, 'shiftwork-photos');
       if (uploadedUrl.startsWith('file://') || uploadedUrl.includes('/var/mobile/')) throw new Error(t('profile.photo_failed'));
-      const updated = await peopleService.partialUpdatePerson(companyId, personId, { photoUrl: uploadedUrl });
-      setPerson((was) => was && { ...was, photoUrl: updated.photoUrl ?? null });
+      const updated = await myProfileService.update(companyId, { photoUrl: uploadedUrl });
+      setPerson(updated);
       setPhotoUrl(uploadedUrl);
       setPersonProfile({ photoUrl: uploadedUrl });
       toast.success(t('profile.photo_saved'));
@@ -137,7 +137,8 @@ export function useProfile(): UseProfileReturn {
     if (!companyId || !personId) return;
     try {
       setSaving(true);
-      const updated = await myProfileService.update(companyId, { name: data.name.trim(), phoneNumber: data.phoneNumber?.trim() ?? '' });
+      const phoneNumber = data.phoneNumber?.trim() ?? '';
+      const updated = await myProfileService.update(companyId, person?.canEditName ? { name: data.name.trim(), phoneNumber } : { phoneNumber });
       setPerson(updated);
       setEditMode(false);
       setPersonProfile({ name: updated.name });

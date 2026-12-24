@@ -41,13 +41,20 @@ export function ProfileInfoSection({ profile }: Props) {
         )}
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>{t('common.name')}</Text>
-          <Controller
-            control={control}
-            name="name"
-            render={({ field: { value, onChange } }) => (
-              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('auth.register.full_name')} editable={editMode} />
-            )}
-          />
+          {profile.person?.canEditName ? (
+            <Controller
+              control={control}
+              name="name"
+              render={({ field: { value, onChange } }) => (
+                <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('auth.register.full_name')} editable={editMode} maxLength={100} />
+              )}
+            />
+          ) : (
+            <>
+              <Text style={[styles.input, styles.inputDisabled]}>{profile.person?.name}</Text>
+              <Text style={styles.hint}>{t('profile.name_locked')}</Text>
+            </>
+          )}
           {errors.name && <Text style={styles.error}>{t(errors.name.message ?? '')}</Text>}
         </View>
 
@@ -63,7 +70,7 @@ export function ProfileInfoSection({ profile }: Props) {
             control={control}
             name="phoneNumber"
             render={({ field: { value, onChange } }) => (
-              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('profile.phone')} keyboardType="phone-pad" editable={editMode} />
+              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('profile.phone')} keyboardType="phone-pad" editable={editMode} maxLength={30} />
             )}
           />
         </View>

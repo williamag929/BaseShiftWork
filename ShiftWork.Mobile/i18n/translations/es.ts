@@ -533,6 +533,7 @@ export default {
     "saved": "Cambios guardados.",
     "save_failed": "Tus cambios no se guardaron.",
     "language_not_saved": "El idioma cambió en este teléfono, pero no se guardó en tu cuenta.",
+    "name_locked": "Pide a tu gerente que lo corrija.",
     "email_account": "Con este correo inicias sesión. Es de tu cuenta y no se cambia aquí.",
     "pin_saved": "PIN cambiado.",
     "pin_failed": "El PIN no se cambió. Revisa tu PIN actual.",

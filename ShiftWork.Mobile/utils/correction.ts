@@ -8,7 +8,9 @@ export interface DayShift {
   start: string | null; end: string | null; breakMinutes: number | null;
   breakAutoDeducted?: boolean;
   /** The break shown is the company's rule, and other times could give another. */
-  breakByRule?: boolean; issue?: string | null; notes?: PunchNote[] | null;
+  breakByRule?: boolean;
+  /** The person typed the break, so the server keeps it. */
+  breakTyped?: boolean; issue?: string | null; notes?: PunchNote[] | null;
 }
 export interface TimesheetDay {
   personId: number; personName: string; day: string; version: string;
@@ -62,14 +64,15 @@ export function underRule(loaded: DayShift[], shifts: DayShift[]): DayShift[] {
   const changed = shifts.length !== loaded.length || shifts.some((s) => { const b = was(s); return !b || b.start !== s.start || b.end !== s.end; });
   return shifts.map((s) => {
     const b = was(s);
-    if (!s.breakByRule || !b) return s;
+    if (!s.breakByRule || s.breakTyped || !b) return s;
     if (changed && s.breakMinutes === b.breakMinutes) return { ...s, breakMinutes: null };
     return !changed && s.breakMinutes === null ? { ...s, breakMinutes: b.breakMinutes } : s;
   });
 }
 
 export const toRequest = (shifts: DayShift[]) =>
-  shifts.map(({ clockInId, clockOutId, locationId, start, end, breakMinutes }) => ({ clockInId, clockOutId, locationId, start, end, breakMinutes }));
+  shifts.map(({ clockInId, clockOutId, locationId, start, end, breakMinutes, breakTyped }) =>
+    ({ clockInId, clockOutId, locationId, start, end, breakMinutes, ...(breakTyped && { breakTyped }) }));
 
 export const complete = (shifts: DayShift[]) => shifts.length > 0 && shifts.every((s) => !!s.start && !!s.end);
 export const endsNextDay = (s: DayShift) => !!s.start && !!s.end && s.end <= s.start;
