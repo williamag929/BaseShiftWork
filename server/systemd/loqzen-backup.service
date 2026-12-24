@@ -1,0 +1,7 @@
+[Unit]
+Description=Loqzen: backup of the database
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/loqzen/server/backup.sh
