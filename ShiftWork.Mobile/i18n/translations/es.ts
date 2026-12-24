@@ -2473,6 +2473,7 @@ export default {
     closed: 'Ese turno ya no se ofrece.',
     cannot: 'No puedes tomar este turno. Pregúntale a tu gerente.',
     changed: 'El turno cambió. Revísalo antes de aceptar.',
+    rest_given: 'El turno ya empezó: tomaría lo que falta.',
     changed_gone: 'El turno cambió. Tu gerente tiene que ofrecértelo otra vez.',
     answer_cannot: 'Su rol no permite responder',
     no_permission: 'Su rol no permite responder desde el teléfono: {{names}}.',
@@ -2496,5 +2497,13 @@ export default {
     give: 'Darle el turno',
     given: '{{name}} tiene el turno.',
     see: 'Ver respuestas',
+  },
+  yeses: {
+    row: 'Turnos por confirmar',
+    title: '{{name}} dijo que sí: {{day}}',
+    holder: 'Es el turno de {{name}}',
+    nobody: 'Es un turno sin nadie',
+    confirm: 'Confirmar',
+    see: 'Ver turno',
   },
 } as const;

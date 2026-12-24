@@ -5,9 +5,11 @@ import { usePeopleNames } from '@/hooks/useContent';
 import { useSites } from '@/hooks/usePlanning';
 import { useProposals } from '@/hooks/useProposals';
 import { useToast } from '@/hooks/useToast';
+import { useWaiting } from '@/hooks/useWaiting';
 import { useTranslation } from '@/i18n';
 import { apiClient } from '@/services/api-client';
 import { planningService } from '@/services/planning.service';
+import { shiftOfferService, type WaitingOffer } from '@/services/shift-offer.service';
 import { scheduleService } from '@/services/schedule.service';
 import { timeOffRequestService } from '@/services/time-off-request.service';
 import { useAuthStore } from '@/store/authStore';
@@ -22,7 +24,7 @@ import { useRouter } from 'expo-router';
 
 export interface Decision {
   id: string;
-  kind: 'time_off' | 'hours' | 'cover' | 'week';
+  kind: 'yes' | 'time_off' | 'hours' | 'cover' | 'week';
   title: string;
   facts: { text: string; bad?: boolean; note?: boolean }[];
   yes: string;
@@ -50,7 +52,10 @@ export function useDecisions(later?: string[]) {
   const [busy, setBusy] = useState(false);
   const acting = useRef(false);
   const router = useRouter();
-  const proposals = useProposals(later);
+  const waiting = useWaiting();
+  // A shift somebody said yes to has its card already: nobody else is looked for.
+  const answered = waiting.data?.map((w) => `cover-${w.shiftId}`) ?? [];
+  const proposals = useProposals(later && [...later, ...answered]);
   const { data: names } = usePeopleNames();
   const { data: sites } = useSites();
   const seesTimeOff = can('timeoff-requests.approve') && can('timeoff-requests.read');
@@ -96,11 +101,40 @@ export function useDecisions(later?: string[]) {
         toast.error(e instanceof Told ? e.message : apiError(t, e, 'decide.failed'));
       } finally {
         // An approved day off can leave a shift without anybody, so the proposals are read again too.
-        await Promise.all(['decisions-time-off', 'decisions-approved', 'decisions-hours', 'plan-history'].map((key) => client.invalidateQueries({ queryKey: [key] })));
+        await Promise.all(['decisions-time-off', 'decisions-approved', 'decisions-hours', 'plan-history', 'shift-offers-waiting', 'shift-offer-answers'].map((key) => client.invalidateQueries({ queryKey: [key] })));
         acting.current = false;
         setBusy(false);
       }
     };
+    const yeses = (waiting.data ?? []).map((w): Decision => {
+      const day = formatDay(requestDay(`${w.start.slice(0, 10)}T00:00:00Z`));
+      const open = () => router.push({ pathname: '/(tabs)/shift-edit', params: { id: w.shiftId } } as any);
+      const blocked = w.why.some((c) => c.blocking);
+      return {
+        id: `yes-${w.requestId}-${w.personId}`, kind: 'yes',
+        title: t('yeses.title', { name: w.name, day }),
+        facts: [
+          { text: [w.locationName, hoursText(w.start.slice(11, 16), w.end.slice(11, 16))].filter(Boolean).join(', ') },
+          { text: w.holderName ? t('yeses.holder', { name: w.holderName }) : t('yeses.nobody') },
+          ...w.why.map((c) => ({ text: conflictText(t, c), bad: true })),
+          ...(w.isRest ? [{ text: t('offers.rest_given'), note: true }] : []),
+        ],
+        yes: t(blocked ? 'yeses.see' : 'yeses.confirm'),
+        approve: blocked ? async () => { open(); } : act(async () => {
+          const told = (x: WaitingOffer) => JSON.stringify([x.version, x.why]);
+          try {
+            // What is confirmed has to be what was on the card, and a new warning was not on it.
+            const now = (await shiftOfferService.waiting(companyId)).find((x) => x.requestId === w.requestId && x.personId === w.personId);
+            if (!now || told(now) !== told(w)) throw new Told(t('propose.changed'));
+            await shiftOfferService.confirm(companyId, w.requestId, w.personId, w.version);
+          } catch (error) {
+            throw error instanceof Told ? error : new Told(refusalText(t, error));
+          }
+          return t('offers.given', { name: w.name });
+        }),
+        others: blocked ? [] : [{ label: t('yeses.see'), onPress: open }],
+      };
+    });
     const requests = (timeOff.data ?? []).map((r): Decision => {
       const name = r.personName ?? '';
       const days = r.start.getTime() === r.end.getTime() ? formatDay(r.start) : t('decide.days', { from: formatDay(r.start), to: formatDay(r.end) });
@@ -147,7 +181,7 @@ export function useDecisions(later?: string[]) {
       }),
     }));
     const name = (id: number) => names?.[id] ?? t('team.unknown');
-    const covers = proposals.covers.map(({ shift, conflicts, candidate, tellsNew, tellsChanges, pending, unread, answers = [] }): Decision => {
+    const covers = proposals.covers.filter((c) => !answered.includes(`cover-${c.shift.scheduleId}`)).map(({ shift, conflicts, candidate, tellsNew, tellsChanges, pending, unread, answers = [] }): Decision => {
       const day = formatDay(requestDay(`${shift.day}T00:00:00Z`));
       const site = sites?.find((x) => x.locationId === shift.locationId)?.name;
       const open = () => router.push({ pathname: '/(tabs)/shift-edit', params: { id: shift.scheduleId } } as any);
@@ -215,19 +249,20 @@ export function useDecisions(later?: string[]) {
       approve: async () => { router.navigate({ pathname: '/(tabs)/plan-week', params: { week: week.week } } as any); },
       others: [{ label: t('propose.week_closed'), onPress: () => proposals.closeWeek(week.week) }],
     }];
-    return [...requests, ...days, ...covers, ...next];
-  }, [timeOff.data, hours.data, proposals.covers, proposals.nextWeek, names, sites, approvesHours, companyId, t, client]); // eslint-disable-line react-hooks/exhaustive-deps
+    return [...yeses, ...requests, ...days, ...covers, ...next];
+  }, [waiting.data, timeOff.data, hours.data, proposals.covers, proposals.nextWeek, names, sites, approvesHours, companyId, t, client]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     list, busy,
     state: { time_off: timeOff, hours },
+    waiting,
     toReview: hours.data?.toReview ?? 0,
     odd: correctsHours ? hours.data?.odd ?? [] : [],
     working: hours.data?.working ?? [],
     both: hours.data?.both ?? [],
     ownWaiting: approvesHours ? hours.data?.mine.length ?? 0 : 0,
     correctsHours,
-    loading: (seesTimeOff && timeOff.isLoading) || (seesHours && hours.isLoading) || proposals.loading,
-    failed: timeOff.isError || hours.isError || proposals.failed,
+    loading: (seesTimeOff && timeOff.isLoading) || (seesHours && hours.isLoading) || waiting.isLoading || proposals.loading,
+    failed: timeOff.isError || hours.isError || waiting.isError || proposals.failed,
   };
 }

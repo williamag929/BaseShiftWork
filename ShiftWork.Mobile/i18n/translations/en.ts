@@ -2473,6 +2473,7 @@ export default {
     closed: 'That shift is no longer offered.',
     cannot: "You can't take this shift. Ask your manager.",
     changed: 'The shift changed. Check it before accepting.',
+    rest_given: 'The shift has started: they would take what is left.',
     changed_gone: 'The shift changed. Your manager has to offer it to you again.',
     answer_cannot: 'Their role cannot answer',
     no_permission: 'Their role cannot answer from the phone: {{names}}.',
@@ -2496,5 +2497,13 @@ export default {
     give: 'Give the shift',
     given: '{{name}} has the shift.',
     see: 'See the answers',
+  },
+  yeses: {
+    row: 'Shifts to confirm',
+    title: '{{name}} said yes: {{day}}',
+    holder: 'It is {{name}}\'s shift',
+    nobody: 'Nobody has this shift',
+    confirm: 'Confirm',
+    see: 'View shift',
   },
 } as const;

@@ -22,6 +22,20 @@ export interface ShiftOfferAnswer {
   why?: Conflict[];
 }
 export interface CannotAnswer { personId: number; name: string; reason: 'no_permission' | 'no_app' }
+/** A yes that waits for a manager. Times are the wall clock of the site, of what would be given. */
+export interface WaitingOffer {
+  shiftId: number;
+  requestId: number;
+  personId: number;
+  name: string;
+  start: string;
+  end: string;
+  isRest: boolean;
+  locationName?: string | null;
+  holderName?: string | null;
+  why: Conflict[];
+  version: string;
+}
 export interface ShiftOffers { requestId: number | null; status: string | null; offers: ShiftOfferAnswer[] }
 
 const base = (companyId: string) => `/api/companies/${companyId}`;
@@ -49,8 +63,12 @@ export const shiftOfferService = {
     return apiClient.post<{ offered: number; cannotAnswer?: CannotAnswer[] }>(`${base(companyId)}/replacement-requests/${requestId}/notify`, { personIds, channel: 'push' });
   },
 
+  waiting(companyId: string) {
+    return apiClient.get<WaitingOffer[]>(`${base(companyId)}/replacement-requests/waiting`);
+  },
+
   /** A manager gives the shift to somebody who said yes, warnings included. */
-  confirm(companyId: string, requestId: number, personId: number) {
-    return apiClient.post(`${base(companyId)}/replacement-requests/${requestId}/accept`, { personId, acceptWarnings: true });
+  confirm(companyId: string, requestId: number, personId: number, version?: string) {
+    return apiClient.post(`${base(companyId)}/replacement-requests/${requestId}/accept`, { personId, acceptWarnings: true, ...(version ? { version } : {}) });
   },
 };
