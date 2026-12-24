@@ -13,6 +13,10 @@ export interface SignUp {
   ownerIsEmployee: boolean;
 }
 export interface SecondStepNeeded { secondStep: true; ticket: string }
+export interface DeletionPreview {
+  secondStepOn: boolean; companies: string[]; closingCompanies: string[];
+  blockers: { code: 'clocked_in' | 'only_admin'; companyName: string }[];
+}
 export interface AccountDevice { sessionId: string; client: string; device: string | null; createdAt: string; lastUsedAt: string; current: boolean }
 
 const device = () => Device.modelName ?? Device.deviceName ?? null;
@@ -34,4 +38,6 @@ export const accountService = {
   startSecondStep: (password: string) => apiClient.post<{ secret: string; uri: string }>('/api/auth/second-step/start', { password }),
   confirmSecondStep: (code: string) => apiClient.post<{ codes: string[] }>('/api/auth/second-step/confirm', { code }),
   disableSecondStep: (password: string, code: string) => apiClient.post<void>('/api/auth/second-step/disable', { password, code }),
+  deletionPreview: () => apiClient.get<DeletionPreview>('/api/auth/account/deletion'),
+  deleteAccount: (password: string, code?: string) => apiClient.post<void>('/api/auth/account/delete', { password, code }),
 };

@@ -1,0 +1,129 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui';
+import { Text } from '@/components/ui/Text';
+import { Field, FormScreen } from '@/components/screens/account/FormScreen';
+import { useToastStore } from '@/hooks/useToast';
+import { useTranslation } from '@/i18n';
+import { accountService } from '@/services/account.service';
+import { outbox, unreadableIsNew } from '@/services/punch-outbox';
+import { wipeDevice, type Link } from '@/services/wipe';
+import { useAuthStore } from '@/store/authStore';
+import { colors, radius, spacing } from '@/styles/tokens';
+import { accountError } from '@/utils/accountError';
+
+const ERASED = ['account', 'contact', 'photos', 'places', 'documents', 'reasons'] as const;
+const KEPT = ['name', 'hours', 'shifts', 'signatures'] as const;
+
+/** Every employee record of this person, as this phone knows them: whose kept punches are theirs. */
+const myLinks = (): Link[] => {
+  const { companyId, personId, companies } = useAuthStore.getState();
+  return [
+    ...(personId ? [{ companyId, personId }] : []),
+    ...companies.filter((c) => c.personId && !(c.companyId === companyId && c.personId === personId)).map((c) => ({ companyId: c.companyId, personId: c.personId! })),
+  ];
+};
+
+function Points({ title, keys, prefix }: { title: string; keys: readonly string[]; prefix: string }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.card}>
+      <Text style={styles.heading} accessibilityRole="header">{title}</Text>
+      {keys.map((key) => <Text key={key} style={styles.point}>{`•  ${t(`${prefix}.${key}`)}`}</Text>)}
+    </View>
+  );
+}
+
+export default function DeleteAccountScreen() {
+  const router = useRouter();
+  const client = useQueryClient();
+  const { t } = useTranslation();
+  const { data, error: loadError, refetch } = useQuery({ queryKey: ['account-deletion'], queryFn: accountService.deletionPreview, staleTime: 0, gcTime: 0 });
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const ask = () => {
+    const missing = !password ? 'account.delete.need_password' : data?.secondStepOn && !code.trim() ? 'account.error.code_required' : null;
+    setError(missing && t(missing));
+    if (!missing) setConfirming(true);
+  };
+
+  const remove = async () => {
+    if (loading) return;
+    setLoading(true);
+    setError(null);
+    const mine = myLinks();
+    try {
+      // What was punched without signal is payroll: it goes to the company before anything is deleted.
+      await outbox.retryNow().catch(() => {});
+      if (outbox.getSnapshot().some((p) => p.status === 'pending' && mine.some((m) => m.companyId === p.companyId && m.personId === p.personId))) {
+        setError(t('account.delete.unsent'));
+        return;
+      }
+      if (await unreadableIsNew()) {
+        setError(t('account.delete.unreadable'));
+        return;
+      }
+      await accountService.deleteAccount(password, data?.secondStepOn ? code.trim() : undefined);
+      await wipeDevice(mine);
+      client.clear();
+      useToastStore.getState().show(t('account.delete.done'), 'success', 8_000);
+      router.replace('/(auth)/login' as any);
+    } catch (e: any) {
+      setError(accountError(t, e));
+      // Something may stand in the way since this screen was read.
+      if (e?.statusCode === 409) refetch();
+    } finally {
+      setLoading(false);
+      setConfirming(false);
+    }
+  };
+
+  const blocked = !!data?.blockers.length;
+  return (
+    <FormScreen header title={t('account.delete.title')} text={t('account.delete.intro')} error={error ?? (loadError ? accountError(t, loadError) : null)}>
+      {data && (
+        <>
+          {data.blockers.map((b) => (
+            <Text key={`${b.code}-${b.companyName}`} style={styles.warning} accessibilityRole="alert">{t(`account.delete.blocked.${b.code}`, { company: b.companyName })}</Text>
+          ))}
+          {!blocked && data.closingCompanies.length > 0 && (
+            <Text style={styles.warning}>{t('account.delete.closes', { company: data.closingCompanies.join(', ') })}</Text>
+          )}
+          <Points title={t('account.delete.erased_title')} keys={ERASED} prefix="account.delete.erased" />
+          <Points title={t('account.delete.kept_title')} keys={KEPT} prefix="account.delete.kept" />
+          {blocked ? (
+            <Button variant="secondary" label={t('account.delete.check_again')} onPress={() => refetch()} />
+          ) : (
+            <>
+              <Field label={t('account.delete.password')} value={password} onChangeText={(v) => { setPassword(v); setConfirming(false); }} secureTextEntry autoComplete="current-password" />
+              {data.secondStepOn && <Field label={t('account.delete.code')} hint={t('account.delete.code_hint')} value={code} onChangeText={(v) => { setCode(v); setConfirming(false); }} autoComplete="one-time-code" />}
+              {confirming ? (
+                <View style={styles.confirm}>
+                  <Text style={styles.heading} accessibilityRole="alert">{t('account.delete.sure')}</Text>
+                  <Button variant="danger" label={t('account.delete.confirm')} onPress={remove} loading={loading} />
+                  <Button variant="secondary" label={t('common.cancel')} onPress={() => setConfirming(false)} disabled={loading} />
+                </View>
+              ) : (
+                <Button variant="danger" label={t('account.delete.submit')} onPress={ask} />
+              )}
+            </>
+          )}
+        </>
+      )}
+    </FormScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
+  heading: { fontSize: 16, fontWeight: '700', color: colors.text },
+  point: { fontSize: 15, lineHeight: 22, color: colors.text },
+  warning: { fontSize: 15, lineHeight: 22, fontWeight: '600', color: colors.text, backgroundColor: colors.warningLight, padding: spacing.lg, borderRadius: radius.lg },
+  confirm: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 2, borderColor: colors.danger },
+});

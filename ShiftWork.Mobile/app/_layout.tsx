@@ -1,4 +1,4 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { colors } from '@/styles/tokens';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
@@ -17,6 +17,12 @@ import { isTagLaunchUrl } from '@/utils/nfcTag';
 import { startPunchSender } from '@/services/punch-sender';
 import { onPunchSent, sentEvent } from '@/services/punch-outbox';
 import { rememberPunch } from '@/hooks/punchCache';
+import { UpdateGate } from '@/components/UpdateGate';
+import { flushReports, installErrorReporting, setReportScreen } from '@/services/error-reporter';
+import * as Network from 'expo-network';
+
+// Before any screen: an error while the app starts counts too.
+installErrorReporting();
 
 // Create a client
 const queryClient = new QueryClient({
@@ -31,6 +37,15 @@ const queryClient = new QueryClient({
 export default function RootLayout() {
   const restore = useAuthStore((s) => s.restore);
   const router = useRouter();
+
+  // The name of the route, never its values: "[id]" stays "[id]".
+  const segments = useSegments();
+  useEffect(() => { setReportScreen(`/${segments.join('/')}`); }, [segments]);
+  useEffect(() => {
+    void flushReports();
+    const signal = Network.addNetworkStateListener(({ isConnected }) => { if (isConnected) void flushReports(); });
+    return () => signal.remove();
+  }, []);
 
   // Initialize push notifications
   const { expoPushToken, error: notificationError, isRegistered } = useNotifications();
@@ -97,6 +112,7 @@ export default function RootLayout() {
               {['people/index', 'people/new', 'people/[id]', 'sites/index', 'sites/new', 'sites/[id]'].map((name) => <Stack.Screen key={name} name={name} options={{ headerShown: false }} />)}
             </Stack>
             <AppLock />
+            <UpdateGate />
             <ToastContainer />
             <StatusBar style="dark" />
           </QueryClientProvider>

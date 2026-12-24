@@ -1,6 +1,7 @@
 import axios, { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 import { router } from 'expo-router';
 import { API_BASE_URL } from './api-base';
+import { CLIENT_HEADERS } from './client-info';
 import { currentToken, getAccessToken, isAccountSession, renew } from './session';
 import { askSecondStep } from './second-step-gate';
 import { logger } from '@/utils/logger';
@@ -22,6 +23,7 @@ class ApiClient {
       timeout: API_TIMEOUT,
       headers: {
         'Content-Type': 'application/json',
+        ...CLIENT_HEADERS,
       },
     });
 

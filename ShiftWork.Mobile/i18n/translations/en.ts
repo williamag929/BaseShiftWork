@@ -1779,7 +1779,49 @@ export default {
     "write_managers_only": "Only managers can write tags."
   },
   "account": {
+    "delete": {
+      "entry": "Delete account",
+      "title": "Delete account",
+      "intro": "This erases your account in every company you belong to. It cannot be undone.",
+      "erased_title": "What is erased",
+      "erased": {
+        "account": "Your account, password and signed-in devices",
+        "contact": "Your email, phone, address and PIN",
+        "photos": "Your profile photo and the photos of your punches",
+        "places": "Where your punches were made and from which device",
+        "documents": "Your certifications and their files",
+        "reasons": "The reasons written on your time off"
+      },
+      "kept_title": "What stays with your company",
+      "kept": {
+        "name": "Your name and employee number",
+        "hours": "The hours you worked, with their site, approvals and corrections: they are its payroll record",
+        "shifts": "Your shifts and the time off you were paid",
+        "signatures": "Your signatures on safety talks"
+      },
+      "closes": "You are the only person in {{company}}. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.",
+      "blocked": {
+        "clocked_in": "You are clocked in at {{company}}. Clock out first.",
+        "only_admin": "You are the only administrator of {{company}} and other people use it. Make somebody else an administrator first."
+      },
+      "check_again": "Check again",
+      "password": "Your password",
+      "code": "Verification code",
+      "code_hint": "From your authenticator app, or a recovery code.",
+      "need_password": "Type your password.",
+      "submit": "Delete my account",
+      "sure": "Delete your account for good?",
+      "confirm": "Yes, delete it",
+      "unsent": "Some punches on this phone have not reached your company yet. Connect to the internet and try again. Nothing was deleted.",
+      "unreadable": "This phone has punches it could not read. Share them with your office from the Today screen first. Nothing was deleted.",
+      "done": "Your account was deleted."
+    },
     "error": {
+      "code_required": "Type the verification code.",
+      "clocked_in": "You are clocked in. Clock out first.",
+      "only_admin": "Make somebody else an administrator first.",
+      "subscription_not_cancelled": "The subscription could not be cancelled, so nothing was deleted. Try again in a few minutes.",
+      "try_again": "Something changed meanwhile. Try again.",
       "wrong_sign_in": "That email or password isn't right.",
       "locked": "Too many tries. Wait a few minutes and try again.",
       "offline": "We can't reach Loqzen. Check your signal and try again.",
@@ -2506,4 +2548,13 @@ export default {
     confirm: 'Confirm',
     see: 'View shift',
   },
+  "update": {
+    "title": "Update Loqzen",
+    "text": "This version no longer works. Update the app to go on.",
+    "text_no_store": "This version no longer works. Update Loqzen from your app store to go on.",
+    "waiting": "Punches on this phone still being sent: {{count}}. They are not lost.",
+    "button": "Update Loqzen",
+    "available": "A newer version of Loqzen is ready.",
+    "dismiss": "Close this notice"
+  }
 } as const;

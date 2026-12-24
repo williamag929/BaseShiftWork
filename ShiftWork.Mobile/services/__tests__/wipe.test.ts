@@ -1,7 +1,7 @@
 const mockForget = jest.fn(async () => {});
 const mockKeep = jest.fn(async (_others: (e: any) => boolean) => {});
 jest.mock('@/store/authStore', () => ({ useAuthStore: { getState: () => ({ forget: mockForget }) } }));
-jest.mock('@/services/punch-outbox', () => ({ outbox: { keep: mockKeep, getSnapshot: () => [] } }));
+jest.mock('@/services/punch-outbox', () => ({ outbox: { keep: (others: (e: any) => boolean) => mockKeep(others), getSnapshot: () => [] }, photoName: (ref: string) => ref }));
 jest.mock('@/services/db', () => ({ dbService: { clear: jest.fn(async () => {}) } }));
 jest.mock('@/services/biometricAuth.service', () => ({ biometricAuthService: { setEnabled: jest.fn(async () => {}) } }));
 jest.mock('expo-notifications', () => ({ cancelAllScheduledNotificationsAsync: jest.fn(async () => {}), dismissAllNotificationsAsync: jest.fn(async () => {}) }));
