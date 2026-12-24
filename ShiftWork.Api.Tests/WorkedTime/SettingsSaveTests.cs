@@ -68,6 +68,21 @@ public sealed class SettingsSaveTests
         Assert.Equal(45, (await db.CompanySettings.SingleAsync()).AutoDeductBreakMinutes);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(987654)]
+    public async Task TheRowSaved_IsTheStoredOne_WhateverTheRequestCallsIt(int sent)
+    {
+        int stored;
+        await using (var db = Context()) stored = (await db.CompanySettings.SingleAsync()).SettingsId;
+
+        Assert.IsType<OkObjectResult>(await Save(new CompanySettingsDto { SettingsId = sent, CompanyId = CompanyId, DefaultLanguage = "es" }));
+
+        await using var check = Context();
+        var row = await check.CompanySettings.SingleAsync();
+        Assert.Equal((stored, CompanyId, "es"), (row.SettingsId, row.CompanyId, row.DefaultLanguage));
+    }
+
     [PostgresFact]
     public async Task SavesSentAtTheSameTime_AreAllAccepted()
     {
