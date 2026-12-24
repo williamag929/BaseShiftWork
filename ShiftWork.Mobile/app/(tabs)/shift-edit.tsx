@@ -121,6 +121,14 @@ function Form({ original, initial, history, givenHours, offering: asked }: { ori
     queryFn: () => planningService.candidates(companyId, { ...form, personId: original?.personId ?? 0 }),
   });
 
+  const answers = useQuery({
+    queryKey: ['shift-offer-answers', companyId, original?.scheduleId],
+    enabled: !!companyId && !!original && can('replacement-requests.read'),
+    staleTime: 0,
+    queryFn: () => shiftOfferService.forShift(companyId, original!.scheduleId!),
+  });
+  const saidNo = (personId: number) => !!answers.data?.offers.some((o) => o.personId === personId && o.answer === 'declined');
+  const suggested = candidates.data?.find((c) => !c.conflicts.length && !saidNo(c.personId))?.personId;
   const name = (id: number) => names?.[id] ?? t('team.unknown');
   const site = sites?.find((x) => x.locationId === form.locationId);
   const flexible = !seats.data?.find((x) => x.locationId === form.locationId)?.fixedSeats;
@@ -319,9 +327,9 @@ function Form({ original, initial, history, givenHours, offering: asked }: { ori
           {choosing && mode === 'assistant' && (
             candidates.data?.length ? (
               <Rows>
-                {candidates.data.map((c, i) => (
+                {candidates.data.map((c) => (
                   <Row
-                    key={c.personId} title={c.name} done={c.personId === form.personId} chip={i === 0 && !c.conflicts.length ? t('plan.suggested') : null}
+                    key={c.personId} title={c.name} done={c.personId === form.personId} chip={c.personId === suggested ? t('plan.suggested') : null}
                     text={candidateText(t, c)}
                     onPress={() => set({ personId: c.personId })}
                   />
