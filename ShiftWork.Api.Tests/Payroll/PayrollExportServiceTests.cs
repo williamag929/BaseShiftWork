@@ -217,8 +217,8 @@ public class PayrollExportServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Sick", "pay-unknown")]
-    [InlineData("Personal", "pay-unknown")]
+    [InlineData("Sick", "not-paid-setting")]
+    [InlineData("Personal", "not-paid-setting")]
     [InlineData("Unpaid", "unpaid")]
     public async Task TimeOffNotMarkedAsPaid_IsNotInTheFile_AndIsListed(string type, string reason)
     {
@@ -229,6 +229,24 @@ public class PayrollExportServiceTests : IDisposable
         Assert.Empty(file.Rows);
         var left = Assert.Single(file.TimeOffNotIncluded);
         Assert.Equal((Ana, type, reason, Day(1, 4), Day(1, 5)), (left.PersonId, left.Type, left.Reason, left.From, left.To));
+    }
+
+    [Fact]
+    public async Task TheCompanySaysWhichTimeOffIsPaid_AndTheFileSaysWhichItUsed()
+    {
+        Off(1, "Sick", 4, 4);
+        Off(2, "Vacation", 5, 5);
+        var before = await Build();
+        Assert.Equal(new[] { "Vacation", "PTO" }, before.PaidTimeOffTypes);
+        Assert.Equal("Vacation", Assert.Single(before.Rows).TimeOffType);
+
+        _w.Db.CompanySettings.Single().PaidTimeOffTypes = "Sick";
+        var after = await Build();
+
+        Assert.Equal(new[] { "Sick" }, after.PaidTimeOffTypes);
+        Assert.Equal("Sick", Assert.Single(after.Rows).TimeOffType);
+        Assert.Equal(("Vacation", "not-paid-setting"), (after.TimeOffNotIncluded[0].Type, after.TimeOffNotIncluded[0].Reason));
+        Assert.NotEqual(before.Fingerprint, after.Fingerprint);
     }
 
     [Fact]
