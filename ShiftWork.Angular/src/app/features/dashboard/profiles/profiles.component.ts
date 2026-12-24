@@ -50,6 +50,7 @@ export class ProfilesComponent implements OnInit {
     'Time Off':             ['timeoff-requests.read', 'timeoff-requests.create', 'timeoff-requests.approve', 'timeoff-requests.delete'],
     'PTO':                  ['pto.read', 'pto.update'],
     'Replacement Requests': ['replacement-requests.read', 'replacement-requests.create', 'replacement-requests.update', 'replacement-requests.delete'],
+    'Shift Offers':         ['shift-offers.respond'],
     'Shift Summaries':      ['schedule-shift-summaries.read', 'shift-summary-approvals.update'],
     'Company Settings':     ['company-settings.read', 'company-settings.update'],
     'Audit History':        ['audit-history.read'],

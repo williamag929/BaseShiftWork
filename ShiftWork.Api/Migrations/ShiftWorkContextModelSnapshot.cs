@@ -2717,6 +2717,53 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("ShiftEvents", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.ShiftOffer", b =>
+                {
+                    b.Property<int>("ShiftOfferId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("ShiftOfferId"));
+
+                    b.Property<string>("Answer")
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("Holder")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("integer");
+                    b.Property<DateTime>("OfferedAt")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("OfferedByCompanyUserId")
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<int?>("OfferedByPersonId")
+                        .HasColumnType("integer");
+                    b.Property<int>("PersonId")
+                        .HasColumnType("integer");
+                    b.Property<int>("RequestId")
+                        .HasColumnType("integer");
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("timestamp without time zone");
+                    b.HasKey("ShiftOfferId");
+
+                    b.HasIndex("CompanyId", "PersonId");
+
+                    b.HasIndex("RequestId", "PersonId")
+                        .IsUnique();
+
+                    b.ToTable("ShiftOffers", (string)null);
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.ShiftSummaryApproval", b =>
                 {
                     b.Property<int>("Id")
@@ -3600,6 +3647,15 @@ namespace ShiftWork.Api.Migrations
                     b.Navigation("Location");
 
                     b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.ShiftOffer", b =>
+                {
+                    b.HasOne("ShiftWork.Api.Models.ReplacementRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ShiftWork.Api.Models.TaskShift", b =>

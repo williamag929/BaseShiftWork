@@ -160,7 +160,7 @@ public class ReplacementServiceTests : IDisposable
         await _w.Db.SaveChangesAsync();
         var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
         var controller = new ReplacementRequestsController(_w.Db, NullLogger<ReplacementRequestsController>.Instance, mapper,
-            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new CompanySettingsService(_w.Db), Sut(), new ActingPersonService(_w.Db), FakePush.Create(_w.Db));
+            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new Mock<IShiftOfferService>().Object, Sut(), new ActingPersonService(_w.Db), FakePush.Create(_w.Db));
         var result = (await controller.CreateReplacementRequest(CompanyId, new CreateReplacementRequestDto { ShiftId = shiftId })).Result as ObjectResult;
         return (result?.StatusCode, result?.Value);
     }
@@ -325,7 +325,7 @@ public class ReplacementServiceTests : IDisposable
         Assert.True(_w.Db.CompanySettings.Single().RequireManagerApprovalForSwaps);
         var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
         var controller = new ReplacementRequestsController(_w.Db, NullLogger<ReplacementRequestsController>.Instance, mapper,
-            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new CompanySettingsService(_w.Db), Sut(), new ActingPersonService(_w.Db), FakePush.Create(_w.Db));
+            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new Mock<IShiftOfferService>().Object, Sut(), new ActingPersonService(_w.Db), FakePush.Create(_w.Db));
 
         var result = await controller.GetReplacementRequest(CompanyId, 1);
 

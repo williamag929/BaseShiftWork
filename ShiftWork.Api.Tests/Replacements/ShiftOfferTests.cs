@@ -45,7 +45,7 @@ public sealed class ShiftOfferTests : IDisposable
         foreach (var company in new[] { C, Other })
         {
             db.Companies.Add(new Company { CompanyId = company, Name = company, Address = "", PhoneNumber = "", Email = "a@example.test", TimeZone = "UTC" });
-            db.CompanySettings.Add(new CompanySettings { CompanyId = company, DefaultTimeZone = "UTC", AllowEmployeeShiftSwaps = false, MaximumDailyHours = null, MaximumWeeklyHours = null, MinimumHoursBetweenShifts = null, MaximumConsecutiveWorkDays = null });
+            db.CompanySettings.Add(new CompanySettings { CompanyId = company, DefaultTimeZone = "UTC", AllowEmployeeShiftSwaps = false, AllowOverlappingShifts = false, MaximumDailyHours = null, MaximumWeeklyHours = null, MinimumHoursBetweenShifts = null, MaximumConsecutiveWorkDays = null });
         }
         foreach (var (id, name) in new[] { (Mine, "Mine"), (Theirs, "Theirs") })
             db.Locations.Add(new Location { LocationId = id, CompanyId = C, Name = name, Address = "1 Main", City = "", State = "", Country = "US", ZipCode = "0", GeoCoordinates = "", RatioMax = 100, Status = "Active", TimeZone = "UTC" });

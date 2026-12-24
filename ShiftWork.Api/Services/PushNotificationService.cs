@@ -294,9 +294,10 @@ public class PushNotificationService
     private static Dictionary<string, string> Range(DateTime first, DateTime last, string lang) => new() { { "start", Day(first, lang) }, { "end", Day(last, lang) } };
 
     /// <summary>One person, on their phone; by email when the phone can't be reached and the company allows email.</summary>
-    private async Task TellPersonAsync(string companyId, int personId, string templateKey, Func<string, Dictionary<string, string>> vars, string type)
+    private async Task TellPersonAsync(string companyId, int personId, string templateKey, Func<string, Dictionary<string, string>> vars, string type,
+        Dictionary<string, object>? more = null)
     {
-        var data = new Dictionary<string, object> { { "type", type } };
+        var data = new Dictionary<string, object>(more ?? new()) { { "type", type } };
         if (await SendLocalizedNotificationAsync(companyId, new List<int> { personId }, templateKey, vars, data)) return;
 
         var settings = await SettingsAsync(companyId);
@@ -392,6 +393,41 @@ public class PushNotificationService
     {
         if ((await SettingsAsync(companyId))?.NotifyOnTimeOffApproval == false) return;
         await TellPersonAsync(companyId, personId, "time_off_undone", lang => Range(firstDay, lastDay, lang), "time_off_undone");
+    }
+
+    /// <summary>
+    /// The email or text message that offers a shift. The times are the digits on the site's clock.
+    /// </summary>
+    public (string Subject, string Body) ShiftOfferMessage(string? language, DateTime start, DateTime end)
+    {
+        var lang = NotificationLocalizer.Normalize(language);
+        return _localizer.Get(lang, "shift_offer_email", new Dictionary<string, string>
+        {
+            { "date", DayAndTime(start, lang) }, { "end", end.ToString("h:mm tt", CultureFor(lang)) },
+        });
+    }
+
+    /// <summary>
+    /// Tell whoever offered a shift how it was answered; by email when they are not on the list of people.
+    /// </summary>
+    public async Task NotifyShiftOfferAnswerAsync(string companyId, int? personId, string? companyUserId, string template, string name, DateTime start, int shiftId)
+    {
+        var settings = await SettingsAsync(companyId);
+        if (settings?.NotifyOnReplacementRequest == false) return;
+        Dictionary<string, string> Vars(string lang) => new() { { "name", name }, { "date", DayAndTime(start, lang) } };
+        if (personId is { } id)
+        {
+            await TellPersonAsync(companyId, id, template, Vars, "shift_offer_answer", new() { { "shiftId", shiftId } });
+            return;
+        }
+
+        if (settings is { EmailNotificationsEnabled: false }) return;
+        var email = await _context.CompanyUsers.AsNoTracking().Where(u => u.CompanyId == companyId && u.CompanyUserId == companyUserId)
+            .Select(u => u.Email).FirstOrDefaultAsync();
+        if (string.IsNullOrWhiteSpace(email)) return;
+        var lang = NotificationLocalizer.Normalize(settings?.DefaultLanguage);
+        var (title, body) = _localizer.Get(lang, template, Vars(lang));
+        await _notificationService.SendEmailAsync(email, title, System.Net.WebUtility.HtmlEncode(body));
     }
 
     /// <summary>

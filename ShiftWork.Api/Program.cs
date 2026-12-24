@@ -160,6 +160,7 @@ builder.Services.AddScoped<IKioskAdminPasswordService, KioskAdminPasswordService
 builder.Services.AddScoped<IPtoService, PtoService>();
 builder.Services.AddScoped<ITimeOffDecisionService, TimeOffDecisionService>();
 builder.Services.AddScoped<IReplacementService, ReplacementService>();
+builder.Services.AddScoped<IShiftOfferService, ShiftOfferService>();
 builder.Services.AddScoped<ICompanySettingsService, CompanySettingsService>();
 builder.Services.AddScoped<IScheduleValidationService, ScheduleValidationService>();
 builder.Services.AddScoped<ICompanyTimeZoneService, CompanyTimeZoneService>();
