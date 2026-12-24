@@ -53,7 +53,7 @@ export default function ProfileScreen() {
       <Rows>
         <Row title={t('profile.hours_week')} text={savedAt ? t(lastKnownKey, { when: formatDay(new Date(savedAt)) }) : null}
           value={week ? numberText(week.worked) : '–'} onPress={() => router.navigate('/(tabs)/my-hours' as any)} />
-        <Row title={t('hand.time_off_mine')} value={balance === undefined ? '–' : t('time_off.balance_hours', { value: Math.round(balance * 100) / 100 })} onPress={() => router.navigate('/(tabs)/time-off-request' as any)} />
+        <Row title={t('hand.time_off_mine')} value={balance === undefined ? '–' : t('time_off.balance_hours', { value: numberText(balance) })} onPress={() => router.navigate('/(tabs)/time-off-request' as any)} />
       </Rows>
       {(adds || builds) && (
         <>
