@@ -1,5 +1,5 @@
 import { requestDay } from 'src/app/core/utils/request-day';
-import { Component, OnInit } from '@angular/core';
+import { Component, Inject, LOCALE_ID, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -51,7 +51,8 @@ export class TimeOffApprovalsComponent implements OnInit {
     private timeOffService: TimeOffRequestService,
     private peopleService: PeopleService,
     private ptoService: PtoService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    @Inject(LOCALE_ID) private locale: string
   ) {
     this.activeCompany$ = this.store.select(selectActiveCompany);
   }
@@ -111,7 +112,7 @@ export class TimeOffApprovalsComponent implements OnInit {
         },
         error: (err) => {
           console.error('Failed to load time-off requests', err);
-          this.error = 'Failed to load time-off requests';
+          this.error = $localize`:@@time_off_approvals.load_failed:Failed to load time-off requests`;
           this.loading = false;
         }
       });
@@ -134,13 +135,13 @@ export class TimeOffApprovalsComponent implements OnInit {
       .approveTimeOffRequest(this.activeCompany.companyId, request.timeOffRequestId, true, notes)
       .subscribe({
         next: (res) => {
-          this.snackBar.open(`Approved time off for ${request.personName || request.personId}.`, 'Close', { duration: 3000 });
+          this.say($localize`:@@time_off_approvals.approved_for:Approved time off for ${request.personName || request.personId}:name:.`);
           // Remove from list if we are showing Pending
           this.requests = this.requests.filter(r => r.timeOffRequestId !== request.timeOffRequestId);
         },
         error: (err) => {
           console.error('Approve failed', err);
-          this.snackBar.open('Failed to approve request.', 'Close', { duration: 3000 });
+          this.say($localize`:@@time_off_approvals.approve_failed:Failed to approve request.`);
         }
       });
   }
@@ -149,20 +150,48 @@ export class TimeOffApprovalsComponent implements OnInit {
     if (!this.activeCompany?.companyId) return;
     const notes = this.noteText[request.timeOffRequestId] || '';
     if (!notes || notes.trim().length === 0) {
-      if (!confirm('Deny without notes?')) return;
+      if (!window.confirm($localize`:@@time_off_approvals.deny_no_notes:Deny without notes?`)) return;
     }
     this.timeOffService
       .approveTimeOffRequest(this.activeCompany.companyId, request.timeOffRequestId, false, notes)
       .subscribe({
         next: (res) => {
-          this.snackBar.open(`Denied time off for ${request.personName || request.personId}.`, 'Close', { duration: 3000 });
+          this.say($localize`:@@time_off_approvals.denied_for:Denied time off for ${request.personName || request.personId}:name:.`);
           this.requests = this.requests.filter(r => r.timeOffRequestId !== request.timeOffRequestId);
         },
         error: (err) => {
           console.error('Deny failed', err);
-          this.snackBar.open('Failed to deny request.', 'Close', { duration: 3000 });
+          this.say($localize`:@@time_off_approvals.deny_failed:Failed to deny request.`);
         }
       });
+  }
+
+  undo(request: TimeOffRequest): void {
+    if (!this.activeCompany?.companyId) return;
+    const name = request.personName || request.personId;
+    if (!window.confirm($localize`:@@time_off_approvals.undo_confirm:Undo the approval for ${name}:name:? The hours go back to their balance and they are told. What is written in the notes is kept as the reason.`)) return;
+    this.timeOffService
+      .undoTimeOffRequest(this.activeCompany.companyId, request.timeOffRequestId, this.noteText[request.timeOffRequestId] || undefined)
+      .subscribe({
+        next: (res) => {
+          const given = res.givenAway.map((s) => {
+            // Shift times are the wall clock of the site written as UTC, so the day is read as it stands.
+            const day = requestDay(`${s.start.slice(0, 10)}T00:00:00Z`).toLocaleDateString(this.locale, { weekday: 'short', month: 'short', day: 'numeric' });
+            return $localize`:@@time_off_approvals.given_away:Their shift on ${day}:day: is already ${s.personName}:name:'s.`;
+          });
+          this.say([$localize`:@@time_off_approvals.undone:Approval undone.`, ...given].join(' '), given.length ? 10000 : 3000);
+          this.loadRequests();
+        },
+        error: (err) => {
+          console.error('Undo failed', err);
+          this.say($localize`:@@time_off_approvals.undo_failed:Failed to undo the approval.`);
+          this.loadRequests();
+        }
+      });
+  }
+
+  private say(message: string, duration = 3000): void {
+    this.snackBar.open(message, $localize`:@@time_off_approvals.close:Close`, { duration });
   }
 
   loadPtoBalances(): void {
@@ -192,11 +221,11 @@ export class TimeOffApprovalsComponent implements OnInit {
 
   formatDate(d: Date | string): string {
     const date = new Date(d);
-    return date.toLocaleString();
+    return date.toLocaleString(this.locale);
   }
 
   days(r: { startDate: Date | string; endDate: Date | string }): string {
-    const [from, to] = [r.startDate, r.endDate].map((d) => requestDay(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }));
+    const [from, to] = [r.startDate, r.endDate].map((d) => requestDay(d).toLocaleDateString(this.locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }));
     return from === to ? from : `${from} → ${to}`;
   }
 
