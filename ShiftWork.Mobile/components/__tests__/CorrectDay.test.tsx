@@ -20,6 +20,7 @@ jest.mock('@/services/notification.service', () => ({ notificationService: { add
 jest.mock('@/services/api-client', () => ({ apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn() } }));
 jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 
+import { underRule } from '@/utils/correction';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import CorrectDayScreen from '@/app/(tabs)/correct-day';
@@ -396,4 +397,18 @@ it('reads the hours again too when only the correction got in', async () => {
   await press('Guardar y aprobar');
   expect(again).toHaveBeenCalledWith({ queryKey: ['decisions-hours'] });
   again.mockRestore();
+});
+
+it('a break the company\'s rule had decided is left to the rule when the day\'s times change', async () => {
+  day.shifts = [full({ clockInId: 'x', clockOutId: 'y', start: '00:00', end: '06:30', breakByRule: true }), day.shifts[0]];
+  await show();
+  expect(screen.getByText('Horas: 6 h 30 min. Descanso: según la regla de la empresa')).toBeTruthy();
+});
+
+it('keeps that break while the times are as recorded, and gives it back when they return', () => {
+  const loaded = [full({ breakByRule: true }), full({ clockInId: 'c', clockOutId: 'd', breakByRule: false, breakMinutes: 15 })];
+  expect(underRule(loaded, loaded)).toEqual(loaded);
+  const moved = underRule(loaded, [loaded[0], { ...loaded[1], end: '17:00' }]);
+  expect(moved.map((s) => s.breakMinutes)).toEqual([null, 15]);
+  expect(underRule(loaded, [moved[0], loaded[1]]).map((s) => s.breakMinutes)).toEqual([30, 15]);
 });
