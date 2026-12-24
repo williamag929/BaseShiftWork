@@ -69,6 +69,8 @@ export function useDayCorrection(personId: number, day: string, changedAfterAppr
       : why.length < 3 ? 'reason' : null;
     if (missing) { setProblem(t(`correct.error_${missing}`)); return; }
 
+    // Only after the approval: read before it, the list would still ask for the hours just approved.
+    const readHoursAgain = () => client.invalidateQueries({ queryKey: ['decisions-hours'] });
     saving.current = true;
     setBusy(true);
     setProblem(null);
@@ -94,15 +96,16 @@ export function useDayCorrection(personId: number, day: string, changedAfterAppr
           return;
         }
       }
-      client.invalidateQueries({ queryKey: ['decisions-hours'] });
       if (approve) {
         try {
           await apiClient.put(`/api/companies/${companyId}/shiftsummaryapprovals`, { personId, day: `${day}T00:00:00Z`, status: 'approved' });
         } catch (e: any) {
           setProblem(t(e?.code === APPROVE_REFUSED ? 'correct.error_own_hours' : 'correct.error_approve'));
           return;
+        } finally {
+          readHoursAgain();
         }
-      }
+      } else readHoursAgain();
       toast.success(t(approve ? 'correct.saved_approved' : 'correct.saved', { name: found.personName }));
       router.navigate({ pathname: '/(tabs)/approvals', params: { kind: 'hours' } } as any);
     } finally {

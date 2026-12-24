@@ -50,6 +50,8 @@ export const companyTimeZoneKey = (companyId: string) =>
 // ---------------------------------------------------------------------------
 // Shift events — supports offline fallback via SQLite
 // ---------------------------------------------------------------------------
+const DAYS_OFF = ['timeoff', 'sick'];
+
 export function useShiftEvents(companyId?: string | null, personId?: number | null) {
   const client = useQueryClient();
   const key = shiftEventsKey(companyId ?? '', personId ?? 0);
@@ -81,13 +83,15 @@ export function useShiftEvents(companyId?: string | null, personId?: number | nu
   // What waits on the phone happened too: it decides whether the person is on the clock.
   const data = useMemo(() => {
     const waiting = kept.filter((p) => p.status === 'pending');
-    if (!waiting.length) return query.data;
+    // The server files an approved day off among the punches; taken for one, it would end the shift on this screen.
+    const punches = query.data?.filter((e) => !DAYS_OFF.includes(e.eventType?.toLowerCase() ?? ''));
+    if (!waiting.length) return punches;
     return newestFirst([
       ...waiting.map((p) => ({
         eventLogId: p.eventLogId, eventDate: p.eventDate, eventType: p.eventType,
         companyId: p.companyId, personId: p.personId, locationId: p.locationId, pending: true,
       }) as unknown as ShiftEventDto),
-      ...(query.data ?? []).filter((e) => !waiting.some((p) => p.eventLogId === e.eventLogId)),
+      ...(punches ?? []).filter((e) => !waiting.some((p) => p.eventLogId === e.eventLogId)),
     ]);
   }, [query.data, kept]);
   return { ...query, data, fromPhone };

@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { colors, radius, spacing } from '@/styles/tokens';
 export function FormScreen({ title, text, error, header = false, children }: { title: string; text?: string; error?: string | null; header?: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.root} behavior="padding" keyboardVerticalOffset={header ? insets.top + 56 : 0}>
       {/* The blue screens left underneath ask for white icons, which can't be seen here. */}
       <StatusBar style="dark" />
       <ScrollView
