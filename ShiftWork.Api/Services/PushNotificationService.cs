@@ -311,6 +311,34 @@ public class PushNotificationService
         await _notificationService.SendEmailAsync(person.Email, title, System.Net.WebUtility.HtmlEncode(body));
     }
 
+    /// <summary>Tells the administrators that somebody deleted their account: push, or email where there is no device.</summary>
+    public async Task NotifyPersonLeftAsync(string companyId, string name)
+    {
+        var admins = await _context.CompanyUsers.AsNoTracking()
+            .Where(u => u.CompanyId == companyId && u.IsActive && _context.UserRoles.Any(r =>
+                r.CompanyUserId == u.CompanyUserId && r.CompanyId == companyId && r.Role.Name == RoleSeedService.AdminRoleName))
+            .Select(u => new
+            {
+                u.Email,
+                PersonId = _context.CompanyUserProfiles.Where(p => p.CompanyUserId == u.CompanyUserId && p.CompanyId == companyId && p.PersonId != null)
+                    .Select(p => p.PersonId).FirstOrDefault(),
+            })
+            .ToListAsync();
+        var settings = await SettingsAsync(companyId);
+        var vars = new Dictionary<string, string> { ["name"] = name };
+
+        foreach (var admin in admins)
+        {
+            if (admin.PersonId is { } personId)
+                await TellPersonAsync(companyId, personId, "person_left", _ => vars, "person_left");
+            else if (settings?.EmailNotificationsEnabled != false && !string.IsNullOrWhiteSpace(admin.Email))
+            {
+                var (title, body) = _localizer.Get(NotificationLocalizer.Normalize(settings?.DefaultLanguage), "person_left", vars);
+                await _notificationService.SendEmailAsync(admin.Email, title, System.Net.WebUtility.HtmlEncode(body));
+            }
+        }
+    }
+
     private Task<Models.CompanySettings?> SettingsAsync(string companyId) =>
         _context.CompanySettings.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == companyId);
 

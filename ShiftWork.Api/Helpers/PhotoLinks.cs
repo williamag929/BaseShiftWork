@@ -48,6 +48,9 @@ namespace ShiftWork.Api.Helpers
         /// <summary>Whether an address is one of the photos uploaded here.</summary>
         public static bool IsOurs(string? url, string bucket) => KeyIn(url, bucket) != null;
 
+        /// <summary>The name of the stored file behind such an address, or null when it is not one of ours.</summary>
+        public static string? KeyOf(string? url, string bucket) => KeyIn(url, bucket);
+
         private static string? KeyIn(string? url, string bucket)
         {
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||

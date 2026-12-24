@@ -86,5 +86,9 @@
   "shift_offer_all_declined": {
     "title": "Nobody can take the shift",
     "body": "Everyone you asked said no to the shift of {{date}}"
+  },
+  "person_left": {
+    "title": "Somebody left",
+    "body": "{{name}} deleted their account and is now inactive. Check their upcoming shifts."
   }
 }

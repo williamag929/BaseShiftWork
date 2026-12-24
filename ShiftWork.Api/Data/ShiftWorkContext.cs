@@ -93,6 +93,8 @@ namespace ShiftWork.Api.Data
         public DbSet<SafetyAcknowledgment> SafetyAcknowledgments { get; set; }
         public DbSet<Credential> Credentials { get; set; }
         public DbSet<StripeProcessedEvent> StripeProcessedEvents { get; set; }
+        public DbSet<ErrorReport> ErrorReports { get; set; }
+        public DbSet<PendingFileDeletion> PendingFileDeletions { get; set; }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
@@ -322,6 +324,19 @@ namespace ShiftWork.Api.Data
 
             modelBuilder.Entity<ReplacementRequest>()
                 .ToTable("ReplacementRequests");
+
+            modelBuilder.Entity<ErrorReport>(e =>
+            {
+                e.ToTable("ErrorReports");
+                e.HasIndex(r => new { r.Fingerprint, r.AppVersion }).IsUnique();
+                e.HasIndex(r => r.FirstSeen);
+                e.HasIndex(r => r.LastSeen);
+            });
+            modelBuilder.Entity<PendingFileDeletion>(e =>
+            {
+                e.ToTable("PendingFileDeletions");
+                e.HasIndex(f => f.NextAttemptAt);
+            });
 
             modelBuilder.Entity<ShiftOffer>(e =>
             {

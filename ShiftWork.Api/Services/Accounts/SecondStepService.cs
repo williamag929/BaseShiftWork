@@ -16,6 +16,12 @@ namespace ShiftWork.Api.Services.Accounts
         Task<AccountResult> ConfirmAsync(Guid accountId, Guid? sessionId, string code);
         Task<AccountResult> DisableAsync(Guid accountId, string password, string code);
         Task<AccountResult> SignInAsync(string ticket, string code, string? address);
+
+        /// <summary>
+        /// For what can't be undone: the password again, and the code when the second step is on. Null when
+        /// both are right.
+        /// </summary>
+        Task<AccountResult?> VerifyOwnerAsync(Account account, string? password, string? code);
     }
 
     /// <summary>Codes from an authenticator app. Identity makes and checks them.</summary>
@@ -77,6 +83,18 @@ namespace ShiftWork.Api.Services.Accounts
             await _users.SetTwoFactorEnabledAsync(account, false);
             await _users.ResetAuthenticatorKeyAsync(account);
             return AccountResult.Done;
+        }
+
+        public async Task<AccountResult?> VerifyOwnerAsync(Account account, string? password, string? code)
+        {
+            var check = await _accounts.CheckPasswordAsync(account, password ?? string.Empty);
+            if (check == PasswordCheck.Locked) return AccountResult.Locked;
+            if (check == PasswordCheck.Wrong) return AccountResult.Problem(403, "wrong_password");
+            if (!account.TwoFactorEnabled) return null;
+            if (string.IsNullOrWhiteSpace(code)) return AccountResult.Problem(400, "code_required");
+            check = await _accounts.CountCodeAsync(account, await CodeIsRightAsync(account, code, allowRecovery: true));
+            if (check == PasswordCheck.Right) return null;
+            return check == PasswordCheck.Locked ? AccountResult.Locked : AccountResult.Problem(400, "wrong_code");
         }
 
         public async Task<AccountResult> SignInAsync(string ticket, string code, string? address)

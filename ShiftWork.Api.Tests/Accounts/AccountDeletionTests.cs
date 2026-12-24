@@ -1,9 +1,12 @@
 using Amazon.S3;
 using Amazon.S3.Model;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Helpers;
 using ShiftWork.Api.Models;
@@ -49,6 +52,8 @@ public class AccountDeletionTests : IDisposable
             });
         return new AccountsWorld(services =>
         {
+            // As Program.cs has it, so the test sees what the audit history would really keep.
+            services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>().AddScoped<IInterceptor, AuditInterceptor>();
             services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["AWS_S3_BUCKET_NAME"] = "documents" }).Build());
             services.AddSingleton(_s3.Object).AddSingleton<IStripeGateway>(_stripe).AddSingleton<IDepartureNotices>(_notices);
             services.AddSingleton(new StripeSettings { SecretKey = "sk_test" });
@@ -126,6 +131,8 @@ public class AccountDeletionTests : IDisposable
         _w.Db.Invitations.Add(new Invitation { InvitationId = Guid.NewGuid(), CompanyId = "B", PersonId = 99, Email = Email, Hash = "h1", CreatedAt = Monday, ExpiresAt = Monday.AddYears(1) });
         _w.Db.SignInEvents.Add(new SignInEvent { Email = Email, Result = "unknown", Device = "Pixel", Address = "8.8.8.8", At = Monday });
         _w.Db.AuditHistories.Add(new AuditHistory { Id = Guid.NewGuid(), CompanyId = "A", EntityName = "Person", EntityId = "30", ActionType = "Updated", ActionDate = Monday, UserId = "uid-ana", UserName = Email, FieldName = "PhoneNumber", OldValue = "+1 555 0199", NewValue = Phone });
+        // The database had not given the id yet when the history of the creation was written.
+        _w.Db.AuditHistories.Add(new AuditHistory { Id = Guid.NewGuid(), CompanyId = "A", EntityName = "Person", EntityId = "-2147482647", ActionType = "Created", ActionDate = Monday, UserId = "boss", Metadata = $$"""{"Name":"P30","Email":"{{Email}}","Address":"9 Old Rd"}""" });
         _w.Db.SaveChanges();
 
         Assert.Equal(204, await Delete(ana));
@@ -159,7 +166,7 @@ public class AccountDeletionTests : IDisposable
         Assert.DoesNotContain(_w.Db.CompanyUserProfiles.AsNoTracking(), r => r.CompanyUserId == "ana");
 
         var audit = string.Join("\n", _w.Db.AuditHistories.AsNoTracking().ToList().Select(a => $"{a.UserName}|{a.OldValue}|{a.NewValue}|{a.Metadata}"));
-        Assert.All(new[] { Email, "555 0100", "555 0199", Coordinates, "surgery", "clinic", "998877", "punch-ana", "face-ana", "1 Main St" }, secret => Assert.DoesNotContain(secret, audit));
+        Assert.All(new[] { Email, "555 0100", "555 0199", Coordinates, "surgery", "clinic", "998877", "punch-ana", "face-ana", "1 Main St", "9 Old Rd" }, secret => Assert.DoesNotContain(secret, audit));
 
         Assert.Equal(Email, _w.Mail.Last("account_deleted").To);
         Assert.Equal(("A", "P30"), (_notices.Told.Single().CompanyId, _notices.Told.Single().Name));

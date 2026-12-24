@@ -585,6 +585,9 @@ namespace ShiftWork.Api.Migrations
                         .HasColumnType("text")
                         .UseCollation("loqzen_ignore_case");
 
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<string>("Currency")
                         .HasColumnType("text")
                         .UseCollation("loqzen_ignore_case");
@@ -1342,6 +1345,77 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("DocumentReadLogs", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.ErrorReport", b =>
+                {
+                    b.Property<long>("ErrorReportId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("ErrorReportId"));
+                    b.Property<string>("App")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("AppVersion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("CompanyId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+                    b.Property<string>("DeviceModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<bool>("Fatal")
+                        .HasColumnType("boolean");
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime>("FirstSeen")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<DateTime>("LastSeen")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("OsVersion")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("Screen")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("Stack")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.HasKey("ErrorReportId");
+
+                    b.HasIndex("FirstSeen");
+
+                    b.HasIndex("LastSeen");
+
+                    b.HasIndex("Fingerprint", "AppVersion")
+                        .IsUnique();
+
+                    b.ToTable("ErrorReports", (string)null);
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.Invitation", b =>
                 {
                     b.Property<Guid>("InvitationId")
@@ -1837,6 +1911,35 @@ namespace ShiftWork.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("LocationDailyReports", (string)null);
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.PendingFileDeletion", b =>
+                {
+                    b.Property<long>("PendingFileDeletionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("PendingFileDeletionId"));
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+                    b.Property<string>("Bucket")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp without time zone");
+                    b.HasKey("PendingFileDeletionId");
+
+                    b.HasIndex("NextAttemptAt");
+
+                    b.ToTable("PendingFileDeletions", (string)null);
                 });
 
             modelBuilder.Entity("ShiftWork.Api.Models.PTOLedger", b =>

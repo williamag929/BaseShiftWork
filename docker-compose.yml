@@ -63,6 +63,20 @@ services:
       PROCORE_ALLOWED_HOSTS: "${PROCORE_ALLOWED_HOSTS:-}"
       # Optional. Proxies in front of the API, as addresses or ranges separated by commas.
       TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
+      # Optional. Who gets an email about a new kind of app error, and which app versions still work.
+      ErrorReports__Email: "${ERROR_REPORTS_EMAIL:-}"
+      AppVersions__Mobile__Android__Minimum: "${APP_MOBILE_ANDROID_MINIMUM:-}"
+      AppVersions__Mobile__Android__Latest: "${APP_MOBILE_ANDROID_LATEST:-}"
+      AppVersions__Mobile__Android__StoreUrl: "${APP_MOBILE_ANDROID_STORE_URL:-}"
+      AppVersions__Mobile__Ios__Minimum: "${APP_MOBILE_IOS_MINIMUM:-}"
+      AppVersions__Mobile__Ios__Latest: "${APP_MOBILE_IOS_LATEST:-}"
+      AppVersions__Mobile__Ios__StoreUrl: "${APP_MOBILE_IOS_STORE_URL:-}"
+      AppVersions__Kiosk__Android__Minimum: "${APP_KIOSK_ANDROID_MINIMUM:-}"
+      AppVersions__Kiosk__Android__Latest: "${APP_KIOSK_ANDROID_LATEST:-}"
+      AppVersions__Kiosk__Android__StoreUrl: "${APP_KIOSK_ANDROID_STORE_URL:-}"
+      AppVersions__Kiosk__Ios__Minimum: "${APP_KIOSK_IOS_MINIMUM:-}"
+      AppVersions__Kiosk__Ios__Latest: "${APP_KIOSK_IOS_LATEST:-}"
+      AppVersions__Kiosk__Ios__StoreUrl: "${APP_KIOSK_IOS_STORE_URL:-}"
       # Email (SMTP)
       Smtp__Host: "${SMTP_HOST}"
       Smtp__Port: "${SMTP_PORT:-587}"
