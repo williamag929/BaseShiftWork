@@ -11,6 +11,7 @@ import { ShiftsummariesComponent } from './shiftsummaries.component';
 import { SummaryShift, SummaryShiftService } from 'src/app/core/services/summary-shift.service';
 import { LocationService } from 'src/app/core/services/location.service';
 import { PeopleService } from 'src/app/core/services/people.service';
+import { PayrollExportService } from 'src/app/core/services/payroll-export.service';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 
 describe('ShiftsummariesComponent', () => {
@@ -36,6 +37,7 @@ describe('ShiftsummariesComponent', () => {
         { provide: TimesheetDayService, useValue: { get: () => NEVER } },
         { provide: KioskDeviceService, useValue: { refusedPunches: () => of({ items: [], total: 0 }) } },
         { provide: ToastrService, useValue: {} },
+        { provide: PayrollExportService, useValue: { preview: () => NEVER, file: () => NEVER } },
         provideMockStore({ initialState: {}, selectors: [{ selector: selectActiveCompany, value: { companyId: 'test' } }] })
       ],
       schemas: [NO_ERRORS_SCHEMA]
@@ -81,31 +83,26 @@ describe('ShiftsummariesComponent', () => {
     expect(cells).toEqual([['=Zoe', '7.50', '0.00', '7.50', '0'], ['Ana', '9.50', '6.50', '16.00', '1']]);
   });
 
-  it('exports the same totals, and says which days are missing', async () => {
-    show(week());
-    component.exportApprovedOnly = false;
-    const all = await saved(() => component.exportTotals());
-    expect(all).toContain('Ana,');
-    expect(all).toMatch(/Ana,.*,9\.5,6\.5,16,1/);
-    expect(all).toContain("'=Zoe");
+  it('opens the payroll export on the previous pay period, keeping the site being looked at', () => {
+    show([row({})]);
+    component.filterForm.patchValue({ locationId: 3 });
+    component.openPayroll();
+    expect(component.payroll).toEqual(jasmine.objectContaining({ period: 'previous', shape: 'day', locationId: 3 }));
+    expect(component.payrollOpen).toBeTrue();
   });
 
-  it('exports only approved hours when asked, and still counts the days left out', async () => {
-    show(week());
-    expect(await saved(() => component.exportTotals())).toMatch(/Ana,.*,7\.5,0,7\.5,1/);
-  });
+  it('goes from a day left out of the file to that day', () => {
+    show([row({})]);
+    component.openPayroll();
+    component.openPayrollDay({ personId: 5, day: '2027-01-05', punches: true });
+    expect(component.correcting).toEqual({ personId: 5, day: '2027-01-05' });
+    component.corrected(false);
+    expect(component.payrollOpen).toBeTrue();
 
-  it('puts the days the hours belong to in the file, not the ones being typed', async () => {
-    spyOn(TestBed.inject(SummaryShiftService), 'getSummaryShifts').and.returnValue(of(week()));
-    component.usePeriod({ start: '2027-01-04', end: '2027-01-17' });
-    fixture.detectChanges();
-    component.filterForm.patchValue({ startDate: '2027-02-01', endDate: '2027-02-14' });
-    expect(await saved(() => component.exportTotals())).toContain('Ana,2027-01-04,2027-01-17,');
-  });
-
-  it('exports rounded hours that still add up', async () => {
-    show([row({ status: 'approved', regularHours: 1 / 6, overtimeHours: 1 / 6, totalHours: 1 / 3 })]);
-    expect(await saved(() => component.exportTotals())).toMatch(/,0\.16,0\.17,0\.33,0/);
+    const get = spyOn(TestBed.inject(SummaryShiftService), 'getSummaryShifts').and.returnValue(of([]));
+    component.openPayrollDay({ personId: 5, day: '2027-01-05', punches: false });
+    expect(component.payrollOpen).toBeFalse();
+    expect(get.calls.mostRecent().args.slice(1)).toEqual(['2027-01-05', '2027-01-05', null, 5]);
   });
 
   it('splits the hours of each row in the detailed export', async () => {

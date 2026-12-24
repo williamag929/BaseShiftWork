@@ -1,0 +1,127 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { PayrollExportService, PayrollPreview } from 'src/app/core/services/payroll-export.service';
+import { PayrollChoice, PayrollExportComponent } from './payroll-export.component';
+
+describe('PayrollExportComponent', () => {
+  let fixture: ComponentFixture<PayrollExportComponent>;
+  let service: jasmine.SpyObj<PayrollExportService>;
+
+  const preview = (over: Partial<PayrollPreview> = {}): PayrollPreview => ({
+    fileName: 'loqzen-payroll-Acme-2026-12-21_2027-01-03-by-day.csv', rows: [{}], people: 4, regularHours: 310.5, overtimeHours: 6.25, timeOffHours: 16,
+    leftOut: [], avoidedDays: 0, avoidedHours: 0, timeOffNotIncluded: [], withoutEmployeeNumber: [], hoursWithoutCostCode: 0,
+    partial: false, timeOffHidden: false, overtimeMayChange: false, approvedWithoutHours: 0, workedOnTimeOff: 0, samplePeopleLeftOut: 0, periodNotOver: false,
+    ...over,
+  });
+
+  const periods = { current: { start: '2027-01-04', end: '2027-01-17' }, previous: { start: '2026-12-21', end: '2027-01-03' }, weeklyLimitHours: 40, dailyLimitHours: 0 };
+
+  async function setup(answer = of(preview()), choice: Partial<PayrollChoice> = {}) {
+    service = jasmine.createSpyObj<PayrollExportService>('PayrollExportService', ['preview', 'file']);
+    service.preview.and.returnValue(answer);
+    service.file.and.returnValue(of(new Blob(['x'])));
+    await TestBed.configureTestingModule({ imports: [PayrollExportComponent], providers: [{ provide: PayrollExportService, useValue: service }] }).compileComponents();
+    fixture = TestBed.createComponent(PayrollExportComponent);
+    fixture.componentRef.setInput('companyId', 'c1');
+    fixture.componentRef.setInput('periods', periods);
+    fixture.componentRef.setInput('sites', [{ locationId: 3, name: 'Broome St' }]);
+    fixture.componentRef.setInput('choice', { period: 'previous', from: '2027-01-05', to: '2027-01-05', shape: 'day', locationId: null, ...choice });
+    fixture.detectChanges();
+  }
+
+  const el = () => fixture.nativeElement as HTMLElement;
+  const text = () => el().textContent!.replace(/\s+/g, ' ');
+  const click = (selector: string) => { el().querySelector<HTMLElement>(selector)!.click(); fixture.detectChanges(); };
+  const asked = () => service.preview.calls.mostRecent().args[1];
+
+  it('shows who and how many hours go, before anything is downloaded', async () => {
+    await setup();
+
+    expect(asked()).toEqual({ from: '2026-12-21', to: '2027-01-03', shape: 'day', locationId: null });
+    expect(el().querySelector('[data-people]')!.textContent).toContain('4');
+    expect(text()).toContain('310.50');
+    expect(text()).toContain('6.25');
+    expect(service.file).not.toHaveBeenCalled();
+  });
+
+  it('asks again when the period or the shape changes', async () => {
+    await setup();
+
+    click('input[value="current"]');
+    expect(asked().from).toBe('2027-01-04');
+    click('input[value="totals"]');
+    expect(asked().shape).toBe('totals');
+    click('input[value="custom"]');
+    expect([asked().from, asked().to]).toEqual(['2027-01-05', '2027-01-05']);
+  });
+
+  it('does not ask for dates that are backwards or too far apart', async () => {
+    await setup(of(preview()), { period: 'custom', from: '2027-01-05', to: '2027-01-04' });
+
+    expect(service.preview).not.toHaveBeenCalled();
+    expect(el().querySelector('[role=alert]')!.textContent).toContain('93 days');
+    expect(el().querySelector<HTMLButtonElement>('[data-download]')!.disabled).toBeTrue();
+  });
+
+  it('lists what is left out and why, as warnings that do not stop the download', async () => {
+    await setup(of(preview({
+      leftOut: [
+        { personId: 5, personName: 'Ana', day: '2026-12-22', reason: 'waiting' },
+        { personId: 6, personName: 'Bo', day: '2026-12-23', reason: 'missing-clock-out' },
+      ],
+      avoidedDays: 1, avoidedHours: 8, hoursWithoutCostCode: 12.5, withoutEmployeeNumber: [{ personId: 6, personName: 'Bo' }],
+      timeOffNotIncluded: [{ personId: 5, personName: 'Ana', from: '2026-12-28', to: '2026-12-28', type: 'Sick', reason: 'pay-unknown' }],
+      overtimeMayChange: true, periodNotOver: true,
+    })));
+
+    expect(text()).toContain('Days left out: 2');
+    expect(text()).toContain('Waiting for approval');
+    expect(text()).toContain('No clock-out');
+    expect(text()).toContain('marked not to be paid');
+    expect(text()).toContain('Without employee number: 1');
+    expect(text()).toContain('Hours without cost code: 12.50');
+    expect(text()).toContain('the data does not say it is paid');
+    expect(text()).toContain('Overtime may change');
+    expect(text()).toContain('period has not ended');
+    expect(el().querySelector<HTMLButtonElement>('[data-download]')!.disabled).toBeFalse();
+  });
+
+  it('takes you to a day left out, to fix it or to approve it', async () => {
+    await setup(of(preview({ leftOut: [
+      { personId: 5, personName: 'Ana', day: '2026-12-22', reason: 'waiting' },
+      { personId: 6, personName: 'Bo', day: '2026-12-23', reason: 'missing-clock-out' },
+    ] })));
+    const opened: unknown[] = [];
+    fixture.componentInstance.openDay.subscribe(d => opened.push(d));
+
+    el().querySelectorAll<HTMLButtonElement>('[data-open-day]').forEach(b => b.click());
+
+    expect(opened).toEqual([{ personId: 5, day: '2026-12-22', punches: false }, { personId: 6, day: '2026-12-23', punches: true }]);
+  });
+
+  it('downloads the file with the name the server gave it', async () => {
+    await setup();
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+    let name = '';
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { name = this.download; });
+
+    click('[data-download]');
+
+    expect(service.file.calls.mostRecent().args).toEqual(['c1', asked()]);
+    expect(name).toBe('loqzen-payroll-Acme-2026-12-21_2027-01-03-by-day.csv');
+  });
+
+  it('has nothing to download when there are no approved hours', async () => {
+    await setup(of(preview({ rows: [], people: 0 })));
+
+    expect(text()).toContain('No approved hours');
+    expect(el().querySelector<HTMLButtonElement>('[data-download]')!.disabled).toBeTrue();
+  });
+
+  it('says when the preview could not be loaded', async () => {
+    await setup(throwError(() => ({ status: 500 })));
+
+    expect(el().querySelector('[role=alert]')).not.toBeNull();
+    expect(el().querySelector<HTMLButtonElement>('[data-download]')!.disabled).toBeTrue();
+  });
+});
