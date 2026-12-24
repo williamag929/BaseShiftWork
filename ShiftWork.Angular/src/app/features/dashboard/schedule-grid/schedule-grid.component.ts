@@ -295,6 +295,8 @@ export class ScheduleGridComponent implements OnInit {
 
   handleFindReplacement(payload: { scheduleId: number; personId: number|null; start: Date; end: Date; locationId: number; areaId: number }): void {
     if (!this.activeCompany?.companyId) return;
+    // Its form still names the old person: saved after the shift is given, it would put them back.
+    this.closeAddScheduleModal();
     this.replacementContext = payload;
     this.showReplacementPanel = true;
     this.replacementLoading = true;

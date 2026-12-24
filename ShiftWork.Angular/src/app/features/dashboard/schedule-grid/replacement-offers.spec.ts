@@ -117,6 +117,7 @@ describe('Offering a shift to several people', () => {
       component.activeCompany = { companyId: 'c1' } as never;
       spyOn(component, 'loadScheduleData');
       http = TestBed.inject(HttpTestingController);
+      component.showAddScheduleModalFlag = true;
       component.handleFindReplacement(ctx);
       http.expectOne(r => r.url.includes('/replacement-candidates')).flush([{ personId: 1, name: 'Ana' }]);
       last(offersUrl).flush({ requestId: null, status: null, offers: [] });
@@ -132,6 +133,10 @@ describe('Offering a shift to several people', () => {
       notify.flush(response);
       last(offersUrl).flush({ requestId: 9, status: 'Open', offers: [{ personId: 1, name: 'Ana', answer: 'waiting' }] });
     }
+
+    it('closes the shift dialog, so that saving it cannot put the old person back', () => {
+      expect(component.showAddScheduleModalFlag).toBeFalse();
+    });
 
     it('sends one request to all of them and shows their answers', () => {
       send({ offered: 2, succeeded: 2, failed: 0 });
