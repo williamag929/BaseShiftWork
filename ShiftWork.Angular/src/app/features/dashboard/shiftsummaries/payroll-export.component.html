@@ -71,6 +71,7 @@
         @switch (problem) {
           @case ('range') { <ng-container i18n="@@payroll.error_range">Choose 93 days or fewer, with the first day before the last.</ng-container> }
           @case ('load') { <ng-container i18n="@@payroll.error_load">The hours couldn't be added up. Try again.</ng-container> }
+          @case ('changed') { <ng-container i18n="@@payroll.error_changed">The hours changed since you saw them. These are the new ones: check them and download again.</ng-container> }
           @default { <ng-container i18n="@@payroll.error_download">The file wasn't downloaded. Try again.</ng-container> }
         }
       </p>
@@ -121,10 +122,11 @@
         </section>
       }
 
-      @if (p.avoidedDays || p.withoutEmployeeNumber.length || p.hoursWithoutCostCode || p.timeOffNotIncluded.length || p.partial || p.timeOffHidden || p.overtimeMayChange || p.approvedWithoutHours || p.workedOnTimeOff || p.samplePeopleLeftOut || p.periodNotOver) {
+      @if (p.autoBreakShifts || p.avoidedDays || p.withoutEmployeeNumber.length || p.hoursWithoutCostCode || p.timeOffNotIncluded.length || p.partial || p.timeOffHidden || p.overtimeMayChange || p.approvedWithoutHours || p.workedOnTimeOff || p.samplePeopleLeftOut || p.periodNotOver) {
         <ul class="m-0 flex list-none flex-col gap-2 rounded-control border border-line p-3">
           @if (p.periodNotOver) { <li i18n="@@payroll.not_over">This period has not ended: more hours may still come.</li> }
           @if (p.overtimeMayChange) { <li i18n="@@payroll.overtime_may_change">Overtime may change: a day left out comes earlier in the same week as hours in this file.</li> }
+          @if (p.autoBreakShifts) { <li i18n="@@payroll.auto_break">Automatic break taken off: {{ p.autoBreakShifts // i18n(ph="shifts") }} shifts, {{ p.autoBreakHours | number:'1.2-2' // i18n(ph="hours") }} h in all.</li> }
           @if (p.avoidedDays) { <li i18n="@@payroll.avoided">Days marked not to be paid: {{ p.avoidedDays // i18n(ph="days") }} ({{ p.avoidedHours | number:'1.2-2' // i18n(ph="hours") }} h). They are not in the file.</li> }
           @if (p.withoutEmployeeNumber.length) {
             <li>
@@ -141,7 +143,7 @@
               }
             </li>
           }
-          @if (p.workedOnTimeOff) { <li i18n="@@payroll.worked_on_time_off">Days with both worked hours and paid time off: {{ p.workedOnTimeOff // i18n(ph="count") }}. Check them.</li> }
+          @if (p.workedOnTimeOff) { <li i18n="@@payroll.worked_on_time_off">Days with both work and paid time off, approved or not: {{ p.workedOnTimeOff // i18n(ph="count") }}. Check them.</li> }
           @if (p.approvedWithoutHours) { <li i18n="@@payroll.approved_without_hours">Days approved before hours were kept, so a later change can't be seen: {{ p.approvedWithoutHours // i18n(ph="count") }}</li> }
           @if (p.partial) { <li i18n="@@payroll.partial">This file does not hold the whole company: only the site chosen, or the sites you can see. A file for one site has no time off.</li> }
           @if (p.timeOffHidden) { <li i18n="@@payroll.time_off_hidden">Other people's time off is not in the file: you do not have permission to see it.</li> }

@@ -20,7 +20,7 @@ namespace ShiftWork.Api.DTOs
         public string ApprovedBy { get; set; } = "";
     }
 
-    /// <param name="Reason">waiting, changed, open, missing-clock-out or missing-clock-in.</param>
+    /// <param name="Reason">waiting, changed, open, missing-clock-out, missing-clock-in, break-took-all or no-hours.</param>
     public record PayrollLeftOutDto(int PersonId, string PersonName, DateOnly Day, string Reason);
 
     /// <param name="Reason">unpaid, pay-unknown or hours-unknown.</param>
@@ -58,6 +58,11 @@ namespace ShiftWork.Api.DTOs
         public int ApprovedWithoutHours { get; set; }
         public int WorkedOnTimeOff { get; set; }
         public int SamplePeopleLeftOut { get; set; }
+        /// <summary>Shifts of the days in the file, or approved to nothing, that lost the company's automatic break.</summary>
+        public int AutoBreakShifts { get; set; }
+        public decimal AutoBreakHours { get; set; }
+        /// <summary>Of everything above. A download says which preview it is of.</summary>
+        public string Fingerprint { get; set; } = "";
         public bool PeriodNotOver { get; set; }
     }
 }

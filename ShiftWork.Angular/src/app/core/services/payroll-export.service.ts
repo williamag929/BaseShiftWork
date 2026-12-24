@@ -8,7 +8,7 @@ export type PayrollShape = 'day' | 'totals';
 /** Days as yyyy-MM-dd, both included. */
 export interface PayrollQuery { from: string; to: string; shape: PayrollShape; locationId: number | null; }
 
-export type PayrollReason = 'waiting' | 'changed' | 'open' | 'missing-clock-out' | 'missing-clock-in';
+export type PayrollReason = 'waiting' | 'changed' | 'open' | 'missing-clock-out' | 'missing-clock-in' | 'break-took-all' | 'no-hours';
 
 export interface PayrollLeftOut { personId: number; personName: string; day: string; reason: PayrollReason; }
 
@@ -35,6 +35,10 @@ export interface PayrollPreview {
   workedOnTimeOff: number;
   samplePeopleLeftOut: number;
   periodNotOver: boolean;
+  autoBreakShifts: number;
+  autoBreakHours: number;
+  /** A download says which preview it is of; the server refuses one that no longer matches. */
+  fingerprint: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -45,8 +49,8 @@ export class PayrollExportService {
     return this.http.get<PayrollPreview>(this.url(companyId), { params: this.params(query) });
   }
 
-  file(companyId: string, query: PayrollQuery): Observable<Blob> {
-    return this.http.get(`${this.url(companyId)}/file`, { params: this.params(query), responseType: 'blob' });
+  file(companyId: string, query: PayrollQuery, fingerprint: string): Observable<Blob> {
+    return this.http.get(`${this.url(companyId)}/file`, { params: this.params(query).set('fingerprint', fingerprint), responseType: 'blob' });
   }
 
   private url(companyId: string): string {

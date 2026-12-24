@@ -42,7 +42,7 @@ export class PayrollExportComponent implements OnInit, AfterViewInit, OnDestroy 
   preview: PayrollPreview | null = null;
   loading = false;
   downloading = false;
-  problem: 'range' | 'load' | 'download' | null = null;
+  problem: 'range' | 'load' | 'download' | 'changed' | null = null;
   private asking?: Subscription;
 
   constructor(private payroll: PayrollExportService) {}
@@ -85,11 +85,11 @@ export class PayrollExportComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   download(): void {
-    const name = this.preview?.fileName;
-    if (!name || this.downloading) return;
+    if (!this.preview || this.downloading) return;
+    const { fileName: name, fingerprint } = this.preview;
     this.downloading = true;
     this.problem = null;
-    this.payroll.file(this.companyId, this.query).subscribe({
+    this.payroll.file(this.companyId, this.query, fingerprint).subscribe({
       next: blob => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -101,7 +101,15 @@ export class PayrollExportComponent implements OnInit, AfterViewInit, OnDestroy 
         URL.revokeObjectURL(url);
         this.downloading = false;
       },
-      error: () => { this.problem = 'download'; this.downloading = false; }
+      error: (error: { status?: number }) => {
+        this.downloading = false;
+        if (error.status !== 409) {
+          this.problem = 'download';
+          return;
+        }
+        this.load();
+        this.problem = 'changed';
+      }
     });
   }
 
@@ -120,6 +128,8 @@ export class PayrollExportComponent implements OnInit, AfterViewInit, OnDestroy 
       open: $localize`:@@shift_summaries.issue_open:Still working`,
       'missing-clock-out': $localize`:@@shift_summaries.issue_no_out:No clock-out`,
       'missing-clock-in': $localize`:@@shift_summaries.issue_no_in:No clock-in`,
+      'break-took-all': $localize`:@@payroll.reason_break_took_all:The automatic break took all of it`,
+      'no-hours': $localize`:@@payroll.reason_no_hours:No hours`,
     }[reason];
   }
 

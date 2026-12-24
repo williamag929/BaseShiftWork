@@ -8840,6 +8840,10 @@ Opción C</target>
         <source>The number payroll knows the person by. Optional.</source>
         <target state="translated">El número con el que la nómina conoce a la persona. Opcional.</target>
       </trans-unit>
+      <trans-unit id="people.employee_number_inactive" datatype="html">
+        <source>An inactive person has that employee number. Reactivate them, or use another number.</source>
+        <target state="translated">Una persona inactiva tiene ese número de empleado. Reactívala o usa otro número.</target>
+      </trans-unit>
       <trans-unit id="people.employee_number_taken" datatype="html">
         <source>Somebody else in the company has that employee number.</source>
         <target state="translated">Otra persona de la empresa ya tiene ese número de empleado.</target>
@@ -8940,6 +8944,22 @@ Opción C</target>
         <source>Overtime may change: a day left out comes earlier in the same week as hours in this file.</source>
         <target state="translated">Las horas extra pueden cambiar: un día que queda fuera es anterior, en la misma semana, a horas de este archivo.</target>
       </trans-unit>
+      <trans-unit id="payroll.error_changed" datatype="html">
+        <source>The hours changed since you saw them. These are the new ones: check them and download again.</source>
+        <target state="translated">Las horas cambiaron desde que las viste. Estas son las nuevas: revísalas y descarga de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="payroll.reason_break_took_all" datatype="html">
+        <source>The automatic break took all of it</source>
+        <target state="translated">El descanso automático se llevó todo</target>
+      </trans-unit>
+      <trans-unit id="payroll.reason_no_hours" datatype="html">
+        <source>No hours</source>
+        <target state="translated">Sin horas</target>
+      </trans-unit>
+      <trans-unit id="payroll.auto_break" datatype="html">
+        <source>Automatic break taken off: <x id="SHIFTS" equiv-text="{{ p.autoBreakShifts // i18n(ph=&quot;shifts&quot;) }}"/> shifts, <x id="HOURS" equiv-text="{{ p.autoBreakHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h in all.</source>
+        <target state="translated">Descanso automático descontado: <x id="SHIFTS" equiv-text="{{ p.autoBreakShifts // i18n(ph=&quot;shifts&quot;) }}"/> turnos, <x id="HOURS" equiv-text="{{ p.autoBreakHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h en total.</target>
+      </trans-unit>
       <trans-unit id="payroll.avoided" datatype="html">
         <source>Days marked not to be paid: <x id="DAYS" equiv-text="{{ p.avoidedDays // i18n(ph=&quot;days&quot;) }}"/> (<x id="HOURS" equiv-text="{{ p.avoidedHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h). They are not in the file.</source>
         <target state="translated">Días marcados para no pagar: <x id="DAYS" equiv-text="{{ p.avoidedDays // i18n(ph=&quot;days&quot;) }}"/> (<x id="HOURS" equiv-text="{{ p.avoidedHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h). No van en el archivo.</target>
@@ -8957,8 +8977,8 @@ Opción C</target>
         <target state="translated">Tiempo libre que no va en el archivo:</target>
       </trans-unit>
       <trans-unit id="payroll.worked_on_time_off" datatype="html">
-        <source>Days with both worked hours and paid time off: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Check them.</source>
-        <target state="translated">Días con horas trabajadas y tiempo libre pagado a la vez: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Revísalos.</target>
+        <source>Days with both work and paid time off, approved or not: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Check them.</source>
+        <target state="translated">Días con trabajo y tiempo libre pagado a la vez, aprobado o no: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Revísalos.</target>
       </trans-unit>
       <trans-unit id="payroll.approved_without_hours" datatype="html">
         <source>Days approved before hours were kept, so a later change can&apos;t be seen: <x id="COUNT" equiv-text="{{ p.approvedWithoutHours // i18n(ph=&quot;count&quot;) }}"/></source>

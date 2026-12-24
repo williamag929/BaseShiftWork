@@ -213,7 +213,9 @@ export class PeopleComponent implements OnInit {
         ? $localize`:@@people.email_inactive:An inactive person has that email. Reactivate them instead.`
         : $localize`:@@people.email_taken:There is already a person with that email.`;
     } else if (err instanceof EmployeeNumberError) {
-      message = err.reason === 'taken'
+      message = err.reason === 'taken' && err.inactive
+        ? $localize`:@@people.employee_number_inactive:An inactive person has that employee number. Reactivate them, or use another number.`
+        : err.reason === 'taken'
         ? $localize`:@@people.employee_number_taken:Somebody else in the company has that employee number.`
         : $localize`:@@people.employee_number_invalid:An employee number has up to 32 characters and cannot start with =, +, - or @.`;
     }

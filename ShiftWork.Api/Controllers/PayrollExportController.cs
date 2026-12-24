@@ -42,12 +42,13 @@ namespace ShiftWork.Api.Controllers
         [HttpGet("file")]
         [Authorize(Policy = "schedule-shift-summaries.read")]
         public async Task<IActionResult> Download(string companyId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
-            [FromQuery] string? shape, [FromQuery] int? locationId)
+            [FromQuery] string? shape, [FromQuery] int? locationId, [FromQuery] string? fingerprint)
         {
             var (file, refused) = await BuildAsync(companyId, from, to, shape, locationId);
-            return file == null
-                ? BadRequest(new { message = refused })
-                : File(PayrollCsv.Write(file), "text/csv", file.FileName);
+            if (file == null) return BadRequest(new { message = refused });
+            if (file.Fingerprint != fingerprint)
+                return Conflict(new { code = "payroll_changed", message = "The hours changed since they were shown." });
+            return File(PayrollCsv.Write(file), "text/csv", file.FileName);
         }
 
         private async Task<(PayrollExportDto? File, string? Refused)> BuildAsync(

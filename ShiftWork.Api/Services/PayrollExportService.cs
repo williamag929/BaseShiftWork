@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using ShiftWork.Api.Data;
@@ -81,15 +83,17 @@ namespace ShiftWork.Api.Services
 
             var pieces = new List<Piece>();
             var sample = new HashSet<int>();
-            await AddWorkedAsync(companyId, query, file, pieces, sample, Who, Approver);
-            await AddTimeOffAsync(companyId, query, zone, file, pieces, sample, Who, Approver);
+            var worked = await AddWorkedAsync(companyId, query, file, pieces, sample, Who, Approver);
+            await AddTimeOffAsync(companyId, query, zone, file, pieces, worked, sample, Who, Approver);
             file.SamplePeopleLeftOut = sample.Count;
 
             Fill(file, pieces, Who, query.Shape);
+            file.Fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(file)));
             return file;
         }
 
-        private async Task AddWorkedAsync(string companyId, PayrollQuery query, PayrollExportDto file, List<Piece> pieces,
+        /// <returns>The person and day of the work in the period, approved or not.</returns>
+        private async Task<HashSet<(int PersonId, DateOnly Day)>> AddWorkedAsync(string companyId, PayrollQuery query, PayrollExportDto file, List<Piece> pieces,
             HashSet<int> sample, Func<int, Named> who, Func<int?, string?, string> approver)
         {
             var (from, to) = (query.From, query.To);
@@ -132,6 +136,8 @@ namespace ShiftWork.Api.Services
             // Day and reason of what is left out, and the days whose hours are in the file.
             var missing = new List<(int PersonId, DateOnly Day)>();
             var paid = new List<(int PersonId, DateOnly Day)>();
+            var worked = new HashSet<(int PersonId, DateOnly Day)>();
+            var autoBreakMinutes = 0;
 
             foreach (var (key, shifts) in days.OrderBy(d => d.Key.Day).ThenBy(d => d.Key.PersonId))
             {
@@ -155,6 +161,8 @@ namespace ShiftWork.Api.Services
                     continue;
                 }
 
+                if (shown && inPeriod && !gone) worked.Add(key);
+
                 var reason = ScheduleShiftSummaryService.IssueFor(shifts.Select(s => s.Shift)) is { } issue && issue != "auto-clock-out" ? issue
                     : approval?.Status != ShiftSummaryApprovalService.Approved ? "waiting"
                     : gone || !ShiftSummaryApprovalService.Matches(approval, shifts) ? "changed"
@@ -171,27 +179,41 @@ namespace ShiftWork.Api.Services
                 paid.Add(key);
                 if (approval!.ApprovedMinutes == null) file.ApprovedWithoutHours++;
 
-                var by = approver(approval.ApprovedBy, approval.ApprovedByCompanyUserId);
-                var rows = shifts
+                var mine = shifts
                     .Where(s => Visible(person, s.LocationId) && (query.LocationId == null || s.LocationId == query.LocationId))
+                    .ToList();
+                var deducted = mine.Where(s => s.Shift.BreakAutoDeducted).ToList();
+                file.AutoBreakShifts += deducted.Count;
+                autoBreakMinutes += deducted.Sum(s => s.Shift.BreakMinutes);
+                // Approved, and still nothing to pay: said, so that nobody is missing without a word.
+                if (mine.Sum(s => s.Shift.WorkedMinutes) == 0)
+                {
+                    file.LeftOut.Add(new PayrollLeftOutDto(person, who(person).Name, day, deducted.Count > 0 ? "break-took-all" : "no-hours"));
+                    continue;
+                }
+
+                var by = approver(approval.ApprovedBy, approval.ApprovedByCompanyUserId);
+                var rows = mine
                     .GroupBy(s => (s.LocationId, Code: s.AreaId is { } area && codes.TryGetValue(area, out var code) ? code : ("", "")));
                 foreach (var row in rows)
                 {
-                    var worked = row.Sum(s => s.Shift.WorkedMinutes);
+                    var minutes = row.Sum(s => s.Shift.WorkedMinutes);
                     var extra = row.Sum(s => overtime.GetValueOrDefault(s.Shift));
-                    if (worked == 0) continue;
+                    if (minutes == 0) continue;
                     pieces.Add(new Piece(person, day, row.Key.LocationId is { } site ? sites.GetValueOrDefault(site) ?? "" : "",
-                        row.Key.Code.Item1, row.Key.Code.Item2, "", by, worked - extra, extra, 0));
+                        row.Key.Code.Item1, row.Key.Code.Item2, "", by, minutes - extra, extra, 0));
                 }
             }
 
             // Hours are used up in the order worked: a day still to be settled can move the overtime of the days after it.
             file.OvertimeMayChange = rule.WeeklyMinutes > 0 && missing.Any(m => paid.Any(p =>
                 p.PersonId == m.PersonId && p.Day > m.Day && rule.WeekStart(p.Day) == rule.WeekStart(m.Day)));
+            file.AutoBreakHours = HoursRounding.Of(autoBreakMinutes);
+            return worked;
         }
 
         private async Task AddTimeOffAsync(string companyId, PayrollQuery query, TimeZoneInfo zone, PayrollExportDto file, List<Piece> pieces,
-            HashSet<int> sample, Func<int, Named> who, Func<int?, string?, string> approver)
+            HashSet<(int PersonId, DateOnly Day)> worked, HashSet<int> sample, Func<int, Named> who, Func<int?, string?, string> approver)
         {
             // Time off has no site, so a file of one site would repeat it in each.
             if (query.LocationId != null) return;
@@ -206,7 +228,6 @@ namespace ShiftWork.Api.Services
                 .OrderBy(t => t.StartDate).ThenBy(t => t.TimeOffRequestId)
                 .ToListAsync();
 
-            var worked = pieces.Select(p => (p.PersonId, p.Day)).ToHashSet();
             var both = new HashSet<(int, DateOnly)>();
 
             foreach (var request in requests)
