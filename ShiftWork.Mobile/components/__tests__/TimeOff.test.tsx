@@ -142,6 +142,28 @@ describe('the schedule with approved time off', () => {
   });
 });
 
+describe('a night shift that runs into a day off', () => {
+  const night = () => ({ ...shift(11, 1), startDate: `${at(1)}T22:00:00Z`, endDate: `${at(2)}T06:00:00Z` });
+
+  it('says which part is off, and counts only the rest', async () => {
+    mockShifts = [night()];
+    answers['timeoff-requests'] = [leave(2)];
+    await show(<ScheduleScreen />);
+    expect(screen.getByText('Obra 11')).toBeTruthy();
+    expect(screen.getByText(/^Libre de 12:00.* a 6:00/)).toBeTruthy();
+    expect(screen.getByText('2 horas confirmadas esta semana')).toBeTruthy();
+  });
+
+  it('can still be told "I can\'t go"', async () => {
+    const s = { ...night(), startDate: `${at(6)}T22:00:00Z`, endDate: `${at(7)}T06:00:00Z` };
+    mockParams = { id: '11', start: s.startDate, end: s.endDate, site: 'Obra 11', siteId: '' };
+    answers['timeoff-requests'] = [leave(7)];
+    await show(<ShiftScreen />);
+    expect(screen.getByText(/^Libre de 12:00/)).toBeTruthy();
+    expect(screen.getByText('No puedo ir este día')).toBeTruthy();
+  });
+});
+
 describe('today on a day off', () => {
   const today = new Date().getDay();
 
@@ -152,6 +174,15 @@ describe('today on a day off', () => {
     expect(screen.getByText('Hoy tienes libre')).toBeTruthy();
     expect(screen.queryByText(/Tu turno empezó|Empiezas|^Hasta/)).toBeNull();
     expect(screen.getByRole('button', { name: /entrada/i })).toBeTruthy();
+  });
+
+  it('keeps the site and the end of the shift for who came in anyway', async () => {
+    mockClock.todayShift = shift(11, today, '00', '23');
+    mockClock.isClockedIn = true;
+    answers['timeoff-requests'] = [leave(today)];
+    await show(<ClockPanel />);
+    expect(screen.getByText('Obra 11')).toBeTruthy();
+    expect(screen.getByText(/^Hasta las/)).toBeTruthy();
   });
 
   it('says the hours off beside a shift that stays', async () => {
@@ -177,6 +208,18 @@ describe('cancelling a request', () => {
     await act(async () => { yes.onPress!(); });
     await settle();
     expect(api.delete).toHaveBeenCalledWith('/api/companies/1/timeoff-requests/7');
+  });
+
+  it('is sent once, however many times it is tapped', async () => {
+    const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const later = `${localDay(addDays(new Date(), 10))}T00:00:00Z`;
+    answers['timeoff-requests'] = [{ timeOffRequestId: 7, personId: 5, type: 'PTO', status: 'Pending', startDate: later, endDate: later }];
+    api.delete.mockReturnValue(new Promise(() => {}));
+    await show(<TimeOffRequestScreen />);
+    await press('Cancelar pedido');
+    const yes = ask.mock.calls[0][2]!.find((b) => b.style === 'destructive')!;
+    await act(async () => { yes.onPress!(); yes.onPress!(); });
+    expect(api.delete).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -210,5 +253,52 @@ describe('a manager and time off', () => {
     await settle();
     expect(api.post).toHaveBeenCalledWith('/api/companies/1/timeoff-requests/3/undo', {});
     expect(useToastStore.getState().toasts.map((x) => x.message).join(' ')).toContain(`Su turno del ${formatDay(new Date(2027, 0, 11))} ya es de Bea Rojas`);
+  });
+
+  const over = () => {
+    const past = `${localDay(addDays(new Date(), -3))}T00:00:00Z`;
+    mockParams = { kind: 'time_off' };
+    answers.claims = { permissions: MANAGER };
+    answers['timeoff-requests'] = [{ ...asked, status: 'Approved', startDate: past, endDate: past }];
+    api.post.mockResolvedValue({ givenAway: [] });
+    return jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  };
+  const WARNING = 'Esos días ya pasaron. Deshazlo solo si la persona sí trabajó.';
+
+  it('is warned in other words once the days are over, and says so to the server', async () => {
+    const ask = over();
+    await show(<ApprovalsScreen />);
+    await press('Deshacer aprobación');
+    expect(ask.mock.calls[0][1]).toBe(WARNING);
+    await act(async () => { ask.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!(); });
+    await settle();
+    expect(api.post).toHaveBeenCalledWith('/api/companies/1/timeoff-requests/3/undo', { confirm: true });
+  });
+
+  it('asks again when the server says the days are over', async () => {
+    const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockParams = { kind: 'time_off' };
+    answers.claims = { permissions: MANAGER };
+    answers['timeoff-requests'] = [{ ...asked, status: 'Approved' }];
+    api.post.mockRejectedValueOnce({ statusCode: 409, code: 'days_over' }).mockResolvedValue({ givenAway: [] });
+    await show(<ApprovalsScreen />);
+    await press('Deshacer aprobación');
+    const yes = () => ask.mock.calls[ask.mock.calls.length - 1][2]!.find((b) => b.style === 'destructive')!;
+    await act(async () => { yes().onPress!(); });
+    await settle();
+    expect(ask.mock.calls[1][1]).toBe(WARNING);
+    await act(async () => { yes().onPress!(); });
+    await settle();
+    expect(api.post).toHaveBeenLastCalledWith('/api/companies/1/timeoff-requests/3/undo', { confirm: true });
+  });
+
+  it('sends one undo, however many times it is tapped', async () => {
+    const ask = over();
+    api.post.mockReturnValue(new Promise(() => {}));
+    await show(<ApprovalsScreen />);
+    await press('Deshacer aprobación');
+    const yes = ask.mock.calls[0][2]!.find((b) => b.style === 'destructive')!;
+    await act(async () => { yes.onPress!(); yes.onPress!(); });
+    expect(api.post).toHaveBeenCalledTimes(1);
   });
 });
