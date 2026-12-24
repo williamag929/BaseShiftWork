@@ -32,12 +32,12 @@ Fecha: ______  Quién prueba: ______  Versión de la app: ______
 ## Parte 1: teléfono Android
 
 Necesitas: la app instalada, las cuentas de arriba y la etiqueta NFC. Entra y, en **Perfil**, elige **Español**.
+El administrador no tiene la pestaña **Perfil**: la abre desde **Hoy** > **Perfil**.
 
 ### Mis horas
 
 - [ ] 1. Con Empleado A, **Perfil** y toca las horas de la semana (o **Ver mis horas**).
-  Debe verse: **Mis horas**, con las trabajadas y el día por día. Las horas con 12 horas (7:00 a. m.) y los
-  decimales con coma (7,93 h).
+  Debe verse: **Mis horas**, con las trabajadas y el día por día, y los decimales con coma (7,93 h).
 - [ ] 2. Toca **Anterior** (el período de pago anterior) y vuelve.
   Debe verse: las fechas cambian y los totales coinciden con los de **Hojas de horas** en la web.
 - [ ] 3. Pon modo avión y abre **Mis horas** otra vez.
@@ -45,7 +45,7 @@ Necesitas: la app instalada, las cuentas de arriba y la etiqueta NFC. Entra y, e
 
 ### Mis datos
 
-- [ ] 4. **Perfil** > **Mis datos**. Cambia el teléfono y **Guardar cambios**.
+- [ ] 4. **Perfil** > **Mis datos**. Toca **Editar**, cambia el teléfono y **Guardar cambios**.
   Debe verse: **Cambios guardados.** y el teléfono nuevo en **Personas** en la web.
 - [ ] 5. Toca **Toca para cambiar la foto** y toma una.
   Debe verse: **Foto actualizada.** y la foto nueva al volver a abrir la app.
@@ -54,12 +54,13 @@ Necesitas: la app instalada, las cuentas de arriba y la etiqueta NFC. Entra y, e
 
 - [ ] 6. En un sitio de prueba (parado en él), toca **Marcar entrada** y permite la ubicación.
   Debe verse: la entrada queda marcada, sin aviso de estar fuera del sitio.
-- [ ] 7. En la web, mira la entrada.
+- [ ] 7. En la web, mira la entrada en **Hojas de horas**.
   Debe verse: la hora correcta y el sitio correcto.
-- [ ] 8. Toca **Marcar salida** agregando una foto, y permite la cámara.
+- [ ] 8. Toca **Añadir foto (opcional)**, permite la cámara, toma la foto y toca **Marcar salida**.
   Debe verse: la salida queda marcada y la foto se ve en la web.
-- [ ] 9. Lejos del sitio (más que la distancia permitida), marca entrada y salida.
-  Debe verse: la marca se acepta y queda señalada como fuera del sitio.
+- [ ] 9. Lejos del sitio (más que la distancia permitida), marca la entrada. **Antes de marcar la salida**, mira en la
+  web **Obras activas**: solo muestra a quien está en turno.
+  Debe verse: la entrada se acepta y en **Obras activas** aparece **Lejos de la obra**. Después marca la salida.
 
 ### NFC
 
@@ -79,7 +80,7 @@ La tabla completa de casos de NFC está en `Docs/nfc-tags-setup.md`, sección 4.
 - [ ] 13. Con Empleado A, abre la app, permite las notificaciones y déjala en segundo plano.
 - [ ] 14. En la web, **Boletines**, publica un boletín nuevo para todos los sitios.
   Debe verse: el aviso llega al teléfono en menos de 2 minutos. Al tocarlo se abre Loqzen.
-- [ ] 15. En la web, **Horario**, agrega un turno para Empleado A y toca **Publicar**.
+- [ ] 15. En la web, **Horario**, agrega un turno para Empleado A, toca **Publicar** y confirma con **Publicar turnos**.
   Debe verse: llega el aviso y el turno aparece en **Horario** en el teléfono.
 
 ### Crear empresa, sitio e invitación desde el teléfono
@@ -90,12 +91,15 @@ La tabla completa de casos de NFC está en `Docs/nfc-tags-setup.md`, sección 4.
 - [ ] 17. Abre el enlace, elige tu contraseña y entra. Configura el segundo paso si te lo pide.
   Debe verse: entras a la empresa nueva como administrador.
 - [ ] 18. **Perfil** > **Sitios** > **Agregar sitio**, parado en el lugar, con **Usar donde estoy**.
-  Debe verse: la dirección encontrada. Revisa que sea la correcta, agrega el sitio y aparece en la lista.
+  Debe verse: la dirección encontrada. Revisa que sea la correcta y agrega el sitio. Se abre la pantalla del
+  sitio y, al volver, está en la lista.
 - [ ] 19. Agrega otro sitio escribiendo solo la dirección y tocando **Buscar**.
   Debe verse: el punto encontrado, con la dirección a la que corresponde.
-- [ ] 20. En los ajustes de Android, quita el permiso de ubicación a Loqzen. Agrega un tercer sitio.
+- [ ] 20. En los ajustes de Android, quita el permiso de ubicación a Loqzen. Agrega un tercer sitio escribiendo la
+  dirección y tocando **Buscar**; si el teléfono pide el permiso, niégalo.
   Debe verse: que no se puede buscar, y el botón **Guardar sin ubicación**. Nunca pide latitud ni longitud.
-  Guárdalo.
+  Guárdalo. (El iPhone sí encuentra direcciones sin el permiso: allí escribe una dirección inventada, que no
+  exista.)
 - [ ] 21. Vuelve a permitir la ubicación, abre ese sitio y toca **Usar donde estoy** > **Sí, guardar este punto**.
   Debe verse: **Ubicación guardada.** y desaparece el aviso de que el sitio no tiene ubicación.
 - [ ] 22. **Perfil** > **Personas** > **Agregar persona**, con el otro correo, y **Agregar y enviar invitación**.
@@ -110,7 +114,7 @@ Dale ese rol a una persona y, en **Sitios por persona**, solo **uno** de los dos
   Debe verse: **Equipo**, **Horario** y las horas solo de la gente de su sitio. Nada del otro sitio.
 - [ ] 24. Mira sus propios turnos y horas, incluidos los que haya hecho en el otro sitio.
   Debe verse: los suyos se ven siempre.
-- [ ] 25. En la web, quítale el sitio. En el teléfono, desliza hacia abajo para actualizar.
+- [ ] 25. En la web, quítale el sitio. En el teléfono, en **Hoy**, desliza hacia abajo para actualizar.
   Debe verse: **Aún no tienes sitios asignados**.
 
 ---
@@ -139,7 +143,8 @@ La cuenta de Apple Developer y las credenciales de avisos (APNs) las prepara el 
 - [ ] 31. Repite los pasos 11 y 12 (NFC).
   Debe verse: la hoja de NFC del iPhone y luego **Entrada registrada** o **Salida registrada**.
 - [ ] 32. Repite los pasos 13 a 15 (avisos).
-- [ ] 33. Repite los pasos 18 a 22 (sitios e invitación).
+- [ ] 33. Repite los pasos 18 a 22 (sitios e invitación). En el paso 20 usa una dirección inventada: el iPhone
+  encuentra las direcciones reales aunque no tenga el permiso de ubicación.
 - [ ] 34. Mira las pantallas **Hoy**, **Horario** y **Perfil** con la letra del sistema al máximo.
   Debe verse: nada tapado ni cortado arriba ni abajo. Deja la letra como estaba.
 
@@ -153,15 +158,15 @@ español. Haz cada paso en los dos navegadores y marca las dos casillas.
 | # | Qué hacer | Debe verse | Safari | Firefox |
 |---|-----------|------------|--------|---------|
 | 35 | Entra, con el segundo paso | El panel en español | [ ] | [ ] |
-| 36 | **Horario**: agrega un turno y guárdalo | El turno en la cuadrícula y un aviso arriba a la derecha, en español | [ ] | [ ] |
+| 36 | **Horario**: agrega un turno y guárdalo | El turno en la cuadrícula, en español y con las horas en 12 horas (no sale ningún aviso) | [ ] | [ ] |
 | 37 | Borra ese turno y toca **Cancelar** en la ventana | La ventana es de Loqzen (no del navegador) y el turno sigue | [ ] | [ ] |
 | 38 | Bórralo otra vez y confirma. Prueba también la tecla Escape en otra ventana igual | Solo se borra al confirmar. Escape cancela | [ ] | [ ] |
-| 39 | **Horario**: publica los turnos | La pregunta antes de publicar y luego el aviso | [ ] | [ ] |
+| 39 | **Horario**: agrega otro turno y publícalo con el botón **Publicar** | La pregunta antes de publicar (**Publicar turnos**) y luego, abajo a la derecha, **Turnos publicados** | [ ] | [ ] |
 | 40 | **Hojas de horas**: mira horas y totales | Decimales con coma, como en el teléfono. Los mismos números | [ ] | [ ] |
 | 41 | **Hojas de horas**: descarga el archivo CSV y ábrelo como texto | Fechas tipo 2026-12-24 y decimales con punto | [ ] | [ ] |
-| 42 | **Ubicaciones**: abre el sitio sin ubicación (o crea uno), pon el punto en el mapa y guarda | El mapa carga y el punto queda guardado | [ ] | [ ] |
+| 42 | **Ubicaciones**: crea un sitio sin punto (si la latitud y la longitud salen llenas, bórralas), ábrelo de nuevo, pon el punto en el mapa y guarda | Sin punto se puede guardar y dice **Sin ubicación en el mapa**. Después el mapa carga, el punto queda guardado y el aviso desaparece | [ ] | [ ] |
 | 43 | **Documentos**: sube un PDF de prueba y ábrelo | El documento se sube y se abre | [ ] | [ ] |
-| 44 | Cambia el tema (claro y oscuro) y abre una ventana de confirmación | Se lee bien en todos | [ ] | [ ] |
+| 44 | Menú de la cuenta (arriba a la derecha): prueba los temas **Pátina**, **Azul**, **Chaleco** y **Musgo**, y en cada uno abre una ventana de confirmación | Se lee bien en los cuatro | [ ] | [ ] |
 | 45 | Achica la ventana hasta el ancho de un teléfono | Nada se corta. Los botones de la ventana caben | [ ] | [ ] |
 | 46 | Busca textos en inglés al recorrer el menú | Ninguno, salvo nombres propios y datos que tú escribiste | [ ] | [ ] |
 
