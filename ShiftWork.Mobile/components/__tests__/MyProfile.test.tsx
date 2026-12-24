@@ -33,6 +33,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useToastStore } from '@/hooks/useToast';
 import { apiClient } from '@/services/api-client';
 import { uploadPhoto } from '@/services/upload.service';
+import { setDateLocale } from '@/utils/date.utils';
 
 const api = apiClient as unknown as Record<'get' | 'put' | 'patch', jest.Mock>;
 const mine = { canEditName: true, name: 'Ana Ruiz', email: 'ana@obra.com', phoneNumber: '555 0100 200', preferredLanguage: 'es', photoUrl: null, employeeNumber: '00042' };
@@ -51,12 +52,14 @@ beforeEach(() => {
 });
 
 it('writes the time-off balance with the decimals of the language', async () => {
+  setDateLocale('es');
   mockBalance = 20.49;
   render(<ProfileScreen />);
   await settle();
 
   expect(screen.getByText('20,49 horas')).toBeTruthy();
   mockBalance = 40;
+  setDateLocale('en');
 });
 
 describe('one’s own data', () => {
