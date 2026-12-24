@@ -163,7 +163,7 @@
       <div class="form-group">
         <label for="autoDeductBreakMinHours" i18n="@@settings.break_min_hours">Only when there are more than (hours)</label>
         <input type="number" id="autoDeductBreakMinHours" [(ngModel)]="settings.autoDeductBreakMinHours" min="0" max="24" step="0.25">
-        <small i18n="@@settings.break_min_hours_hint">Hours in the day with "once a day", otherwise in the shift. 0 = always.</small>
+        <small i18n="@@settings.break_min_hours_hint">The break never leaves less than this: hours of the day with "once a day", otherwise of the shift. 0 = no limit.</small>
       </div>
 
       <p class="section-note" role="status">{{ breakExample }}</p>

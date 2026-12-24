@@ -212,10 +212,25 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
     // A short one that the minimum leaves alone, when there is a minimum.
     const short = minHours > 0 && minHours < 5 ? minHours : 5;
     const hours = (value: number) => formatNumber(value, this.locale, '1.0-2');
-    const counted = (length: number) => hours(length > minHours ? Math.max(0, length - minutes / 60) : length);
+    // What the rule takes from a length, as the server counts it: never below the minimum.
+    const counted = (length: number) => {
+      const off = Math.max(0, minHours > 0 ? Math.min(minutes, length - Math.ceil(minHours * 60)) : Math.min(minutes, length));
+      return length - off;
+    };
+    const decimal = (value: number) => hours(value / 60);
+    const [longHours, longCounted, shortHours, shortCounted] = [decimal(long * 60), decimal(counted(long * 60)), decimal(short * 60), decimal(counted(short * 60))];
+    if (!(minHours > 0)) {
+      return onceADay
+        ? $localize`:@@settings.break_example_day:A day of ${longHours}:long: h counts ${longCounted}:longCounted: h; one of ${shortHours}:short: h counts ${shortCounted}:shortCounted: h.`
+        : $localize`:@@settings.break_example_shift:A shift of ${longHours}:long: h counts ${longCounted}:longCounted: h; one of ${shortHours}:short: h counts ${shortCounted}:shortCounted: h.`;
+    }
+    // Just over the minimum, where only part of the break comes off.
+    const over = Math.ceil(minHours * 60) + 20;
+    const clock = (total: number) => total % 60 ? `${Math.floor(total / 60)} h ${total % 60} min` : `${total / 60} h`;
+    const [middle, middleCounted] = [clock(over), clock(counted(over))];
     return onceADay
-      ? $localize`:@@settings.break_example_day:A day of ${hours(long)}:long: h counts ${counted(long)}:longCounted: h; one of ${hours(short)}:short: h counts ${counted(short)}:shortCounted: h.`
-      : $localize`:@@settings.break_example_shift:A shift of ${hours(long)}:long: h counts ${counted(long)}:longCounted: h; one of ${hours(short)}:short: h counts ${counted(short)}:shortCounted: h.`;
+      ? $localize`:@@settings.break_example_day_limit:A day of ${longHours}:long: h counts ${longCounted}:longCounted: h; one of ${middle}:middle: counts ${middleCounted}:middleCounted:; one of ${shortHours}:short: h counts ${shortCounted}:shortCounted: h.`
+      : $localize`:@@settings.break_example_shift_limit:A shift of ${longHours}:long: h counts ${longCounted}:longCounted: h; one of ${middle}:middle: counts ${middleCounted}:middleCounted:; one of ${shortHours}:short: h counts ${shortCounted}:shortCounted: h.`;
   }
 
   isPaid(type: string): boolean {

@@ -25,7 +25,7 @@ namespace ShiftWork.Api.Services
 
     /// <summary>The company's automatic break on one local day.</summary>
     /// <param name="OnceADay">Taken once from all the day's shifts together, and not from each.</param>
-    /// <param name="MinHours">Taken only when the day, or the shift, is longer than this. 0 = always.</param>
+    /// <param name="MinHours">The break never leaves the day, or the shift, shorter than this. 0 = no limit.</param>
     public record BreakRule(int Minutes, bool OnceADay, decimal MinHours)
     {
         public static BreakRule EveryShift(int minutes) => new(minutes, false, 0);
@@ -116,10 +116,10 @@ namespace ShiftWork.Api.Services
                         continue;
                     }
                     var elapsed = Elapsed(shift);
-                    var applies = rule.OnceADay
-                        ? !takenElsewhere && ReferenceEquals(shift, carrier) && dayMinutes > rule.MinHours * 60
-                        : elapsed > rule.MinHours * 60;
-                    var breakMinutes = applies ? Math.Min(elapsed, Math.Max(0, rule.Minutes)) : 0;
+                    var applies = !rule.OnceADay || (!takenElsewhere && ReferenceEquals(shift, carrier));
+                    var above = (rule.OnceADay ? dayMinutes : elapsed) - (int)Math.Ceiling(rule.MinHours * 60);
+                    var allowed = rule.MinHours > 0 ? Math.Min(rule.Minutes, above) : rule.Minutes;
+                    var breakMinutes = applies ? Math.Clamp(allowed, 0, elapsed) : 0;
                     yield return shift with
                     {
                         WorkedMinutes = elapsed - breakMinutes, BreakMinutes = breakMinutes, BreakAutoDeducted = breakMinutes > 0,

@@ -6112,7 +6112,7 @@ Option C</source>
         <source>Only when there are more than (hours)</source>
       </trans-unit>
       <trans-unit id="settings.break_min_hours_hint" datatype="html">
-        <source>Hours in the day with &quot;once a day&quot;, otherwise in the shift. 0 = always.</source>
+        <source>The break never leaves less than this: hours of the day with &quot;once a day&quot;, otherwise of the shift. 0 = no limit.</source>
       </trans-unit>
       <trans-unit id="settings.break_from" datatype="html">
         <source>First day of a change</source>
@@ -6167,6 +6167,12 @@ Option C</source>
       </trans-unit>
       <trans-unit id="payroll.approve_request" datatype="html">
         <source>Approve requests</source>
+      </trans-unit>
+      <trans-unit id="settings.break_example_day_limit" datatype="html">
+        <source>A day of <x id="long" equiv-text="longHours"/> h counts <x id="longCounted" equiv-text="longCounted"/> h; one of <x id="middle" equiv-text="middle"/> counts <x id="middleCounted" equiv-text="middleCounted"/>; one of <x id="short" equiv-text="shortHours"/> h counts <x id="shortCounted" equiv-text="shortCounted"/> h.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_example_shift_limit" datatype="html">
+        <source>A shift of <x id="long" equiv-text="longHours"/> h counts <x id="longCounted" equiv-text="longCounted"/> h; one of <x id="middle" equiv-text="middle"/> counts <x id="middleCounted" equiv-text="middleCounted"/>; one of <x id="short" equiv-text="shortHours"/> h counts <x id="shortCounted" equiv-text="shortCounted"/> h.</source>
       </trans-unit>
     </body>
   </file>
