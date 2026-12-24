@@ -401,6 +401,8 @@ namespace ShiftWork.Api.Services
         /// <summary>The break the shift will have must be the one that was on screen when it was saved.</summary>
         private static bool BreakChanges(Edited row, ShiftEvent? clockOut)
         {
+            // New times can make the rule give another break than the one typed.
+            if (row.Now.BreakTyped == true && row.Now.BreakMinutes != null) return true;
             var was = row.Was == null ? null : BreakOf(row.Was);
             if (row.Now.BreakMinutes == null) return Data(clockOut?.EventObject).ContainsKey(BreakKey);
             if (row.Now.BreakMinutes != was) return true;

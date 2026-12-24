@@ -49,6 +49,8 @@ public class CompanySettingsController : ControllerBase
             return BadRequest("CompanyId in URL does not match CompanyId in request body.");
         }
 
+        // Before reading: a second save waits, and then sees what the first one wrote.
+        await using var transaction = await _breakRules.LockAsync(companyId);
         var existingSettings = await _settingsService.GetSettingsByCompanyId(companyId);
         
         if (existingSettings == null)
@@ -74,6 +76,7 @@ public class CompanySettingsController : ControllerBase
         var updatedSettings = _mapper.Map<CompanySettingsDto, Models.CompanySettings>(settingsDto, existingSettings);
         
         var result = await _settingsService.UpdateSettings(updatedSettings);
+        if (transaction != null) await transaction.CommitAsync();
         
         return Ok(await Show(result));
     }

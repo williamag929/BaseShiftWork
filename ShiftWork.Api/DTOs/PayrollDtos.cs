@@ -23,7 +23,7 @@ namespace ShiftWork.Api.DTOs
     /// <param name="Reason">waiting, changed, open, missing-clock-out, missing-clock-in, break-took-all or no-hours.</param>
     public record PayrollLeftOutDto(int PersonId, string PersonName, DateOnly Day, string Reason);
 
-    /// <param name="Reason">unpaid, not-paid-setting or hours-unknown.</param>
+    /// <param name="Reason">unpaid, not-paid-setting, hours-unknown, sick-no-request or off-no-request.</param>
     public record PayrollTimeOffDto(int PersonId, string PersonName, DateOnly From, DateOnly To, string Type, string Reason);
 
     public record PayrollPersonDto(int PersonId, string PersonName);

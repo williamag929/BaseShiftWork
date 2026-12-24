@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.Models;
 
@@ -28,6 +29,9 @@ namespace ShiftWork.Api.Services
 
     public interface IBreakRuleService
     {
+        /// <summary>Held until committed, so that two saves of one company's settings take turns. Null where there is no lock to take.</summary>
+        Task<IDbContextTransaction?> LockAsync(string companyId);
+
         Task<BreakRuleState> GetAsync(CompanySettings settings);
 
         /// <summary>
@@ -49,6 +53,8 @@ namespace ShiftWork.Api.Services
             _companyZone = companyZone;
             _time = time;
         }
+
+        public Task<IDbContextTransaction?> LockAsync(string companyId) => DevicePunches.LockAsync(_context, $"settings|{companyId}");
 
         public async Task<BreakRuleState> GetAsync(CompanySettings settings)
         {
@@ -73,13 +79,15 @@ namespace ShiftWork.Api.Services
             var same = minutes == latest.Minutes && onceADay == latest.OnceADay && minHours == latest.MinHours;
             // A date alone only moves a change that is still to come.
             var (today, earliest, suggested) = await DatesAsync(settings);
-            if (same && (change.From == null || change.From == latest.EffectiveFrom || latest.EffectiveFrom <= today)) return null;
+            if (same && (change.From == null || change.From == latest.EffectiveFrom || latest.EffectiveFrom < earliest)) return null;
 
             var from = change.From ?? suggested;
             if (from < earliest) return earliest;
 
             if (versions.Count == 0) _context.BreakRuleVersions.Add(latest);
-            var replaced = versions.Where(v => v.EffectiveFrom != DateOnly.MinValue && (v.EffectiveFrom >= from || v.EffectiveFrom > today)).ToList();
+            // Only what is still to come everywhere: "earliest" is past every version already in force.
+            var replaced = versions.Where(v => v.EffectiveFrom != DateOnly.MinValue && v.EffectiveFrom >= earliest
+                && (v.EffectiveFrom >= from || v.EffectiveFrom > today)).ToList();
             var before = versions.Except(replaced).LastOrDefault(v => v.EffectiveFrom < from) ?? latest;
             var needed = minutes != before.Minutes || onceADay != before.OnceADay || minHours != before.MinHours;
 
@@ -115,20 +123,24 @@ namespace ShiftWork.Api.Services
             var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, companyZone));
             var period = PayPeriod.Containing(today, settings.PayrollPeriod, OvertimeRule.FirstDayOf(settings.FirstDayOfWeek), settings.PayPeriodStart);
             var earliest = period.Start;
+            var zones = (await _context.Locations.AsNoTracking().Where(l => l.CompanyId == companyId).Select(l => l.TimeZone).ToListAsync())
+                .Select(z => LineupTime.TryResolve(z, out var zone) ? zone : companyZone).Append(companyZone).ToList();
+            // A site can be a day ahead of the company: the latest local date of any of them counts.
+            DateOnly LatestDay(DateTime utc) => zones.Max(z => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), z)));
+
+            // A rule already in force somewhere stays as it is for the day it started.
+            var anywhere = LatestDay(now);
+            var inForce = await _context.BreakRuleVersions.AsNoTracking()
+                .Where(v => v.CompanyId == companyId && v.EffectiveFrom <= anywhere)
+                .OrderByDescending(v => v.EffectiveFrom).Select(v => (DateOnly?)v.EffectiveFrom).FirstOrDefaultAsync();
+            if (inForce is { } since && since >= earliest) earliest = since.AddDays(1);
 
             // A device clock can run ahead; a bad stamp years away must not block every change.
             var ahead = now.AddDays(1);
             var last = await _context.ShiftEvents.AsNoTracking()
                 .Where(e => e.CompanyId == companyId && e.EventDate <= ahead && PunchTypes.StoredVariants.Contains(e.EventType))
                 .OrderByDescending(e => e.EventDate).Select(e => (DateTime?)e.EventDate).FirstOrDefaultAsync();
-            if (last is { } at)
-            {
-                // A site can be a day ahead of the company: the latest local date of any of them counts.
-                var zones = (await _context.Locations.AsNoTracking().Where(l => l.CompanyId == companyId).Select(l => l.TimeZone).ToListAsync())
-                    .Select(z => LineupTime.TryResolve(z, out var zone) ? zone : companyZone).Append(companyZone);
-                var worked = zones.Max(z => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(at, DateTimeKind.Utc), z)));
-                if (worked >= earliest) earliest = worked.AddDays(1);
-            }
+            if (last is { } at && LatestDay(at) >= earliest) earliest = LatestDay(at).AddDays(1);
 
             var approved = await _context.ShiftSummaryApprovals.AsNoTracking()
                 .Where(a => a.CompanyId == companyId && a.Status == ShiftSummaryApprovalService.Approved)

@@ -17,8 +17,11 @@ namespace ShiftWork.Api.Controllers
         private readonly IActingPersonService _actingPerson;
         private readonly IMemoryCache _cache;
 
-        public MyProfileController(IMyProfileService profile, IActingPersonService actingPerson, IMemoryCache cache)
+        private readonly IAuthorizationService _authorization;
+
+        public MyProfileController(IMyProfileService profile, IActingPersonService actingPerson, IMemoryCache cache, IAuthorizationService authorization)
         {
+            _authorization = authorization;
             _profile = profile;
             _actingPerson = actingPerson;
             _cache = cache;
@@ -29,7 +32,9 @@ namespace ShiftWork.Api.Controllers
         public async Task<IActionResult> Get(string companyId)
         {
             var person = (await _actingPerson.ResolveAsync(User, companyId)).PersonId;
-            return person is { } id && await _profile.GetAsync(companyId, id) is { } mine ? Ok(mine) : NotFound();
+            return person is { } id && await _profile.GetAsync(companyId, id) is { } mine
+                ? Ok(mine with { CanEditName = await MayRenameAsync() })
+                : NotFound();
         }
 
         [HttpPatch]
@@ -40,15 +45,23 @@ namespace ShiftWork.Api.Controllers
             if (person is not { } id) return NotFound();
             try
             {
-                if (await _profile.UpdateAsync(companyId, id, changes) is not { } saved) return NotFound();
+                var mayRename = await MayRenameAsync();
+                if (await _profile.UpdateAsync(companyId, id, changes, mayRename) is not { } saved) return NotFound();
                 _cache.Remove($"people_{companyId}");
                 _cache.Remove($"person_{companyId}_{id}");
-                return Ok(saved);
+                return Ok(saved with { CanEditName = mayRename });
+            }
+            catch (NameLockedException ex)
+            {
+                return StatusCode(403, new { code = "name_locked", message = ex.Message });
             }
             catch (ArgumentException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
         }
+
+        private async Task<bool> MayRenameAsync() =>
+            (await _authorization.AuthorizeAsync(User, HttpContext, "people.update")).Succeeded;
     }
 }

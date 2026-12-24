@@ -272,6 +272,62 @@ namespace ShiftWork.Api.Services
                 }
             }
             file.WorkedOnTimeOff = both.Count;
+            await AddReportedDaysAsync(companyId, query, zone, file, requests, sample, who);
+        }
+
+        /// <summary>
+        /// Days somebody was reported sick or off with no approved request. They carry no hours, so they are only said,
+        /// whatever the company pays, so that somebody makes the request.
+        /// </summary>
+        private async Task AddReportedDaysAsync(string companyId, PayrollQuery query, TimeZoneInfo zone, PayrollExportDto file,
+            List<TimeOffRequest> requests, HashSet<int> sample, Func<int, Named> who)
+        {
+            // Told at the start of a long leave, or after it: no end to the search.
+            var since = query.From.AddDays(-PlannedShiftService.LeaveLookbackDays).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var reports = await _context.ShiftEvents.AsNoTracking()
+                .Where(e => e.CompanyId == companyId && e.EventDate >= since && (e.EventType == "sick" || e.EventType == "timeoff"))
+                .Select(e => new { e.PersonId, e.EventType, e.EventDate, e.EventObject }).ToListAsync();
+
+            IEnumerable<DateOnly> Days(DateTime first, DateTime last) =>
+                Enumerable.Range(0, Math.Max(0, (last - first).Days + 1)).Select(i => DateOnly.FromDateTime(first.AddDays(i)));
+
+            var asked = requests.SelectMany(r => Days(TimeOffDecisionService.CalendarDay(r.StartDate, zone), TimeOffDecisionService.CalendarDay(r.EndDate, zone))
+                .Select(d => (r.PersonId, Day: d))).ToHashSet();
+            var days = new HashSet<(int PersonId, bool Sick, DateOnly Day)>();
+
+            foreach (var report in reports)
+            {
+                var person = report.PersonId;
+                // The event an approved request leaves behind is the request itself.
+                if (report.EventObject?.Contains("timeOffRequestId", StringComparison.OrdinalIgnoreCase) == true) continue;
+                if (!query.SeesTimeOff && person != query.OwnPersonId) continue;
+                if (!query.Scope.IsOwn(person) && !query.Scope.SeesPerson(person)) continue;
+
+                var window = PlannedShiftService.ReportedDays(report.EventDate, report.EventObject, zone);
+                var open = Days(window.Start, window.End.AddDays(-1))
+                    .Where(d => d >= query.From && d <= query.To && !asked.Contains((person, d))).ToList();
+                if (open.Count == 0) continue;
+                if (who(person).Sample)
+                {
+                    sample.Add(person);
+                    continue;
+                }
+                foreach (var day in open) days.Add((person, report.EventType == "sick", day));
+            }
+
+            foreach (var group in days.OrderBy(d => who(d.PersonId).Name, StringComparer.OrdinalIgnoreCase).ThenBy(d => d.PersonId)
+                         .ThenBy(d => d.Sick).ThenBy(d => d.Day).GroupBy(d => (d.PersonId, d.Sick)))
+            {
+                var (person, sick) = group.Key;
+                var run = group.Select(d => d.Day).ToList();
+                for (int first = 0, i = 1; i <= run.Count; i++)
+                {
+                    if (i < run.Count && run[i] == run[i - 1].AddDays(1)) continue;
+                    file.TimeOffNotIncluded.Add(new PayrollTimeOffDto(person, who(person).Name, run[first], run[i - 1],
+                        sick ? "Sick" : "TimeOff", sick ? "sick-no-request" : "off-no-request"));
+                    first = i;
+                }
+            }
         }
 
         /// <summary>
