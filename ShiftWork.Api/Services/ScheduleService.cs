@@ -27,6 +27,11 @@ namespace ShiftWork.Api.Services
         Task<Schedule> VoidSchedule(string companyId, int scheduleId, string voidedBy, bool tell = true);
     }
 
+    /// <summary>The saved shift is no longer the one the caller read.</summary>
+    public sealed class ShiftMovedException : Exception
+    {
+    }
+
     /// <summary>
     /// Service for managing schedules.
     /// </summary>
