@@ -15,6 +15,24 @@ export interface CreateReplacementRequest {
   notes?: string;
 }
 
+export interface ShiftOfferAnswer {
+  personId: number;
+  name: string;
+  answer: 'waiting' | 'accepted' | 'declined' | 'asked' | 'changed' | 'closed';
+}
+
+export interface ShiftOffers {
+  requestId: number | null;
+  status: string | null;
+  offers: ShiftOfferAnswer[];
+}
+
+export interface NotifyReplacementResult {
+  offered: number;
+  succeeded: number;
+  failed: number;
+}
+
 export interface NotifyReplacementDto {
   personIds: number[];
   channel?: 'push' | 'sms' | 'email';

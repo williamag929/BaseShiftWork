@@ -1040,11 +1040,11 @@
       </trans-unit>
       <trans-unit id="nav.web_pto_management" datatype="html">
         <source>PTO Management</source>
-        <target state="translated">Gestión de PTO</target>
+        <target state="translated">Gestión de tiempo libre</target>
       </trans-unit>
       <trans-unit id="nav.web_time_off_approvals" datatype="html">
         <source>Time-Off Approvals</source>
-        <target state="translated">Aprobaciones de permisos</target>
+        <target state="translated">Aprobaciones de tiempo libre</target>
       </trans-unit>
       <trans-unit id="nav.web_kiosks" datatype="html">
         <source>Kiosks</source>
@@ -1088,7 +1088,7 @@
       </trans-unit>
       <trans-unit id="nav.web_section_pto" datatype="html">
         <source>PTO</source>
-        <target state="translated">PTO</target>
+        <target state="translated">Tiempo libre</target>
       </trans-unit>
       <trans-unit id="nav.web_section_kiosks" datatype="html">
         <source>Kiosks</source>
@@ -2152,7 +2152,7 @@
       </trans-unit>
       <trans-unit id="schedule_grid.stat_leave_pending" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ count }}"/> leave pending</source>
-        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ count }}"/> permisos pendientes</target>
+        <target state="translated">Tiempo libre pendiente: <x id="INTERPOLATION" equiv-text="{{ count }}"/></target>
       </trans-unit>
       <trans-unit id="schedule_grid.stat_unavailable" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ count }}"/> unavailable</source>
@@ -2344,7 +2344,7 @@
       </trans-unit>
       <trans-unit id="schedule_grid.avail_timeoff" datatype="html">
         <source>Time off</source>
-        <target state="translated">Permiso</target>
+        <target state="translated">Tiempo libre</target>
       </trans-unit>
       <trans-unit id="add_modal.edit_schedule" datatype="html">
         <source>Edit Schedule</source>
@@ -2404,7 +2404,7 @@
       </trans-unit>
       <trans-unit id="add_modal.request_time_off" datatype="html">
         <source>Request time off</source>
-        <target state="translated">Solicitar permiso</target>
+        <target state="translated">Solicitar tiempo libre</target>
       </trans-unit>
       <trans-unit id="add_modal.report_sick" datatype="html">
         <source>Report sick</source>
@@ -2484,7 +2484,7 @@
       </trans-unit>
       <trans-unit id="time_off_modal.title" datatype="html">
         <source>Request Time Off</source>
-        <target state="translated">Solicitar permiso</target>
+        <target state="translated">Solicitar tiempo libre</target>
       </trans-unit>
       <trans-unit id="time_off_modal.employee" datatype="html">
         <source>Employee</source>
@@ -2628,15 +2628,11 @@
       </trans-unit>
       <trans-unit id="replacement.no_candidates_help" datatype="html">
         <source>All employees are either scheduled or have reported sick/time off.</source>
-        <target state="translated">Todos los empleados están programados o han reportado enfermedad/permiso.</target>
+        <target state="translated">Todos los empleados están programados, enfermos o en tiempo libre.</target>
       </trans-unit>
       <trans-unit id="replacement.match_score" datatype="html">
         <source>Match: <x id="INTERPOLATION" equiv-text="{{ score }}"/>%</source>
         <target state="translated">Coincidencia: <x id="INTERPOLATION" equiv-text="{{ score }}"/>%</target>
-      </trans-unit>
-      <trans-unit id="replacement.notify" datatype="html">
-        <source>Notify</source>
-        <target state="translated">Notificar</target>
       </trans-unit>
       <trans-unit id="replacement.assign" datatype="html">
         <source>Assign</source>
@@ -3420,11 +3416,11 @@
       </trans-unit>
       <trans-unit id="time_off_approvals.page_title" datatype="html">
         <source>Time-Off Approvals</source>
-        <target state="translated">Aprobaciones de permisos</target>
+        <target state="translated">Aprobaciones de tiempo libre</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.page_subtitle" datatype="html">
         <source>Review and manage employee time-off requests</source>
-        <target state="translated">Revisa y gestiona las solicitudes de permiso de empleados</target>
+        <target state="translated">Revisa y gestiona las solicitudes de tiempo libre de los empleados</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.filter_title" datatype="html">
         <source>Filters</source>
@@ -3468,7 +3464,7 @@
       </trans-unit>
       <trans-unit id="time_off_approvals.loading" datatype="html">
         <source>Loading time-off requests...</source>
-        <target state="translated">Cargando solicitudes de permiso...</target>
+        <target state="translated">Cargando solicitudes de tiempo libre...</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.empty_text" datatype="html">
         <source>No requests found</source>
@@ -3536,11 +3532,11 @@
       </trans-unit>
       <trans-unit id="pto_config.title" datatype="html">
         <source>Configure PTO for <x id="INTERPOLATION" equiv-text="{{ name }}"/></source>
-        <target state="translated">Configurar PTO para <x id="INTERPOLATION" equiv-text="{{ name }}"/></target>
+        <target state="translated">Configurar tiempo libre de <x id="INTERPOLATION" equiv-text="{{ name }}"/></target>
       </trans-unit>
       <trans-unit id="pto_config.balance_label" datatype="html">
         <source>Current PTO Balance:</source>
-        <target state="translated">Saldo actual de PTO:</target>
+        <target state="translated">Saldo actual de tiempo libre:</target>
       </trans-unit>
       <trans-unit id="pto_config.accrual_label" datatype="html">
         <source>Accrual Rate (hours per month)</source>
@@ -3552,7 +3548,7 @@
       </trans-unit>
       <trans-unit id="pto_config.accrual_hint" datatype="html">
         <source>How many PTO hours this employee earns each month (e.g., 10 = 10 hours/month)</source>
-        <target state="translated">Cuántas horas de PTO gana este empleado cada mes (p. ej., 10 = 10 horas/mes)</target>
+        <target state="translated">Cuántas horas de tiempo libre gana este empleado cada mes (p. ej., 10 = 10 horas/mes)</target>
       </trans-unit>
       <trans-unit id="pto_config.starting_label" datatype="html">
         <source>Starting Balance (hours)</source>
@@ -3564,7 +3560,7 @@
       </trans-unit>
       <trans-unit id="pto_config.starting_hint" datatype="html">
         <source>Initial PTO balance when employee started or when accrual begins</source>
-        <target state="translated">Saldo inicial de PTO cuando el empleado comenzó o cuando empieza la acumulación</target>
+        <target state="translated">Saldo inicial de tiempo libre cuando el empleado comenzó o cuando empieza la acumulación</target>
       </trans-unit>
       <trans-unit id="pto_config.start_date_label" datatype="html">
         <source>Accrual Start Date</source>
@@ -3572,7 +3568,7 @@
       </trans-unit>
       <trans-unit id="pto_config.start_date_hint" datatype="html">
         <source>Date when PTO accrual begins for this employee</source>
-        <target state="translated">Fecha en que comienza la acumulación de PTO para este empleado</target>
+        <target state="translated">Fecha en que comienza la acumulación de tiempo libre para este empleado</target>
       </trans-unit>
       <trans-unit id="pto_config.how_it_works" datatype="html">
         <source>How it works:</source>
@@ -4116,7 +4112,7 @@
       </trans-unit>
       <trans-unit id="people_mgmt.page_subtitle" datatype="html">
         <source>Manage employees, configure PTO, and track team information</source>
-        <target state="translated">Gestiona empleados, configura PTO y rastrea información del equipo</target>
+        <target state="translated">Gestiona empleados, configura su tiempo libre y consulta la información del equipo</target>
       </trans-unit>
       <trans-unit id="people_mgmt.search_title" datatype="html">
         <source>Search Employees</source>
@@ -4144,7 +4140,7 @@
       </trans-unit>
       <trans-unit id="people_mgmt.configure_pto" datatype="html">
         <source>Configure PTO</source>
-        <target state="translated">Configurar PTO</target>
+        <target state="translated">Configurar tiempo libre</target>
       </trans-unit>
       <trans-unit id="people_mgmt.email_label" datatype="html">
         <source>Email</source>
@@ -5484,7 +5480,7 @@
       </trans-unit>
       <trans-unit id="time_off.balance_label" datatype="html">
         <source>Available PTO Balance</source>
-        <target state="translated">Saldo PTO disponible</target>
+        <target state="translated">Saldo de tiempo libre disponible</target>
       </trans-unit>
       <trans-unit id="time_off.balance_hours" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ value }}"/> hours</source>
@@ -6198,7 +6194,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="ui.shift_status.timeOff" datatype="html">
         <source>Time off</source>
-        <target state="translated">Ausencia</target>
+        <target state="translated">Tiempo libre</target>
       </trans-unit>
       <trans-unit id="ui.shift_status.locked" datatype="html">
         <source>Locked</source>
@@ -6254,7 +6250,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="nav.item.time_off" datatype="html">
         <source>Time off</source>
-        <target state="translated">Ausencias</target>
+        <target state="translated">Tiempo libre</target>
       </trans-unit>
       <trans-unit id="nav.item.people" datatype="html">
         <source>People</source>
@@ -6270,7 +6266,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="nav.item.time_off_settings" datatype="html">
         <source>Time off settings</source>
-        <target state="translated">Ajustes de ausencias</target>
+        <target state="translated">Ajustes de tiempo libre</target>
       </trans-unit>
       <trans-unit id="nav.status.on_shift" datatype="html">
         <source>On shift</source>
@@ -6474,7 +6470,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="schedule_grid.summary.timeOffPending" datatype="html">
         <source>Time off pending</source>
-        <target state="translated">Ausencias pendientes</target>
+        <target state="translated">Tiempo libre pendiente</target>
       </trans-unit>
       <trans-unit id="schedule_grid.summary.unavailable" datatype="html">
         <source>Unavailable</source>
@@ -7138,7 +7134,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="settings.email_hint" datatype="html">
         <source>For shifts and time off, also when notifications to phones are off. Account emails, such as a new password, are always sent.</source>
-        <target state="translated">Para turnos y ausencias, también si las notificaciones a los teléfonos están apagadas. Los correos de la cuenta, como el de contraseña nueva, siempre se envían.</target>
+        <target state="translated">Para turnos y tiempo libre, también si las notificaciones a los teléfonos están apagadas. Los correos de la cuenta, como el de contraseña nueva, siempre se envían.</target>
       </trans-unit>
       <trans-unit id="settings.tell_people" datatype="html">
         <source>Tell people about</source>
@@ -7154,7 +7150,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="settings.tell_time_off" datatype="html">
         <source>The answer to their time off requests</source>
-        <target state="translated">La respuesta a sus solicitudes de ausencia</target>
+        <target state="translated">La respuesta a sus solicitudes de tiempo libre</target>
       </trans-unit>
       <trans-unit id="settings.error_load" datatype="html">
         <source>The settings couldn&apos;t be loaded. Try again.</source>
@@ -7294,7 +7290,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="overview.requests" datatype="html">
         <source>Time off requests to answer</source>
-        <target state="translated">Solicitudes de ausencia por responder</target>
+        <target state="translated">Solicitudes de tiempo libre por responder</target>
       </trans-unit>
       <trans-unit id="schedule.offer_sent" datatype="html">
         <source>Sent.</source>
@@ -8346,7 +8342,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="siteAccess.explain" datatype="html">
         <source>People whose role does not have "Every site" only see and change what is at the sites given to them here: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always see.</source>
-        <target state="translated">Las personas cuyo rol no tiene "Todos los sitios" solo ven y cambian lo de los sitios que se les asignan aquí: turnos, personas, horas, ausencias y reportes. Sus propios turnos, horas y marcaciones los ven siempre.</target>
+        <target state="translated">Las personas cuyo rol no tiene "Todos los sitios" solo ven y cambian lo de los sitios que se les asignan aquí: turnos, personas, horas, tiempo libre y reportes. Sus propios turnos, horas y marcaciones los ven siempre.</target>
       </trans-unit>
       <trans-unit id="siteAccess.loadFailed" datatype="html">
         <source>The list could not be loaded.</source>
@@ -8402,7 +8398,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="roles.all_sites_off" datatype="html">
         <source>People with this role will only see and change the sites given to each of them: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always keep. Until they have a site they see nobody else.</source>
-        <target state="translated">Las personas con este rol solo verán y cambiarán los sitios asignados a cada una: turnos, personas, horas, ausencias y reportes. Sus propios turnos, horas y marcaciones los conservan siempre. Mientras no tengan un sitio no ven a nadie más.</target>
+        <target state="translated">Las personas con este rol solo verán y cambiarán los sitios asignados a cada una: turnos, personas, horas, tiempo libre y reportes. Sus propios turnos, horas y marcaciones los conservan siempre. Mientras no tengan un sitio no ven a nadie más.</target>
       </trans-unit>
       <trans-unit id="roles.all_sites_next" datatype="html">
         <source>Save the role, then choose their sites.</source>
@@ -8510,7 +8506,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="schedule_grid.time_off_own_only" datatype="html">
         <source>You can ask for time off only for yourself. Somebody who approves time off can ask for others.</source>
-        <target state="translated">Solo puedes pedir tiempo libre para ti. Quien aprueba los permisos puede pedirlo por otros.</target>
+        <target state="translated">Solo puedes pedir tiempo libre para ti. Quien aprueba el tiempo libre puede pedirlo por otros.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.time_off_failed" datatype="html">
         <source>Failed to submit time off request. Please try again.</source>
@@ -8519,6 +8515,82 @@ Opción C</target>
       <trans-unit id="schedule_grid.time_off_sent" datatype="html">
         <source>Time off request submitted successfully</source>
         <target state="translated">Pedido de tiempo libre enviado</target>
+      </trans-unit>
+      <trans-unit id="replacement.asked" datatype="html">
+        <source>Who was asked</source>
+        <target state="translated">A quién se preguntó</target>
+      </trans-unit>
+      <trans-unit id="replacement.give_it_to" datatype="html">
+        <source>Give it to <x id="INTERPOLATION" equiv-text="{{ a.name }}"/></source>
+        <target state="translated">Dárselo a <x id="INTERPOLATION" equiv-text="{{ a.name }}"/></target>
+      </trans-unit>
+      <trans-unit id="replacement.send_to" datatype="html">
+        <source>Send to <x id="INTERPOLATION" equiv-text="{{ picked.size }}"/></source>
+        <target state="translated">Enviar a <x id="INTERPOLATION" equiv-text="{{ picked.size }}"/></target>
+      </trans-unit>
+      <trans-unit id="replacement.answer_waiting" datatype="html">
+        <source>No answer yet</source>
+        <target state="translated">Aún sin responder</target>
+      </trans-unit>
+      <trans-unit id="replacement.answer_accepted" datatype="html">
+        <source>Took it</source>
+        <target state="translated">Lo tomó</target>
+      </trans-unit>
+      <trans-unit id="replacement.answer_declined" datatype="html">
+        <source>Said no</source>
+        <target state="translated">Dijo que no</target>
+      </trans-unit>
+      <trans-unit id="replacement.answer_asked" datatype="html">
+        <source>Said yes, waiting for you</source>
+        <target state="translated">Dijo que sí, falta tu confirmación</target>
+      </trans-unit>
+      <trans-unit id="replacement.answer_changed" datatype="html">
+        <source>The shift changed: ask again</source>
+        <target state="translated">El turno cambió: pregunta otra vez</target>
+      </trans-unit>
+      <trans-unit id="replacement.answer_closed" datatype="html">
+        <source>No longer open</source>
+        <target state="translated">Ya no está abierto</target>
+      </trans-unit>
+      <trans-unit id="replacement.save_first" datatype="html">
+        <source>Save and publish the shift first, then offer it.</source>
+        <target state="translated">Guarda y publica el turno primero; después ofrécelo.</target>
+      </trans-unit>
+      <trans-unit id="replacement.nobody_asked" datatype="html">
+        <source>Nobody could be asked.</source>
+        <target state="translated">No se pudo preguntar a nadie.</target>
+      </trans-unit>
+      <trans-unit id="replacement.sent_to" datatype="html">
+        <source>Sent to <x id="COUNT" equiv-text="sent.succeeded"/>.</source>
+        <target state="translated">Enviado a <x id="COUNT" equiv-text="sent.succeeded"/>.</target>
+      </trans-unit>
+      <trans-unit id="replacement.sent_some" datatype="html">
+        <source>Sent. <x id="COUNT" equiv-text="sent.failed"/> didn&apos;t get the notice; they may not have the app or notifications are off. Call them.</source>
+        <target state="translated">Enviado. A <x id="COUNT" equiv-text="sent.failed"/> no les llegó el aviso; puede que no tengan la app o tengan las notificaciones apagadas. Llámalos.</target>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_give" datatype="html">
+        <source>Give this shift to <x id="NAME" equiv-text="name"/>?</source>
+        <target state="translated">¿Darle este turno a <x id="NAME" equiv-text="name"/>?</target>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_warnings" datatype="html">
+        <source>Give it anyway?</source>
+        <target state="translated">¿Dárselo de todos modos?</target>
+      </trans-unit>
+      <trans-unit id="replacement.publish_first" datatype="html">
+        <source>Publish the shift before offering it.</source>
+        <target state="translated">Publica el turno antes de ofrecerlo.</target>
+      </trans-unit>
+      <trans-unit id="replacement.already_covered" datatype="html">
+        <source>Somebody else already has this shift.</source>
+        <target state="translated">Otra persona ya tiene este turno.</target>
+      </trans-unit>
+      <trans-unit id="replacement.not_allowed" datatype="html">
+        <source>You don&apos;t have permission to do this.</source>
+        <target state="translated">No tienes permiso para hacer esto.</target>
+      </trans-unit>
+      <trans-unit id="replacement.failed" datatype="html">
+        <source>That didn&apos;t work. Try again.</source>
+        <target state="translated">No funcionó. Inténtalo otra vez.</target>
       </trans-unit>
     </body>
   </file>

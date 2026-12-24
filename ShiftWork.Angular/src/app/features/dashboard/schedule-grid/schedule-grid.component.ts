@@ -22,6 +22,7 @@ import { ReplacementRequestService } from 'src/app/core/services/replacement-req
 import { SettingsHelperService } from 'src/app/core/services/settings-helper.service';
 import { ShiftEvent } from 'src/app/core/models/shift-event.model';
 import { ReplacementCandidate } from 'src/app/core/models/replacement-candidate.model';
+import { ShiftOfferAnswer } from 'src/app/core/models/replacement-request.model';
 import { CreateTimeOffRequest } from 'src/app/core/models/time-off-request.model';
 import { 
   ScheduleGridData, 
@@ -292,10 +293,11 @@ export class ScheduleGridComponent implements OnInit {
     });
   }
 
-  handleFindReplacement(payload: { personId: number|null; start: Date; end: Date; locationId: number; areaId: number }): void {
+  handleFindReplacement(payload: { scheduleId: number; personId: number|null; start: Date; end: Date; locationId: number; areaId: number }): void {
     if (!this.activeCompany?.companyId) return;
     this.replacementContext = payload;
     this.showReplacementPanel = true;
+    this.replacementLoading = true;
     this.scheduleShiftService.getReplacementCandidatesByWindow(
       this.activeCompany.companyId,
       payload.start,
@@ -306,103 +308,108 @@ export class ScheduleGridComponent implements OnInit {
     ).subscribe({
       next: (list) => {
         this.replacementCandidates = list;
+        this.replacementLoading = false;
       },
-      error: (err) => { 
-        console.error('Failed to fetch candidates', err); 
-        alert('Failed to fetch candidates');
-        this.showReplacementPanel = false;
+      error: (err) => {
+        console.error('Failed to fetch candidates', err);
+        this.replacementLoading = false;
+        this.offerMessage = this.offerProblem(err);
       }
     });
+    this.loadOfferAnswers();
   }
 
   closeReplacementPanel(): void {
     this.showReplacementPanel = false;
     this.replacementCandidates = [];
     this.replacementContext = null;
+    this.offerAnswers = [];
+    this.offerMessage = '';
+    this.offerBusy = false;
   }
 
-  onNotifyCandidate(event: { personId: number; channel: 'push' | 'sms' | 'email' }): void {
-    if (!this.activeCompany?.companyId || !this.replacementContext) return;
-
-    // Find the schedule corresponding to the replacement context
-    this.scheduleService.getSchedules(this.activeCompany.companyId).subscribe({
-      next: (schedules: any[]) => {
-        const ctx = this.replacementContext!;
-        const match = schedules.find(s =>
-          s.personId === ctx.personId &&
-          new Date(s.startDate).getTime() === ctx.start.getTime() &&
-          new Date(s.endDate).getTime() === ctx.end.getTime()
-        );
-
-        if (!match) {
-          alert('Could not locate the original shift to create a replacement request.');
-          return;
-        }
-
-        // Create replacement request then notify selected candidate using selected channel
-        this.replacementRequestService.createReplacementRequest(this.activeCompany.companyId, { shiftId: match.scheduleId }).subscribe({
-          next: (req) => {
-            this.replacementRequestService
-              .notifyReplacementCandidates(this.activeCompany!.companyId, req.requestId, { personIds: [event.personId], channel: event.channel })
-              .subscribe({
-                next: (resp) => {
-                  alert(resp.succeeded > 0
-                    ? $localize`:@@schedule.offer_sent:Sent.`
-                    : $localize`:@@schedule.offer_not_sent:It didn't reach them. They may not have the app, or notifications are off in Settings. Call them instead.`);
-                },
-                error: (err) => {
-                  console.error('Failed to notify candidate', err);
-                  alert('Failed to notify candidate.');
-                }
-              });
-          },
-          error: (err) => {
-            console.error('Failed to create replacement request', err);
-            alert('Failed to create replacement request.');
-          }
-        });
-      },
-      error: (err) => {
-        console.error('Failed to load schedules for notify', err);
-        alert('Failed to load schedules.');
-      }
-    });
+  onOfferCandidates(event: { personIds: number[]; channel: 'push' | 'sms' | 'email' }): void {
+    this.withRequest((companyId, requestId) =>
+      this.replacementRequestService.notifyReplacementCandidates(companyId, requestId, event).subscribe({
+        next: (sent) => {
+          this.offerBusy = false;
+          this.offerMessage = sent.offered === 0
+            ? $localize`:@@replacement.nobody_asked:Nobody could be asked.`
+            : sent.failed === 0
+              ? $localize`:@@replacement.sent_to:Sent to ${sent.succeeded}:COUNT:.`
+              : $localize`:@@replacement.sent_some:Sent. ${sent.failed}:COUNT: didn't get the notice; they may not have the app or notifications are off. Call them.`;
+          this.loadOfferAnswers();
+        },
+        error: (err) => this.offerFailed(err),
+      }));
   }
 
   onAssignCandidate(personId: number): void {
-    if (!this.activeCompany?.companyId || !this.replacementContext) return;
-    if (!confirm(`Assign this shift to ${this.replacementCandidates.find(c => c.personId === personId)?.name ?? 'person'}?`)) return;
-    
-    const ctx = this.replacementContext;
-    const conflict = this.findScheduleConflict(personId, ctx.start, ctx.end);
-    if (conflict) {
-      this.showConflictModal(this.buildConflictInfo(personId, ctx.start, ctx.end, conflict));
-      return;
-    }
-    const schedule: Schedule = {
-      scheduleId: 0,
-      name: `Replacement shift for ${ctx.start.toDateString()}`,
-      companyId: this.activeCompany.companyId,
-      personId: personId,
-      startDate: ctx.start,
-      endDate: ctx.end,
-      locationId: ctx.locationId,
-      areaId: ctx.areaId,
-      status: 'unpublished',
-      timezone: 'UTC'
-    } as Schedule;
-    
-    this.scheduleService.createSchedule(this.activeCompany.companyId, schedule).subscribe({
+    const name = this.replacementCandidates.find(c => c.personId === personId)?.name
+      ?? this.offerAnswers.find(a => a.personId === personId)?.name
+      ?? '';
+    if (!confirm($localize`:@@replacement.confirm_give:Give this shift to ${name}:NAME:?`)) return;
+    this.withRequest((companyId, requestId) => this.give(companyId, requestId, personId, false));
+  }
+
+  private give(companyId: string, requestId: number, personId: number, acceptWarnings: boolean): void {
+    this.replacementRequestService.accept(companyId, requestId, personId, acceptWarnings).subscribe({
       next: () => {
-        alert('Shift assigned successfully');
         this.closeReplacementPanel();
         this.loadScheduleData();
       },
       error: (err) => {
-        console.error('Failed to assign shift', err);
-        alert('Failed to assign shift');
-      }
+        const warnings: string[] = err.error?.warnings ?? [];
+        if (err.status === 409 && !acceptWarnings && warnings.length && !err.error?.errors?.length) {
+          const question = $localize`:@@replacement.confirm_warnings:Give it anyway?`;
+          if (confirm(`${warnings.join('\n')}\n\n${question}`)) {
+            this.give(companyId, requestId, personId, true);
+          } else {
+            this.offerBusy = false;
+          }
+          return;
+        }
+        this.offerFailed(err);
+        this.loadOfferAnswers();
+      },
     });
+  }
+
+  // The server keeps one open request per shift, so asking for it again is safe.
+  private withRequest(then: (companyId: string, requestId: number) => void): void {
+    const companyId = this.activeCompany?.companyId;
+    if (!companyId || !this.replacementContext || this.offerBusy) return;
+    this.offerBusy = true;
+    this.offerMessage = '';
+    this.replacementRequestService.createReplacementRequest(companyId, { shiftId: this.replacementContext.scheduleId }).subscribe({
+      next: (request) => then(companyId, request.requestId),
+      error: (err) => this.offerFailed(err),
+    });
+  }
+
+  private loadOfferAnswers(): void {
+    const companyId = this.activeCompany?.companyId;
+    const shiftId = this.replacementContext?.scheduleId;
+    if (!companyId || !shiftId) return;
+    this.replacementRequestService.getShiftOffers(companyId, shiftId).subscribe({
+      next: (result) => this.offerAnswers = result.offers,
+      error: (err) => console.error('Failed to load the answers', err),
+    });
+  }
+
+  private offerFailed(err: any): void {
+    console.error('Offering the shift failed', err);
+    this.offerBusy = false;
+    this.offerMessage = this.offerProblem(err);
+  }
+
+  private offerProblem(err: any): string {
+    const said: string = typeof err.error === 'string' ? err.error : err.error?.message ?? '';
+    if (said.startsWith('Publish the shift')) return $localize`:@@replacement.publish_first:Publish the shift before offering it.`;
+    if (said.includes('already covered')) return $localize`:@@replacement.already_covered:Somebody else already has this shift.`;
+    if (err.status === 403) return $localize`:@@replacement.not_allowed:You don't have permission to do this.`;
+    if (said && err.status >= 400 && err.status < 500) return said;
+    return $localize`:@@replacement.failed:That didn't work. Try again.`;
   }
 
   handleRepeatSpecificDays(payload: { baseDate: Date; personId: number|null; locationId: number; areaId: number; start: string; end: string; dayIndices: number[] }): void {
@@ -802,7 +809,11 @@ export class ScheduleGridComponent implements OnInit {
   peopleList: People[] = [];
   replacementCandidates: ReplacementCandidate[] = [];
   showReplacementPanel: boolean = false;
-  replacementContext: { start: Date; end: Date; locationId: number; areaId: number; personId: number | null } | null = null;
+  replacementContext: { scheduleId: number; start: Date; end: Date; locationId: number; areaId: number; personId: number | null } | null = null;
+  replacementLoading = false;
+  offerAnswers: ShiftOfferAnswer[] = [];
+  offerMessage = '';
+  offerBusy = false;
   showTimeOffModal: boolean = false;
   timeOffPersonId: number | null = null;
   timeOffPersonName: string = '';

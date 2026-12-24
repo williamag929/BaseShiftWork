@@ -6,6 +6,17 @@
   </div>
 
   <div class="panel-body">
+    <p class="offer-message" role="status" *ngIf="message">{{ message }}</p>
+
+    <section class="answers" *ngIf="answers.length > 0">
+      <h4 i18n="@@replacement.asked">Who was asked</h4>
+      <div class="answer-row" *ngFor="let a of answers">
+        <span class="answer-name">{{ a.name }}</span>
+        <span class="answer-text">{{ answerText[a.answer] }}</span>
+        <button class="btn-assign" *ngIf="a.answer === 'asked'" [disabled]="busy" (click)="onAssign(a.personId)" i18n="@@replacement.give_it_to">Give it to {{ a.name }}</button>
+      </div>
+    </section>
+
     <div class="channel-selector">
       <label i18n="@@replacement.notify_via">Notify via:</label>
       <div class="channel-options">
@@ -36,30 +47,30 @@
 
     <div class="candidates-list" *ngIf="!loading && candidates.length > 0">
       <div class="candidate-item" *ngFor="let candidate of candidates">
-        <div class="candidate-info">
-          <div class="candidate-name">{{ candidate.name }}</div>
-          <div class="candidate-reasons" *ngIf="candidate.reasons && candidate.reasons.length > 0">
-            <span class="reason-badge" *ngFor="let reason of candidate.reasons">{{ reason }}</span>
-          </div>
-          <div class="candidate-score" *ngIf="candidate.score" i18n="@@replacement.match_score">
-            Match: {{ candidate.score }}%
-          </div>
-        </div>
-        <div class="candidate-actions">
-          <button class="btn-notify" (click)="onNotify(candidate.personId)" title="Send notification">
-            <i class="bi bi-bell"></i>
-            <ng-container i18n="@@replacement.notify">Notify</ng-container>
-          </button>
-          <button class="btn-assign" (click)="onAssign(candidate.personId)" title="Assign to shift">
-            <i class="bi bi-check-circle"></i>
-            <ng-container i18n="@@replacement.assign">Assign</ng-container>
-          </button>
-        </div>
+        <label class="candidate-info">
+          <input type="checkbox" [checked]="picked.has(candidate.personId)" (change)="toggle(candidate.personId)" />
+          <span>
+            <span class="candidate-name">{{ candidate.name }}</span>
+            <span class="candidate-reasons" *ngIf="candidate.reasons && candidate.reasons.length > 0">
+              <span class="reason-badge" *ngFor="let reason of candidate.reasons">{{ reason }}</span>
+            </span>
+            <span class="candidate-score" *ngIf="candidate.score" i18n="@@replacement.match_score">
+              Match: {{ candidate.score }}%
+            </span>
+          </span>
+        </label>
+        <button class="btn-assign" [disabled]="busy" (click)="onAssign(candidate.personId)">
+          <i class="bi bi-check-circle"></i>
+          <ng-container i18n="@@replacement.assign">Assign</ng-container>
+        </button>
       </div>
     </div>
   </div>
 
   <div class="panel-footer">
+    <button class="btn-send" *ngIf="!loading && candidates.length > 0" [disabled]="busy || picked.size === 0" (click)="onSend()">
+      <ng-container i18n="@@replacement.send_to">Send to {{ picked.size }}</ng-container>
+    </button>
     <p class="footer-note" i18n="@@replacement.footer">Candidates are filtered by availability and conflicts.</p>
   </div>
 </div>
