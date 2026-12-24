@@ -10,18 +10,20 @@
 
 What stays out is listed on screen before the download: days waiting for approval, changed after approval, still open or with a missing punch; days marked "avoid" (counted apart); time off of a type the company's settings do not mark as paid, and Unpaid time off; sample people. These are warnings and never stop the download.
 
+Days somebody was **reported** sick or off (for example with "Report sick" on the schedule) with no approved request are listed too, as "reported sick, no approved request", whatever is marked as paid. A report carries no hours: make the request and approve it, and the days go in by the rules above.
+
 ## The automatic break
 
 Company settings, Clock-In/Out, holds three values: the **minutes** (0 turns it off), **once a day** (yes or no) and **only when there are more than N hours** (0 = always; exactly N is not more than N). A new company starts with 30 minutes, once a day, more than 6 hours. A company that never changed the rule keeps 30 minutes (or its own number) from every shift, however short.
 
-The automatic break is only used when nobody recorded a break (a break start and its end) and whoever corrected the shift did not type one. A typed 0 counts as typed.
+The automatic break is only used when nobody recorded a break (a break start and its end) and whoever corrected the shift did not type one. A typed 0 counts as typed, and a typed break is kept when the times of that correction change, even if the number is the one that was already shown. Apps installed before this keep the older behaviour: a typed number is stored only when it differs from the one shown.
 
 - **Once a day**: the elapsed time of all the person's finished shifts of the day, at every site, is added up. When it is more than N hours the minutes are taken once, from the longest shift (of two as long, the first). A recorded or typed break on any shift of that day means no automatic break that day.
 - **Each shift**: taken from every finished shift that is longer than N hours.
 
 A shift never goes below 0. The day of a shift is the local day, at its site, on which it started.
 
-**A change never reaches days already worked.** Each change is kept with the first day it applies to: by default the first day of the next pay period. The earliest day that can be chosen is the start of the current pay period, or the day after the last day anybody has worked or had approved, whichever is later. Earlier days keep the rule they had, so their hours and approvals do not move. A change that has not started yet can be replaced or taken back.
+**A change never reaches days already worked.** Each change is kept with the first day it applies to: by default the first day of the next pay period. The earliest day that can be chosen is the start of the current pay period, the day after the last day anybody has worked or had approved, or the day after the first day of a rule already in force at any site, whichever is latest. Earlier days keep the rule they had, so their hours and approvals do not move. A change that has not started yet anywhere can be replaced or taken back; one already in force at any site is never replaced. Saving other settings leaves the rule as it is, and two saves at once take turns.
 
 The screen says, before the download, how many shifts in the file lost an automatic break and how many hours that was. An approved day that comes to 0 hours is not in the file and is listed with the reason.
 
