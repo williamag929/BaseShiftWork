@@ -145,6 +145,7 @@ public class BreakRuleTests : IDisposable
     public async Task ItCannotReachADayAlreadyWorkedOrApproved(bool approved)
     {
         Worked(3, 8, 8, month: 2);
+        await _w.Db.SaveChangesAsync();
         _w.NowIs(Utc(2, 5, 12));
         if (approved) await _w.Approve(Ana, Day(2, 3));
 
@@ -152,6 +153,16 @@ public class BreakRuleTests : IDisposable
         Assert.Empty(Versions());
         Assert.Null(await Change(minutes: 45, from: Day(2, 4)));
         Assert.Equal((450, 30), Assert.Single(await Shifts(3, month: 2)));
+    }
+
+    [Fact]
+    public async Task APunchStampedALittleAhead_StillProtectsItsDay()
+    {
+        _w.NowIs(Utc(2, 5, 12));
+        _w.Punch(Ana, "clockin", Utc(2, 5, 12, 5), SiteA);
+        await _w.Db.SaveChangesAsync();
+
+        Assert.Equal(Day(2, 6), await Change(minutes: 45, from: Day(2, 5)));
     }
 
     [Fact]
