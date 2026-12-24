@@ -209,6 +209,15 @@ describe('offering a shift to several', () => {
     expect(screen.getByText('Sin responder')).toBeTruthy();
   });
 
+  it('puts the answers first, before what can be changed about the shift', async () => {
+    mockParams = { id: '2' };
+    answers = { requestId: 90, status: 'Open', offers: [{ personId: 12, name: 'Cal Diaz', answer: 'waiting' }] };
+    await show(<ShiftEditScreen />);
+    const all = JSON.stringify(screen.toJSON());
+    expect(all.indexOf('A quién se lo ofreciste')).toBeGreaterThan(-1);
+    expect(all.indexOf('A quién se lo ofreciste')).toBeLessThan(all.indexOf('"Día"'));
+  });
+
   it('confirms a yes with a warning only after showing it', async () => {
     mockParams = { id: '2' };
     answers = { requestId: 90, status: 'Open', offers: [{ personId: 11, name: 'Ben Ode', answer: 'asked' }] };

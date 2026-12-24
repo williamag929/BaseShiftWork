@@ -260,6 +260,7 @@ function Form({ original, initial, history, givenHours, offering: asked }: { ori
       {!!original && <View style={s.left}><Chip tone={published ? 'good' : 'draft'}>{t(published ? 'labels.status.published' : 'labels.status.draft')}</Chip></View>}
       {confirm ? ask(confirm) : (
         <>
+          {!!original && <ShiftAnswers shift={original} />}
           {ended && <Fact bad>{t('plan.ended')}</Fact>}
           {underWay && (
             <Draft>
@@ -327,7 +328,6 @@ function Form({ original, initial, history, givenHours, offering: asked }: { ori
           <Conflicts conflicts={conflicts} />
           {!!original && !choosing && <Button variant="secondary" label={t('plan.find')} onPress={() => setLooking(true)} />}
           {mayOffer && same && <Button variant="secondary" label={t('offers.offer_several')} onPress={() => setOffering(true)} />}
-          {!!original && <ShiftAnswers shift={original} />}
           {choosing && mode === 'assistant' && (
             candidates.data?.length ? (
               <Rows>
