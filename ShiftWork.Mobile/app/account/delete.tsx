@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
-import { Field, FormScreen } from '@/components/screens/account/FormScreen';
+import { Field, FormError, FormScreen } from '@/components/screens/account/FormScreen';
 import { useToastStore } from '@/hooks/useToast';
 import { useTranslation } from '@/i18n';
 import { accountService } from '@/services/account.service';
@@ -102,7 +102,7 @@ export default function DeleteAccountScreen() {
 
   const blocked = !!data?.blockers.length;
   return (
-    <FormScreen header title={t('account.delete.title')} text={t('account.delete.intro')} error={error ?? (loadError ? accountError(t, loadError) : null)}>
+    <FormScreen header title={t('account.delete.title')} text={t('account.delete.intro')} error={loadError ? accountError(t, loadError) : null} toEnd={confirming || !!error}>
       {data && (
         <>
           {data.blockers.map((b) => (
@@ -125,6 +125,7 @@ export default function DeleteAccountScreen() {
             <>
               <Field label={t('account.delete.password')} value={password} onChangeText={(v) => { setPassword(v); setConfirming(false); }} secureTextEntry autoComplete="current-password" />
               {data.secondStepOn && <Field label={t('account.delete.code')} hint={t('account.delete.code_hint')} value={code} onChangeText={(v) => { setCode(v); setConfirming(false); }} autoComplete="one-time-code" />}
+              <FormError error={error} />
               {confirming ? (
                 <View style={styles.confirm}>
                   <Text style={styles.heading} accessibilityRole="alert">{t('account.delete.sure')}</Text>

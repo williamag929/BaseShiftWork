@@ -1,18 +1,21 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, spacing } from '@/styles/tokens';
 
-/** One question per screen: a title, a sentence, the fields and one button. */
-export function FormScreen({ title, text, error, header = false, children }: { title: string; text?: string; error?: string | null; header?: boolean; children: ReactNode }) {
+/** One question per screen: a title, a sentence, the fields and one button. `toEnd` keeps in view what grows under a long text. */
+export function FormScreen({ title, text, error, header = false, toEnd = false, children }: { title: string; text?: string; error?: string | null; header?: boolean; toEnd?: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ScrollView>(null);
   return (
     <KeyboardAvoidingView style={styles.root} behavior="padding" keyboardVerticalOffset={header ? insets.top + 56 : 0}>
       {/* The blue screens left underneath ask for white icons, which can't be seen here. */}
       <StatusBar style="dark" />
       <ScrollView
+        ref={scroll}
+        onContentSizeChange={() => { if (toEnd) scroll.current?.scrollToEnd(); }}
         contentContainerStyle={[styles.content, { paddingTop: header ? spacing.xxl : insets.top + 48, paddingBottom: insets.bottom + spacing.xxxl }]}
         keyboardShouldPersistTaps="handled"
       >

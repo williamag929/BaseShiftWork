@@ -15,6 +15,7 @@ jest.mock('@/services/punch-outbox', () => ({ outbox: { retryNow: () => mockRetr
 jest.mock('@/services/wipe', () => ({ wipeDevice: jest.fn(async () => {}) }));
 jest.mock('@/services/deletion-sent', () => ({ markDeletionSent: jest.fn(async () => {}), clearDeletionSent: jest.fn(async () => {}) }));
 
+import { ScrollView } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import DeleteAccountScreen from '@/app/account/delete';
@@ -147,4 +148,27 @@ it('names each record that will be erased when there is more than one', async ()
   await show();
   expect(screen.getByText('account.delete.records_title')).toBeTruthy();
   expect(screen.getByText('Ana B (Obras)')).toBeTruthy();
+});
+
+it('says why it was refused next to the button that was pressed, not above the lists', async () => {
+  api.deleteAccount.mockRejectedValue({ statusCode: 403, code: 'wrong_password' });
+  await show();
+  type('account.delete.password', 'x');
+  await press('account.delete.submit');
+  await press('account.delete.confirm');
+  const all = JSON.stringify(screen.toJSON());
+  expect(all.indexOf('account.error.wrong_password')).toBeGreaterThan(all.indexOf('account.delete.kept_title'));
+});
+
+it('brings what to answer into view', async () => {
+  const toEnd = jest.spyOn(ScrollView.prototype as any, 'scrollToEnd').mockImplementation(() => {});
+  const grew = () => fireEvent(screen.UNSAFE_getByType(ScrollView), 'contentSizeChange', 300, 1500);
+  await show();
+  grew();
+  expect(toEnd).not.toHaveBeenCalled();
+  type('account.delete.password', 'x');
+  await press('account.delete.submit');
+  grew();
+  expect(toEnd).toHaveBeenCalled();
+  toEnd.mockRestore();
 });
