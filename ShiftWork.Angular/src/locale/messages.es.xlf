@@ -8656,6 +8656,26 @@ Opción C</target>
         <source>The shift changed while you were editing it. Nothing was saved: look at it again.</source>
         <target state="translated">El turno cambió mientras lo editabas. No se guardó nada: míralo otra vez.</target>
       </trans-unit>
+      <trans-unit id="overview.said_yes" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ w.name }}"/> said yes: <x id="INTERPOLATION_1" equiv-text="{{ w.start.slice(0, 19) | date:&apos;EEE, MMM d&apos; }}"/></source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ w.name }}"/> dijo que sí: <x id="INTERPOLATION_1" equiv-text="{{ w.start.slice(0, 19) | date:&apos;EEE, MMM d&apos; }}"/></target>
+      </trans-unit>
+      <trans-unit id="overview.holder" datatype="html">
+        <source>It is <x id="INTERPOLATION" equiv-text="{{ w.holderName }}"/>&apos;s shift</source>
+        <target state="translated">Es el turno de <x id="INTERPOLATION" equiv-text="{{ w.holderName }}"/></target>
+      </trans-unit>
+      <trans-unit id="overview.open_shift" datatype="html">
+        <source>Nobody has this shift</source>
+        <target state="translated">Es un turno sin nadie</target>
+      </trans-unit>
+      <trans-unit id="overview.see_schedule" datatype="html">
+        <source>View schedule</source>
+        <target state="translated">Ver horario</target>
+      </trans-unit>
+      <trans-unit id="overview.yes_changed" datatype="html">
+        <source>The shift changed. Nothing was saved: look at it again.</source>
+        <target state="translated">El turno cambió. No se guardó nada: míralo otra vez.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

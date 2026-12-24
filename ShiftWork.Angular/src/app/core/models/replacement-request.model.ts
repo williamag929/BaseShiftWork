@@ -39,6 +39,21 @@ export interface CannotAnswer {
   reason: 'no_permission' | 'no_app';
 }
 
+/** A yes that waits for a manager. Times are the wall clock of the site, of what would be given. */
+export interface WaitingOffer {
+  shiftId: number;
+  requestId: number;
+  personId: number;
+  name: string;
+  start: string;
+  end: string;
+  isRest: boolean;
+  locationName?: string | null;
+  holderName?: string | null;
+  why: ShiftConflict[];
+  version: string;
+}
+
 export interface ShiftOffers {
   requestId: number | null;
   status: string | null;

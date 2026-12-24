@@ -18,7 +18,21 @@
 
     <section aria-labelledby="overview-waiting">
       <h2 id="overview-waiting" i18n="@@overview.waiting">Waiting for you</h2>
-      <p class="note" *ngIf="!tasks.length && !failed" i18n="@@overview.nothing">Nothing is waiting for you.</p>
+      <p class="problem" role="alert" *ngIf="problem">{{ problem }}</p>
+      <p class="note" *ngIf="!tasks.length && !yeses.length && !failed" i18n="@@overview.nothing">Nothing is waiting for you.</p>
+      <ul class="tasks yeses" *ngIf="yeses.length">
+        <li *ngFor="let w of yeses">
+          <strong i18n="@@overview.said_yes">{{ w.name }} said yes: {{ w.start.slice(0, 19) | date:'EEE, MMM d' }}</strong>
+          <span>{{ w.start.slice(0, 19) | date:'shortTime' }} – {{ w.end.slice(0, 19) | date:'shortTime' }}<ng-container *ngIf="w.locationName">, {{ w.locationName }}</ng-container></span>
+          <span *ngIf="w.holderName; else nobodys" i18n="@@overview.holder">It is {{ w.holderName }}'s shift</span>
+          <ng-template #nobodys><span i18n="@@overview.open_shift">Nobody has this shift</span></ng-template>
+          <span class="problem" *ngFor="let c of w.why">{{ why(c) }}</span>
+          <div class="yes-actions">
+            <button type="button" class="refresh" *ngIf="!blocked(w)" [disabled]="giving" (click)="give(w)" i18n="@@replacement.give_it_to">Give it to {{ w.name }}</button>
+            <a class="link" routerLink="/dashboard/schedule-grid" i18n="@@overview.see_schedule">View schedule</a>
+          </div>
+        </li>
+      </ul>
       <ul class="tasks" *ngIf="tasks.length">
         <li *ngFor="let task of tasks">
           <a [routerLink]="task.route"><span>{{ task.label }}</span><strong>{{ task.count }}</strong></a>

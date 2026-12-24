@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
-import { CreateReplacementRequest, NotifyReplacementDto, NotifyReplacementResult, ReplacementRequest, ShiftOffers } from '../models/replacement-request.model';
+import { CreateReplacementRequest, NotifyReplacementDto, NotifyReplacementResult, ReplacementRequest, ShiftOffers, WaitingOffer } from '../models/replacement-request.model';
 
 @Injectable({ providedIn: 'root' })
 export class ReplacementRequestService {
@@ -22,7 +22,11 @@ export class ReplacementRequestService {
     return this.http.get<ShiftOffers>(`${this.apiUrl}/companies/${companyId}/replacement-requests/shift/${shiftId}/offers`);
   }
 
-  accept(companyId: string, requestId: number, personId: number, acceptWarnings: boolean): Observable<ReplacementRequest> {
-    return this.http.post<ReplacementRequest>(`${this.apiUrl}/companies/${companyId}/replacement-requests/${requestId}/accept`, { personId, acceptWarnings });
+  getWaitingOffers(companyId: string): Observable<WaitingOffer[]> {
+    return this.http.get<WaitingOffer[]>(`${this.apiUrl}/companies/${companyId}/replacement-requests/waiting`);
+  }
+
+  accept(companyId: string, requestId: number, personId: number, acceptWarnings: boolean, version?: string): Observable<ReplacementRequest> {
+    return this.http.post<ReplacementRequest>(`${this.apiUrl}/companies/${companyId}/replacement-requests/${requestId}/accept`, { personId, acceptWarnings, ...(version ? { version } : {}) });
   }
 }

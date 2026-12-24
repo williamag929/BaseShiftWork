@@ -5811,6 +5811,21 @@ Option C</source>
       <trans-unit id="schedule_grid.shift_changed" datatype="html">
         <source>The shift changed while you were editing it. Nothing was saved: look at it again.</source>
       </trans-unit>
+      <trans-unit id="overview.said_yes" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ w.name }}"/> said yes: <x id="INTERPOLATION_1" equiv-text="{{ w.start.slice(0, 19) | date:&apos;EEE, MMM d&apos; }}"/></source>
+      </trans-unit>
+      <trans-unit id="overview.holder" datatype="html">
+        <source>It is <x id="INTERPOLATION" equiv-text="{{ w.holderName }}"/>&apos;s shift</source>
+      </trans-unit>
+      <trans-unit id="overview.open_shift" datatype="html">
+        <source>Nobody has this shift</source>
+      </trans-unit>
+      <trans-unit id="overview.see_schedule" datatype="html">
+        <source>View schedule</source>
+      </trans-unit>
+      <trans-unit id="overview.yes_changed" datatype="html">
+        <source>The shift changed. Nothing was saved: look at it again.</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>
