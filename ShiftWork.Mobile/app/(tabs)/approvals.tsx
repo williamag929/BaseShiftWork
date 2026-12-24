@@ -1,6 +1,7 @@
 import { ActivityIndicator } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Page, Quiet, Title } from '@/components/kit';
+import { ApprovedTimeOff } from '@/components/screens/today/ApprovedTimeOff';
 import { OddDays } from '@/components/screens/today/OddDays';
 import { DecisionCard } from '@/components/screens/today/DecisionCard';
 import { useDecisions } from '@/hooks/useDecisions';
@@ -21,6 +22,7 @@ export default function ApprovalsScreen() {
       {loading && <ActivityIndicator color={colors.primary} />}
       {!loading && !mine.length && !(kind === 'hours' && (odd.length || working.length || both.length)) && <Quiet>{t(failed ? 'decide.pull' : 'hand.nothing')}</Quiet>}
       {mine.map((d) => <DecisionCard key={d.id} decision={d} busy={busy} />)}
+      {kind === 'time_off' && <ApprovedTimeOff />}
       {kind === 'hours' && ownWaiting > 0 && <Quiet>{t(ownWaiting === 1 ? 'decide.own_one' : 'decide.own', { count: ownWaiting })}</Quiet>}
       {kind === 'hours' && <OddDays days={odd} />}
       {kind === 'hours' && working.map((w) => (
