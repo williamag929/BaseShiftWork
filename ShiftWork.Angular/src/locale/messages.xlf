@@ -6156,6 +6156,18 @@ Option C</source>
       <trans-unit id="day_correction.rule_on_save" datatype="html">
         <source>The company&apos;s rule decides the break when you save. The hours shown are before it.</source>
       </trans-unit>
+      <trans-unit id="payroll.off_sick_no_request" datatype="html">
+        <source>reported sick, no approved request</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_off_no_request" datatype="html">
+        <source>reported off, no approved request</source>
+      </trans-unit>
+      <trans-unit id="payroll.make_request" datatype="html">
+        <source>Make the request on the schedule</source>
+      </trans-unit>
+      <trans-unit id="payroll.approve_request" datatype="html">
+        <source>Approve requests</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

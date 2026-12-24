@@ -9014,7 +9014,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="payroll.type_pto" datatype="html">
         <source>Paid time off</source>
-        <target state="translated">Tiempo libre pagado</target>
+        <target state="translated">PTO</target>
       </trans-unit>
       <trans-unit id="payroll.type_unpaid" datatype="html">
         <source>Unpaid</source>
@@ -9107,6 +9107,22 @@ Opción C</target>
       <trans-unit id="day_correction.rule_on_save" datatype="html">
         <source>The company&apos;s rule decides the break when you save. The hours shown are before it.</source>
         <target state="translated">La regla de la empresa decide el descanso al guardar. Las horas que ves son antes de descontarlo.</target>
+      </trans-unit>
+      <trans-unit id="payroll.off_sick_no_request" datatype="html">
+        <source>reported sick, no approved request</source>
+        <target state="translated">reportado enfermo, sin solicitud aprobada</target>
+      </trans-unit>
+      <trans-unit id="payroll.off_off_no_request" datatype="html">
+        <source>reported off, no approved request</source>
+        <target state="translated">reportado ausente, sin solicitud aprobada</target>
+      </trans-unit>
+      <trans-unit id="payroll.make_request" datatype="html">
+        <source>Make the request on the schedule</source>
+        <target state="translated">Hacer la solicitud en el horario</target>
+      </trans-unit>
+      <trans-unit id="payroll.approve_request" datatype="html">
+        <source>Approve requests</source>
+        <target state="translated">Aprobar solicitudes</target>
       </trans-unit>
     </body>
   </file>

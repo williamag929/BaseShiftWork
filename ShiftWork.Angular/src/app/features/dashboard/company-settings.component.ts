@@ -135,13 +135,17 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
     if (!this.companyId || !this.settings) return;
 
     this.saving = true;
-    this.settingsService.updateSettings(this.companyId, { ...this.settings }).subscribe({
+    this.settingsService.updateSettings(this.companyId, this.toSave()).subscribe({
       next: (saved) => {
         if (this.settings) {
           this.settings.kioskAdminPassword = undefined;
           this.settings.kioskAdminPasswordSet = saved.kioskAdminPasswordSet;
           this.settings.breakRule = saved.breakRule ?? this.settings.breakRule;
           this.settings.autoDeductBreakFrom = null;
+          // What is stored now, which another screen may have changed since this one was opened.
+          this.settings.autoDeductBreakMinutes = saved.autoDeductBreakMinutes ?? this.settings.autoDeductBreakMinutes;
+          this.settings.autoDeductBreakOnceADay = saved.autoDeductBreakOnceADay ?? this.settings.autoDeductBreakOnceADay;
+          this.settings.autoDeductBreakMinHours = saved.autoDeductBreakMinHours ?? this.settings.autoDeductBreakMinHours;
           this.loadedRule = this.ruleKey();
         }
         this.settingsHelper.clearCache();
@@ -162,6 +166,16 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
   }
 
   // ── The automatic break and paid time off ────────────────────────────────────
+
+  /** Only the parts of the break changed here: an old copy sent back would undo a newer rule. */
+  private toSave(): CompanySettings {
+    const sent: Partial<CompanySettings> = { ...this.settings! };
+    const loaded: BreakRule = JSON.parse(this.loadedRule || '{}');
+    if (this.rule.minutes === loaded.minutes) delete sent.autoDeductBreakMinutes;
+    if (this.rule.onceADay === loaded.onceADay) delete sent.autoDeductBreakOnceADay;
+    if (this.rule.minHours === loaded.minHours) delete sent.autoDeductBreakMinHours;
+    return sent as CompanySettings;
+  }
 
   private get rule(): BreakRule {
     const s = this.settings!;

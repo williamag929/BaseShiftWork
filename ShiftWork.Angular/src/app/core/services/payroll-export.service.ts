@@ -12,7 +12,7 @@ export type PayrollReason = 'waiting' | 'changed' | 'open' | 'missing-clock-out'
 
 export interface PayrollLeftOut { personId: number; personName: string; day: string; reason: PayrollReason; }
 
-export interface PayrollTimeOff { personId: number; personName: string; from: string; to: string; type: string; reason: 'unpaid' | 'not-paid-setting' | 'hours-unknown'; }
+export interface PayrollTimeOff { personId: number; personName: string; from: string; to: string; type: string; reason: 'unpaid' | 'not-paid-setting' | 'hours-unknown' | 'sick-no-request' | 'off-no-request'; }
 
 /** What the file will hold and what was left out of it. */
 export interface PayrollPreview {

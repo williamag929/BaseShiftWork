@@ -150,6 +150,12 @@
               @for (t of p.timeOffNotIncluded; track $index) {
                 <span class="block text-[13px] text-ink-soft">{{ t.personName }}, {{ timeOffType(t.type) }}, {{ t.from | date:'d MMM' }} – {{ t.to | date:'d MMM' }}: {{ timeOffReason(t.reason) }}</span>
               }
+              @if (needsRequest(p.timeOffNotIncluded)) {
+                <span class="flex flex-wrap gap-x-4">
+                  <a data-request class="inline-flex min-h-12 items-center underline" routerLink="/dashboard/schedule-grid" i18n="@@payroll.make_request">Make the request on the schedule</a>
+                  <a data-request class="inline-flex min-h-12 items-center underline" routerLink="/dashboard/time-off-approvals" i18n="@@payroll.approve_request">Approve requests</a>
+                </span>
+              }
             </li>
           }
           @if (p.workedOnTimeOff) { <li i18n="@@payroll.worked_on_time_off">Days with both work and paid time off, approved or not: {{ p.workedOnTimeOff // i18n(ph="count") }}. Check them.</li> }

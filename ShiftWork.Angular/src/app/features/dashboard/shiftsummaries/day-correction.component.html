@@ -51,7 +51,7 @@
             </label>
             <label class="block text-[13px] font-medium text-ink-soft">
               <ng-container i18n="@@day_correction.break">Break (min)</ng-container>
-              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" placeholder="Auto" [(ngModel)]="s.breakMinutes">
+              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" placeholder="Auto" [(ngModel)]="s.breakMinutes" (ngModelChange)="typedBreak(s)">
             </label>
             <div class="flex items-end justify-between gap-2">
               <span class="pb-3 font-medium tabular-nums">{{ hours(s) === null ? '–' : (hours(s) | number:'1.2-2') + ' h' }}</span>

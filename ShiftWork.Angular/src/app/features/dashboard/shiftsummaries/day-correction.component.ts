@@ -142,11 +142,15 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
       const was = same(s);
       return !was || (s.start || null) !== was.start || (s.end || null) !== was.end;
     });
-    for (const s of this.shifts.filter(s => s.breakByRule)) {
+    for (const s of this.shifts.filter(s => s.breakByRule && !s.breakTyped)) {
       const was = same(s)!.breakMinutes;
       if (changed && s.breakMinutes === was) s.breakMinutes = null;
       else if (!changed && s.breakMinutes === null) s.breakMinutes = was;
     }
+  }
+
+  typedBreak(s: TimesheetShift): void {
+    s.breakTyped = s.breakMinutes !== null;
   }
 
   /** Hours of a row while it is being edited; null until both times are there. */

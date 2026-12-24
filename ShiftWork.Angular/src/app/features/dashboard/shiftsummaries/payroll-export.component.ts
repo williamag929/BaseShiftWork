@@ -145,6 +145,7 @@ export class PayrollExportComponent implements OnInit, AfterViewInit, OnDestroy 
       pto: $localize`:@@payroll.type_pto:Paid time off`,
       unpaid: $localize`:@@payroll.type_unpaid:Unpaid`,
       personal: $localize`:@@payroll.type_personal:Personal`,
+      timeoff: $localize`:@@schedule_grid.avail_timeoff:Time off`,
     } as Record<string, string>)[type.toLowerCase()] ?? type;
   }
 
@@ -153,7 +154,14 @@ export class PayrollExportComponent implements OnInit, AfterViewInit, OnDestroy 
       unpaid: $localize`:@@payroll.off_unpaid:not paid`,
       'not-paid-setting': $localize`:@@payroll.off_not_paid_setting:not paid by your company's settings`,
       'hours-unknown': $localize`:@@payroll.off_hours_unknown:the data does not say how many hours fall in this period`,
+      'sick-no-request': $localize`:@@payroll.off_sick_no_request:reported sick, no approved request`,
+      'off-no-request': $localize`:@@payroll.off_off_no_request:reported off, no approved request`,
     }[reason];
+  }
+
+  /** Reported absences reach the file only as a request somebody has approved. */
+  needsRequest(off: PayrollTimeOff[]): boolean {
+    return off.some(t => t.reason.endsWith('-no-request'));
   }
 
   close(event?: Event): void {
