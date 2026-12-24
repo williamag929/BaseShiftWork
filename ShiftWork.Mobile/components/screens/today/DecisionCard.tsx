@@ -11,7 +11,7 @@ export function DecisionCard({ decision, busy, onLater }: { decision: Decision; 
   return (
     <Draft>
       <Text style={s.title}>{decision.title}</Text>
-      <View style={s.facts}>{decision.facts.map((f) => <Fact key={f.text} bad={f.bad}>{f.text}</Fact>)}</View>
+      <View style={s.facts}>{decision.facts.map((f) => <Fact key={f.text} bad={f.bad} note={f.note}>{f.text}</Fact>)}</View>
       {decision.pending ? <ActivityIndicator color={colors.primary} /> : <Button label={decision.yes} onPress={decision.approve} loading={busy} />}
       {decision.others?.map((o) => <Button key={o.label} variant="ghost" label={o.label} onPress={o.onPress} disabled={busy} />)}
       <View style={s.pair}>

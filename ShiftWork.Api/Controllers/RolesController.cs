@@ -165,7 +165,8 @@ namespace ShiftWork.Api.Controllers
                 }
 
                 // A sender that does not know "all sites" makes a role that has it, as every role had before.
-                var keys = await _rolePermissionService.KeepingAllSitesAsync(companyId, null, asked, roleDto.KnowsAllSites);
+                var keys = await _rolePermissionService.AnsweringOffersAsync(
+                    await _rolePermissionService.KeepingAllSitesAsync(companyId, null, asked, roleDto.KnowsAllSites), roleDto.KnowsShiftOffers);
                 if (keys.Count > 0)
                 {
                     try

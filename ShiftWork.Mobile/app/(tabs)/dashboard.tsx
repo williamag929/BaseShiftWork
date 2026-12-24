@@ -7,6 +7,7 @@ import { SitesNotice } from '@/components/screens/SitesNotice';
 import { AskBox } from '@/components/screens/today/AskBox';
 import { ClockPanel } from '@/components/screens/today/ClockPanel';
 import { OddDays } from '@/components/screens/today/OddDays';
+import { ShiftOffers } from '@/components/screens/today/ShiftOffers';
 import { DecisionCard } from '@/components/screens/today/DecisionCard';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
@@ -39,6 +40,7 @@ export default function TodayScreen() {
   return (
     <Page refreshing={refreshing} onRefresh={refresh}>
       <SitesNotice />
+      <ShiftOffers />
       {mode === 'hand' ? <ByHand /> : manages ? <ManagerToday /> : <EmployeeToday />}
     </Page>
   );
@@ -140,6 +142,7 @@ function ByHand() {
   const bulletins = useUnreadBulletins();
   const balance = usePtoBalance();
   const decisions = useDecisions();
+  const { confirms, data: yeses, isError: yesesUnread } = decisions.waiting;
   const count = (n?: number) => (n ? String(n) : null);
   const say = (q: { data?: unknown[]; isError: boolean }, some: string, none: string) =>
     q.data ? (q.data.length ? t(some, { count: q.data.length }) : t(none)) : q.isError ? t('today.not_read') : null;
@@ -152,10 +155,18 @@ function ByHand() {
   return (
     <>
       <ClockPanel />
-      {(manages || decisions.correctsHours) && (
+      {(manages || confirms || decisions.correctsHours) && (
         <>
           <H2>{t('hand.waiting')}</H2>
           <Rows>
+            {confirms && (
+              <Row
+                icon="swap-horizontal-outline" title={t('yeses.row')} chip={count(yeses?.length)}
+                text={yesesUnread ? t('today.not_read') : yeses && !yeses.length ? t('hand.nothing') : null}
+                // The soonest one; confirming it brings the next to the front.
+                onPress={yeses?.length ? () => router.push({ pathname: go('shift-edit'), params: { id: yeses[0].shiftId } }) : undefined}
+              />
+            )}
             {can('timeoff-requests.approve') && <Row icon="sunny-outline" title={t('hand.time_off')} {...waiting('time_off')} onPress={() => router.navigate({ pathname: go('approvals'), params: { kind: 'time_off' } })} />}
             {(can('shift-summary-approvals.update') || can('shift-events.update')) && <Row icon="time-outline" title={t('hand.hours')} {...waiting('hours')} onPress={() => router.navigate({ pathname: go('approvals'), params: { kind: 'hours' } })} />}
           </Rows>

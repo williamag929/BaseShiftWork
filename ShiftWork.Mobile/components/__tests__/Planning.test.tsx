@@ -63,12 +63,18 @@ let conflicts: (draft: any) => any[];
 let settings: { tellsNew: boolean; tellsChanges: boolean; publishesOnSave: boolean; firstDayOfWeek: string };
 let saved: Record<number, any>;
 let seats: any[];
+let waiting: any[];
 let client: QueryClient;
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const settle = async () => {
+  for (let quiet = 0, tries = 0; quiet < 2 && tries < 60; tries++) {
+    await tick();
+    quiet = client.isFetching() || client.isMutating() ? 0 : quiet + 1;
+  }
+};
 const show = async (el: ReactElement) => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   render(<QueryClientProvider client={client}>{el}</QueryClientProvider>);
-  await settle();
   await settle();
 };
 const press = async (label: string | RegExp) => { await act(async () => { fireEvent.press(screen.getAllByText(label)[0]); }); await settle(); await settle(); };
@@ -86,8 +92,10 @@ beforeEach(() => {
   mockBlurs.length = 0;
   mockFocus.clear();
   seats = [{ locationId: 1, fixedSeats: false }];
+  waiting = [];
   api.get.mockImplementation(async (url: string) => {
     if (url.includes('claims')) return { permissions: MANAGER };
+    if (url.includes('replacement-requests/waiting')) return waiting;
     if (url.includes('schedules/search')) return found;
     if (url.includes('shift-planning')) return settings;
     if (url.includes('seat-rules')) return seats;
@@ -195,7 +203,7 @@ describe('copying last week', () => {
     mockParams = { week: at(0) };
     await show(<PlanWeekScreen />);
 
-    expect(screen.getByText(/Ese día tiene permiso/)).toBeTruthy();
+    expect(screen.getByText(/Ese día tiene tiempo libre/)).toBeTruthy();
     await press('Crear 1 borrador');
     const created = api.post.mock.calls.filter((c) => c[0] === '/api/companies/1/schedules');
     expect(created.map((c) => [c[1].personId, c[1].startDate])).toEqual([[10, `${at(1)}T07:00:00Z`]]);
@@ -460,7 +468,7 @@ describe('the assistant on Today', () => {
     await show(<TodayScreen />);
 
     expect(screen.getByText(/^Cubrir a Ben Ode/)).toBeTruthy();
-    expect(screen.getByText('Ese día tiene permiso o está de baja')).toBeTruthy();
+    expect(screen.getByText('Ese día tiene tiempo libre o está de baja')).toBeTruthy();
     expect(screen.getByText('Propongo a Cal Diaz: ya trabajó aquí · 8 h esa semana')).toBeTruthy();
     expect(screen.getByText('A quién se avisa: Ben Ode, Cal Diaz')).toBeTruthy();
     expect(api.put).not.toHaveBeenCalled();
@@ -469,6 +477,64 @@ describe('the assistant on Today', () => {
     expect(api.put.mock.calls[0][0]).toBe('/api/companies/1/schedules/2');
     expect(api.put.mock.calls[0][1]).toMatchObject({ personId: 12, status: 'published' });
     expect(api.put.mock.calls[0][2]).toEqual({ params: { acceptWarnings: false, tell: true } });
+  });
+
+  it('says on the card who was asked and keeps the proposal one tap', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    const get = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => {
+      if (url.includes('claims')) return { permissions: [...MANAGER, 'replacement-requests.read', 'replacement-requests.create', 'replacement-requests.update'] };
+      if (url.includes('replacement-requests/shift/2')) return { requestId: 9, status: 'Open', offers: [{ personId: 10, name: 'Ana Ruiz', answer: 'declined' }] };
+      return get(url);
+    });
+    await show(<TodayScreen />);
+    expect(screen.getByText('Ana Ruiz: No puede')).toBeTruthy();
+    expect(screen.getByText('Dar el turno a Cal Diaz y avisar')).toBeTruthy();
+    await press('Ver respuestas');
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { id: 2 } });
+  });
+
+  it('says on the card why a yes needs the manager', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    const get = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => {
+      if (url.includes('claims')) return { permissions: [...MANAGER, 'replacement-requests.read'] };
+      if (url.includes('replacement-requests/shift/2')) return { requestId: 9, status: 'Open', offers: [{ personId: 12, name: 'Cal Diaz', answer: 'asked', why: [{ code: 'weekly_max', blocking: false, hours: 45.5, limit: 40 }] }] };
+      return get(url);
+    });
+    await show(<TodayScreen />);
+    expect(screen.getByText(/Cal Diaz: Dijo que sí: falta tu confirmación · .*45,5/)).toBeTruthy();
+  });
+
+  it('does not propose somebody who already said no', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    const get = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => {
+      if (url.includes('claims')) return { permissions: [...MANAGER, 'replacement-requests.read'] };
+      if (url.includes('replacement-requests/shift/2')) return { requestId: 9, status: 'Open', offers: [{ personId: 12, name: 'Cal Diaz', answer: 'declined' }] };
+      return get(url);
+    });
+    await show(<TodayScreen />);
+    expect(screen.getByText('Cal Diaz: No puede')).toBeTruthy();
+    expect(screen.queryByText('Dar el turno a Cal Diaz y avisar')).toBeNull();
+  });
+
+  it('does not mark as proposed, on the shift, somebody who already said no', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    const get = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => {
+      if (url.includes('claims')) return { permissions: [...MANAGER, 'replacement-requests.read'] };
+      if (url.includes('replacement-requests/shift/2')) return { requestId: 9, status: 'Open', offers: [{ personId: 12, name: 'Cal Diaz', answer: 'declined' }] };
+      return get(url);
+    });
+    mockParams = { id: '2' };
+    await show(<ShiftEditScreen />);
+    expect(screen.getByText('No puede')).toBeTruthy();
+    expect(screen.queryByText('Propuesta')).toBeNull();
   });
 
   it('can give the shift without telling, or leave the choice to the person', async () => {
@@ -604,7 +670,7 @@ describe('the assistant on Today', () => {
 
     await press('Dar el turno a Cal Diaz y avisar');
     expect(api.put).not.toHaveBeenCalled();
-    expect(toasts()).toEqual(['Cal Diaz ya no puede: Ese día tiene permiso o está de baja. No se guardó nada.']);
+    expect(toasts()).toEqual(['Cal Diaz ya no puede: Ese día tiene tiempo libre o está de baja. No se guardó nada.']);
     expect(screen.getByText(/^Propongo a Dee Paz/)).toBeTruthy();
   });
 
@@ -763,5 +829,102 @@ describe('the assistant on Today', () => {
     expect(suggestions()).toEqual([]);
     expect(screen.getByText(NOBODY)).toBeTruthy();
     expect(posts('shift-checks')).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('a yes that waits for the manager', () => {
+  const yes = (more: object = {}) => ({
+    shiftId: 2, requestId: 9, personId: 12, name: 'Cal Diaz', start: `${at(1)}T07:00:00Z`, end: `${at(1)}T15:00:00Z`, isRest: false,
+    locationName: '145 Broome St', holderName: 'Ben Ode', version: 'v1', why: [{ code: 'weekly_max', blocking: false, hours: 45.5, limit: 40 }], ...more,
+  });
+  const accepts = () => api.post.mock.calls.filter((c) => c[0].endsWith('/accept'));
+
+  it('is a card on Today, with who, which shift, whose and why', async () => {
+    waiting = [yes()];
+    await show(<TodayScreen />);
+    expect(screen.getByText(/^Cal Diaz dijo que sí:/)).toBeTruthy();
+    expect(screen.getByText(/145 Broome St, 7:00.*15:00/)).toBeTruthy();
+    expect(screen.getByText('Es el turno de Ben Ode')).toBeTruthy();
+    expect(screen.getByText(/45,5 h esa semana/)).toBeTruthy();
+    expect(screen.getByText('Confirmar')).toBeTruthy();
+    expect(screen.queryByText('Nada te espera')).toBeNull();
+    await press('Ver turno');
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { id: 2 } });
+  });
+
+  it('is confirmed with what was shown, and leaves the list', async () => {
+    waiting = [yes()];
+    api.post.mockImplementation(async (url: string, body: any) => {
+      if (url.endsWith('shift-checks')) return { ...settings, shifts: body.shifts.map((d: any) => ({ ...d, conflicts: [] })) };
+      waiting = [];
+      return {};
+    });
+    await show(<TodayScreen />);
+    await press('Confirmar');
+    expect(accepts()).toEqual([['/api/companies/1/replacement-requests/9/accept', { personId: 12, acceptWarnings: true, version: 'v1' }]]);
+    expect(useToastStore.getState().toasts.map((x) => x.message)).toEqual(['Cal Diaz tiene el turno.']);
+    expect(screen.queryByText(/dijo que sí/)).toBeNull();
+    expect(screen.getByText('Nada te espera')).toBeTruthy();
+  });
+
+  it.each([
+    ['the shift changed', { version: 'v2' }],
+    ['another rule stands in the way', { why: [{ code: 'away', blocking: false }] }],
+  ])('is not confirmed unseen when %s since it was read', async (_, change) => {
+    waiting = [yes()];
+    await show(<TodayScreen />);
+    waiting = [yes(change)];
+    await press('Confirmar');
+    expect(accepts()).toEqual([]);
+    expect(useToastStore.getState().toasts.map((x) => x.message)).toEqual(['El turno cambió. No se guardó nada: míralo otra vez.']);
+  });
+
+  it('is not also a card to cover the same shift', async () => {
+    waiting = [yes()];
+    conflicts = (d) => (d.personId === 11 ? [{ code: 'away', blocking: false }] : []);
+    await show(<TodayScreen />);
+    expect(screen.getByText('Confirmar')).toBeTruthy();
+    expect(screen.queryByText(/^Cubrir a/)).toBeNull();
+    expect(screen.getByText('1 decisión te espera')).toBeTruthy();
+  });
+
+  it('is a row by hand that opens the soonest shift', async () => {
+    useModeStore.setState({ mode: 'hand' });
+    waiting = [yes(), yes({ shiftId: 3, requestId: 10, personId: 10, name: 'Ana Ruiz' })];
+    await show(<TodayScreen />);
+    expect(screen.getByText('2')).toBeTruthy();
+    await press('Turnos por confirmar');
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { id: 2 } });
+  });
+
+  it('says by hand that nothing is pending only when it could be read', async () => {
+    useModeStore.setState({ mode: 'hand' });
+    await show(<TodayScreen />);
+    expect(screen.getByText('Turnos por confirmar')).toBeTruthy();
+    expect(screen.getByText('Nada pendiente')).toBeTruthy();
+  });
+
+  it.each(['assistant', 'hand'] as const)('does not say nothing waits when it cannot be read (%s)', async (mode) => {
+    useModeStore.setState({ mode });
+    const get = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => {
+      if (url.includes('replacement-requests/waiting')) throw { statusCode: 500 };
+      // Read, so that the only thing that could not be is what waits.
+      if (url.includes('safety') || url.includes('bulletin')) return [];
+      return get(url);
+    });
+    await show(<TodayScreen />);
+    expect(screen.queryByText('Nada te espera')).toBeNull();
+    expect(screen.queryByText('Nada pendiente')).toBeNull();
+    expect(screen.getByText(mode === 'hand' ? 'No se pudo leer' : 'Tus decisiones no cargaron')).toBeTruthy();
+  });
+
+  it('is not asked for by somebody who cannot confirm it', async () => {
+    useModeStore.setState({ mode: 'hand' });
+    const get = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => (url.includes('claims') ? { permissions: ['schedules.read', 'timeoff-requests.approve', 'timeoff-requests.read'] } : get(url)));
+    await show(<TodayScreen />);
+    expect(screen.queryByText('Turnos por confirmar')).toBeNull();
+    expect(api.get.mock.calls.filter((c) => c[0].includes('replacement-requests/waiting'))).toEqual([]);
   });
 });

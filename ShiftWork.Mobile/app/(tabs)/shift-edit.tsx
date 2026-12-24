@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Chip, Draft, Fact, H2, Page, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
 import { candidateText, Choice, Choices, clockText, Conflicts, hoursText, PersonSearch, refusalText, TimeButton } from '@/components/planning';
 import { Button } from '@/components/ui';
+import { ShiftAnswers } from '@/components/planning/ShiftAnswers';
 import { useAccess } from '@/hooks/useAccess';
 import { usePeopleNames } from '@/hooks/useContent';
 import { useOnce, usePlanningRules, useSeatRules, useShiftHistory, useShiftsChanged, useSites, useVisit, useWorkers } from '@/hooks/usePlanning';
@@ -12,6 +13,7 @@ import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/i18n';
 import { planningService, type SaveOptions } from '@/services/planning.service';
 import { scheduleService } from '@/services/schedule.service';
+import { shiftOfferService } from '@/services/shift-offer.service';
 import { useAuthStore } from '@/store/authStore';
 import { useModeStore } from '@/store/modeStore';
 import { colors } from '@/styles/tokens';
@@ -25,7 +27,7 @@ const BACK = '/(tabs)/team';
 export default function ShiftEditScreen() {
   const { t } = useTranslation();
   const { companyId } = useAuthStore();
-  const params = useLocalSearchParams<{ id?: string; day?: string; site?: string; from?: string; to?: string }>();
+  const params = useLocalSearchParams<{ id?: string; day?: string; site?: string; from?: string; to?: string; offer?: string }>();
   const id = params.id ? Number(params.id) : null;
   const saved = useQuery({
     queryKey: ['plan-history', companyId, 'one', id],
@@ -52,7 +54,7 @@ export default function ShiftEditScreen() {
   const hours = params.from && params.to ? { start: params.from, end: params.to } : usualHours(history.data, locationId);
   const start: PlanShift = saved.data ?? { personId: 0, locationId, areaId: 0, day, ...hours };
   // Another shift starts with its own choices.
-  return <Form key={`${id}|${params.day}|${params.site}|${params.from}|${visit}`} givenHours={!!params.from} original={saved.data ?? null} initial={start} history={history.data} />;
+  return <Form key={`${id}|${params.day}|${params.site}|${params.from}|${params.offer}|${visit}`} offering={params.offer === '1'} givenHours={!!params.from} original={saved.data ?? null} initial={start} history={history.data} />;
 }
 
 /** The wall clock of the phone, to the five minutes before. */
@@ -62,7 +64,7 @@ const nowText = () => {
 };
 const wall = (value: string) => new Date(value.slice(0, -1));
 
-function Form({ original, initial, history, givenHours }: { original: PlanShift | null; initial: PlanShift; history: PlanShift[]; givenHours: boolean }) {
+function Form({ original, initial, history, givenHours, offering: asked }: { original: PlanShift | null; initial: PlanShift; history: PlanShift[]; givenHours: boolean; offering: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
@@ -77,6 +79,8 @@ function Form({ original, initial, history, givenHours }: { original: PlanShift 
   const [form, setForm] = useState(initial);
   const [typedHours, setTypedHours] = useState(givenHours);
   const [looking, setLooking] = useState(false);
+  const [offering, setOffering] = useState(asked);
+  const [picked, setPicked] = useState<number[]>([]);
   const [confirm, setConfirm] = useState<'save' | 'remove' | null>(null);
   const [busy, once] = useOnce();
   const [changingRule, setChangingRule] = useState(false);
@@ -108,13 +112,23 @@ function Form({ original, initial, history, givenHours }: { original: PlanShift 
   const seen = published || !!now.data?.publishesOnSave;
 
   const choosing = !original || ended || looking || (mode === 'assistant' && away);
+  const mayOffer = !!original && published && !ended && !locked && can('replacement-requests.create') && can('replacement-requests.update');
+  const several = offering && mayOffer;
   const candidates = useQuery({
     queryKey: ['shift-candidates', companyId, draftOf({ ...form, personId: original?.personId ?? 0 })],
-    enabled: !!companyId && form.locationId > 0 && mode === 'assistant' && choosing && !locked && !ended,
+    enabled: !!companyId && form.locationId > 0 && (several || (mode === 'assistant' && choosing && !locked && !ended)),
     gcTime: 0,
     queryFn: () => planningService.candidates(companyId, { ...form, personId: original?.personId ?? 0 }),
   });
 
+  const answers = useQuery({
+    queryKey: ['shift-offer-answers', companyId, original?.scheduleId],
+    enabled: !!companyId && !!original && can('replacement-requests.read'),
+    staleTime: 0,
+    queryFn: () => shiftOfferService.forShift(companyId, original!.scheduleId!),
+  });
+  const saidNo = (personId: number) => !!answers.data?.offers.some((o) => o.personId === personId && o.answer === 'declined');
+  const suggested = candidates.data?.find((c) => !c.conflicts.length && !saidNo(c.personId))?.personId;
   const name = (id: number) => names?.[id] ?? t('team.unknown');
   const site = sites?.find((x) => x.locationId === form.locationId);
   const flexible = !seats.data?.find((x) => x.locationId === form.locationId)?.fixedSeats;
@@ -202,6 +216,41 @@ function Form({ original, initial, history, givenHours }: { original: PlanShift 
     );
   }
 
+  if (several) {
+    const send = () => once(async () => {
+      try {
+        const { offered, cannotAnswer = [] } = await shiftOfferService.offer(companyId, original.scheduleId!, picked);
+        toast.success(t('offers.sent', { count: offered }));
+        for (const reason of ['no_permission', 'no_app'] as const) {
+          const names = cannotAnswer.filter((c) => c.reason === reason).map((c) => c.name);
+          if (names.length) toast.error(t(`offers.${reason}`, { names: names.join(', ') }), 8000);
+        }
+        setOffering(false);
+        setPicked([]);
+        await changed();
+      } catch (error) {
+        toast.error(apiError(t, error, 'offers.not_sent'));
+      }
+    });
+    return (
+      <Page back={BACK} foot={<Button label={t('offers.send', { count: picked.length })} onPress={send} loading={busy} disabled={!picked.length} />}>
+        <Title title={t('offers.offer_several')} text={[site?.name, hoursText(original.start, original.end)].filter(Boolean).join(', ')} />
+        <Fact note>{t('offers.pick')}</Fact>
+        {candidates.data?.length ? (
+          <Rows>
+            {candidates.data.map((c) => (
+              <Row
+                key={c.personId} title={c.name} checked={picked.includes(c.personId)} text={candidateText(t, c)}
+                onPress={() => setPicked((ids) => (ids.includes(c.personId) ? ids.filter((x) => x !== c.personId) : [...ids, c.personId]))}
+              />
+            ))}
+          </Rows>
+        ) : candidates.data ? <Quiet>{t('plan.nobody')}</Quiet> : candidates.isError ? <Quiet>{t('schedule.error')}</Quiet> : <ActivityIndicator color={colors.primary} />}
+        <Button variant="ghost" label={t('offers.cancel')} onPress={() => setOffering(false)} disabled={busy} />
+      </Page>
+    );
+  }
+
   return (
     <Page
       back={BACK}
@@ -211,6 +260,7 @@ function Form({ original, initial, history, givenHours }: { original: PlanShift 
       {!!original && <View style={s.left}><Chip tone={published ? 'good' : 'draft'}>{t(published ? 'labels.status.published' : 'labels.status.draft')}</Chip></View>}
       {confirm ? ask(confirm) : (
         <>
+          {!!original && <ShiftAnswers shift={original} />}
           {ended && <Fact bad>{t('plan.ended')}</Fact>}
           {underWay && (
             <Draft>
@@ -277,12 +327,13 @@ function Form({ original, initial, history, givenHours }: { original: PlanShift 
           {mustRefill && !underWay && form.personId === original!.personId && <Fact bad>{t('plan.seat_must')}</Fact>}
           <Conflicts conflicts={conflicts} />
           {!!original && !choosing && <Button variant="secondary" label={t('plan.find')} onPress={() => setLooking(true)} />}
+          {mayOffer && same && <Button variant="secondary" label={t('offers.offer_several')} onPress={() => setOffering(true)} />}
           {choosing && mode === 'assistant' && (
             candidates.data?.length ? (
               <Rows>
-                {candidates.data.map((c, i) => (
+                {candidates.data.map((c) => (
                   <Row
-                    key={c.personId} title={c.name} done={c.personId === form.personId} chip={i === 0 && !c.conflicts.length ? t('plan.suggested') : null}
+                    key={c.personId} title={c.name} done={c.personId === form.personId} chip={c.personId === suggested ? t('plan.suggested') : null}
                     text={candidateText(t, c)}
                     onPress={() => set({ personId: c.personId })}
                   />

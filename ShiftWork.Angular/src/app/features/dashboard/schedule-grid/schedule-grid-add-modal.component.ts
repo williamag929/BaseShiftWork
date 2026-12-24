@@ -33,7 +33,7 @@ export class ScheduleGridAddModalComponent implements OnInit {
   @Output() repeatSpecificDaysRequest = new EventEmitter<{ baseDate: Date; personId: number|null; locationId: number; areaId: number; start: string; end: string; dayIndices: number[] }>();
   @Output() requestTimeOffRequest = new EventEmitter<{ personId: number|null; start: Date; end: Date; note?: string }>();
   @Output() reportSickRequest = new EventEmitter<{ personId: number|null; date: Date; note?: string }>();
-  @Output() findReplacementRequest = new EventEmitter<{ personId: number|null; start: Date; end: Date; locationId: number; areaId: number }>();
+  @Output() findReplacementRequest = new EventEmitter<{ scheduleId: number; personId: number|null; start: Date; end: Date; locationId: number; areaId: number }>();
   @Output() repeatSetPatternRequest = new EventEmitter<{ personId: number|null; baseDate: Date; locationId: number; areaId: number; start: string; end: string; personName: string }>();
   @Output() viewShiftHistoryRequest = new EventEmitter<{ personId: number; personName: string }>();
   @Input() deleteInProgress: boolean = false;
@@ -238,11 +238,20 @@ export class ScheduleGridAddModalComponent implements OnInit {
 
   findReplacement(): void {
     this.menuOpen = false;
-    const personId = this.selectedPersonId ?? this.personId ?? null;
-    if (!personId) { alert('Select a person first'); return; }
-    const start = this.createDateWithTimeUTC(this.date, this.defaultStart);
-    const end = this.createDateWithTimeUTC(this.date, this.defaultEnd);
-    this.findReplacementRequest.emit({ personId, start, end, locationId: this.selectedLocationId, areaId: this.selectedAreaId });
+    const shift = this.existingSchedule;
+    if (!shift?.scheduleId) {
+      alert($localize`:@@replacement.save_first:Save and publish the shift first, then offer it.`);
+      return;
+    }
+    // The saved shift, not the form: the offer is about what people would actually be given.
+    this.findReplacementRequest.emit({
+      scheduleId: shift.scheduleId,
+      personId: Number(shift.personId) || null,
+      start: new Date(shift.startDate),
+      end: new Date(shift.endDate),
+      locationId: shift.locationId,
+      areaId: shift.areaId,
+    });
   }
 
   toggleDayIndex(idx: number): void {

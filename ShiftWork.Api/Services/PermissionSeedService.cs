@@ -15,6 +15,8 @@ namespace ShiftWork.Api.Services
 
     public class PermissionSeedService : IPermissionSeedService
     {
+        public const string AnswerShiftOffers = "shift-offers.respond";
+
         private readonly ShiftWorkContext _context;
 
         public PermissionSeedService(ShiftWorkContext context)
@@ -45,10 +47,11 @@ namespace ShiftWork.Api.Services
 
             // Only on the run that creates it: nobody loses access on the update, and an admin who takes it
             // from a role afterwards is not overruled by the next start.
-            if (toAdd.FirstOrDefault(p => p.Key == SiteScope.AllSites) is { } allSites)
+            var forEveryRole = toAdd.Where(p => p.Key == SiteScope.AllSites || p.Key == AnswerShiftOffers).ToList();
+            if (forEveryRole.Count > 0)
             {
                 var roles = await _context.Roles.Select(r => r.RoleId).ToListAsync();
-                _context.RolePermissions.AddRange(roles.Select(id => new RolePermission { RoleId = id, Permission = allSites }));
+                _context.RolePermissions.AddRange(forEveryRole.SelectMany(p => roles.Select(id => new RolePermission { RoleId = id, Permission = p })));
             }
             await _context.SaveChangesAsync();
         }
@@ -169,6 +172,9 @@ namespace ShiftWork.Api.Services
                 Create("replacement-requests.create", "Replacement Requests - Create", "Create replacement requests"),
                 Create("replacement-requests.update", "Replacement Requests - Update", "Update replacement requests"),
                 Create("replacement-requests.delete", "Replacement Requests - Delete", "Cancel replacement requests"),
+
+                // Offers of a shift, answered by whoever was asked
+                Create(AnswerShiftOffers, "Shift Offers - Answer", "See the shifts offered to oneself and accept or decline them"),
 
                 // Companies
                 Create("companies.read", "Companies - Read", "View companies"),

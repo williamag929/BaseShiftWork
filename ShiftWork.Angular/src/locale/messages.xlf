@@ -1979,9 +1979,6 @@
       <trans-unit id="replacement.match_score" datatype="html">
         <source>Match: <x id="INTERPOLATION" equiv-text="{{ score }}"/>%</source>
       </trans-unit>
-      <trans-unit id="replacement.notify" datatype="html">
-        <source>Notify</source>
-      </trans-unit>
       <trans-unit id="replacement.assign" datatype="html">
         <source>Assign</source>
       </trans-unit>
@@ -5708,6 +5705,126 @@ Option C</source>
       </trans-unit>
       <trans-unit id="schedule_grid.time_off_sent" datatype="html">
         <source>Time off request submitted successfully</source>
+      </trans-unit>
+      <trans-unit id="replacement.asked" datatype="html">
+        <source>Who was asked</source>
+      </trans-unit>
+      <trans-unit id="replacement.give_it_to" datatype="html">
+        <source>Give it to <x id="INTERPOLATION" equiv-text="{{ a.name }}"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.send_to" datatype="html">
+        <source>Send to <x id="INTERPOLATION" equiv-text="{{ picked.size }}"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_waiting" datatype="html">
+        <source>No answer yet</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_accepted" datatype="html">
+        <source>Took it</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_declined" datatype="html">
+        <source>Said no</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_asked" datatype="html">
+        <source>Said yes, waiting for you</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_changed" datatype="html">
+        <source>The shift changed: ask again</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_closed" datatype="html">
+        <source>No longer open</source>
+      </trans-unit>
+      <trans-unit id="replacement.save_first" datatype="html">
+        <source>Save and publish the shift first, then offer it.</source>
+      </trans-unit>
+      <trans-unit id="replacement.nobody_asked" datatype="html">
+        <source>Nobody could be asked.</source>
+      </trans-unit>
+      <trans-unit id="replacement.sent_to" datatype="html">
+        <source>Sent to <x id="COUNT" equiv-text="sent.succeeded"/>.</source>
+      </trans-unit>
+      <trans-unit id="replacement.sent_some" datatype="html">
+        <source>Sent. <x id="COUNT" equiv-text="sent.failed"/> didn&apos;t get the notice; they may not have the app or notifications are off. Call them.</source>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_give" datatype="html">
+        <source>Give this shift to <x id="NAME" equiv-text="name"/>?</source>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_warnings" datatype="html">
+        <source>Give it anyway?</source>
+      </trans-unit>
+      <trans-unit id="replacement.publish_first" datatype="html">
+        <source>Publish the shift before offering it.</source>
+      </trans-unit>
+      <trans-unit id="replacement.already_covered" datatype="html">
+        <source>Somebody else already has this shift.</source>
+      </trans-unit>
+      <trans-unit id="replacement.not_allowed" datatype="html">
+        <source>You don&apos;t have permission to do this.</source>
+      </trans-unit>
+      <trans-unit id="replacement.failed" datatype="html">
+        <source>That didn&apos;t work. Try again.</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_cannot" datatype="html">
+        <source>Their role cannot answer</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_overlap" datatype="html">
+        <source>Has another shift at those hours</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_rest" datatype="html">
+        <source>Less than <x id="LIMIT" equiv-text="limit"/> h of rest since the shift before</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_daily_max" datatype="html">
+        <source>Over <x id="LIMIT" equiv-text="limit"/> h in one day</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_away" datatype="html">
+        <source>Has time off or is out sick that day</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_credential" datatype="html">
+        <source><x id="NAME" equiv-text="name"/> expired on <x id="DATE" equiv-text="date"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.why_inactive" datatype="html">
+        <source>Is no longer active</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_overtime" datatype="html">
+        <source><x id="HOURS" equiv-text="hours"/> h that week: overtime starts at <x id="LIMIT" equiv-text="limit"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.why_weekly_max" datatype="html">
+        <source><x id="HOURS" equiv-text="hours"/> h that week: the company&apos;s most is <x id="LIMIT" equiv-text="limit"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.why_consecutive" datatype="html">
+        <source>Over <x id="LIMIT" equiv-text="limit"/> days in a row</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_unknown_person" datatype="html">
+        <source>Isn&apos;t in this company any more</source>
+      </trans-unit>
+      <trans-unit id="replacement.cannot_answer" datatype="html">
+        <source>Their role cannot answer from the phone: <x id="NAMES" equiv-text="barred"/>.</source>
+      </trans-unit>
+      <trans-unit id="replacement.not_reached" datatype="html">
+        <source>The notice did not reach their phone: <x id="NAMES" equiv-text="unreached"/>. Call them.</source>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_give_rest" datatype="html">
+        <source>This shift has started: <x id="NAME" equiv-text="name"/> gets only what is left of it. Give it?</source>
+      </trans-unit>
+      <trans-unit id="replacement.changed_offer_again" datatype="html">
+        <source>The shift changed. Offer it again.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_changed" datatype="html">
+        <source>The shift changed while you were editing it. Nothing was saved: look at it again.</source>
+      </trans-unit>
+      <trans-unit id="overview.said_yes" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ w.name }}"/> said yes: <x id="INTERPOLATION_1" equiv-text="{{ w.start.slice(0, 19) | date:&apos;EEE, MMM d&apos; }}"/></source>
+      </trans-unit>
+      <trans-unit id="overview.holder" datatype="html">
+        <source>It is <x id="INTERPOLATION" equiv-text="{{ w.holderName }}"/>&apos;s shift</source>
+      </trans-unit>
+      <trans-unit id="overview.open_shift" datatype="html">
+        <source>Nobody has this shift</source>
+      </trans-unit>
+      <trans-unit id="overview.see_schedule" datatype="html">
+        <source>View schedule</source>
+      </trans-unit>
+      <trans-unit id="overview.yes_changed" datatype="html">
+        <source>The shift changed. Nothing was saved: look at it again.</source>
       </trans-unit>
     </body>
   </file>

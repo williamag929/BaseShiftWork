@@ -224,6 +224,7 @@ namespace ShiftWork.Api.Services
                 await _context.SaveChangesAsync();
 
                 await _pto.ReturnTimeOff(companyId, request.PersonId, requestId);
+                await CloseCoverAsync(companyId, request, zone);
 
                 var mark = $"\"timeOffRequestId\":{requestId}}}";
                 _context.ShiftEvents.RemoveRange(await _context.ShiftEvents
@@ -246,6 +247,22 @@ namespace ShiftWork.Api.Services
             }
 
             return new TimeOffUndo(request, 200, null, await GivenAwayAsync(companyId, request, sites));
+        }
+
+        /// <summary>The person is back, so nobody is still asked to take their shifts of those days.</summary>
+        private async Task CloseCoverAsync(string companyId, TimeOffRequest request, TimeZoneInfo zone)
+        {
+            var window = Window(request, zone);
+            var person = request.PersonId.ToString();
+            var from = window.Start.AddDays(-1);
+            var theirs = (await _context.Schedules.AsNoTracking()
+                    .Where(s => s.CompanyId == companyId && s.PersonId == person && s.StartDate >= from && s.StartDate < window.End)
+                    .Select(s => new { s.ScheduleId, s.StartDate, s.EndDate }).ToListAsync())
+                .Where(s => { var span = WorkSpan.Of(s.StartDate, s.EndDate); return window.Overlaps(span.Start, span.End); })
+                .Select(s => s.ScheduleId).ToList();
+            var open = await _context.ReplacementRequests
+                .Where(r => r.CompanyId == companyId && theirs.Contains(r.ShiftId) && r.Status == "Open").ToListAsync();
+            foreach (var replacement in open) replacement.Status = "Cancelled";
         }
 
         /// <summary>Read from the history of changes, so a shift deleted and made again for somebody else is not seen.</summary>

@@ -48,7 +48,13 @@ const QUESTIONS = [
 ];
 const IN = { eventType: 'clockin', eventDate: new Date().toISOString(), eventLogId: 'a' };
 let client: QueryClient;
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const settle = async () => {
+  for (let quiet = 0, tries = 0; quiet < 2 && tries < 60; tries++) {
+    await tick();
+    quiet = client.isFetching() || client.isMutating() ? 0 : quiet + 1;
+  }
+};
 const show = async () => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   render(<QueryClientProvider client={client}><ClockPanel /></QueryClientProvider>);

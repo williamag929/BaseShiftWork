@@ -162,10 +162,22 @@
 }
 
 .candidate-info {
-  margin-bottom: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.candidate-info input {
+  width: 20px;
+  height: 20px;
+  flex: none;
 }
 
 .candidate-name {
+  display: block;
   font-size: 16px;
   font-weight: 600;
   color: var(--lz-ink);
@@ -195,16 +207,56 @@
   font-weight: 500;
 }
 
-.candidate-actions {
-  display: flex;
-  gap: 8px;
+.offer-message {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--lz-info-bg);
+  color: var(--lz-info-ink);
 }
 
-.btn-notify,
-.btn-assign {
-  flex: 1;
+.answers {
+  margin-bottom: 20px;
+}
+
+.answers h4 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lz-ink);
+}
+
+.answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--lz-line);
+}
+
+.answer-name {
+  font-weight: 600;
+  color: var(--lz-ink);
+}
+
+.answer-text {
+  color: var(--lz-ink-muted);
+  font-size: 14px;
+}
+
+.answer-why {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--lz-ink-muted);
+}
+
+.btn-assign,
+.btn-send {
+  width: 100%;
+  min-height: 48px;
   padding: 10px 16px;
-  border: 1px solid;
   border-radius: 6px;
   font-size: 14px;
   font-weight: 500;
@@ -213,29 +265,25 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: all 0.2s;
-}
-
-.btn-notify {
-  background: var(--lz-paper);
-  border-color: var(--lz-link);
-  color: var(--lz-info-ink);
-}
-
-.btn-notify:hover {
-  background: var(--lz-navy-800);
-  color: var(--lz-paper);
 }
 
 .btn-assign {
-  background: var(--lz-success);
-  border-color: var(--lz-success);
-  color: var(--lz-paper);
+  background: var(--lz-paper);
+  border: 1px solid var(--lz-link);
+  color: var(--lz-info-ink);
 }
 
-.btn-assign:hover {
-  background: var(--lz-success);
-  border-color: var(--lz-success);
+.btn-send {
+  background: var(--lz-navy-800);
+  border: 1px solid var(--lz-navy-800);
+  color: var(--lz-paper);
+  margin-bottom: 8px;
+}
+
+.btn-assign:disabled,
+.btn-send:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .panel-footer {

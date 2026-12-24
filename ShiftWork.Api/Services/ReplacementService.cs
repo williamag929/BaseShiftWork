@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.Data;
@@ -17,15 +18,23 @@ namespace ShiftWork.Api.Services
         /// <summary>Why nobody can be asked to replace on this shift; null when somebody can.</summary>
         Task<ReplacementResult?> CannotOpenAsync(string companyId, int shiftId);
 
+        /// <summary>The open request for the shift, made now if there is none: asking again adds to the same one.</summary>
+        Task<ReplacementRequest> OpenRequestAsync(string companyId, int shiftId, string? notes);
+
         /// <summary>
         /// Gives the shift to personId and closes the request, together. Rule warnings come back as 409
         /// until the caller repeats the call with acceptWarnings.
         /// </summary>
-        Task<ReplacementResult> AcceptAsync(string companyId, int requestId, int personId, bool acceptWarnings, ActingPerson actor);
+        /// <param name="seen">For somebody answering an offer: <see cref="ReplacementService.VersionOf"/> of what they were shown.</param>
+        Task<ReplacementResult> AcceptAsync(string companyId, int requestId, int personId, bool acceptWarnings, ActingPerson actor, string? seen = null);
+
+        /// <summary>What personId would be given: the shift, or, once it is being worked, the rest of it.</summary>
+        Task<(Schedule Wanted, bool IsRest)> WouldGetAsync(string companyId, Schedule shift, int personId);
     }
 
     public class ReplacementService : IReplacementService
     {
+        public const string ShiftChanged = "The shift changed. Look at it again.";
         private const string AlreadyCovered = "This shift was already covered.";
         private const string AskYourManager = "You can't take this shift. Ask your manager.";
         private const string Cancelled = "This shift was cancelled.";
@@ -58,6 +67,16 @@ namespace ShiftWork.Api.Services
             _locks = locks;
         }
 
+        public static string VersionOf(Schedule shift, bool isRest) =>
+            $"{shift.StartDate:yyyyMMddHHmm}-{shift.EndDate:yyyyMMddHHmm}-{shift.LocationId}{(isRest ? "-rest" : "")}";
+
+        public async Task<(Schedule Wanted, bool IsRest)> WouldGetAsync(string companyId, Schedule shift, int personId)
+        {
+            if (await _locks.RecordAsync(companyId, shift) != ShiftRecord.Punched) return (shift, false);
+            var zone = ZoneOf(shift, await _companyZone.GetAsync(companyId));
+            return (TheRest(shift, personId, zone, new ActingPerson(personId, null)), true);
+        }
+
         public async Task<ReplacementResult?> CannotOpenAsync(string companyId, int shiftId)
         {
             var schedule = await ShiftAsync(companyId, shiftId);
@@ -66,6 +85,26 @@ namespace ShiftWork.Api.Services
             var zone = ZoneOf(schedule, await _companyZone.GetAsync(companyId));
             if (HasEnded(schedule, zone)) return Refused(400, "This shift has already ended, so a replacement can't be asked for.");
             return await RestIsTakenAsync(companyId, schedule, zone) ? Refused(400, AlreadyCovered) : null;
+        }
+
+        public async Task<ReplacementRequest> OpenRequestAsync(string companyId, int shiftId, string? notes)
+        {
+            await using var transaction = _context.Database.IsNpgsql() && _context.Database.CurrentTransaction == null
+                ? await _context.Database.BeginTransactionAsync() : null;
+            if (transaction != null)
+                await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({$"shift-open|{companyId}|{shiftId}"}, 0))");
+
+            var request = await _context.ReplacementRequests
+                .Where(r => r.CompanyId == companyId && r.ShiftId == shiftId && r.Status == "Open")
+                .OrderByDescending(r => r.RequestId).FirstOrDefaultAsync();
+            if (request == null)
+            {
+                request = new ReplacementRequest { ShiftId = shiftId, CompanyId = companyId, Status = "Open", Notes = notes, CreatedAt = _time.GetUtcNow().UtcDateTime };
+                _context.ReplacementRequests.Add(request);
+                await _context.SaveChangesAsync();
+                if (transaction != null) await transaction.CommitAsync();
+            }
+            return request;
         }
 
         // ShiftId holds a Schedule id: that is what the web sends when it opens a request.
@@ -102,8 +141,10 @@ namespace ShiftWork.Api.Services
             return clockedIn != null && accepted.Any(at => at >= clockedIn.EventDate);
         }
 
-        public async Task<ReplacementResult> AcceptAsync(string companyId, int requestId, int personId, bool acceptWarnings, ActingPerson actor)
+        public async Task<ReplacementResult> AcceptAsync(string companyId, int requestId, int personId, bool acceptWarnings, ActingPerson actor, string? seen = null)
         {
+            await using var alone = await OneAtATimeAsync(companyId, requestId, personId);
+
             var request = await _context.ReplacementRequests.FirstOrDefaultAsync(r => r.CompanyId == companyId && r.RequestId == requestId);
             if (request == null) return Refused(404, "Replacement request not found.");
             if (request.Status == "Accepted") return Refused(409, AlreadyCovered);
@@ -131,6 +172,12 @@ namespace ShiftWork.Api.Services
             var rest = await _locks.RecordAsync(companyId, schedule) == ShiftRecord.Punched
                 ? TheRest(schedule, personId, zone, actor)
                 : null;
+            if (seen != null && seen != VersionOf(schedule, rest != null)) return Refused(409, ShiftChanged);
+            // A yes given to other facts is not the manager's to confirm: they ask again.
+            if (!candidate && await _context.ShiftOffers.AsNoTracking().AnyAsync(o => o.CompanyId == companyId && o.RequestId == requestId
+                    && o.PersonId == personId && o.Answer == ShiftOffer.Asked
+                    && (o.Holder != schedule.PersonId || o.StartDate != schedule.StartDate || o.EndDate != schedule.EndDate || o.LocationId != schedule.LocationId)))
+                return Refused(409, ShiftChanged);
             var wanted = rest ?? schedule;
             if (await IsOnTimeOffAsync(companyId, personId, wanted, companyZone)) return No("This person has approved time off.");
 
@@ -180,6 +227,7 @@ namespace ShiftWork.Api.Services
             try
             {
                 await _context.SaveChangesAsync();
+                if (alone != null) await alone.CommitAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -192,6 +240,22 @@ namespace ShiftWork.Api.Services
             if (rest == null) _notices.Drop(companyId, $"schedule:{schedule.ScheduleId}");
             await TellPeopleAsync(companyId, rest ?? schedule, schedule.ScheduleId, personId, person.Name, previousPersonId);
             return new ReplacementResult(request, 200, Array.Empty<string>(), check.Warnings);
+        }
+
+        /// <summary>
+        /// One person takes one shift at a time, and a shift is taken by one person at a time: nobody edits it between
+        /// the checks and the save.
+        /// </summary>
+        private async Task<IDbContextTransaction?> OneAtATimeAsync(string companyId, int requestId, int personId)
+        {
+            if (!_context.Database.IsNpgsql() || _context.Database.CurrentTransaction != null) return null;
+
+            var transaction = await _context.Database.BeginTransactionAsync();
+            await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({$"shift-take|{companyId}|{personId}"}, 0))");
+            var shiftId = await _context.ReplacementRequests.AsNoTracking()
+                .Where(r => r.CompanyId == companyId && r.RequestId == requestId).Select(r => r.ShiftId).FirstOrDefaultAsync();
+            await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Schedules\" WHERE \"ScheduleId\" = {shiftId} AND \"CompanyId\" = {companyId} FOR UPDATE");
+            return transaction;
         }
 
         /// <summary>From now, to the five minutes before, until the shift was to end.</summary>
@@ -255,6 +319,8 @@ namespace ShiftWork.Api.Services
         // The shift is already saved, so a push that fails must not look like a failed replacement.
         private async Task TellPeopleAsync(string companyId, Schedule schedule, int leftId, int personId, string name, int? previousPersonId)
         {
+            // A draft is the manager's until it is published.
+            if (!ShiftSnapshot.IsVisible(schedule.Status)) return;
             try
             {
                 await _push.NotifyShiftAssignedAsync(companyId, personId, schedule.ScheduleId, schedule.StartDate);

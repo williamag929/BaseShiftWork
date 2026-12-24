@@ -68,6 +68,7 @@ namespace ShiftWork.Api.Data
                 if (!site.Property(l => l.RequirePin).OriginalValue && site.Entity.RequirePin) site.Entity.RequirePinSince = DateTime.UtcNow;
         }
         public DbSet<ReplacementRequest> ReplacementRequests { get; set; }
+        public DbSet<ShiftOffer> ShiftOffers { get; set; }
         public DbSet<TimeOffRequest> TimeOffRequests { get; set; }
         public DbSet<PTOLedger> PTOLedgers { get; set; }
         public DbSet<CompanySettings> CompanySettings { get; set; }
@@ -321,6 +322,14 @@ namespace ShiftWork.Api.Data
 
             modelBuilder.Entity<ReplacementRequest>()
                 .ToTable("ReplacementRequests");
+
+            modelBuilder.Entity<ShiftOffer>(e =>
+            {
+                e.ToTable("ShiftOffers");
+                e.HasIndex(o => new { o.RequestId, o.PersonId }).IsUnique();
+                e.HasIndex(o => new { o.CompanyId, o.PersonId });
+                e.HasOne<ReplacementRequest>().WithMany().HasForeignKey(o => o.RequestId).OnDelete(DeleteBehavior.Cascade);
+            });
 
             modelBuilder.Entity<TimeOffRequest>()
                 .ToTable("TimeOffRequests")

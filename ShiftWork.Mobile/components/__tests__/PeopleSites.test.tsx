@@ -53,9 +53,16 @@ const api = apiClient as unknown as Record<'get' | 'post', jest.Mock>;
 const ALL = ['people.read', 'people.create', 'people.update', 'roles.read', 'locations.read', 'locations.create', 'locations.update'];
 const URL = 'https://t.loqzen.com/t/AAAAAAAAAAAAAAAAAAAAAA';
 let answers: Record<string, any>;
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+let client: QueryClient;
+const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const settle = async () => {
+  for (let quiet = 0, tries = 0; quiet < 2 && tries < 60; tries++) {
+    await tick();
+    quiet = client.isFetching() || client.isMutating() ? 0 : quiet + 1;
+  }
+};
 const show = async (el: ReactElement) => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   render(<QueryClientProvider client={client}>{el}</QueryClientProvider>);
   await settle();
 };

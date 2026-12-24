@@ -40,11 +40,11 @@ public class ReplacementServiceTests : IDisposable
 
     public void Dispose() => _w.Dispose();
 
-    private ReplacementService Sut(ShiftWorkContext? db = null)
+    private ReplacementService Sut(ShiftWorkContext? db = null, List<string>? sent = null)
     {
         db ??= _w.Db;
         return new ReplacementService(db, new ScheduleValidationService(db, new CompanySettingsService(db)), new CompanyTimeZoneService(db),
-            FakePush.Create(db), _cache, _w.Clock, NullLogger<ReplacementService>.Instance, new ShiftNotices(_w.Clock),
+            FakePush.Create(db, sent), _cache, _w.Clock, NullLogger<ReplacementService>.Instance, new ShiftNotices(_w.Clock),
             new SeatRuleService(db, new PlannedShiftService(db, new CompanyTimeZoneService(db))),
             new ShiftLockService(db, new CompanySettingsService(db), new CompanyTimeZoneService(db), _w.Clock));
     }
@@ -60,6 +60,24 @@ public class ReplacementServiceTests : IDisposable
         await using var db = _w.NewContext();
         Assert.Equal("5", db.Schedules.Single(s => s.ScheduleId == _shift.ScheduleId).PersonId);
         Assert.Equal("Open", db.ReplacementRequests.Single().Status);
+    }
+
+    [Theory]
+    [InlineData("published", true)]
+    [InlineData("unpublished", false)]
+    public async Task Accept_TellsPeopleOnlyAboutAShiftTheyCanSee(string status, bool told)
+    {
+        _shift.Status = status;
+        foreach (var id in new[] { 5, 6 })
+        {
+            _w.Db.DeviceTokens.Add(new DeviceToken { CompanyId = CompanyId, PersonId = id, Token = $"ExpoPushToken[{id}]", Platform = "android" });
+        }
+        await _w.Db.SaveChangesAsync();
+        var sent = new List<string>();
+
+        Assert.Equal(200, (await Sut(sent: sent).AcceptAsync(CompanyId, 1, 6, false, Manager)).StatusCode);
+
+        Assert.Equal(told, sent.Count > 0);
     }
 
     private void AnaHasStarted()
@@ -160,7 +178,7 @@ public class ReplacementServiceTests : IDisposable
         await _w.Db.SaveChangesAsync();
         var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
         var controller = new ReplacementRequestsController(_w.Db, NullLogger<ReplacementRequestsController>.Instance, mapper,
-            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new CompanySettingsService(_w.Db), Sut(), new ActingPersonService(_w.Db), FakePush.Create(_w.Db));
+            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new Mock<IShiftOfferService>().Object, Sut(), new ActingPersonService(_w.Db), FakePush.Create(_w.Db));
         var result = (await controller.CreateReplacementRequest(CompanyId, new CreateReplacementRequestDto { ShiftId = shiftId })).Result as ObjectResult;
         return (result?.StatusCode, result?.Value);
     }
@@ -325,7 +343,7 @@ public class ReplacementServiceTests : IDisposable
         Assert.True(_w.Db.CompanySettings.Single().RequireManagerApprovalForSwaps);
         var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
         var controller = new ReplacementRequestsController(_w.Db, NullLogger<ReplacementRequestsController>.Instance, mapper,
-            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new CompanySettingsService(_w.Db), Sut(), new ActingPersonService(_w.Db), FakePush.Create(_w.Db));
+            new Mock<IPeopleService>().Object, new Mock<INotificationService>().Object, new Mock<IShiftOfferService>().Object, Sut(), new ActingPersonService(_w.Db), FakePush.Create(_w.Db));
 
         var result = await controller.GetReplacementRequest(CompanyId, 1);
 

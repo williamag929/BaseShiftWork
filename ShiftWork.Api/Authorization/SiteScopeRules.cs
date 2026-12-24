@@ -36,6 +36,8 @@ namespace ShiftWork.Api.Authorization
             ["ScheduleShiftSummaries.GetOvertimeOutlook"] = typeof(OvertimeOutlookDto),
             ["TimeOffRequests.GetTimeOffRequests"] = typeof(IEnumerable<TimeOffRequestDto>),
             ["TimeOffRequests.GetTimeOffRequest"] = typeof(TimeOffRequestDto),
+            ["ReplacementRequests.GetShiftOffers"] = typeof(ShiftOffersDto),
+            ["ReplacementRequests.GetWaitingOffers"] = typeof(IEnumerable<WaitingOfferDto>),
             ["People.GetPeopleWithUnpublishedSchedules"] = typeof(IEnumerable<UnpublishedSchedulePersonDto>),
             ["Credentials.GetCredentials"] = typeof(IEnumerable<CredentialDto>),
             ["Credentials.GetCredentialsByPerson"] = typeof(IEnumerable<CredentialDto>),
@@ -202,21 +204,38 @@ namespace ShiftWork.Api.Authorization
 
             // Replacements
             ["ReplacementRequests.CreateReplacementRequest"] = async c =>
-                await c.RunIf(await ReadsShift(c, c.Required<CreateReplacementRequestDto>("dto").ShiftId)),
+                await c.RunIf(await ChangesShift(c, c.Required<CreateReplacementRequestDto>("dto").ShiftId)),
             // An open request is an offer to whoever can take it.
             ["ReplacementRequests.GetReplacementRequest"] = async c => await c.RunIf(await IsOffered(c) || await ReadsReplacement(c)),
             ["ReplacementRequests.NotifyReplacementCandidates"] = async c =>
             {
                 var told = c.Required<NotifyReplacementDto>("dto");
-                await c.RunIf(await ReadsReplacement(c) && told.PersonIds.All(c.Scope.SeesPerson));
+                await c.RunIf(await ChangesReplacement(c) && told.PersonIds.All(c.Scope.SeesPerson));
             },
             ["ReplacementRequests.AcceptReplacementRequest"] = async c =>
             {
                 var person = c.Required<AcceptReplacementDto>("dto").PersonId;
                 // Taking an open shift oneself is what any employee may do.
-                await c.RunIf(c.Scope.IsOwn(person) || (c.Scope.SeesPerson(person) && await ReadsReplacement(c)));
+                await c.RunIf(c.Scope.IsOwn(person) || (c.Scope.SeesPerson(person) && await ChangesReplacement(c)));
             },
-            ["ReplacementRequests.CancelReplacementRequest"] = async c => await c.RunIf(await ReadsReplacement(c)),
+            ["ReplacementRequests.CancelReplacementRequest"] = async c => await c.RunIf(await ChangesReplacement(c)),
+            ["ReplacementRequests.GetShiftOffers"] = async c =>
+            {
+                if (!await ReadsShift(c, c.Required<int>("shiftId"))) c.Answer(new NotFoundResult());
+                else await c.Change<ShiftOffersDto>(found => found with { Offers = found.Offers.Where(o => c.Scope.SeesPerson(o.PersonId)).ToList() });
+            },
+            // Only what this person could confirm: the same rule as accepting for somebody else.
+            ["ReplacementRequests.GetWaitingOffers"] = c => c.ChangeAsync<IEnumerable<WaitingOfferDto>>(async all =>
+            {
+                var mine = new List<WaitingOfferDto>();
+                foreach (var w in all)
+                    if (c.Scope.SeesPerson(w.PersonId) && await ChangesShift(c, w.ShiftId)) mine.Add(w);
+                return mine;
+            }),
+            // Their own offers, wherever the shift is.
+            ["ShiftOffers.Mine"] = Open,
+            ["ShiftOffers.Accept"] = Open,
+            ["ShiftOffers.Decline"] = Open,
 
             // People
             ["People.GetPeople"] = PeoplePaged,
@@ -493,12 +512,17 @@ namespace ShiftWork.Api.Authorization
             return c.Db.ReplacementRequests.AsNoTracking().AnyAsync(r => r.CompanyId == c.CompanyId && r.RequestId == id && r.Status == "Open");
         }
 
-        private static async Task<bool> ReadsReplacement(SiteCall c)
+        private static async Task<bool> ReadsReplacement(SiteCall c) =>
+            await ReplacedShift(c) is { } shift && await ReadsShift(c, shift);
+
+        private static async Task<bool> ChangesReplacement(SiteCall c) =>
+            await ReplacedShift(c) is { } shift && await ChangesShift(c, shift);
+
+        private static Task<int?> ReplacedShift(SiteCall c)
         {
             var id = c.Required<int>("requestId");
-            var shift = await c.Db.ReplacementRequests.AsNoTracking().Where(r => r.CompanyId == c.CompanyId && r.RequestId == id)
+            return c.Db.ReplacementRequests.AsNoTracking().Where(r => r.CompanyId == c.CompanyId && r.RequestId == id)
                 .Select(r => (int?)r.ShiftId).FirstOrDefaultAsync();
-            return shift != null && await ReadsShift(c, shift.Value);
         }
 
         /// <summary>A day's approval and correction cover every site worked that day.</summary>

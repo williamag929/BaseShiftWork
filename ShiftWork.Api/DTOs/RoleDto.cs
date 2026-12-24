@@ -15,5 +15,7 @@ namespace ShiftWork.Api.DTOs
         /// loaded before the permission existed would drop it unseen.
         /// </summary>
         public bool KnowsAllSites { get; set; }
+        /// <summary>The same for "answer shift offers" on a new role.</summary>
+        public bool KnowsShiftOffers { get; set; }
     }
 }

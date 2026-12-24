@@ -17,6 +17,9 @@ namespace ShiftWork.Api.Services
         /// new one (no <paramref name="roleId"/>), as every role had before.
         /// </summary>
         Task<List<string>> KeepingAllSitesAsync(string companyId, int? roleId, IEnumerable<string> keys, bool knowsAllSites);
+
+        /// <summary>A new role may answer the shifts offered to whoever holds it, unless a sender that knows of it left it out.</summary>
+        Task<List<string>> AnsweringOffersAsync(List<string> keys, bool knowsShiftOffers);
         Task<List<Permission>?> UpdateRolePermissionsAsync(string companyId, int roleId, IEnumerable<string> permissionKeys, string? userId = null, string? userName = null);
     }
 
@@ -73,6 +76,14 @@ namespace ShiftWork.Api.Services
                 : await _context.Permissions.AnyAsync(p => p.Key == SiteScope.AllSites);
             if (keep) wanted.Add(SiteScope.AllSites);
             return wanted;
+        }
+
+        public async Task<List<string>> AnsweringOffersAsync(List<string> keys, bool knowsShiftOffers)
+        {
+            if (!knowsShiftOffers && !keys.Contains(PermissionSeedService.AnswerShiftOffers, StringComparer.OrdinalIgnoreCase)
+                && await _context.Permissions.AnyAsync(p => p.Key == PermissionSeedService.AnswerShiftOffers))
+                keys.Add(PermissionSeedService.AnswerShiftOffers);
+            return keys;
         }
 
         public async Task<List<Permission>?> UpdateRolePermissionsAsync(string companyId, int roleId, IEnumerable<string> permissionKeys, string? userId = null, string? userName = null)

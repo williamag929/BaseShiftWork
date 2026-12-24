@@ -2,6 +2,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
@@ -23,26 +24,26 @@ namespace ShiftWork.Api.Controllers
         private readonly IMapper _mapper;
         private readonly IPeopleService _peopleService;
         private readonly INotificationService _notificationService;
-        private readonly ICompanySettingsService _settingsService;
+        private readonly IShiftOfferService _offers;
         private readonly IReplacementService _replacements;
         private readonly IActingPersonService _actingPerson;
         private readonly PushNotificationService _push;
 
-        public ReplacementRequestsController(ShiftWorkContext context, ILogger<ReplacementRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, ICompanySettingsService settingsService, IReplacementService replacements, IActingPersonService actingPerson, PushNotificationService push)
+        public ReplacementRequestsController(ShiftWorkContext context, ILogger<ReplacementRequestsController> logger, IMapper mapper, IPeopleService peopleService, INotificationService notificationService, IShiftOfferService offers, IReplacementService replacements, IActingPersonService actingPerson, PushNotificationService push)
         {
             _context = context;
             _logger = logger;
             _mapper = mapper;
             _peopleService = peopleService;
             _notificationService = notificationService;
-            _settingsService = settingsService;
+            _offers = offers;
             _replacements = replacements;
             _actingPerson = actingPerson;
             _push = push;
         }
 
         [HttpPost]
-        [Authorize(Policy = "replacement-requests.create")]
+        [Authorize(Policy = "replacement-requests.open")]
         [ProducesResponseType(typeof(ReplacementRequestDto), 201)]
         [ProducesResponseType(400)]
         [ProducesResponseType(500)]
@@ -55,28 +56,12 @@ namespace ShiftWork.Api.Controllers
 
             try
             {
-                var settings = await _settingsService.GetOrCreateSettings(companyId);
-                if (!settings.AllowEmployeeShiftSwaps)
-                {
-                    return BadRequest("Shift swaps are disabled for this company.");
-                }
-
                 if (await _replacements.CannotOpenAsync(companyId, dto.ShiftId) is { } no)
                 {
                     return StatusCode(no.StatusCode, no.Errors[0]);
                 }
 
-                var request = new ReplacementRequest
-                {
-                    ShiftId = dto.ShiftId,
-                    CompanyId = companyId,
-                    Status = "Open",
-                    Notes = dto.Notes,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                _context.ReplacementRequests.Add(request);
-                await _context.SaveChangesAsync();
+                var request = await _replacements.OpenRequestAsync(companyId, dto.ShiftId, dto.Notes);
 
                 var result = _mapper.Map<ReplacementRequestDto>(request);
                 return CreatedAtAction(nameof(GetReplacementRequest), new { companyId, requestId = request.RequestId }, result);
@@ -131,35 +116,49 @@ namespace ShiftWork.Api.Controllers
                     return NotFound();
                 }
 
-                // Load schedule details to compose message
-                var schedule = await _context.Schedules.FirstOrDefaultAsync(s => s.CompanyId == companyId && s.ScheduleId == request.ShiftId);
-                if (schedule != null && (dto.Channel ?? "push").Trim().Equals("push", StringComparison.OrdinalIgnoreCase))
+                if (request.Status != "Open")
                 {
-                    var reached = 0;
-                    var people = dto.PersonIds.Distinct().ToList();
-                    foreach (var personId in people)
-                        if (await _push.OfferShiftAsync(companyId, personId, schedule.StartDate)) reached++;
-                    return Ok(new { attempted = people.Count, succeeded = reached, failed = people.Count - reached, channel = "push", errors = Array.Empty<string>() });
+                    return Conflict($"Request is already {request.Status}");
+                }
+                if (await _replacements.CannotOpenAsync(companyId, request.ShiftId) is { } no)
+                {
+                    return StatusCode(no.StatusCode, no.Errors[0]);
+                }
+                var schedule = await _context.Schedules.AsNoTracking().FirstAsync(s => s.CompanyId == companyId && s.ScheduleId == request.ShiftId);
+                if (!ShiftSnapshot.IsVisible(schedule.Status))
+                {
+                    return Conflict("Publish the shift before offering it.");
                 }
 
-                var start = schedule?.StartDate.ToLocalTime().ToString("g") ?? "(unknown)";
-                var end = schedule?.EndDate.ToLocalTime().ToString("g") ?? "(unknown)";
-                var subject = $"Open shift available {start} - {end}";
-                var message = $"A shift is open for replacement: {start} - {end}. Reply or open the app to accept.";
-                string? actionUrl = null; // could be set to deep link in future
-
-                // Resolve recipients (email/phone)
-                var targets = new List<(int personId, string? email, string? phone)>();
-                foreach (var pid in dto.PersonIds)
+                var actor = await _actingPerson.ResolveAsync(User, companyId);
+                var asked = dto.PersonIds.Distinct().ToList();
+                var offered = await _offers.OfferAsync(companyId, request, schedule, asked, actor);
+                var channel = string.IsNullOrWhiteSpace(dto.Channel) ? "push" : dto.Channel.Trim().ToLowerInvariant();
+                var reached = 0;
+                var errors = new List<string>();
+                var silent = new List<int>();
+                foreach (var personId in offered)
                 {
-                    var person = await _peopleService.Get(companyId, pid);
-                    targets.Add((pid, person?.Email, person?.PhoneNumber));
+                    var (wanted, _) = await _replacements.WouldGetAsync(companyId, schedule, personId);
+                    var span = WorkSpan.Of(wanted.StartDate, wanted.EndDate);
+                    if (channel == "push")
+                    {
+                        if (await _push.OfferShiftAsync(companyId, personId, span.Start)) reached++;
+                        else silent.Add(personId);
+                        continue;
+                    }
+
+                    var person = await _peopleService.Get(companyId, personId);
+                    var (subject, message) = _push.ShiftOfferMessage(person?.PreferredLanguage, span.Start, span.End);
+                    if (channel == "email") message = System.Net.WebUtility.HtmlEncode(message);
+                    var batch = await _notificationService.NotifyReplacementCandidates(companyId,
+                        new[] { (personId, person?.Email, person?.PhoneNumber) }, channel, subject, message, null);
+                    reached += batch.Succeeded;
+                    errors.AddRange(batch.Errors);
                 }
 
-                var batch = await _notificationService.NotifyReplacementCandidates(companyId, targets, dto.Channel ?? "push", subject, message, actionUrl);
-                _logger.LogInformation("Replacement notify completed. Attempted={Attempted} Succeeded={Succeeded}", batch.Attempted, batch.Succeeded);
-
-                return Ok(new { attempted = batch.Attempted, succeeded = batch.Succeeded, failed = batch.Failed, channel = dto.Channel, errors = batch.Errors });
+                var cannotAnswer = await _offers.CannotAnswerAsync(companyId, offered, silent);
+                return Ok(new { attempted = asked.Count, succeeded = reached, failed = offered.Count - reached, offered = offered.Count, channel, errors, cannotAnswer });
             }
             catch (Exception ex)
             {
@@ -168,8 +167,20 @@ namespace ShiftWork.Api.Controllers
             }
         }
 
+        /// <summary>Who was asked about this shift and what each one said.</summary>
+        [HttpGet("shift/{shiftId}/offers")]
+        [Authorize(Policy = "replacement-requests.answers")]
+        public async Task<ActionResult<ShiftOffersDto>> GetShiftOffers(string companyId, int shiftId) =>
+            await _offers.ForShiftAsync(companyId, shiftId);
+
+        /// <summary>Who said yes and waits for a manager, so that it is found without the notice.</summary>
+        [HttpGet("waiting")]
+        [Authorize(Policy = "replacement-requests.answers")]
+        public async Task<ActionResult<IEnumerable<WaitingOfferDto>>> GetWaitingOffers(string companyId) =>
+            Ok(await _offers.WaitingAsync(companyId));
+
         [HttpPost("{requestId}/accept")]
-        [Authorize(Policy = "replacement-requests.update")]
+        [Authorize(Policy = "replacement-requests.give")]
         [ProducesResponseType(200)]
         [ProducesResponseType(404)]
         [ProducesResponseType(409)]
@@ -184,10 +195,13 @@ namespace ShiftWork.Api.Controllers
                     return StatusCode(403, "Your account is not linked to this company.");
                 }
 
-                var result = await _replacements.AcceptAsync(companyId, requestId, dto.PersonId, dto.AcceptWarnings, actor);
+                // Setting the rules aside for oneself takes somebody who may edit the schedule.
+                var acceptWarnings = dto.AcceptWarnings && (dto.PersonId != actor.PersonId || await MayEditSchedulesAsync());
+                var result = await _replacements.AcceptAsync(companyId, requestId, dto.PersonId, acceptWarnings, actor, dto.Version);
                 if (result.Request == null)
                 {
-                    return StatusCode(result.StatusCode, new { message = result.Errors.FirstOrDefault(), errors = result.Errors, warnings = result.Warnings });
+                    var code = result.Errors.Contains(ReplacementService.ShiftChanged) ? "changed" : null;
+                    return StatusCode(result.StatusCode, new { code, message = result.Errors.FirstOrDefault(), errors = result.Errors, warnings = result.Warnings });
                 }
 
                 return Ok(_mapper.Map<ReplacementRequestDto>(result.Request));
@@ -198,6 +212,10 @@ namespace ShiftWork.Api.Controllers
                 return StatusCode(500, "An internal server error occurred.");
             }
         }
+
+        private async Task<bool> MayEditSchedulesAsync() =>
+            (await HttpContext.RequestServices.GetRequiredService<IAuthorizationService>()
+                .AuthorizeAsync(User, HttpContext, "schedules.update")).Succeeded;
 
         [HttpDelete("{requestId}")]
         [Authorize(Policy = "replacement-requests.delete")]

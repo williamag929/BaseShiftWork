@@ -52,7 +52,13 @@ import { addDays, startOfWeek } from '@/utils/hours';
 const api = apiClient as unknown as Record<'get' | 'post' | 'put' | 'patch' | 'delete', jest.Mock>;
 let answers: Record<string, any>;
 let client: QueryClient;
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const settle = async () => {
+  for (let quiet = 0, tries = 0; quiet < 2 && tries < 60; tries++) {
+    await tick();
+    quiet = client.isFetching() || client.isMutating() ? 0 : quiet + 1;
+  }
+};
 const show = async (el: ReactElement) => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   render(<QueryClientProvider client={client}>{el}</QueryClientProvider>);
