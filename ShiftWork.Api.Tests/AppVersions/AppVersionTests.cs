@@ -46,4 +46,12 @@ public class AppVersionTests
         var answer = await api.CreateClient().GetAsync("https://localhost" + route);
         Assert.Equal(expected, answer.StatusCode);
     }
+
+    [Fact]
+    public void AnAnswerIsNotKeptForLong()
+    {
+        var route = typeof(ShiftWork.Api.Controllers.AppVersionsController).GetMethod("Get")!;
+        var cache = (Microsoft.AspNetCore.Mvc.ResponseCacheAttribute)route.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.ResponseCacheAttribute), false).Single();
+        Assert.Equal(60, cache.Duration);
+    }
 }

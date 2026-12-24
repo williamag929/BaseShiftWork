@@ -60,11 +60,24 @@ public class AccountDeletionTests : IDisposable
             services.AddSingleton<Microsoft.Extensions.Hosting.IHostEnvironment>(new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Production" });
             services.AddScoped<IPlanService, PlanService>().AddScoped<IBillingService, BillingService>();
             services.AddScoped<IFileDeletions, FileDeletions>().AddScoped<IAccountDeletionService, AccountDeletionService>();
+            services.AddSingleton<MaintenanceSignal>().AddScoped<IAfterDeletion, AfterDeletion>();
         });
     }
 
     private IAccountDeletionService Sut => _w.Get<IAccountDeletionService>();
-    private async Task<int> Delete(Account account, string password = Password, string? code = null) => (await Sut.DeleteAsync(account.Id, password, code)).Status;
+    /// <summary>Deletes, and then does what the server does in the background.</summary>
+    private async Task<int> Delete(Account account, string password = Password, string? code = null)
+    {
+        var status = (await Sut.DeleteAsync(account.Id, password, code)).Status;
+        await Afterwards();
+        return status;
+    }
+
+    private async Task Afterwards()
+    {
+        using var later = _w.NewRequest();
+        await later.ServiceProvider.GetRequiredService<IAfterDeletion>().RunDueAsync();
+    }
     private async Task<DeletionPreview> Preview(Account account) => (DeletionPreview)(await Sut.PreviewAsync(account.Id)).Body!;
 
     /// <summary>Ana, employee 3 of company A, with a little of everything.</summary>
@@ -276,5 +289,210 @@ public class AccountDeletionTests : IDisposable
         Assert.Equal((502, "subscription_not_cancelled"), (result.Status, ((AccountError)result.Body!).Code));
         Assert.Contains(_w.Db.Users.AsNoTracking(), a => a.Id == ana.Id);
         Assert.Null(_w.Db.Companies.AsNoTracking().Single(c => c.CompanyId == "A").ClosedAt);
+    }
+
+    [PostgresFact]
+    public async Task FilesAndNotices_WaitForTheBackground_AndAreNotLost()
+    {
+        var ana = Ana();
+        Assert.Equal(204, (await Sut.DeleteAsync(ana.Id, Password, null)).Status);
+        Assert.Empty(_removed);
+        Assert.Empty(_notices.Told);
+        Assert.Equal(("A", "P30"), (_w.Db.PendingDepartureNotices.AsNoTracking().Single().CompanyId, _w.Db.PendingDepartureNotices.AsNoTracking().Single().Name));
+
+        await Afterwards();
+        Assert.Contains("shiftwork-photos/face-ana.jpg", _removed);
+        Assert.Single(_notices.Told);
+        Assert.Empty(_w.Db.PendingDepartureNotices.AsNoTracking().ToList());
+    }
+
+    [PostgresFact]
+    public async Task APunchBeingSavedAtThatMoment_IsNotMissed()
+    {
+        var ana = Ana();
+        using var tablet = _w.NewRequest();
+        var db = tablet.ServiceProvider.GetRequiredService<ShiftWorkContext>();
+        await using var held = await DevicePunches.LockAsync(db, "A", 30);
+        db.ShiftEvents.Add(new ShiftEvent { EventLogId = Guid.NewGuid(), CompanyId = "A", PersonId = 30, EventType = "clockin", EventDate = Monday, GeoLocation = Coordinates, CreatedAt = Monday });
+        await db.SaveChangesAsync();
+
+        var deleting = Task.Run(() => Sut.DeleteAsync(ana.Id, Password, null));
+        await Task.Delay(2000);
+        Assert.False(deleting.IsCompleted);
+        await held!.CommitAsync();
+
+        Assert.Equal(409, (await deleting).Status);
+    }
+
+    [PostgresFact]
+    public async Task APunchThatArrivesLater_KeepsItsHoursAndNothingElse()
+    {
+        var ana = Ana();
+        _w.Db.KioskQuestions.AddRange(
+            new KioskQuestion { KioskQuestionId = 1, CompanyId = "A", QuestionText = "Fit to work?", QuestionType = "yes_no" },
+            new KioskQuestion { KioskQuestionId = 2, CompanyId = "A", QuestionText = "Anything?", QuestionType = "text" });
+        _w.Db.SaveChanges();
+        Assert.Equal(204, await Delete(ana));
+
+        using var later = _w.NewRequest();
+        var db = later.ServiceProvider.GetRequiredService<ShiftWorkContext>();
+        var id = Guid.NewGuid();
+        db.ShiftEvents.Add(new ShiftEvent { EventLogId = id, CompanyId = "A", PersonId = 30, EventType = "clockin", EventDate = Monday, GeoLocation = Coordinates, KioskDevice = "Door", PhotoUrl = PunchPhoto + "?sig=1", CreatedAt = Monday });
+        await KioskAnswers.AddAsync(db, "A", id, new[] { new GivenAnswer(1, "No"), new GivenAnswer(2, "my back hurts") });
+        db.KioskRefusedPunches.Add(new KioskRefusedPunch { CompanyId = "A", PersonId = 30, EventLogId = Guid.NewGuid(), EventType = "clockout", EventDate = Monday, GeoLocation = Coordinates, KioskDevice = "Door", PhotoUrl = PunchPhoto, AnswersJson = """[{"KioskQuestionId":2,"AnswerText":"my back hurts"}]""", Tablet = "t", Reason = "inactive", RecordedAt = Monday });
+        await db.SaveChangesAsync();
+
+        var punch = _w.Db.ShiftEvents.AsNoTracking().Single(e => e.EventLogId == id);
+        Assert.Equal((Monday.Ticks, "clockin"), (punch.EventDate.Ticks, punch.EventType));
+        Assert.All(new[] { punch.GeoLocation, punch.KioskDevice, punch.PhotoUrl }, Assert.Null);
+        var refused = _w.Db.KioskRefusedPunches.AsNoTracking().Single();
+        Assert.All(new[] { refused.GeoLocation, refused.KioskDevice, refused.PhotoUrl }, Assert.Null);
+        Assert.DoesNotContain("back hurts", refused.AnswersJson);
+        Assert.Equal(new[] { "No", KioskAnswers.Erased }, _w.Db.KioskAnswers.AsNoTracking().OrderBy(a => a.KioskQuestionId).Select(a => a.AnswerText).ToList());
+
+        await Afterwards();
+        Assert.Contains("shiftwork-photos/punch-ana.jpg", _removed);
+        Assert.Empty(_w.Db.PendingFileDeletions.AsNoTracking().ToList());
+    }
+
+    [PostgresFact]
+    public async Task ALatePunchNamingSomebodyElsesPhoto_DoesNotRemoveIt()
+    {
+        var ana = Ana();
+        const string theirs = "https://shiftwork-photos.s3.us-east-1.amazonaws.com/luis.jpg";
+        _w.Person(31, "A", "luis@x.com").PhotoUrl = theirs;
+        _w.Db.SaveChanges();
+        Assert.Equal(204, await Delete(ana));
+        Punch(30, "clockin", Monday, theirs);
+        await Afterwards();
+        Assert.DoesNotContain("shiftwork-photos/luis.jpg", _removed);
+        Assert.Empty(_w.Db.PendingFileDeletions.AsNoTracking().ToList());
+    }
+
+    [PostgresFact]
+    public async Task APhotoReplacedBefore_IsRemovedToo()
+    {
+        var ana = Ana();
+        const string old = "https://shiftwork-photos.s3.us-east-1.amazonaws.com/old-face.jpg";
+        _w.Db.AuditHistories.Add(new AuditHistory { Id = Guid.NewGuid(), CompanyId = "A", EntityName = "Person", EntityId = "30", ActionType = "Updated", ActionDate = Monday, UserId = "u", FieldName = "PhotoUrl", OldValue = old, NewValue = Face });
+        _w.Db.SaveChanges();
+        Assert.Equal(204, await Delete(ana));
+        Assert.Contains("shiftwork-photos/old-face.jpg", _removed);
+    }
+
+    [PostgresFact]
+    public async Task APhotoAnotherCompanyShows_IsNotRemoved()
+    {
+        var ana = Ana();
+        _w.Person(50, "B", "sam@x.com").PhotoUrl = Face;
+        _w.Db.SaveChanges();
+        Assert.Equal(204, await Delete(ana));
+        Assert.DoesNotContain("shiftwork-photos/face-ana.jpg", _removed);
+    }
+
+    private Guid History(string company, string entity, string id, string? field, string? old, string? metadata = null)
+    {
+        var row = new AuditHistory { Id = Guid.NewGuid(), CompanyId = company, EntityName = entity, EntityId = id, ActionType = "Updated", ActionDate = Monday, UserId = "boss", FieldName = field, OldValue = old, Metadata = metadata };
+        _w.Db.AuditHistories.Add(row);
+        _w.Db.SaveChanges();
+        return row.Id;
+    }
+
+    private AuditHistory Row(Guid id) => _w.Db.AuditHistories.AsNoTracking().Single(a => a.Id == id);
+
+    [PostgresFact]
+    public async Task ACompanyNeverJoined_KeepsItsHistory()
+    {
+        var ana = Ana();
+        var theirs = History("B", "Schedule", "1", "Notes", $"ask {Email}");
+        Assert.Equal(204, await Delete(ana));
+        Assert.Equal($"ask {Email}", Row(theirs).OldValue);
+    }
+
+    [PostgresFact]
+    public async Task AnAddressNeverConfirmed_ErasesNothingByItself()
+    {
+        var account = _w.Account(Email, confirmed: false);
+        _w.Person(30, "A", Email, account: account.Id);
+        _w.Person(32, "A", Email);
+        _w.Db.Invitations.Add(new Invitation { InvitationId = Guid.NewGuid(), CompanyId = "B", PersonId = 99, Email = Email, Hash = "h1", CreatedAt = Monday, ExpiresAt = Monday.AddYears(1) });
+        _w.Db.SignInEvents.Add(new SignInEvent { Email = Email, Result = "unknown", Device = "Pixel", At = Monday });
+        _w.Db.SaveChanges();
+        var history = History("A", "Schedule", "1", "Notes", $"ask {Email}");
+
+        Assert.Equal(204, await Delete(account));
+
+        Assert.Single(_w.Db.Invitations.AsNoTracking().ToList());
+        Assert.Equal(Email, _w.Db.SignInEvents.AsNoTracking().Single().Email);
+        Assert.Equal(Email, _w.Db.Persons.AsNoTracking().Single(p => p.PersonId == 32).Email);
+        Assert.Equal($"ask {Email}", Row(history).OldValue);
+    }
+
+    [PostgresFact]
+    public async Task TheHistoryOfSomebodyElsesRecord_IsNotChanged()
+    {
+        var ana = Ana();
+        _w.Person(31, "A", "luis@x.com");
+        // Luis's address was typed as hers once.
+        var changed = History("A", "Person", "31", "Email", Email);
+        var created = History("A", "Person", "31", null, null, $$"""{"Name":"P31","Email":"{{Email}}","Address":"5 Elm"}""");
+        Assert.Equal(204, await Delete(ana));
+        Assert.Equal(Email, Row(changed).OldValue);
+        Assert.Contains("5 Elm", Row(created).Metadata);
+        Assert.Contains(Email, Row(created).Metadata);
+    }
+
+    [PostgresFact]
+    public async Task AnUnlinkedRecordWithTheSameAddress_IsErasedInTheirOwnCompanies()
+    {
+        var ana = Ana();
+        _w.Person(32, "A", Email).PhoneNumber = Phone;
+        _w.Person(52, "B", Email);
+        _w.Db.SaveChanges();
+        Assert.Equal(204, await Delete(ana));
+        var same = _w.Db.Persons.AsNoTracking().Single(p => p.PersonId == 32);
+        Assert.Equal(("", "Inactive"), (same.Email, same.Status));
+        Assert.Null(same.PhoneNumber);
+        Assert.Equal(Email, _w.Db.Persons.AsNoTracking().Single(p => p.PersonId == 52).Email);
+    }
+
+    [PostgresFact]
+    public async Task TheirOwnUnlinkedRecord_IsNotSomebodyElseInTheCompany()
+    {
+        var ana = _w.Account(Email);
+        _w.User("ana", "A", Email, Admin, ana.Id);
+        _w.Person(32, "A", Email);
+        var preview = await Preview(ana);
+        Assert.Empty(preview.Blockers);
+        Assert.Equal(new[] { "Techos Peña" }, preview.ClosingCompanies);
+    }
+
+    [PostgresFact]
+    public async Task AnswersInTheirOwnWords_AreErased_AndYesOrNoStays()
+    {
+        var ana = Ana();
+        var punch = Punch(30, "clockout", Monday);
+        _w.Db.KioskQuestions.AddRange(
+            new KioskQuestion { KioskQuestionId = 1, CompanyId = "A", QuestionText = "Fit?", QuestionType = "yes_no" },
+            new KioskQuestion { KioskQuestionId = 2, CompanyId = "A", QuestionText = "Anything?", QuestionType = "text" },
+            new KioskQuestion { KioskQuestionId = 3, CompanyId = "A", QuestionText = "Where?", QuestionType = "multiple_choice", OptionsJson = """["Roof","Yard"]""" });
+        _w.Db.KioskAnswers.AddRange(
+            new KioskAnswer { ShiftEventId = punch, KioskQuestionId = 1, AnswerText = "Yes" },
+            new KioskAnswer { ShiftEventId = punch, KioskQuestionId = 2, AnswerText = "migraine again" },
+            new KioskAnswer { ShiftEventId = punch, KioskQuestionId = 3, AnswerText = "Roof" });
+        _w.Db.SaveChanges();
+        Assert.Equal(204, await Delete(ana));
+        Assert.Equal(new[] { "Yes", KioskAnswers.Erased, "Roof" }, _w.Db.KioskAnswers.AsNoTracking().OrderBy(a => a.KioskQuestionId).Select(a => a.AnswerText).ToList());
+    }
+
+    [PostgresFact]
+    public async Task AnAddressInSomebodyElsesApprovalNote_BecomesTheName()
+    {
+        var ana = Ana();
+        _w.Person(31, "A", "luis@x.com");
+        _w.Db.TimeOffRequests.Add(new TimeOffRequest { TimeOffRequestId = 9, CompanyId = "A", PersonId = 31, Status = "Cancelled", ApprovalNotes = $"↩ {Email}, 2027-01-20: came to work", StartDate = Monday, EndDate = Monday });
+        _w.Db.SaveChanges();
+        Assert.Equal(204, await Delete(ana));
+        Assert.Equal("↩ P30, 2027-01-20: came to work", _w.Db.TimeOffRequests.AsNoTracking().Single().ApprovalNotes);
     }
 }

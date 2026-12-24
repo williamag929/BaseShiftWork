@@ -100,6 +100,19 @@ public class ErrorReportTests : IDisposable
     }
 
     [PostgresFact]
+    public async Task OneAddressCannotUseUpTheDay()
+    {
+        var perAddress = new ErrorRowsPerAddress(_clock);
+        var sut = new ErrorReportService(_db, _alerts, _clock, perAddress);
+        for (var i = 0; i < ErrorRowsPerAddress.RowsPerDay + 5; i++) await sut.RecordAsync(Report($"error {new string('a', i + 1)}"), null, "10.0.0.1");
+        Assert.Equal(ErrorRowsPerAddress.RowsPerDay, _db.ErrorReports.Count());
+        await sut.RecordAsync(Report("from another place"), null, "10.0.0.2");
+        Assert.Equal(ErrorRowsPerAddress.RowsPerDay + 1, _db.ErrorReports.Count());
+        await sut.RecordAsync(Report("error a"), null, "10.0.0.1"); // a repeat is still counted
+        Assert.Equal(2, _db.ErrorReports.AsNoTracking().Single(r => r.Message == "error a").Count);
+    }
+
+    [PostgresFact]
     public async Task ADayHasALimitOfRows()
     {
         _db.ErrorReports.AddRange(Enumerable.Range(0, ErrorReportService.RowsPerDay).Select(i => new ErrorReport
