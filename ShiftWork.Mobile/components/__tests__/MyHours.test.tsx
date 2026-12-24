@@ -84,7 +84,7 @@ describe('my hours', () => {
     await show();
 
     expect(api.get).toHaveBeenCalledWith('/api/companies/1/my-hours');
-    expect(screen.getByLabelText('Trabajadas, sin las pausas: 18,5')).toBeTruthy();
+    expect(screen.getByLabelText('Trabajadas, ya sin descansos: 18,5')).toBeTruthy();
     expect(screen.getByLabelText('Aprobadas: 8,5')).toBeTruthy();
     expect(screen.getByLabelText('Esperando aprobación: 10')).toBeTruthy();
     expect(screen.getByLabelText('Normales: 17')).toBeTruthy();
@@ -97,7 +97,7 @@ describe('my hours', () => {
     ['Aprobado', 'Esperando aprobación', 'Hay algo que corregir', 'No se paga', 'Trabajando ahora']
       .forEach((words) => expect(screen.getAllByText(words).length).toBeGreaterThan(0));
     expect(screen.getByText('Falta la salida')).toBeTruthy();
-    expect(screen.getByText('Sin 30 min de pausa. Extra: 1,5 h')).toBeTruthy();
+    expect(screen.getByText('Se descontaron 30 min de descanso. Extra: 1,5 h')).toBeTruthy();
     expect(screen.getByText('Las horas de hoy se suman cuando marques la salida.')).toBeTruthy();
     expect(screen.queryByText(/undefined|NaN|Bea/)).toBeNull();
   });
@@ -105,9 +105,9 @@ describe('my hours', () => {
   it('changes between this week and the two pay periods', async () => {
     await show();
 
-    await press('Este período de pago');
-    expect(screen.getByLabelText('Trabajadas, sin las pausas: 41,25')).toBeTruthy();
-    await press('El período anterior');
+    await press('Este período');
+    expect(screen.getByLabelText('Trabajadas, ya sin descansos: 41,25')).toBeTruthy();
+    await press('Anterior');
     expect(screen.getByText('No hay horas en estos días.')).toBeTruthy();
   });
 
@@ -127,7 +127,26 @@ describe('my hours', () => {
     await show();
 
     expect(screen.getByText(/^Sin conexión\. Lo último que se supo, del /)).toBeTruthy();
-    expect(screen.getByLabelText('Trabajadas, sin las pausas: 18,5')).toBeTruthy();
+    expect(screen.getByLabelText('Trabajadas, ya sin descansos: 18,5')).toBeTruthy();
+  });
+
+  it('names the three periods in full to whoever listens to the screen', async () => {
+    await show();
+
+    ['Esta semana', 'Este período de pago', 'El período anterior'].forEach((name) => expect(screen.getByLabelText(name)).toBeTruthy());
+  });
+
+  it('does not call a failing server a missing connection', async () => {
+    await show();
+    client.clear();
+    screen.unmount();
+    api.get.mockRejectedValue({ statusCode: 503, message: 'unavailable' });
+
+    await show();
+
+    expect(screen.getByText(/^No se pudieron actualizar las horas\. Lo último que se supo, del /)).toBeTruthy();
+    expect(screen.queryByText(/Sin conexión/)).toBeNull();
+    expect(screen.getByLabelText('Trabajadas, ya sin descansos: 18,5')).toBeTruthy();
   });
 
   it('does not show old hours when the server refuses', async () => {
@@ -139,7 +158,7 @@ describe('my hours', () => {
     await show();
 
     expect(screen.getByText('No se pudieron leer tus horas.')).toBeTruthy();
-    expect(screen.queryByLabelText('Trabajadas, sin las pausas: 18,5')).toBeNull();
+    expect(screen.queryByLabelText('Trabajadas, ya sin descansos: 18,5')).toBeNull();
   });
 
   it('keeps nothing once the person signs out', async () => {

@@ -282,7 +282,7 @@ describe('ask', () => {
     mockParams = { q: '¿Cuántas horas llevo?' };
     await show(<AskScreen />);
     expect(screen.getByText('17,5 horas esta semana')).toBeTruthy();
-    expect(screen.getByText('Sin las pausas. Aprobadas: 8,5. Esperando: 9.')).toBeTruthy();
+    expect(screen.getByText('Ya sin descansos. Aprobadas: 8,5. Esperando: 9.')).toBeTruthy();
     await press('Ver mis horas');
     expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/my-hours');
   });
