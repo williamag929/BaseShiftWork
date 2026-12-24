@@ -20,7 +20,10 @@ public sealed class WorkedTimeWorld : IDisposable
         .Options;
 
     public ShiftWorkContext Db { get; }
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2027, 2, 1, 12, 0, 0, TimeSpan.Zero));
+    public FakeTimeProvider Clock { get; private set; } = new(new DateTimeOffset(2027, 2, 1, 12, 0, 0, TimeSpan.Zero));
+
+    /// <summary>A fake clock does not go back, so an earlier "now" is a new one.</summary>
+    public void NowIs(DateTime utc) => Clock = new FakeTimeProvider(new DateTimeOffset(utc, TimeSpan.Zero));
 
     public WorkedTimeWorld()
     {

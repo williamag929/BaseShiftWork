@@ -62,7 +62,7 @@ public class PayrollExportServiceTests : IDisposable
     [Fact]
     public async Task ADayStillBeingWorked_IsLeftOutAsOpen()
     {
-        _w.Clock.SetUtcNow(new DateTimeOffset(Utc(1, 8, 12), TimeSpan.Zero));
+        _w.NowIs(Utc(1, 8, 12));
         _w.Punch(Ana, "clockin", Utc(1, 8, 8), SiteA);
 
         var file = await Build();

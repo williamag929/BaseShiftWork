@@ -18,7 +18,7 @@ public class MyHoursServiceTests : IDisposable
         _w.Person(6, "Bo");
         _w.Db.Persons.Local.Single(p => p.PersonId == Ana).EmployeeNumber = "00123";
         // Friday 15 January 2027, noon in New York. Weeks start on Sunday; pay periods are weekly.
-        _w.Clock.SetUtcNow(new DateTimeOffset(Utc(1, 15, 12), TimeSpan.Zero));
+        _w.NowIs(Utc(1, 15, 12));
         _w.Db.CompanySettings.Single().PayrollPeriod = "Weekly";
         _w.Db.SaveChanges();
     }
