@@ -23,6 +23,10 @@
     "title": "Time Off Not Approved",
     "body": "Your time off from {{start}} to {{end}} was not approved"
   },
+  "time_off_undone": {
+    "title": "Your time off is no longer approved",
+    "body": "The approval of your time off from {{start}} to {{end}} was undone"
+  },
   "bulletin_posted": {
     "title": "{{title}}",
     "body": "New {{type}} bulletin posted"

@@ -14,6 +14,8 @@ namespace ShiftWork.Api.Services
         Task<decimal> GetBalance(string companyId, int personId, DateTime? asOf = null);
         Task EnsureAccruedUpTo(string companyId, int personId, DateTime asOf);
         Task<(decimal before, decimal after)> ApplyTimeOff(string companyId, int personId, decimal hours, string reason);
+        /// <summary>Gives back what a time off request took. Nothing if it took none or it was already returned.</summary>
+        Task ReturnTimeOff(string companyId, int personId, int timeOffRequestId);
         Task ConfigurePersonPto(string companyId, int personId, decimal? accrualPerMonth, decimal? startingBalance, DateTime? startDate);
     }
 
@@ -31,10 +33,12 @@ namespace ShiftWork.Api.Services
         public async Task<decimal> GetBalance(string companyId, int personId, DateTime? asOf = null)
         {
             var date = asOf ?? DateTime.UtcNow;
+            // A row written a moment after another one today is dated just after it, maybe just after "now".
+            var until = asOf ?? DateTime.UtcNow.Date.AddDays(1).AddTicks(-10);
             await EnsureAccruedUpTo(companyId, personId, date);
 
             var balance = await _context.PTOLedgers
-                .Where(l => l.CompanyId == companyId && l.PersonId == personId && l.EntryDate <= date)
+                .Where(l => l.CompanyId == companyId && l.PersonId == personId && l.EntryDate <= until)
                 .OrderBy(l => l.EntryDate)
                 .Select(l => (decimal?)l.BalanceAfter)
                 .LastOrDefaultAsync();
@@ -75,11 +79,13 @@ namespace ShiftWork.Api.Services
                     {
                         CompanyId = companyId,
                         PersonId = personId,
-                        EntryDate = monthCursor.AddDays(1).AddSeconds(-1), // end of month-ish
+                        EntryDate = await AfterTheLatest(companyId, personId, monthCursor),
                         HoursChange = rate,
                         Reason = label,
                         BalanceAfter = currentBalance
                     });
+                    // One month at a time, so the next one is dated after this one.
+                    await _context.SaveChangesAsync();
                 }
 
                 monthCursor = monthCursor.AddMonths(1);
@@ -98,13 +104,46 @@ namespace ShiftWork.Api.Services
             {
                 CompanyId = companyId,
                 PersonId = personId,
-                EntryDate = DateTime.UtcNow,
+                EntryDate = await AfterTheLatest(companyId, personId, DateTime.UtcNow),
                 HoursChange = -hours,
                 Reason = reason,
                 BalanceAfter = after
             });
             await _context.SaveChangesAsync();
             return (before, after);
+        }
+
+        public async Task ReturnTimeOff(string companyId, int personId, int timeOffRequestId)
+        {
+            var taken = $"TimeOff #{timeOffRequestId} (";
+            var returned = $"TimeOff #{timeOffRequestId} undone";
+            var rows = await _context.PTOLedgers.AsNoTracking()
+                .Where(l => l.CompanyId == companyId && l.PersonId == personId && (l.Reason.StartsWith(taken) || l.Reason == returned))
+                .ToListAsync();
+            var hours = -rows.Sum(l => l.HoursChange);
+            if (hours <= 0) return;
+
+            await EnsureAccruedUpTo(companyId, personId, DateTime.UtcNow);
+            _context.PTOLedgers.Add(new PTOLedger
+            {
+                CompanyId = companyId,
+                PersonId = personId,
+                EntryDate = await AfterTheLatest(companyId, personId, DateTime.UtcNow),
+                HoursChange = hours,
+                Reason = returned,
+                BalanceAfter = await GetLatestBalanceInternal(companyId, personId) + hours
+            });
+            await _context.SaveChangesAsync();
+        }
+
+        /// <summary>The balance is the one on the latest row, so a new row is never dated before an earlier one of the same day.</summary>
+        private async Task<DateTime> AfterTheLatest(string companyId, int personId, DateTime wanted)
+        {
+            var tomorrow = DateTime.UtcNow.Date.AddDays(1);
+            var latest = await _context.PTOLedgers
+                .Where(l => l.CompanyId == companyId && l.PersonId == personId && l.EntryDate < tomorrow)
+                .MaxAsync(l => (DateTime?)l.EntryDate);
+            return latest >= wanted ? latest.Value.AddMilliseconds(1) : wanted;
         }
 
         public async Task ConfigurePersonPto(string companyId, int personId, decimal? accrualPerMonth, decimal? startingBalance, DateTime? startDate)

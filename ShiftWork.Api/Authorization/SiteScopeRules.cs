@@ -193,6 +193,7 @@ namespace ShiftWork.Api.Authorization
             ["TimeOffRequests.CreateTimeOffRequest"] = c => c.RunIf(c.Scope.SeesPerson(c.Required<CreateTimeOffRequestDto>("dto").PersonId)),
             ["TimeOffRequests.ApproveTimeOffRequest"] = async c => await c.RunIf(await SeesTimeOff(c, c.Required<int>("requestId"))),
             ["TimeOffRequests.CancelTimeOffRequest"] = async c => await c.RunIf(await SeesTimeOff(c, c.Required<int>("requestId"))),
+            ["TimeOffRequests.UndoTimeOffRequest"] = async c => await c.RunIf(await SeesTimeOff(c, c.Required<int>("requestId"))),
             ["Pto.GetBalance"] = async c =>
             {
                 var person = c.Required<int>("personId");
@@ -427,7 +428,7 @@ namespace ShiftWork.Api.Authorization
             var all = found.ToList();
             var here = await HereNow(c, all.Select(x => x.PersonId));
             foreach (var x in all.Where(x => !here.Contains(x.PersonId)))
-                (x.Reason, x.ApprovalNotes, x.PtoBalanceBefore, x.PtoBalanceAfter) = (null, null, null, null);
+                (x.Reason, x.ApprovalNotes, x.PtoBalanceBefore, x.PtoBalanceAfter, x.PtoBalanceNow) = (null, null, null, null, null);
             return all;
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -10,6 +11,11 @@ using ShiftWork.Api.Models;
 namespace ShiftWork.Api.Services
 {
     public record TimeOffDecision(TimeOffRequest? Request, int StatusCode, string? Error);
+
+    /// <summary>A shift the person had on those days that is now somebody else's.</summary>
+    public record GivenAwayShift(DateTime Start, string PersonName);
+
+    public record TimeOffUndo(TimeOffRequest? Request, int StatusCode, string? Error, IReadOnlyList<GivenAwayShift> GivenAway);
 
     public readonly record struct TimeOffWindow(DateTime Start, DateTime End)
     {
@@ -31,6 +37,15 @@ namespace ShiftWork.Api.Services
         Task<bool> OverlapsApprovedAsync(TimeOffRequest request);
 
         Task<TimeOffDecision> DecideAsync(string companyId, int requestId, bool approve, string? notes, ActingPerson actor);
+
+        /// <summary>Cancels a request still waiting. Somebody else's takes the permission to decide.</summary>
+        Task<TimeOffDecision> CancelAsync(string companyId, int requestId, ActingPerson actor, bool mayDecide);
+
+        /// <summary>Takes back an approval: the request is cancelled and its hours returned. Shifts are not moved.</summary>
+        Task<TimeOffUndo> UndoAsync(string companyId, int requestId, string? reason, ActingPerson actor, SiteScope sites);
+
+        /// <summary>Today's PTO balance of the people whose pending request would use it.</summary>
+        Task<IReadOnlyDictionary<int, decimal>> PendingBalancesAsync(string companyId, IEnumerable<TimeOffRequest> requests);
     }
 
     public class TimeOffDecisionService : ITimeOffDecisionService
@@ -158,6 +173,118 @@ namespace ShiftWork.Api.Services
                 _context.ChangeTracker.Clear();
                 return new TimeOffDecision(null, 500, "The decision wasn't saved. Try again.");
             }
+        }
+
+        public async Task<TimeOffDecision> CancelAsync(string companyId, int requestId, ActingPerson actor, bool mayDecide)
+        {
+            var request = await _context.TimeOffRequests
+                .FirstOrDefaultAsync(t => t.CompanyId == companyId && t.TimeOffRequestId == requestId);
+            if (request == null) return new TimeOffDecision(null, 404, "Time off request not found.");
+            if (actor.PersonId != request.PersonId && !mayDecide) return new TimeOffDecision(null, 403, "Only who decides time off can cancel somebody else's request.");
+            if (request.Status != "Pending") return new TimeOffDecision(null, 409, $"Request is already {request.Status}");
+
+            request.Status = "Cancelled";
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _context.ChangeTracker.Clear();
+                return new TimeOffDecision(null, 409, "Someone else already decided this request.");
+            }
+            return new TimeOffDecision(request, 204, null);
+        }
+
+        public async Task<TimeOffUndo> UndoAsync(string companyId, int requestId, string? reason, ActingPerson actor, SiteScope sites)
+        {
+            TimeOffUndo Refused(int status, string error) => new(null, status, error, Array.Empty<GivenAwayShift>());
+
+            var request = await _context.TimeOffRequests
+                .FirstOrDefaultAsync(t => t.CompanyId == companyId && t.TimeOffRequestId == requestId);
+            if (request == null) return Refused(404, "Time off request not found.");
+            if (request.Status != "Approved") return Refused(409, $"Request is {request.Status}, not Approved.");
+
+            try
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+
+                var who = actor.PersonId is { } personId
+                    ? await _context.Persons.Where(p => p.CompanyId == companyId && p.PersonId == personId).Select(p => p.Name).FirstOrDefaultAsync()
+                    : await _context.CompanyUsers.Where(u => u.CompanyId == companyId && u.CompanyUserId == actor.CompanyUserId).Select(u => u.Email).FirstOrDefaultAsync();
+                var note = $"\u21a9 {who}, {_time.GetUtcNow():yyyy-MM-dd}" + (string.IsNullOrWhiteSpace(reason) ? "" : $": {reason.Trim()}");
+                request.ApprovalNotes = string.IsNullOrWhiteSpace(request.ApprovalNotes) ? note : $"{request.ApprovalNotes}\n{note}";
+                request.Status = "Cancelled";
+                // Saved first: a second undo at the same moment stops here, before any hours move.
+                await _context.SaveChangesAsync();
+
+                await _pto.ReturnTimeOff(companyId, request.PersonId, requestId);
+
+                var mark = $"\"timeOffRequestId\":{requestId}}}";
+                _context.ShiftEvents.RemoveRange(await _context.ShiftEvents
+                    .Where(e => e.CompanyId == companyId && e.PersonId == request.PersonId && e.EventType == "timeoff" && e.EventObject != null && e.EventObject.Contains(mark))
+                    .ToListAsync());
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _context.ChangeTracker.Clear();
+                return Refused(409, "Someone else already changed this request.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "The approval of time off request {RequestId} was not undone; nothing was saved.", requestId);
+                _context.ChangeTracker.Clear();
+                return Refused(500, "The change wasn't saved. Try again.");
+            }
+
+            return new TimeOffUndo(request, 200, null, await GivenAwayAsync(companyId, request, sites));
+        }
+
+        /// <summary>Read from the history of changes, so a shift deleted and made again for somebody else is not seen.</summary>
+        private async Task<IReadOnlyList<GivenAwayShift>> GivenAwayAsync(string companyId, TimeOffRequest request, SiteScope sites)
+        {
+            var was = request.PersonId.ToString();
+            var since = request.ApprovedAt ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
+            var moved = await _context.AuditHistories.AsNoTracking()
+                .Where(a => a.CompanyId == companyId && a.FieldName == "PersonId" && a.OldValue == was && a.ActionDate >= since
+                    && (a.EntityName == "Schedule" || a.EntityName == "ScheduleShift"))
+                .Select(a => new { a.EntityName, a.EntityId }).ToListAsync();
+            if (moved.Count == 0) return Array.Empty<GivenAwayShift>();
+
+            List<int> Ids(string entity) => moved.Where(m => m.EntityName == entity)
+                .Select(m => int.TryParse(m.EntityId, out var id) ? id : 0).Distinct().ToList();
+            var scheduleIds = Ids("Schedule");
+            var shiftIds = Ids("ScheduleShift");
+
+            var window = Window(request, await _companyZone.GetAsync(companyId));
+            var schedules = await _context.Schedules.AsNoTracking()
+                .Where(s => s.CompanyId == companyId && scheduleIds.Contains(s.ScheduleId) && s.StartDate < window.End && s.EndDate > window.Start)
+                .Select(s => new { s.PersonId, s.StartDate, s.LocationId, s.Status }).ToListAsync();
+            var shifts = await _context.ScheduleShifts.AsNoTracking()
+                .Where(s => s.CompanyId == companyId && shiftIds.Contains(s.ScheduleShiftId) && s.StartDate < window.End && s.EndDate > window.Start)
+                .Select(s => new { s.PersonId, s.StartDate, s.LocationId, s.Status }).ToListAsync();
+
+            var now = schedules.Select(s => (PersonId: int.TryParse(s.PersonId, out var id) ? id : 0, s.StartDate, LocationId: (int?)s.LocationId, s.Status))
+                .Concat(shifts.Select(s => (s.PersonId, s.StartDate, LocationId: (int?)s.LocationId, s.Status)))
+                .Where(s => s.PersonId != request.PersonId && sites.Sees(s.LocationId))
+                .Where(s => s.Status?.ToLowerInvariant() is not ("void" or "voided" or "cancelled"))
+                .GroupBy(s => (s.PersonId, s.StartDate)).Select(g => g.Key).OrderBy(s => s.StartDate).ToList();
+
+            var holders = now.Select(s => s.PersonId).Distinct().ToList();
+            var names = await _context.Persons.Where(p => p.CompanyId == companyId && holders.Contains(p.PersonId))
+                .ToDictionaryAsync(p => p.PersonId, p => p.Name);
+            return now.Where(s => names.ContainsKey(s.PersonId)).Select(s => new GivenAwayShift(s.StartDate, names[s.PersonId])).ToList();
+        }
+
+        public async Task<IReadOnlyDictionary<int, decimal>> PendingBalancesAsync(string companyId, IEnumerable<TimeOffRequest> requests)
+        {
+            var balances = new Dictionary<int, decimal>();
+            foreach (var personId in requests.Where(r => r.Status == "Pending" && UsesPto(r.Type)).Select(r => r.PersonId).Distinct())
+                balances[personId] = await _pto.GetBalance(companyId, personId);
+            return balances;
         }
 
         private static bool UsesPto(string type) =>

@@ -386,6 +386,15 @@ public class PushNotificationService
     }
 
     /// <summary>
+    /// Tell the person that time off they had approved no longer is.
+    /// </summary>
+    public async Task NotifyTimeOffUndoneAsync(string companyId, int personId, DateTime firstDay, DateTime lastDay)
+    {
+        if ((await SettingsAsync(companyId))?.NotifyOnTimeOffApproval == false) return;
+        await TellPersonAsync(companyId, personId, "time_off_undone", lang => Range(firstDay, lastDay, lang), "time_off_undone");
+    }
+
+    /// <summary>
     /// Offer an open shift to someone. False when it didn't reach their phone.
     /// </summary>
     public Task<bool> OfferShiftAsync(string companyId, int personId, DateTime start) =>
