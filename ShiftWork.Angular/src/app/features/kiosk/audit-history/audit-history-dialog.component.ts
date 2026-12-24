@@ -1,4 +1,5 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { dayTime } from 'src/app/shared/times';
+import { Component, Inject, OnInit, inject, LOCALE_ID } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +16,7 @@ import {
 } from 'src/app/core/models/audit-history.model';
 import { AuditHistoryTimelineComponent } from './audit-history-timeline.component';
 import { AuditHistoryFiltersComponent, AuditFilterParams } from './audit-history-filters.component';
+import { auditEntityLabel } from './audit-labels';
 
 export interface AuditHistoryDialogData {
   entityName: string;
@@ -46,16 +48,16 @@ export interface AuditHistoryDialogData {
       <div class="dialog-header">
         <h2 mat-dialog-title>
           <mat-icon>history</mat-icon>
-          Audit History - {{ data.entityDisplayName }}
+          <ng-container i18n="@@audit.title">Change history: {{ data.entityDisplayName // i18n(ph="name") }}</ng-container>
         </h2>
-        <p class="subheader">Entity: {{ data.entityName }}</p>
+        <p class="subheader">{{ entityLabel }}</p>
       </div>
 
       <mat-dialog-content class="dialog-content">
         <!-- Tabs for different history views -->
         <mat-tab-group>
           <!-- Entity Changes Tab -->
-          <mat-tab label="Entity Changes">
+          <mat-tab i18n-label="@@audit_history_dialog.entity_changes" label="Entity Changes">
             <div class="tab-content">
               <app-audit-history-filters
                 [showEntityTypeFilter]="false"
@@ -64,7 +66,7 @@ export interface AuditHistoryDialogData {
 
               <div *ngIf="loading" class="loading-spinner">
                 <mat-spinner diameter="40"></mat-spinner>
-                <p>Loading audit history...</p>
+                <p i18n="@@audit_history_dialog.loading_audit_history">Loading audit history...</p>
               </div>
 
               <app-audit-history-timeline
@@ -82,7 +84,7 @@ export interface AuditHistoryDialogData {
 
               <div *ngIf="!loading && totalRecords === 0" class="empty-state">
                 <mat-icon>history</mat-icon>
-                <p>No changes found for this {{ data.entityName }}</p>
+                <p i18n="@@audit.none">No changes found</p>
               </div>
             </div>
           </mat-tab>
@@ -90,7 +92,7 @@ export interface AuditHistoryDialogData {
           <!-- Related Changes Tab (for employees: shifts and schedules) -->
           <mat-tab
             *ngIf="showRelatedEntities"
-            label="Related Changes (Shifts & Schedules)"
+            i18n-label="@@audit_history_dialog.related_changes_shifts_schedules" label="Related Changes (Shifts & Schedules)"
           >
             <div class="tab-content">
               <app-audit-history-filters
@@ -100,7 +102,7 @@ export interface AuditHistoryDialogData {
 
               <div *ngIf="loadingRelated" class="loading-spinner">
                 <mat-spinner diameter="40"></mat-spinner>
-                <p>Loading related audit history...</p>
+                <p i18n="@@audit_history_dialog.loading_related_audit_history">Loading related audit history...</p>
               </div>
 
               <app-audit-history-timeline
@@ -110,38 +112,38 @@ export interface AuditHistoryDialogData {
 
               <div *ngIf="!loadingRelated && relatedAuditHistory.length === 0" class="empty-state">
                 <mat-icon>history</mat-icon>
-                <p>No related changes found</p>
+                <p i18n="@@audit_history_dialog.no_related_changes_found">No related changes found</p>
               </div>
             </div>
           </mat-tab>
 
           <!-- Summary Tab -->
-          <mat-tab label="Summary">
+          <mat-tab i18n-label="@@audit_history_dialog.summary" label="Summary">
             <div class="tab-content">
               <div class="summary-section">
-                <h3>Change Statistics</h3>
+                <h3 i18n="@@audit_history_dialog.change_statistics">Change Statistics</h3>
                 <div class="stats-grid">
                   <div class="stat-card">
-                    <div class="stat-label">Total Changes</div>
+                    <div i18n="@@audit_history_dialog.total_changes" class="stat-label">Total Changes</div>
                     <div class="stat-value">{{ totalRecords }}</div>
                   </div>
                   <div class="stat-card">
-                    <div class="stat-label">Created</div>
+                    <div i18n="@@audit_history_dialog.created" class="stat-label">Created</div>
                     <div class="stat-value created">{{ countActionType('Created') }}</div>
                   </div>
                   <div class="stat-card">
-                    <div class="stat-label">Updated</div>
+                    <div i18n="@@audit_history_dialog.updated" class="stat-label">Updated</div>
                     <div class="stat-value updated">{{ countActionType('Updated') }}</div>
                   </div>
                   <div class="stat-card">
-                    <div class="stat-label">Deleted</div>
+                    <div i18n="@@audit_history_dialog.deleted" class="stat-label">Deleted</div>
                     <div class="stat-value deleted">{{ countActionType('Deleted') }}</div>
                   </div>
                 </div>
               </div>
 
               <div class="summary-section">
-                <h3>Fields Modified</h3>
+                <h3 i18n="@@audit_history_dialog.fields_modified">Fields Modified</h3>
                 <div class="fields-list">
                   <div
                     *ngFor="let field of getUniqueFields()"
@@ -149,25 +151,25 @@ export interface AuditHistoryDialogData {
                   >
                     <span class="field-name">{{ field }}</span>
                     <span class="field-count">
-                      {{ countFieldChanges(field) }} changes
+                      <ng-container i18n="@@audit.changes">{countFieldChanges(field), plural, =1 {1 change} other {{{ countFieldChanges(field) }} changes}}</ng-container>
                     </span>
                   </div>
                 </div>
-                <p *ngIf="getUniqueFields().length === 0" class="no-fields">
+                <p i18n="@@audit_history_dialog.no_field_level_changes_recorded" *ngIf="getUniqueFields().length === 0" class="no-fields">
                   No field-level changes recorded
                 </p>
               </div>
 
               <div class="summary-section">
-                <h3>Last Modified</h3>
+                <h3 i18n="@@audit_history_dialog.last_modified">Last Modified</h3>
                 <div class="last-modified">
                   <p *ngIf="lastModifiedInfo">
-                    <strong>By:</strong> {{ lastModifiedInfo.userName || lastModifiedInfo.userId }}
+                    <strong i18n="@@audit_history_dialog.by">By:</strong> {{ lastModifiedInfo.userName || lastModifiedInfo.userId }}
                   </p>
                   <p *ngIf="lastModifiedInfo">
-                    <strong>When:</strong> {{ formatFullDate(lastModifiedInfo.actionDate) }}
+                    <strong i18n="@@audit_history_dialog.when">When:</strong> {{ formatFullDate(lastModifiedInfo.actionDate) }}
                   </p>
-                  <p *ngIf="!lastModifiedInfo">No changes available</p>
+                  <p i18n="@@audit_history_dialog.no_changes_available" *ngIf="!lastModifiedInfo">No changes available</p>
                 </div>
               </div>
             </div>
@@ -176,7 +178,7 @@ export interface AuditHistoryDialogData {
       </mat-dialog-content>
 
       <mat-dialog-actions align="end">
-        <button mat-button mat-dialog-close>Close</button>
+        <button i18n="@@audit_history_dialog.close" mat-button mat-dialog-close>Close</button>
       </mat-dialog-actions>
     </div>
   `,
@@ -397,6 +399,8 @@ export interface AuditHistoryDialogData {
   `]
 })
 export class AuditHistoryDialogComponent implements OnInit {
+  private readonly locale = inject(LOCALE_ID);
+  get entityLabel(): string { return auditEntityLabel(this.data.entityName); }
   auditHistory: AuditHistoryDto[] = [];
   relatedAuditHistory: AuditHistoryDto[] = [];
   allAuditHistory: AuditHistoryDto[] = [];
@@ -554,6 +558,6 @@ export class AuditHistoryDialogComponent implements OnInit {
 
   formatFullDate(date: Date | string): string {
     const d = new Date(date);
-    return d.toLocaleString();
+    return dayTime(d, this.locale);
   }
 }

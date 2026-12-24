@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AuditActionType, AuditEntityType } from 'src/app/core/models/audit-history.model';
+import { auditEntityLabel } from './audit-labels';
 
 export interface AuditFilterParams {
   actionType?: string;
@@ -39,27 +40,27 @@ export interface AuditFilterParams {
     <form [formGroup]="filterForm" class="audit-filters">
       <div class="filters-row">
         <mat-form-field appearance="outline" class="filter-field">
-          <mat-label>Action Type</mat-label>
+          <mat-label i18n="@@audit_history_filters.action_type">Action Type</mat-label>
           <mat-select formControlName="actionType">
-            <mat-option value="">All Actions</mat-option>
-            <mat-option value="Created">Created</mat-option>
-            <mat-option value="Updated">Updated</mat-option>
-            <mat-option value="Deleted">Deleted</mat-option>
+            <mat-option i18n="@@audit_history_filters.all_actions" value="">All Actions</mat-option>
+            <mat-option i18n="@@audit_history_filters.created" value="Created">Created</mat-option>
+            <mat-option i18n="@@audit_history_filters.updated" value="Updated">Updated</mat-option>
+            <mat-option i18n="@@audit_history_filters.deleted" value="Deleted">Deleted</mat-option>
           </mat-select>
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="filter-field">
-          <mat-label>Entity Type</mat-label>
+          <mat-label i18n="@@audit_history_filters.entity_type">Entity Type</mat-label>
           <mat-select formControlName="entityType">
-            <mat-option value="">All Entities</mat-option>
+            <mat-option i18n="@@audit_history_filters.all_entities" value="">All Entities</mat-option>
             <mat-option *ngFor="let entity of entityTypes" [value]="entity">
-              {{ entity }}
+              {{ entityLabel(entity) }}
             </mat-option>
           </mat-select>
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="filter-field">
-          <mat-label>From Date</mat-label>
+          <mat-label i18n="@@audit_history_filters.from_date">From Date</mat-label>
           <input
             matInput
             [matDatepicker]="startPicker"
@@ -71,7 +72,7 @@ export interface AuditFilterParams {
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="filter-field">
-          <mat-label>To Date</mat-label>
+          <mat-label i18n="@@audit_history_filters.to_date">To Date</mat-label>
           <input
             matInput
             [matDatepicker]="endPicker"
@@ -91,7 +92,7 @@ export interface AuditFilterParams {
           class="apply-btn"
         >
           <mat-icon>filter_list</mat-icon>
-          Apply Filters
+          <ng-container i18n="@@audit_history_filters.apply_filters">Apply Filters</ng-container>
         </button>
         <button
           mat-stroked-button
@@ -99,15 +100,15 @@ export interface AuditFilterParams {
           class="reset-btn"
         >
           <mat-icon>clear</mat-icon>
-          Reset
+          <ng-container i18n="@@audit_history_filters.reset">Reset</ng-container>
         </button>
       </div>
 
       <div class="filter-info">
         <small *ngIf="hasActiveFilters()">
-          Showing filtered results • <a (click)="onResetFilters()" class="reset-link">Clear filters</a>
+          <ng-container i18n="@@audit_history_filters.showing_filtered_results">Showing filtered results •</ng-container> <a i18n="@@audit_history_filters.clear_filters" (click)="onResetFilters()" class="reset-link">Clear filters</a>
         </small>
-        <small *ngIf="!hasActiveFilters()">
+        <small i18n="@@audit_history_filters.no_filters_applied" *ngIf="!hasActiveFilters()">
           No filters applied
         </small>
       </div>
@@ -201,6 +202,7 @@ export class AuditHistoryFiltersComponent implements OnInit {
 
   filterForm: FormGroup;
   entityTypes = Object.values(AuditEntityType);
+  readonly entityLabel = auditEntityLabel;
   actionTypes = Object.values(AuditActionType);
 
   constructor(private fb: FormBuilder) {

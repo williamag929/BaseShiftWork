@@ -1,5 +1,6 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { HttpBackend, HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
@@ -38,6 +39,8 @@ export class SessionService implements OnDestroy {
   private access: { token: string; endsAt: number } | null = null;
   private restoring?: Promise<'in' | 'out' | 'offline'>;
   private renewing?: Promise<'renewed' | 'ended' | 'offline'>;
+
+  private readonly confirms = inject(ConfirmService);
 
   constructor(backend: HttpBackend, private store: Store<AppState>, private permissions: PermissionService, private router: Router, private page: PageService) {
     this.http = new HttpClient(backend);
@@ -171,6 +174,7 @@ export class SessionService implements OnDestroy {
     this.subject.next(null);
     this.permissions.clearClaims();
     this.store.dispatch(forgetCompanies());
+    this.confirms.dismiss();
   }
 
   private leave(comeBack = true): void {

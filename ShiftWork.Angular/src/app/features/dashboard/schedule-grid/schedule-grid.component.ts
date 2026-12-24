@@ -1,3 +1,9 @@
+import { dayTime } from 'src/app/shared/times';
+import { hoursText } from 'src/app/shared/numbers';
+import { problemLines, serverProblem } from 'src/app/shared/server-problem';
+import { StatusLabelPipe } from 'src/app/shared/pipes/status-label.pipe';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
+import { ToastrService } from 'ngx-toastr';
 import { EverySiteDirective } from 'src/app/core/directives/every-site.directive';
 
 import { Component, inject, LOCALE_ID, OnInit } from '@angular/core';
@@ -8,7 +14,7 @@ import { DragDropModule, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Observable, lastValueFrom } from 'rxjs';
+import { Observable, lastValueFrom, firstValueFrom } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { AppState } from 'src/app/store/app.state';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
@@ -73,6 +79,10 @@ import { punchProblem } from '../../../shared/punch-problem';
   providers: [ScheduleService, PeopleService, LocationService, AreaService, CrewService]
 })
 export class ScheduleGridComponent implements OnInit {
+  private readonly toastr = inject(ToastrService);
+  /** Errors stay long enough to be read. */
+  private readonly toastLong = { timeOut: 10000 };
+  private readonly confirms = inject(ConfirmService);
   // ...existing properties...
 
   /**
@@ -97,9 +107,19 @@ export class ScheduleGridComponent implements OnInit {
   // Handle delete emitted from modal
   onDeleteSchedule(scheduleId: number): void {
     if (!this.activeCompany?.companyId) return;
-    if (!confirm('Delete this shift? This action cannot be undone.')) return;
+    const companyId = this.activeCompany.companyId;
+    this.confirms.ask({
+      message: $localize`:@@schedule_grid.delete_confirm:Delete this shift? This can't be undone.`,
+      confirm: $localize`:@@schedule_grid.delete_yes:Delete shift`,
+      danger: true,
+    }).subscribe((yes) => {
+      if (yes) this.deleteSchedule(companyId, scheduleId);
+    });
+  }
+
+  private deleteSchedule(companyId: string, scheduleId: number): void {
     this.deleteInProgress = true;
-    this.scheduleService.deleteSchedule(this.activeCompany.companyId, scheduleId).subscribe({
+    this.scheduleService.deleteSchedule(companyId, scheduleId).subscribe({
       next: () => {
         this.deleteInProgress = false;
         this.closeAddScheduleModal();
@@ -108,7 +128,7 @@ export class ScheduleGridComponent implements OnInit {
       error: (err) => {
         this.deleteInProgress = false;
         console.error('Failed to delete schedule', err);
-        alert(this.reason(err, $localize`:@@schedule_grid.delete_failed:Failed to delete schedule`));
+        this.toastr.error(this.reason(err, $localize`:@@schedule_grid.delete_failed:The shift wasn't deleted. Try again.`), undefined, this.toastLong);
       }
     });
   }
@@ -201,7 +221,7 @@ export class ScheduleGridComponent implements OnInit {
     // Find the person name from peopleList
     const person = this.peopleList.find(p => p.personId === payload.personId);
     this.timeOffPersonId = payload.personId;
-    this.timeOffPersonName = person?.name || 'Unknown';
+    this.timeOffPersonName = person?.name || $localize`:@@common.unknown_person:Unknown person`;
     this.showTimeOffModal = true;
   }
 
@@ -216,15 +236,15 @@ export class ScheduleGridComponent implements OnInit {
     
     this.timeOffRequestService.createTimeOffRequest(this.activeCompany.companyId, request).subscribe({
       next: (response) => {
-        alert($localize`:@@schedule_grid.time_off_sent:Time off request submitted successfully`);
+        this.toastr.success($localize`:@@schedule_grid.time_off_sent:Time off request sent.`);
         this.closeTimeOffModal();
         this.loadScheduleData(); // Refresh grid to show changes
       },
       error: (err) => {
         console.error('Failed to submit time off request', err);
-        alert(err.status === 403
+        this.toastr.error(err.status === 403
           ? $localize`:@@schedule_grid.time_off_own_only:You can ask for time off only for yourself. Somebody who approves time off can ask for others.`
-          : err.error?.message || $localize`:@@schedule_grid.time_off_failed:Failed to submit time off request. Please try again.`);
+          : serverProblem(err, $localize`:@@schedule_grid.time_off_failed:The request wasn't sent. Try again.`), undefined, this.toastLong);
       }
     });
   }
@@ -235,7 +255,7 @@ export class ScheduleGridComponent implements OnInit {
     // Find the person name from peopleList
     const person = this.peopleList.find(p => p.personId === payload.personId);
     this.sickReportPersonId = payload.personId;
-    this.sickReportPersonName = person?.name || 'Unknown';
+    this.sickReportPersonName = person?.name || $localize`:@@common.unknown_person:Unknown person`;
     this.sickReportDate = payload.date;
     this.showSickReportModal = true;
   }
@@ -282,13 +302,13 @@ export class ScheduleGridComponent implements OnInit {
         const days = request.isMultiDay 
           ? Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1
           : 1;
-        alert(`Sick leave reported successfully for ${days} day(s). Affected shifts have been marked as open.`);
+        this.toastr.success($localize`:@@schedule_grid.sick_sent:Sick leave recorded. Days: ${days}:days:. Their shifts are now open.`, undefined, this.toastLong);
         this.closeSickReportModal();
         this.loadScheduleData();
       },
       error: (err) => {
         console.error('Failed to report sick', err);
-        alert(punchProblem(err, $localize`:@@schedule_grid.sick_failed:Failed to report sick. Please try again.`));
+        this.toastr.error(punchProblem(err, $localize`:@@schedule_grid.sick_failed:The sick leave wasn't recorded. Try again.`), undefined, this.toastLong);
       }
     });
   }
@@ -367,8 +387,12 @@ export class ScheduleGridComponent implements OnInit {
     const question = this.offerIsRest
       ? $localize`:@@replacement.confirm_give_rest:This shift has started: ${name}:NAME: gets only what is left of it. Give it?`
       : $localize`:@@replacement.confirm_give:Give this shift to ${name}:NAME:?`;
-    if (!confirm(question)) return;
-    this.withRequest((companyId, requestId) => this.give(companyId, requestId, personId, false));
+    this.confirms.ask({
+      message: question,
+      confirm: $localize`:@@replacement.confirm_give_yes:Give shift`,
+    }).subscribe((yes) => {
+      if (yes) this.withRequest((companyId, requestId) => this.give(companyId, requestId, personId, false));
+    });
   }
 
   private give(companyId: string, requestId: number, personId: number, acceptWarnings: boolean): void {
@@ -381,11 +405,13 @@ export class ScheduleGridComponent implements OnInit {
         const warnings: string[] = err.error?.warnings ?? [];
         if (err.status === 409 && !acceptWarnings && warnings.length && !err.error?.errors?.length) {
           const question = $localize`:@@replacement.confirm_warnings:Give it anyway?`;
-          if (confirm(`${warnings.join('\n')}\n\n${question}`)) {
-            this.give(companyId, requestId, personId, true);
-          } else {
-            this.offerBusy = false;
-          }
+          this.confirms.ask({
+            message: `${problemLines(err, warnings)}\n\n${question}`,
+            confirm: $localize`:@@replacement.give_anyway:Give anyway`,
+          }).subscribe((yes) => {
+            if (yes) this.give(companyId, requestId, personId, true);
+            else this.offerBusy = false;
+          });
           return;
         }
         this.offerFailed(err);
@@ -431,8 +457,7 @@ export class ScheduleGridComponent implements OnInit {
     if (said.startsWith('Publish the shift')) return $localize`:@@replacement.publish_first:Publish the shift before offering it.`;
     if (said.includes('already covered')) return $localize`:@@replacement.already_covered:Somebody else already has this shift.`;
     if (err.status === 403) return $localize`:@@replacement.not_allowed:You don't have permission to do this.`;
-    if (said && err.status >= 400 && err.status < 500) return said;
-    return $localize`:@@replacement.failed:That didn't work. Try again.`;
+    return serverProblem(err, $localize`:@@replacement.failed:That didn't work. Try again.`);
   }
 
   handleRepeatSpecificDays(payload: { baseDate: Date; personId: number|null; locationId: number; areaId: number; start: string; end: string; dayIndices: number[] }): void {
@@ -474,7 +499,7 @@ export class ScheduleGridComponent implements OnInit {
       .then(() => this.loadScheduleData())
       .catch(err => {
         console.error('Failed to repeat on specific days', err);
-        alert('Failed to create some schedules for specific days.');
+        this.toastr.error($localize`:@@schedule_grid.some_days_failed:Some days weren't created. Check the schedule and try the missing ones again.`, undefined, this.toastLong);
       });
   }
 
@@ -483,7 +508,7 @@ export class ScheduleGridComponent implements OnInit {
     
     const person = this.peopleList.find(p => p.personId === payload.personId);
     this.repeatPatternPersonId = payload.personId;
-    this.repeatPatternPersonName = person?.name || payload.personName || 'Unknown';
+    this.repeatPatternPersonName = person?.name || payload.personName || $localize`:@@common.unknown_person:Unknown person`;
     this.repeatPatternBaseDate = payload.baseDate;
     this.repeatPatternStartTime = payload.start;
     this.repeatPatternEndTime = payload.end;
@@ -613,25 +638,33 @@ export class ScheduleGridComponent implements OnInit {
       }
     });
 
-    alert(`${this.copiedShifts.length} shift(s) copied. Click paste button on any date to duplicate.`);
+    this.toastr.info($localize`:@@schedule_grid.copied:Shifts copied: ${this.copiedShifts.length}:count:. Use Paste on any day.`);
     this.clearSelection();
   }
 
   pasteShifts(targetDate: Date): void {
     if (this.copiedShifts.length === 0) {
-      alert('No shifts copied. Please select and copy shifts first.');
+      this.toastr.warning($localize`:@@schedule_grid.nothing_copied:Select and copy shifts first.`);
       return;
     }
 
-    const confirmMsg = `Paste ${this.copiedShifts.length} shift(s) to ${targetDate.toLocaleDateString()}?`;
-    if (!confirm(confirmMsg)) return;
+    const copied = [...this.copiedShifts];
+    const companyId = this.activeCompany.companyId;
+    this.confirms.ask({
+      message: $localize`:@@schedule_grid.paste_confirm:Paste ${copied.length}:count: shifts on ${formatDate(targetDate, 'mediumDate', this.locale, 'UTC')}:date:?`,
+      confirm: $localize`:@@schedule_grid.paste_yes:Paste shifts`,
+    }).subscribe((yes) => {
+      if (yes) this.sendPaste(companyId, targetDate, copied);
+    });
+  }
 
+  private sendPaste(companyId: string, targetDate: Date, copied: ShiftBlock[]): void {
     // Load full schedules for the copied shifts
-    this.scheduleService.getSchedules(this.activeCompany.companyId).subscribe({
+    this.scheduleService.getSchedules(companyId).subscribe({
       next: (schedules: any[]) => {
         const createPromises: Promise<any>[] = [];
 
-        this.copiedShifts.forEach(copiedShift => {
+        copied.forEach(copiedShift => {
           // Find the original schedule
           const originalSchedule = schedules.find(s => 
             s.personId === copiedShift.personId && 
@@ -674,22 +707,22 @@ export class ScheduleGridComponent implements OnInit {
             };
 
             createPromises.push(
-              this.scheduleService.createSchedule(this.activeCompany.companyId, newSchedule).toPromise()
+              this.scheduleService.createSchedule(companyId, newSchedule).toPromise()
             );
           }
         });
 
         Promise.all(createPromises).then(() => {
-          alert('Shifts pasted successfully!');
+          this.toastr.success($localize`:@@schedule_grid.pasted:Shifts pasted.`);
           this.loadScheduleData();
         }).catch(err => {
           console.error('Error pasting shifts', err);
-          alert('Some shifts failed to paste. Please check the console.');
+          this.toastr.error($localize`:@@schedule_grid.paste_some_failed:Some shifts weren't pasted. Check that day and try the missing ones again.`, undefined, this.toastLong);
         });
       },
       error: (err) => {
         console.error('Error loading schedules for paste', err);
-        alert('Failed to load schedule data for pasting.');
+        this.toastr.error($localize`:@@schedule_grid.paste_load_failed:The shifts weren't pasted. Try again.`, undefined, this.toastLong);
       }
     });
   }
@@ -697,64 +730,55 @@ export class ScheduleGridComponent implements OnInit {
   bulkUpdateStatus(status: string): void {
     if (this.selectedShifts.size === 0) return;
 
-    const confirmMsg = `Update ${this.selectedShifts.size} shift(s) to ${status}?`;
-    if (!confirm(confirmMsg)) return;
-
-    const updates: Promise<any>[] = [];
-    
-    this.selectedShifts.forEach(shiftKey => {
-      const [personIdStr, timestampStr] = shiftKey.split('-');
-      const personId = parseInt(personIdStr);
-      const timestamp = parseInt(timestampStr);
-
-      // Find the shift in the current data
-      let targetShift: ShiftBlock | undefined = undefined;
-      for (const day of this.gridData.days) {
-        targetShift = day.shifts.find(s => 
-          s.personId === personId && s.startDate.getTime() === timestamp
-        );
-        if (targetShift) break;
-      }
-
-      if (targetShift) {
-        // Load and update the schedule
-        this.scheduleService.getSchedules(this.activeCompany.companyId).subscribe({
-          next: (schedules: any[]) => {
-            const schedule = schedules.find(s => 
-              s.personId === personId && 
-              new Date(s.startDate).getTime() === timestamp
-            );
-            if (schedule) {
-              const updatedSchedule = { ...schedule, status };
-              updates.push(
-                this.scheduleService.updateSchedule(
-                  this.activeCompany.companyId, 
-                  schedule.scheduleId, 
-                  updatedSchedule
-                ).toPromise()
-              );
-            }
-          }
-        });
-      }
+    const keys = [...this.selectedShifts];
+    const label = new StatusLabelPipe().transform(status);
+    this.confirms.ask({
+      message: $localize`:@@schedule_grid.bulk_confirm:Change ${keys.length}:count: shifts to "${label}:status:"?`,
+      confirm: $localize`:@@schedule_grid.bulk_yes:Change status`,
+    }).subscribe((yes) => {
+      if (yes) this.sendBulkStatus(status, keys);
     });
+  }
 
-    // Wait a bit for all updates to be queued, then reload
-    setTimeout(() => {
-      this.clearSelection();
-      this.loadScheduleData();
-    }, 1000);
+  private async sendBulkStatus(status: string, keys: string[]): Promise<void> {
+    const companyId = this.activeCompany.companyId;
+    const picked = new Set(keys);
+    try {
+      const schedules: any[] = await firstValueFrom(this.scheduleService.getSchedules(companyId));
+      const results = await Promise.allSettled(schedules
+        .filter(s => picked.has(`${s.personId}-${new Date(s.startDate).getTime()}`))
+        .map(s => firstValueFrom(this.scheduleService.updateSchedule(companyId, s.scheduleId, { ...s, status }))));
+      const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (failed) this.bulkFailed(failed.reason);
+    } catch (e) {
+      this.bulkFailed(e);
+    }
+    this.clearSelection();
+    this.loadScheduleData();
+  }
+
+  private bulkFailed(error: unknown): void {
+    this.toastr.error(this.reason(error, $localize`:@@schedule_grid.bulk_failed:Some shifts weren't changed. Check the schedule and try again.`), undefined, this.toastLong);
   }
 
   voidSelectedShifts(): void {
     if (this.selectedShifts.size === 0) return;
 
-    const confirmMsg = `Void ${this.selectedShifts.size} shift(s)? Voided shifts will be hidden from the grid by default.`;
-    if (!confirm(confirmMsg)) return;
+    const keys = [...this.selectedShifts];
+    this.confirms.ask({
+      message: $localize`:@@schedule_grid.void_confirm:Void ${keys.length}:count: shifts? Voided shifts are hidden from the schedule.`,
+      confirm: $localize`:@@schedule_grid.void_yes:Void shifts`,
+      cancel: $localize`:@@common.cancel:Cancel`,
+      danger: true,
+    }).subscribe((yes) => {
+      if (yes) this.sendVoid(keys);
+    });
+  }
 
+  private sendVoid(keys: string[]): void {
     const voidPromises: Promise<any>[] = [];
 
-    this.selectedShifts.forEach(shiftKey => {
+    keys.forEach(shiftKey => {
       const [personIdStr, timestampStr] = shiftKey.split('-');
       const personId = parseInt(personIdStr);
       const timestamp = parseInt(timestampStr);
@@ -778,14 +802,14 @@ export class ScheduleGridComponent implements OnInit {
     Promise.all(voidPromises)
       .then(() => {
         this.loading = false;
-        alert(`${voidPromises.length} shift(s) voided successfully.`);
+        this.toastr.success($localize`:@@schedule_grid.voided:Shifts voided: ${voidPromises.length}:count:.`);
         this.clearSelection();
         this.loadScheduleData();
       })
       .catch(err => {
         this.loading = false;
         console.error('Error voiding shifts:', err);
-        alert(this.reason(err, 'Failed to void some shifts. Please check the console.'));
+        this.toastr.error(this.reason(err, $localize`:@@schedule_grid.void_failed:Some shifts weren't voided. Check the schedule and try again.`), undefined, this.toastLong);
         this.loadScheduleData();
       });
   }
@@ -918,8 +942,7 @@ export class ScheduleGridComponent implements OnInit {
     if (err?.error?.code === 'shift_ended') return this.shiftEnded;
     if (err?.error?.code === 'empty_shift') return this.emptyShift;
     if (err?.error?.code === 'shift_has_parts') return this.shiftHasParts;
-    const said = [...(err?.error?.errors ?? []), ...(err?.error?.warnings ?? [])];
-    return Array.isArray(err?.error?.errors) && said.length ? said.join('\n') : otherwise;
+    return serverProblem(err, otherwise);
   }
 
   get canReportSick(): boolean {
@@ -1022,7 +1045,7 @@ export class ScheduleGridComponent implements OnInit {
       },
       error: () => {
         this.creatingCrew = false;
-        this.bulkError = 'Failed to create crew. Please try again.';
+        this.bulkError = $localize`:@@schedule_grid.crew_create_failed:The crew wasn't created. Try again.`;
       }
     });
   }
@@ -1153,8 +1176,8 @@ export class ScheduleGridComponent implements OnInit {
     this.gridData = {
       weekStart: this.currentWeekStart,
       weekEnd: new Date(this.currentWeekStart.getTime() + this.horizonDays * 24 * 60 * 60 * 1000),
-      locationName: this.viewMode === 'grouped' ? 'All Locations (Grouped)' 
-                   : this.viewMode === 'all' ? 'All Employees'
+      locationName: this.viewMode === 'grouped' ? $localize`:@@schedule_grid.all_sites_grouped:All locations (grouped)`
+                   : this.viewMode === 'all' ? $localize`:@@schedule_grid.all_people:All employees`
                    : (selectedLocation ? selectedLocation.name : ''),
       teamMembers: this.applyFilters(teamMembers),
       days,
@@ -1387,7 +1410,7 @@ export class ScheduleGridComponent implements OnInit {
       error: (err) => {
         this.loading = false;
         console.error('Failed to move shift', err);
-        alert(this.reason(err, 'Failed to move shift. Please try again.'));
+        this.toastr.error(this.reason(err, $localize`:@@schedule_grid.move_failed:The shift wasn't moved. Try again.`), undefined, this.toastLong);
       }
     });
   }
@@ -1491,30 +1514,30 @@ export class ScheduleGridComponent implements OnInit {
     this.bulkError = '';
 
     if (!this.bulkLocationId || this.bulkLocationId <= 0) {
-      this.bulkError = 'Select a location.';
+      this.bulkError = $localize`:@@schedule_grid.bulk_need_site:Select a location.`;
       return;
     }
     if (!this.bulkAreaId || this.bulkAreaId <= 0) {
-      this.bulkError = 'Select an area for the location.';
+      this.bulkError = $localize`:@@schedule_grid.bulk_need_area:Select an area for the location.`;
       return;
     }
     if (!this.bulkStartDate || !this.bulkEndDate) {
-      this.bulkError = 'Select a valid date range.';
+      this.bulkError = $localize`:@@schedule_grid.bulk_need_dates:Select a valid date range.`;
       return;
     }
     if (!this.bulkStartTime || !this.bulkEndTime) {
-      this.bulkError = 'Select a start and end time.';
+      this.bulkError = $localize`:@@schedule_grid.bulk_need_times:Select a start and end time.`;
       return;
     }
     if (this.bulkSelectedPeopleIds.size === 0) {
-      this.bulkError = 'Select at least one person.';
+      this.bulkError = $localize`:@@schedule_grid.bulk_need_people:Select at least one person.`;
       return;
     }
 
     const start = new Date(this.bulkStartDate);
     const end = new Date(this.bulkEndDate);
     if (end < start) {
-      this.bulkError = 'End date must be on or after start date.';
+      this.bulkError = $localize`:@@schedule_grid.bulk_date_order:End date must be on or after start date.`;
       return;
     }
 
@@ -1536,7 +1559,7 @@ export class ScheduleGridComponent implements OnInit {
           skippedEntries.push({
             personName: this.getPersonName(personId),
             date: new Date(startDate),
-            reason: `Overlaps existing shift ending ${this.fmtUTCShort(csEnd)} at ${csLoc}`
+            reason: $localize`:@@schedule_grid.bulk_overlap:Overlaps a shift that ends ${this.fmtUTCShort(csEnd)}:end: at ${csLoc}:site:`
           });
           continue;
         }
@@ -1563,7 +1586,7 @@ export class ScheduleGridComponent implements OnInit {
           skippedEntries.push({
             personName: this.getPersonName(personId),
             date: new Date(startDate),
-            reason: 'Server error — see console for details'
+            reason: $localize`:@@schedule_grid.bulk_server:This shift wasn't saved. Try again.`
           });
         }
       }
@@ -1629,7 +1652,7 @@ export class ScheduleGridComponent implements OnInit {
         },
         error: (err) => {
           console.error('Error updating schedule', err);
-          alert(this.reason(err, 'Failed to update schedule. Please try again.'));
+          this.toastr.error(this.reason(err, $localize`:@@schedule.save_failed:The schedule wasn't saved. Try again.`), undefined, this.toastLong);
         }
       });
     } else {
@@ -1642,7 +1665,7 @@ export class ScheduleGridComponent implements OnInit {
         },
         error: (err) => {
           console.error('Error creating schedule', err);
-          alert(this.reason(err, 'Failed to create schedule. Please try again.'));
+          this.toastr.error(this.reason(err, $localize`:@@schedule_grid.create_failed:The shift wasn't created. Try again.`), undefined, this.toastLong);
         }
       });
     }
@@ -1657,12 +1680,7 @@ export class ScheduleGridComponent implements OnInit {
   }
 
   formatTime(date: Date): string {
-    const hours = date.getUTCHours();
-    const minutes = date.getUTCMinutes();
-    const ampm = hours >= 12 ? 'pm' : 'am';
-    const displayHours = hours % 12 || 12;
-    const displayMinutes = minutes > 0 ? `:${minutes.toString().padStart(2, '0')}` : '';
-    return `${displayHours}${displayMinutes}${ampm}`;
+    return formatDate(date, 'h:mm a', this.locale, 'UTC');
   }
 
   mapStatus(status: string): 'published' | 'unpublished' | 'locked' | 'open' | 'void' {
@@ -1711,11 +1729,22 @@ export class ScheduleGridComponent implements OnInit {
       : $localize`:@@schedule_grid.add_shift_on:Add shift on ${day.dayName}:day:`;
   }
 
+  get pasteLabel(): string {
+    return $localize`:@@schedule_grid.paste_label:Paste copied shifts: ${this.copiedShifts.length}:count:`;
+  }
+
+  availabilityLabel(availability: CrewMemberAvailability): string {
+    if (availability.available) return $localize`:@@schedule_grid.avail_ok:Available`;
+    return availability.reason === 'time-off'
+      ? $localize`:@@schedule_grid.avail_has_time_off:Has time off`
+      : $localize`:@@schedule_grid.avail_scheduled:Already scheduled`;
+  }
+
   getDayHours(day: DaySchedule): string {
     const ms = day.shifts
       .filter(s => s.status !== 'void')
       .reduce((sum, s) => sum + (s.endDate.getTime() - s.startDate.getTime()), 0);
-    return `${Math.round((ms / 3_600_000) * 10) / 10}h`;
+    return `${hoursText(ms / 3_600_000, this.locale)}h`;
   }
 
   isShiftLate(shift: ShiftBlock): boolean {
@@ -1725,7 +1754,7 @@ export class ScheduleGridComponent implements OnInit {
   }
 
   getShiftClockTooltip(shift: ShiftBlock): string {
-    return this.isShiftLate(shift) ? 'Delayed: not clocked in' : 'OnShift';
+    return this.isShiftLate(shift) ? $localize`:@@schedule_grid.late_no_punch:Delayed: not clocked in` : $localize`:@@schedule_grid.on_shift:On shift`;
   }
 
   getShiftsForPersonAndDay(personId: number, date: Date): ShiftBlock[] {
@@ -1752,7 +1781,7 @@ export class ScheduleGridComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error loading schedule for edit', err);
-        alert('Unable to load schedule details');
+        this.toastr.error($localize`:@@schedule_grid.details_failed:The shift couldn't be opened. Try again.`, undefined, this.toastLong);
       }
     });
   }
@@ -1827,12 +1856,20 @@ export class ScheduleGridComponent implements OnInit {
     if (unpublishedCount === 0) return;
 
     const confirmMsg = $localize`:@@schedule_grid.publish_confirm:Publish ${unpublishedCount}:count: unpublished shift(s)?`;
-    if (!confirm(confirmMsg)) return;
+    const companyId = this.activeCompany.companyId;
+    this.confirms.ask({
+      message: confirmMsg,
+      confirm: $localize`:@@schedule_grid.publish_yes:Publish shifts`,
+    }).subscribe((yes) => {
+      if (yes) this.sendPublish(companyId);
+    });
+  }
 
+  private sendPublish(companyId: string): void {
     this.loading = true;
 
     // Get all schedules for the current period
-    this.scheduleService.getSchedules(this.activeCompany.companyId).subscribe({
+    this.scheduleService.getSchedules(companyId).subscribe({
       next: (schedules: any[]) => {
         // Filter unpublished schedules within the current period
         const weekStart = new Date(this.currentWeekStart);
@@ -1848,7 +1885,7 @@ export class ScheduleGridComponent implements OnInit {
 
         if (unpublishedSchedules.length === 0) {
           this.loading = false;
-          alert($localize`:@@schedule_grid.publish_none:No unpublished schedules found for this period.`);
+          this.toastr.info($localize`:@@schedule_grid.publish_none:No unpublished schedules found for this period.`);
           return;
         }
 
@@ -1856,7 +1893,7 @@ export class ScheduleGridComponent implements OnInit {
         const updatePromises = unpublishedSchedules.map(schedule => {
           const updatedSchedule = { ...schedule, status: 'published' };
           return this.scheduleService.updateSchedule(
-            this.activeCompany.companyId,
+            companyId,
             schedule.scheduleId,
             updatedSchedule
           ).toPromise();
@@ -1867,11 +1904,11 @@ export class ScheduleGridComponent implements OnInit {
           this.loading = false;
           const refused = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
           if (refused.length === 0) {
-            alert($localize`:@@schedule_grid.publish_done:Successfully published ${unpublishedSchedules.length}:count: shift(s)!`);
+            this.toastr.success($localize`:@@schedule_grid.publish_done:Shifts published: ${unpublishedSchedules.length}:count:.`);
           } else {
-            const generic = $localize`:@@schedule_grid.publish_error:Failed to publish some schedules. Please try again.`;
+            const generic = $localize`:@@schedule_grid.publish_error:Some shifts weren't published. Try again.`;
             const reasons = [...new Set(refused.map(r => this.reason(r.reason, generic)))].join('\n');
-            alert($localize`:@@schedule_grid.publish_refused:${refused.length}:count: shift(s) were not published:` + '\n' + reasons);
+            this.toastr.error($localize`:@@schedule_grid.publish_refused:${refused.length}:count: shift(s) were not published:` + '\n' + reasons, undefined, this.toastLong);
           }
           this.loadScheduleData();
         });
@@ -1879,7 +1916,7 @@ export class ScheduleGridComponent implements OnInit {
       error: (err) => {
         this.loading = false;
         console.error('Error loading schedules:', err);
-        alert($localize`:@@schedule_grid.publish_load_error:Failed to load schedules. Please try again.`);
+        this.toastr.error($localize`:@@schedule_grid.publish_load_error:The schedule couldn't be loaded. Try again.`, undefined, this.toastLong);
       }
     });
   }
@@ -1910,7 +1947,7 @@ export class ScheduleGridComponent implements OnInit {
     const dates = this.generateDatesFromPattern(request);
     
     if (dates.length === 0) {
-      alert('No dates generated from pattern. Please check your settings.');
+      this.toastr.warning($localize`:@@schedule_grid.pattern_empty:That pattern gives no dates. Check the days and the end date.`);
       return;
     }
 
@@ -1924,9 +1961,16 @@ export class ScheduleGridComponent implements OnInit {
       }
     }
 
-    const confirmMsg = `This will create ${dates.length} shift(s). Continue?`;
-    if (!confirm(confirmMsg)) return;
+    const companyId = this.activeCompany.companyId;
+    this.confirms.ask({
+      message: $localize`:@@schedule_grid.pattern_confirm:Create ${dates.length}:count: shifts?`,
+      confirm: $localize`:@@schedule_grid.pattern_yes:Create shifts`,
+    }).subscribe((yes) => {
+      if (yes) this.createPatternShifts(companyId, request, dates);
+    });
+  }
 
+  private createPatternShifts(companyId: string, request: RepeatPatternRequest, dates: Date[]): void {
     this.loading = true;
 
     const createPromises = dates.map(date => {
@@ -1936,7 +1980,7 @@ export class ScheduleGridComponent implements OnInit {
       const schedule: Schedule = {
         scheduleId: 0,
         name: `Recurring shift for ${date.toDateString()}`,
-        companyId: this.activeCompany.companyId,
+        companyId,
         personId: request.personId,
         startDate,
         endDate,
@@ -1946,20 +1990,20 @@ export class ScheduleGridComponent implements OnInit {
         timezone: 'UTC'
       } as Schedule;
 
-      return this.scheduleService.createSchedule(this.activeCompany.companyId, schedule).toPromise();
+      return this.scheduleService.createSchedule(companyId, schedule).toPromise();
     });
 
     Promise.all(createPromises)
       .then(() => {
         this.loading = false;
-        alert(`Successfully created ${dates.length} shift(s)!`);
+        this.toastr.success($localize`:@@schedule_grid.created:Shifts created: ${dates.length}:count:.`);
         this.closeRepeatPatternModal();
         this.loadScheduleData();
       })
       .catch(err => {
         this.loading = false;
         console.error('Error creating pattern shifts:', err);
-        alert('Failed to create some shifts. Please check the console.');
+        this.toastr.error($localize`:@@schedule_grid.create_some_failed:Some shifts weren't created. Check the schedule and try the missing ones again.`, undefined, this.toastLong);
       });
   }
 
@@ -2097,11 +2141,11 @@ export class ScheduleGridComponent implements OnInit {
       const csStart = new Date(conflictingSchedule.startDate);
       const csEnd   = new Date(conflictingSchedule.endDate);
       const csLoc   = this.locations.find(l => l.locationId === conflictingSchedule.locationId)?.name
-                      ?? `Location ${conflictingSchedule.locationId}`;
+                      ?? $localize`:@@common.location_number:Location ${conflictingSchedule.locationId}:id:`;
       violations.push({
         severity: 'error',
-        rule: 'Overlapping Shift',
-        detail: `Existing shift: ${this.fmtUTCShort(csStart)} – ${this.fmtUTCShort(csEnd)} at ${csLoc}`
+        rule: $localize`:@@conflict.overlap:Overlapping shift`,
+        detail: $localize`:@@conflict.overlap_detail:Existing shift: ${this.fmtUTCShort(csStart)}:from: – ${this.fmtUTCShort(csEnd)}:to: at ${csLoc}:site:`
       });
     }
 
@@ -2124,10 +2168,8 @@ export class ScheduleGridComponent implements OnInit {
         if (gapHours < minHours) {
           violations.push({
             severity: 'error',
-            rule: 'Minimum Rest Time',
-            detail: `Only ${gapHours.toFixed(1)}h gap before this shift ` +
-                    `(min ${minHours}h required). ` +
-                    `Previous shift ended at ${this.fmtUTCShort(new Date(prevShift.endDate))}.`
+            rule: $localize`:@@conflict.rest:Minimum rest`,
+            detail: $localize`:@@conflict.rest_detail:Only ${hoursText(gapHours, this.locale)}:hours: h of rest before this shift; the minimum is ${hoursText(minHours, this.locale)}:minimum: h. The previous shift ended ${this.fmtUTCShort(new Date(prevShift.endDate))}:end:.`
           });
         }
       }
@@ -2155,9 +2197,8 @@ export class ScheduleGridComponent implements OnInit {
       if (totalDay > maxHours) {
         violations.push({
           severity: 'error',
-          rule: 'Maximum Daily Hours',
-          detail: `Would total ${totalDay.toFixed(1)}h on ${this.fmtUTCDate(requestedStart)} ` +
-                  `(company limit: ${maxHours}h/day).`
+          rule: $localize`:@@conflict.daily:Maximum hours per day`,
+          detail: $localize`:@@conflict.daily_detail:It would be ${hoursText(totalDay, this.locale)}:hours: h on ${this.fmtUTCDate(requestedStart)}:date:; the company limit is ${hoursText(maxHours, this.locale)}:limit: h per day.`
         });
       }
     }
@@ -2182,9 +2223,8 @@ export class ScheduleGridComponent implements OnInit {
       if (totalWeek > maxWeekly) {
         violations.push({
           severity: 'warning',
-          rule: 'Maximum Weekly Hours',
-          detail: `Would total ${totalWeek.toFixed(1)}h this week ` +
-                  `(company limit: ${maxWeekly}h/week).`
+          rule: $localize`:@@conflict.weekly:Maximum hours per week`,
+          detail: $localize`:@@conflict.weekly_detail:It would be ${hoursText(totalWeek, this.locale)}:hours: h this week; the company limit is ${hoursText(maxWeekly, this.locale)}:limit: h per week.`
         });
       }
     }
@@ -2216,9 +2256,8 @@ export class ScheduleGridComponent implements OnInit {
       if (consecutive > maxDays) {
         violations.push({
           severity: 'warning',
-          rule: 'Maximum Consecutive Work Days',
-          detail: `Would be day ${consecutive} in a row ` +
-                  `(company limit: ${maxDays} consecutive days).`
+          rule: $localize`:@@conflict.consecutive:Maximum work days in a row`,
+          detail: $localize`:@@conflict.consecutive_detail:It would be day ${consecutive}:day: in a row; the company limit is ${maxDays}:limit:.`
         });
       }
     }
@@ -2231,33 +2270,23 @@ export class ScheduleGridComponent implements OnInit {
         start: new Date(conflictingSchedule.startDate),
         end:   new Date(conflictingSchedule.endDate),
         locationName: this.locations.find(l => l.locationId === conflictingSchedule.locationId)?.name
-                      ?? `Location ${conflictingSchedule.locationId}`
+                      ?? $localize`:@@common.location_number:Location ${conflictingSchedule.locationId}:id:`
       } : null,
       violations
     };
   }
 
-  /**
-   * Format a Date as "13 Mar 07:00 UTC" — uses UTC getters exclusively.
-   * See /memories/repo/utc-date-rules.md — Rule 6.
-   */
+  /** The wall clock of the shift, which is kept as UTC: no conversion, only the way of writing it. */
   private fmtUTCShort(d: Date): string {
-    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const dy = String(d.getUTCDate()).padStart(2, '0');
-    const mo = MONTHS[d.getUTCMonth()];
-    const hh = String(d.getUTCHours()).padStart(2, '0');
-    const mm = String(d.getUTCMinutes()).padStart(2, '0');
-    return `${dy} ${mo} ${hh}:${mm} UTC`;
+    return dayTime(d, this.locale, 'UTC');
   }
 
-  /** Format a Date as "13 Mar 2026" — uses UTC getters exclusively. */
   private fmtUTCDate(d: Date): string {
-    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    return `${String(d.getUTCDate()).padStart(2,'0')} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    return formatDate(d, 'mediumDate', this.locale, 'UTC');
   }
 
   private getPersonName(personId: number): string {
-    return this.peopleList.find(p => p.personId === personId)?.name || `Person ${personId}`;
+    return this.peopleList.find(p => p.personId === personId)?.name || $localize`:@@common.person_number:Person ${personId}:id:`;
   }
 
   createDateWithTimeUTC(date: Date, time: string): Date {

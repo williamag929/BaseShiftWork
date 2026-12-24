@@ -9,8 +9,9 @@ import { useTranslation } from '@/i18n';
 import type { Candidate, Conflict } from '@/services/planning.service';
 import { colors } from '@/styles/tokens';
 import { apiError } from '@/utils/apiError';
-import { formatDay, getDateLocale } from '@/utils/date.utils';
+import { clockOf, formatDay, formatTimeRange } from '@/utils/date.utils';
 import { requestDay } from '@/utils/hours';
+import { numberText } from '@/utils/numbers';
 
 export function Choice({ label, on, onPress, spoken }: { label: string; on: boolean; onPress: () => void; spoken?: string }) {
   return (
@@ -22,11 +23,10 @@ export function Choice({ label, on, onPress, spoken }: { label: string; on: bool
 
 export const Choices = ({ children }: { children: React.ReactNode }) => <View style={s.chips}>{children}</View>;
 
-/** A wall time of the site, on the clock the language reads: 3:00 PM, or 15:00 in Spanish. */
-export const clockText = (hm: string) =>
-  new Date(2000, 0, 1, Number(hm.slice(0, 2)), Number(hm.slice(3, 5))).toLocaleTimeString(getDateLocale(), { hour: 'numeric', minute: '2-digit' });
-export const numberText = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString(getDateLocale()));
-export const hoursText = (start: string, end: string) => `${clockText(start)} – ${clockText(end)}`;
+/** A wall time of the site, HH:mm. */
+export const clockText = (hm: string) => clockOf(Number(hm.slice(0, 2)), Number(hm.slice(3, 5))).text;
+export const hoursText = formatTimeRange;
+export { numberText };
 
 export function TimeButton({ label, value, onChange }: { label: string; value: string; onChange: (hm: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -38,7 +38,7 @@ export function TimeButton({ label, value, onChange }: { label: string; value: s
       <Choice label={`${label}: ${clockText(value)}`} on={false} onPress={() => setOpen((is) => !is)} />
       {open && (
         <DateTimePicker
-          value={at} mode="time" is24Hour={getDateLocale() === 'es'}
+          value={at} mode="time" is24Hour={false}
           onChange={(event: { type?: string }, date?: Date) => {
             setOpen(Platform.OS === 'ios');
             if (date && event.type !== 'dismissed') onChange(`${two(date.getHours())}:${two(date.getMinutes())}`);

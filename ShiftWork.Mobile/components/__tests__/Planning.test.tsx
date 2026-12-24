@@ -374,8 +374,8 @@ describe('what the review found', () => {
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { day: '2027-03-08', site: 1, from: '11:00', to: '15:00' } });
     mockParams = { day: '2027-03-08', site: '1', from: '11:00', to: '15:00' };
     await show(<ShiftEditScreen />);
-    expect(screen.getByText('Desde: 11:00')).toBeTruthy();
-    expect(screen.getByText('Hasta: 15:00')).toBeTruthy();
+    expect(screen.getByText('Desde: 11:00 a. m.')).toBeTruthy();
+    expect(screen.getByText('Hasta: 3:00 p. m.')).toBeTruthy();
     jest.setSystemTime(new Date(2027, 2, 7, 9));
   });
 
@@ -423,7 +423,7 @@ describe('what the review found', () => {
     await show(<ShiftEditScreen />);
 
     expect(screen.getByText('37,5 h esa semana')).toBeTruthy();
-    expect(screen.getByText('Desde: 7:00')).toBeTruthy();
+    expect(screen.getByText('Desde: 7:00 a. m.')).toBeTruthy();
   });
 
   it('finds by hand somebody who is not among those proposed', async () => {
@@ -843,7 +843,7 @@ describe('a yes that waits for the manager', () => {
     waiting = [yes()];
     await show(<TodayScreen />);
     expect(screen.getByText(/^Cal Diaz dijo que sí:/)).toBeTruthy();
-    expect(screen.getByText(/145 Broome St, 7:00.*15:00/)).toBeTruthy();
+    expect(screen.getByText(/145 Broome St, 7:00 a. m. a 3:00 p. m./)).toBeTruthy();
     expect(screen.getByText('Es el turno de Ben Ode')).toBeTruthy();
     expect(screen.getByText(/45,5 h esa semana/)).toBeTruthy();
     expect(screen.getByText('Confirmar')).toBeTruthy();

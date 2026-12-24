@@ -17,6 +17,9 @@ import { loadCompanies } from 'src/app/store/company/company.actions';
   standalone: false
 })
 export class CompanyUsersAdminComponent implements OnInit {
+  readonly activateLabel = $localize`:@@admin.activate:Activate`;
+  readonly deactivateLabel = $localize`:@@admin.deactivate:Deactivate`;
+
   companies: Company[] = [];
   selectedCompanyId = '';
   companyUsers: CompanyUser[] = [];
@@ -61,7 +64,7 @@ export class CompanyUsersAdminComponent implements OnInit {
         this.loading = false;
       },
       error: () => {
-        this.toastr.error('Failed to load company users');
+        this.toastr.error($localize`:@@admin.users_load_failed:The users couldn't be loaded. Try again.`);
         this.loading = false;
       }
     });
@@ -73,11 +76,11 @@ export class CompanyUsersAdminComponent implements OnInit {
     this.companyUsersService.setCompanyUserActive(this.selectedCompanyId, user.companyUserId, newStatus).subscribe({
       next: (updated) => {
         user.isActive = updated.isActive;
-        this.toastr.success(`User ${user.email} ${newStatus ? 'activated' : 'deactivated'}`);
+        this.toastr.success($localize`:@@admin.user_status_saved:Access updated for ${user.email}:email:.`);
         this.togglingId = null;
       },
       error: (err) => {
-        this.toastr.error(err instanceof LastAdminError ? err.message : 'Failed to update user status');
+        this.toastr.error(err instanceof LastAdminError ? err.message : $localize`:@@admin.user_status_failed:The access wasn't changed. Try again.`);
         this.togglingId = null;
       }
     });

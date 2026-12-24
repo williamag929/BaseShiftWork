@@ -106,7 +106,7 @@ export class BulletinsComponent implements OnInit, OnDestroy {
         this.loading = false;
       },
       error: () => {
-        this.errorMessage = 'Failed to load bulletins. Check your connection and try again.';
+        this.errorMessage = $localize`:@@bulletins.load_failed:The bulletins couldn't be loaded. Check your connection and try again.`;
         this.loading = false;
       }
     });
@@ -160,9 +160,9 @@ export class BulletinsComponent implements OnInit, OnDestroy {
         this.applyFilter();
         this.form.reset({ type: 'General', priority: 'Normal', status: 'Published' });
         this.showForm = false;
-        this.toastr.success('Bulletin published');
+        this.toastr.success($localize`:@@bulletins.published:Bulletin published.`);
       },
-      error: () => this.toastr.error('Failed to create bulletin')
+      error: () => this.toastr.error($localize`:@@bulletins.create_failed:The bulletin wasn't published. Try again.`)
     });
   }
 
@@ -172,9 +172,9 @@ export class BulletinsComponent implements OnInit, OnDestroy {
       next: () => {
         this.bulletins = this.bulletins.filter(b => b.bulletinId !== bulletin.bulletinId);
         this.applyFilter();
-        this.toastr.success('Bulletin archived');
+        this.toastr.success($localize`:@@bulletins.archived:Bulletin archived.`);
       },
-      error: () => this.toastr.error('Failed to archive bulletin')
+      error: () => this.toastr.error($localize`:@@bulletins.archive_failed:The bulletin wasn't archived. Try again.`)
     });
   }
 
@@ -191,8 +191,8 @@ export class BulletinsComponent implements OnInit, OnDestroy {
   }
 
   locationName(locationId?: number): string {
-    if (!locationId) return 'All locations';
-    return this.locations.find(l => l.locationId === locationId)?.name ?? `Location #${locationId}`;
+    if (!locationId) return $localize`:@@common.all_locations:All locations`;
+    return this.locations.find(l => l.locationId === locationId)?.name ?? $localize`:@@common.location_number:Location ${locationId}:id:`;
   }
 
   ngOnDestroy(): void {

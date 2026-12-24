@@ -1,3 +1,4 @@
+import { namesProblem } from 'src/app/shared/server-problem';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
@@ -91,6 +92,7 @@ export class TimeOffRequestService {
   }
 
   private handleError(error: HttpErrorResponse) {
+    if (namesProblem(error)) return throwError(() => error);
     let errorMessage = 'Unknown error!';
     if (error.error instanceof ErrorEvent) {
       errorMessage = `Error: ${error.error.message}`;

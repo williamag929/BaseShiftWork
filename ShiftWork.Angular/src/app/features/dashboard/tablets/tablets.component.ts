@@ -1,5 +1,7 @@
+import { DayTimePipe, TimePipe } from 'src/app/shared/times';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { ToastrService } from 'ngx-toastr';
@@ -12,10 +14,11 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 @Component({
   selector: 'app-tablets',
   standalone: true,
-  imports: [CommonModule, FormsModule, LzButtonDirective, LzPageHeaderComponent, LzStatusChipComponent],
+  imports: [DayTimePipe, TimePipe, CommonModule, FormsModule, LzButtonDirective, LzPageHeaderComponent, LzStatusChipComponent],
   templateUrl: './tablets.component.html',
 })
 export class TabletsComponent implements OnInit, OnDestroy {
+  private readonly confirms = inject(ConfirmService);
   devices: KioskDevice[] = [];
   required = false;
   loading = true;
@@ -95,8 +98,18 @@ export class TabletsComponent implements OnInit, OnDestroy {
 
   switchOff(device: KioskDevice): void {
     const question = $localize`:@@tablets.switch_off_confirm:Switch off “${device.name}:name:”? It stops working at once and needs a new code to work again.`;
-    if (!window.confirm(question)) return;
-    this.api.switchOff(this.companyId, device.kioskDeviceId).subscribe({
+    const companyId = this.companyId;
+    this.confirms.ask({
+      message: question,
+      confirm: $localize`:@@tablets.switch_off_yes:Switch off tablet`,
+      danger: true,
+    }).subscribe((yes) => {
+      if (yes) this.sendSwitchOff(companyId, device);
+    });
+  }
+
+  private sendSwitchOff(companyId: string, device: KioskDevice): void {
+    this.api.switchOff(companyId, device.kioskDeviceId).subscribe({
       next: () => {
         if (this.newCode?.kioskDeviceId === device.kioskDeviceId) this.newCode = null;
         this.load();
@@ -107,8 +120,18 @@ export class TabletsComponent implements OnInit, OnDestroy {
 
   setRequired(required: boolean): void {
     const question = $localize`:@@tablets.require_confirm:Tablets that are not activated can’t send punches until they get a code, and punches older than 7 days are not accepted. Continue?`;
-    if (required && !window.confirm(question)) return;
-    this.api.setRequireKey(this.companyId, required).subscribe({
+    if (!required) {
+      this.sendRequired(this.companyId, required);
+      return;
+    }
+    const companyId = this.companyId;
+    this.confirms.ask({ message: question, confirm: $localize`:@@tablets.require_yes:Require activation` }).subscribe((yes) => {
+      if (yes) this.sendRequired(companyId, required);
+    });
+  }
+
+  private sendRequired(companyId: string, required: boolean): void {
+    this.api.setRequireKey(companyId, required).subscribe({
       next: () => (this.required = required),
       error: () => this.toastr.error($localize`:@@tablets.require_failed:Could not save the change.`),
     });

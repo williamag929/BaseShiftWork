@@ -1,3 +1,4 @@
+import { TimePipe } from 'src/app/shared/times';
 // photo-schedule.component.ts
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { WebcamModule, WebcamImage, WebcamInitError } from 'ngx-webcam';
@@ -36,7 +37,7 @@ export enum ScheduleAction {
 @Component({
   selector: 'app-photo-schedule',
   standalone: true,
-  imports: [WebcamModule, CommonModule, MatDialogModule],
+  imports: [TimePipe, WebcamModule, CommonModule, MatDialogModule],
   templateUrl: './photo-schedule.component.html',
   styleUrls: ['./photo-schedule.component.css'],
 })
@@ -254,7 +255,7 @@ export class PhotoScheduleComponent implements OnInit, OnDestroy {
 
   handleInitError(error: WebcamInitError): void {
     console.error('Webcam initialization error:', error);
-    this.toastr.error('Webcam initialization error. Please check permissions and refresh.');
+    this.toastr.error($localize`:@@kiosk_web.camera_failed:The camera couldn't be started. Allow the camera and reload the page.`);
   }
 
   private startCountdown(): void {
@@ -271,7 +272,7 @@ export class PhotoScheduleComponent implements OnInit, OnDestroy {
     console.log('Setting schedule with action:', action);
     console.log('Selected employee:', this.selectedEmployee);
     if (!this.selectedEmployee || !this.selectedEmployee.companyId || !this.selectedEmployee.personId) {
-      this.toastr.error('No employee selected for scheduling or companyId/personId is missing');
+      this.toastr.error($localize`:@@kiosk_web.pick_person:Choose an employee first.`);
       return;
     }
 
@@ -279,7 +280,7 @@ export class PhotoScheduleComponent implements OnInit, OnDestroy {
 
     if (!this.flippedImage) {
       console.log('No flipped image available');
-      this.toastr.error('No photo captured');
+      this.toastr.error($localize`:@@kiosk_web.no_photo:Take the photo first.`);
       return;
     }
     console.log('Preparing to upload photo and create shift event');
@@ -296,7 +297,7 @@ export class PhotoScheduleComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (coords: GeolocationCoordinates | null) => {
         if (!coords) {
-          this.toastr.warning('Location unavailable — clocking in without GPS coordinates.');
+          this.toastr.warning($localize`:@@kiosk_web.no_gps:No location: the time is recorded without it.`);
         }
         const geoLocation = coords ? `{${coords.latitude},${coords.longitude}}` : '';
 
@@ -324,7 +325,7 @@ export class PhotoScheduleComponent implements OnInit, OnDestroy {
               .subscribe({
                 next: (event: ShiftEvent) => {
                   console.log('Shift event created on server:', event);
-                  this.toastr.success('Shift event created successfully');
+                  this.toastr.success($localize`:@@kiosk_web.time_saved:Time recorded.`);
                   // Optimistically update local status and notify kiosk list immediately
                   if (action === ScheduleAction.START_SHIFT) {
                     // Optimistic update; server will enrich with timing (Late/Early/OnTime)
@@ -369,7 +370,7 @@ export class PhotoScheduleComponent implements OnInit, OnDestroy {
           },
           error: (err: any) => {
             console.error('Error uploading photo to S3', err);
-            const msg = err?.message || 'Error uploading photo';
+            const msg = $localize`:@@kiosk_web.photo_failed:The photo wasn't uploaded. Try again.`;
             this.toastr.error(msg);
           }
         });
@@ -378,7 +379,7 @@ export class PhotoScheduleComponent implements OnInit, OnDestroy {
         // This branch is only reached if catchError itself re-throws, which it does not.
         // Handled defensively in case of unexpected Observable error propagation.
         console.error('Unexpected error in clock-in flow', err);
-        this.toastr.error('An unexpected error occurred. Please try again.');
+        this.toastr.error($localize`:@@common.unexpected:Something went wrong. Try again.`);
       }
     });
   }

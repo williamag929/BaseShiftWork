@@ -15,7 +15,7 @@
     <div class="rounded-control border border-line-strong bg-info-bg p-4" role="status">
       <p i18n="@@tablets.code_help">Type this code on the tablet “{{ newCode.name }}”. It works once.</p>
       <p class="font-display text-[32px] font-semibold tracking-widest">{{ newCode.code }}</p>
-      <p class="text-ink-soft" i18n="@@tablets.code_expires">Valid until {{ newCode.expiresAt | date:'shortTime' }}. It is not shown again.</p>
+      <p class="text-ink-soft" i18n="@@tablets.code_expires">Valid until {{ newCode.expiresAt | lzTime }}. It is not shown again.</p>
     </div>
   }
 
@@ -34,7 +34,7 @@
                 <span>{{ device.locationName }} · </span>
               }
               @if (device.lastSeenAt) {
-                <span i18n="@@tablets.last_seen">Last used {{ device.lastSeenAt | date:'short' }}</span>
+                <span i18n="@@tablets.last_seen">Last used {{ device.lastSeenAt | lzDayTime }}</span>
               } @else {
                 <span i18n="@@tablets.never_used">Not used yet</span>
               }

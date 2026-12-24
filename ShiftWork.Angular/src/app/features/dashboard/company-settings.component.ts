@@ -1,3 +1,4 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { Component, inject, LOCALE_ID, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule, formatDate, formatNumber } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -25,6 +26,7 @@ import { KioskQuestion, CreateKioskQuestionDto } from '../kiosk/core/models/kios
   styleUrls: ['./company-settings.component.css']
 })
 export class CompanySettingsComponent implements OnInit, OnDestroy {
+  private readonly confirms = inject(ConfirmService);
   settings: CompanySettings | null = null;
   loading = false;
   saving = false;
@@ -336,14 +338,20 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
 
   deleteQuestion(q: KioskQuestion): void {
     if (!this.companyId) return;
-    if (!confirm($localize`:@@settings.confirm_delete_question:Delete "${q.questionText}:question:"?`)) return;
-
-    this.kioskService.deleteQuestion(this.companyId, q.questionId).subscribe({
-      next: () => {
-        this.kioskQuestions = this.kioskQuestions.filter(x => x.questionId !== q.questionId);
-        this.snackBar.open($localize`:@@settings.question_deleted:Question deleted`, $localize`:@@settings.close:Close`, { duration: 2000 });
-      },
-      error: () => this.snackBar.open($localize`:@@settings.error_question_delete:The question wasn't deleted. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 })
+    const companyId = this.companyId;
+    this.confirms.ask({
+      message: $localize`:@@settings.confirm_delete_question:Delete "${q.questionText}:question:"?`,
+      confirm: $localize`:@@settings.delete_question_yes:Delete question`,
+      danger: true,
+    }).subscribe((yes) => {
+      if (!yes) return;
+      this.kioskService.deleteQuestion(companyId, q.questionId).subscribe({
+        next: () => {
+          this.kioskQuestions = this.kioskQuestions.filter(x => x.questionId !== q.questionId);
+          this.snackBar.open($localize`:@@settings.question_deleted:Question deleted`, $localize`:@@settings.close:Close`, { duration: 2000 });
+        },
+        error: () => this.snackBar.open($localize`:@@settings.error_question_delete:The question wasn't deleted. Try again.`, $localize`:@@settings.close:Close`, { duration: 3000 })
+      });
     });
   }
 

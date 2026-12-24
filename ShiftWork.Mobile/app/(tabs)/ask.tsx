@@ -104,8 +104,8 @@ function TimeOffDraft({ asked, onSent }: { asked: Extract<Asked, { kind: 'time_o
       <Draft>
         <Text style={s.answer}>{t('ask.draft', { type: labelOf(t, 'time_off_type', type), days })}</Text>
         {hours === 0 ? <Fact bad>{t('ask.weekend')}</Fact>
-          : usesBalance && left !== null ? <Fact bad={left < 0}>{left < 0 ? t('ask.not_enough', { hours, balance: balance ?? 0 }) : t('ask.left', { hours, left })}</Fact>
-          : <Fact>{t('decide.hours', { hours })}</Fact>}
+          : usesBalance && left !== null ? <Fact bad={left < 0}>{left < 0 ? t('ask.not_enough', { hours: numberText(hours), balance: numberText(balance ?? 0) }) : t('ask.left', { hours: numberText(hours), left: numberText(left) })}</Fact>
+          : <Fact>{t('decide.hours', { hours: numberText(hours) })}</Fact>}
         <Fact>{t('ask.manager_gets')}</Fact>
         <Button label={t('ask.send')} onPress={send} loading={sending} />
         <Button variant="ghost" label={t('ask.by_hand')} disabled={sending}

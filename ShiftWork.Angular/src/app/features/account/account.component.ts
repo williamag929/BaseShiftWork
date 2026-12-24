@@ -1,4 +1,5 @@
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { DayTimePipe } from 'src/app/shared/times';
+import { AsyncPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ interface Device { sessionId: string; client: string; device?: string | null; cr
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [AsyncPipe, DatePipe, FormsModule, RouterLink, LzButtonDirective, ResendEmailComponent, SignOutComponent],
+  imports: [DayTimePipe, AsyncPipe, FormsModule, RouterLink, LzButtonDirective, ResendEmailComponent, SignOutComponent],
   templateUrl: './account.component.html',
   styleUrls: ['./account.css'],
 })

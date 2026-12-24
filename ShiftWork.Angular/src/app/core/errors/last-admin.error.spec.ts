@@ -25,7 +25,7 @@ describe('the last administrator', () => {
   const users = () => TestBed.inject(CompanyUsersService);
 
   it('company users: says why the account was not deactivated', () => {
-    const component = new CompanyUsersAdminComponent(users(), {} as any, toastr);
+    const component = TestBed.runInInjectionContext(() => new CompanyUsersAdminComponent(users(), {} as any, toastr));
     component.selectedCompanyId = 'c1';
     component.toggleActive({ ...member });
     refuse();
@@ -33,7 +33,7 @@ describe('the last administrator', () => {
   });
 
   it('companies: says why the member was not deactivated or removed', () => {
-    const component = new ManageCompaniesComponent({} as any, {} as any, users(), {} as any, toastr);
+    const component = TestBed.runInInjectionContext(() => new ManageCompaniesComponent({} as any, {} as any, users(), {} as any, toastr));
     component.selectedCompany = { companyId: 'c1', name: 'Obra' } as any;
     component.toggleActive({ ...member });
     refuse();
@@ -44,7 +44,7 @@ describe('the last administrator', () => {
 
   it('people: says why the person was not made inactive', () => {
     const store: any = { select: () => of({ companyId: 'c1' }) };
-    const component = new PeopleComponent(TestBed.inject(PeopleService), {} as any, {} as any, new FormBuilder(), toastr, store, { handle: () => false } as any, {} as any);
+    const component = TestBed.runInInjectionContext(() => new PeopleComponent(TestBed.inject(PeopleService), {} as any, {} as any, new FormBuilder(), toastr, store, { handle: () => false } as any, {} as any));
     component.selectedPerson = { personId: 5, companyId: 'c1', name: 'Ana', email: 'ana@x.com', status: 'Active' } as any;
     component.personForm = new FormBuilder().group({ status: 'Inactive' });
     component.savePerson();

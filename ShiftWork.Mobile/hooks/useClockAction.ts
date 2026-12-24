@@ -207,7 +207,7 @@ export const useClockAction = (): ClockActionData => {
     events,
     loading: clockMutation.isPending || lookingUp,
     initializing,
-    error: isError ? ((eventsError as Error)?.message ?? t('errors.load_failed')) : fromPhone ? t('today.offline') : null,
+    error: isError ? apiError(t, eventsError, 'errors.load_failed') : fromPhone ? t('today.offline') : null,
     photoUri,
     cameraOpen,
     activeClockInAt,

@@ -1,3 +1,4 @@
+import { TimePipe } from 'src/app/shared/times';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
@@ -25,9 +26,11 @@ export interface PersonTotals { personId: number; personName: string; regular: n
   templateUrl: './shiftsummaries.component.html',
   styleUrls: ['./shiftsummaries.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent, RefusedPunchesComponent, PayrollExportComponent]
+  imports: [TimePipe, ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent, RefusedPunchesComponent, PayrollExportComponent]
 })
 export class ShiftsummariesComponent implements OnInit {
+
+  readonly unknownName = $localize`:@@shiftsummaries.unknown:Unknown`;
 
   filterForm: FormGroup = this.fb.group({
     startDate: [new Date().toISOString().substring(0, 10)],
@@ -262,7 +265,7 @@ export class ShiftsummariesComponent implements OnInit {
     if (!value) return '';
     try {
       const d = new Date(value);
-      return isNaN(d.getTime()) ? String(value ?? '') : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return isNaN(d.getTime()) ? String(value ?? '') : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); // clock:csv
     } catch { return String(value ?? ''); }
   }
 

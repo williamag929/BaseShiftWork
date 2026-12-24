@@ -1,5 +1,6 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { PermissionService } from 'src/app/core/services/permission.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { AppState } from 'src/app/store/app.state';
@@ -16,6 +17,10 @@ import { People } from 'src/app/core/models/people.model';
   standalone: false
 })
 export class CrewsComponent implements OnInit {
+  readonly cancelLabel = $localize`:@@crews.cancel:Cancel`;
+  readonly newCrewLabel = $localize`:@@crews.new:New crew`;
+
+  private readonly confirms = inject(ConfirmService);
   activeCompany$: Observable<any>;
   activeCompany: any;
 
@@ -83,7 +88,7 @@ export class CrewsComponent implements OnInit {
           }
         }
       },
-      error: () => { this.loadingCrews = false; this.error = 'Failed to load crews.'; }
+      error: () => { this.loadingCrews = false; this.error = $localize`:@@crews.load_failed:The crews couldn't be loaded. Try again.`; }
     });
   }
 
@@ -113,7 +118,7 @@ export class CrewsComponent implements OnInit {
       },
       error: () => {
         this.loadingMembers = false;
-        this.error = 'Failed to load crew members.';
+        this.error = $localize`:@@crews.members_failed:The crew members couldn't be loaded. Try again.`;
       }
     });
   }
@@ -139,7 +144,7 @@ export class CrewsComponent implements OnInit {
       },
       error: () => {
         this.creating = false;
-        this.error = 'Failed to create crew.';
+        this.error = $localize`:@@crews.create_failed:The crew wasn't created. Try again.`;
       }
     });
   }
@@ -158,14 +163,23 @@ export class CrewsComponent implements OnInit {
       },
       error: () => {
         this.saving = false;
-        this.error = 'Failed to save crew.';
+        this.error = $localize`:@@crews.save_failed:The crew wasn't saved. Try again.`;
       }
     });
   }
 
   // ── Delete ──────────────────────────────────────────────────
   deleteCrew(crew: Crew): void {
-    if (!confirm(`Delete crew "${crew.name}"? This cannot be undone.`)) return;
+    this.confirms.ask({
+      message: $localize`:@@crews.delete_confirm:Delete the crew "${crew.name}:name:"? This can't be undone.`,
+      confirm: $localize`:@@crews.delete_yes:Delete crew`,
+      danger: true,
+    }).subscribe((yes) => {
+      if (yes) this.removeCrew(crew);
+    });
+  }
+
+  private removeCrew(crew: Crew): void {
     this.deletingCrewId = crew.crewId;
     this.error = '';
     this.crewService.deleteCrew(String(this.activeCompany.companyId), crew.crewId).subscribe({
@@ -176,7 +190,7 @@ export class CrewsComponent implements OnInit {
       },
       error: () => {
         this.deletingCrewId = null;
-        this.error = 'Failed to delete crew.';
+        this.error = $localize`:@@crews.delete_failed:The crew wasn't deleted. Try again.`;
       }
     });
   }
@@ -202,7 +216,7 @@ export class CrewsComponent implements OnInit {
       },
       error: () => {
         this.addingMember = false;
-        this.error = 'Failed to add member.';
+        this.error = $localize`:@@crews.add_failed:The person wasn't added. Try again.`;
       }
     });
   }
@@ -222,7 +236,7 @@ export class CrewsComponent implements OnInit {
       },
       error: () => {
         this.removingMemberId = null;
-        this.error = 'Failed to remove member.';
+        this.error = $localize`:@@crews.remove_failed:The person wasn't removed. Try again.`;
       }
     });
   }

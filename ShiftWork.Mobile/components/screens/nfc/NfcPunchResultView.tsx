@@ -1,3 +1,4 @@
+import { knownError } from '@/utils/apiError';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { Ionicons } from '@expo/vector-icons';
@@ -66,13 +67,14 @@ export function NfcPunchResultView({ state, onRetry, onDone }: Props) {
     );
   }
 
+  const why = state.kind === 'failed' || state.kind === 'rejected' ? knownError(t, state.why) : null;
   const canRetry = state.kind === 'offline' || state.kind === 'failed' || state.kind === 'second_step';
   return (
     <View style={styles.center}>
       <Ionicons name="alert-circle-outline" size={96} color={colors.danger} />
       <Text style={styles.title}>{t(ERROR_TEXT[state.kind])}</Text>
       {state.kind === 'unknown_tag' && <Text style={styles.note}>{t('punch.refused_text')}</Text>}
-      {(state.kind === 'failed' || state.kind === 'rejected') && !!state.message && <Text style={styles.note}>{state.message}</Text>}
+      {!!why && <Text style={styles.note}>{why}</Text>}
       {canRetry && <Button label={t('nfc.try_again')} onPress={onRetry} size="lg" fullWidth style={styles.button} />}
       <Button label={t('nfc.done')} onPress={onDone} variant="ghost" fullWidth style={styles.button} />
     </View>

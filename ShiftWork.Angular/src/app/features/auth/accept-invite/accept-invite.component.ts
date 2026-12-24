@@ -84,11 +84,11 @@ export class AcceptInviteComponent implements OnInit {
       next: () => {
         this.loading = false;
         this.success = true;
-        this.toastr.success('Password set! You can now log in with the mobile app.');
+        this.toastr.success($localize`:@@invite.password_set:Password saved. You can sign in on the phone app.`);
       },
       error: (err) => {
         this.loading = false;
-        this.toastr.error(err?.message || 'Failed to set password. The link may have expired.');
+        this.toastr.error($localize`:@@invite.password_failed:The password wasn't saved. The link may have expired: ask for a new one.`);
       }
     });
   }

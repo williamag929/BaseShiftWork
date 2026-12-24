@@ -51,7 +51,7 @@
               <strong>{{ deviceName(device) }}</strong>
               <small>
                 @if (device.current) { <ng-container i18n="@@account.devices.this_one">This browser</ng-container> }
-                @else { <ng-container i18n="@@account.devices.last_used">Last used {{ device.lastUsedAt | date: 'short' }}</ng-container> }
+                @else { <ng-container i18n="@@account.devices.last_used">Last used {{ device.lastUsedAt | lzDayTime }}</ng-container> }
               </small>
             </span>
             @if (!device.current) {

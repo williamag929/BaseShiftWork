@@ -1,4 +1,5 @@
-import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
+import { TimePipe, clockTime } from 'src/app/shared/times';
+import { Component, Input, Output, EventEmitter, OnInit, LOCALE_ID, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ShiftEventService } from 'src/app/core/services/shift-event.service';
@@ -23,11 +24,12 @@ import { StatusLabelPipe } from 'src/app/shared/pipes/status-label.pipe';
 @Component({
   selector: 'app-shift-history-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DayCorrectionComponent, StatusLabelPipe],
+  imports: [TimePipe, CommonModule, FormsModule, DayCorrectionComponent, StatusLabelPipe],
   templateUrl: './shift-history-modal.component.html',
   styleUrl: './shift-history-modal.component.css'
 })
 export class ShiftHistoryModalComponent implements OnInit {
+  private readonly locale = inject(LOCALE_ID);
   @Input() personId: number | null = null;
   @Input() personName: string = '';
   @Input() companyId: string = '';
@@ -61,7 +63,7 @@ export class ShiftHistoryModalComponent implements OnInit {
 
   loadHistory(): void {
     if (!this.personId || !this.companyId) {
-      this.errorMessage = 'Missing person or company information';
+      this.errorMessage = $localize`:@@history.no_person:Choose an employee first.`;
       this.loading = false;
       return;
     }
@@ -113,7 +115,7 @@ export class ShiftHistoryModalComponent implements OnInit {
       this.loading = false;
     }).catch(err => {
       console.error('Failed to load shift history', err);
-      this.errorMessage = 'Failed to load shift history. Please try again.';
+      this.errorMessage = $localize`:@@history.load_failed:The history couldn't be loaded. Try again.`;
       this.loading = false;
     });
   }
@@ -205,10 +207,7 @@ export class ShiftHistoryModalComponent implements OnInit {
   }
 
   formatTime(date: Date | undefined): string {
-    if (!date) return '--:--';
-    const hours = date.getHours().toString().padStart(2, '0');
-    const minutes = date.getMinutes().toString().padStart(2, '0');
-    return `${hours}:${minutes}`;
+    return date ? clockTime(date, this.locale) : '--:--';
   }
 
   getStatusColor(status: string): string {
@@ -315,7 +314,7 @@ export class ShiftHistoryModalComponent implements OnInit {
       },
       error: (err) => {
         console.error('Failed to update schedule time', err);
-        this.actionError = 'Failed to update schedule time.';
+        this.actionError = $localize`:@@schedule.save_failed:The schedule wasn't saved. Try again.`;
       }
     });
   }
@@ -333,7 +332,7 @@ export class ShiftHistoryModalComponent implements OnInit {
       },
       error: (err) => {
         console.error('Failed to approve schedule', err);
-        this.actionError = 'Failed to approve schedule.';
+        this.actionError = $localize`:@@history.approve_failed:The shift wasn't approved. Try again.`;
       }
     });
   }

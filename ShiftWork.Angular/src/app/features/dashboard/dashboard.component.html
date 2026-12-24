@@ -54,7 +54,7 @@
             </p>
           }
           @if (lastStatusUpdate) {
-            <p class="m-0 text-[12px] text-ink-soft"><ng-container i18n="@@nav.web_updated_prefix">Updated:</ng-container> {{ lastStatusUpdate | date:'shortTime' }}</p>
+            <p class="m-0 text-[12px] text-ink-soft"><ng-container i18n="@@nav.web_updated_prefix">Updated:</ng-container> {{ lastStatusUpdate | lzTime }}</p>
           }
         </div>
         <mat-divider></mat-divider>

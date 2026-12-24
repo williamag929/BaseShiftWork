@@ -134,7 +134,7 @@
           <mat-icon>{{ docIcon(d.type) }}</mat-icon>
         </div>
         <div class="doc-access-badge" [ngClass]="'access-' + d.accessLevel.toLowerCase()">
-          {{ d.accessLevel }}
+          {{ d.accessLevel | statusLabel }}
         </div>
       </div>
 

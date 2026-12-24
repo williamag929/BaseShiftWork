@@ -80,7 +80,7 @@ describe('ShiftsummariesComponent', () => {
   it('adds up regular and overtime hours by person, without the days not paid', () => {
     show(week());
     const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.totals tbody tr')).map(r => Array.from(r.querySelectorAll('td')).map(c => c.textContent));
-    expect(cells).toEqual([['=Zoe', '7.50', '0.00', '7.50', '0'], ['Ana', '9.50', '6.50', '16.00', '1']]);
+    expect(cells).toEqual([['=Zoe', '7.5', '0', '7.5', '0'], ['Ana', '9.5', '6.5', '16', '1']]);
   });
 
   it('opens the payroll export on the previous pay period, keeping the site being looked at', () => {

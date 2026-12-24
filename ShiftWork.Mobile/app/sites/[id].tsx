@@ -4,23 +4,28 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Panel, Quiet, Title } from '@/components/kit';
+import { Fact, Panel, Quiet, Title } from '@/components/kit';
 import { ManagePage } from '@/components/screens/manage/ManagePage';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { nfcTagLinksKey, useNfcTagLinks } from '@/hooks/queries';
 import { useAccess } from '@/hooks/useAccess';
 import { useNfcAvailability } from '@/hooks/useNfcAvailability';
+import { sitesKey, useSites } from '@/hooks/usePeopleSites';
+import { phoneFix } from '@/hooks/useSitePlace';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/i18n';
 import { nfcPunchService } from '@/services/nfc-punch.service';
+import { locationService } from '@/services/location.service';
 import { nfcService } from '@/services/nfc.service';
 import { useAuthStore } from '@/store/authStore';
+import { phoneTimeZone, placeName, sameClock, zoneOf } from '@/utils/place';
 import { colors } from '@/styles/tokens';
+import { apiError } from '@/utils/apiError';
 
 /** The site's NFC tag: written with this phone when it can, else the link to write it with something else. */
 export default function SiteScreen() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const toast = useToast();
   const client = useQueryClient();
   const companyId = useAuthStore((s) => s.companyId)!;
@@ -34,6 +39,12 @@ export default function SiteScreen() {
 
   // Leaving the screen must disarm a pending write, or the next tag touched gets this site's link.
   useEffect(() => () => { nfcService.cancel(); }, []);
+
+  const { data: sites } = useSites();
+  const whole = sites?.find((l) => l.locationId === id);
+  const [placeProblem, setPlaceProblem] = useState<string | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [zoneDoubt, setZoneDoubt] = useState<{ place: string; kept: string } | null>(null);
 
   const site = data?.find((l) => l.locationId === id);
   const url = site?.tagUrl;
@@ -70,6 +81,32 @@ export default function SiteScreen() {
     toast.success(t('sites.copied'));
   };
 
+  const setHere = async () => {
+    setPlacing(true);
+    setPlaceProblem(null);
+    const fix = await phoneFix();
+    if ('problem' in fix) {
+      setPlaceProblem(fix.problem === 'coarse' ? t('sites.coarse_here', { meters: fix.meters }) : t(`sites.${fix.problem}_here`));
+    } else {
+      try {
+        await locationService.setPlace(companyId, id, fix.coords);
+        await client.invalidateQueries({ queryKey: sitesKey(companyId) });
+        toast.success(t('sites.set_done'));
+        const there = zoneOf(fix.coords);
+        const kept = whole?.timeZone || phoneTimeZone();
+        if (!sameClock(there, kept)) setZoneDoubt({ place: there, kept });
+      } catch (e) {
+        setPlaceProblem(apiError(t, e, 'sites.set_failed'));
+      }
+    }
+    setPlacing(false);
+  };
+  // Nothing tells the phone it is at the site: only the person can.
+  const askHere = () => Alert.alert(t('sites.set_title', { site: site!.name }), t('sites.set_text'), [
+    { text: t('common.cancel'), style: 'cancel' },
+    { text: t('sites.set_yes'), onPress: setHere },
+  ]);
+
   return (
     <ManagePage back="/sites">
       {isLoading && <ActivityIndicator color={colors.primary} />}
@@ -78,6 +115,19 @@ export default function SiteScreen() {
       {!!site && (
         <>
           <Title title={site.name} text={t('sites.tag_text')} />
+          {!!whole && !whole.geoCoordinates && (
+            <Panel>
+              <Fact bad>{t('sites.no_place')}</Fact>
+              <Fact>{t('sites.without_text')}</Fact>
+              {can('locations.update')
+                ? <Button label={t('sites.here')} onPress={askHere} loading={placing} />
+                : <Fact>{t('sites.no_place_ask')}</Fact>}
+              {!!placeProblem && <Text style={{ fontSize: 15, color: colors.danger }} accessibilityRole="alert">{placeProblem}</Text>}
+            </Panel>
+          )}
+          {!!zoneDoubt && (
+            <Panel><Fact bad>{t('sites.check_time_site', { place: placeName(zoneDoubt.place, locale), kept: placeName(zoneDoubt.kept, locale) })}</Fact></Panel>
+          )}
           {!url && <Button label={t('sites.create_link')} onPress={() => link('createTagLink')} loading={busy} />}
           {!!url && (
             <>

@@ -70,7 +70,7 @@ export const useScheduleData = (
           setEvents(cachedEvents.reverse()); // latest first
         }
       } catch (e: any) {
-        if (!canceled) setError(e?.message || 'schedule.error');
+        if (!canceled) setError('schedule.error');
       } finally {
         if (!canceled) setLoading(false);
       }

@@ -69,7 +69,7 @@
                       [color]="user.isActive ? 'warn' : 'primary'"
                       (click)="toggleActive(user)"
                       [disabled]="togglingId === user.companyUserId"
-                      [matTooltip]="user.isActive ? 'Deactivate user' : 'Activate user'">
+                      [matTooltip]="user.isActive ? deactivateLabel : activateLabel">
                 <mat-icon>{{ user.isActive ? 'person_off' : 'person' }}</mat-icon>
               </button>
             </td>

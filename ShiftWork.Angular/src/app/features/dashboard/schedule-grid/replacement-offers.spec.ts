@@ -1,3 +1,6 @@
+import { ToastrModule, ToastrService } from 'ngx-toastr';
+import { of } from 'rxjs';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -84,7 +87,7 @@ describe('Offering a shift to several people', () => {
 
   describe('the shift dialog', () => {
     function modal(existing: unknown) {
-      TestBed.configureTestingModule({ imports: [ScheduleGridAddModalComponent], providers: [provideHttpClient(), provideHttpClientTesting()] });
+      TestBed.configureTestingModule({ imports: [ScheduleGridAddModalComponent, ToastrModule.forRoot()], providers: [provideHttpClient(), provideHttpClientTesting()] });
       const component = TestBed.createComponent(ScheduleGridAddModalComponent).componentInstance;
       component.existingSchedule = existing as never;
       component.date = new Date(Date.UTC(2026, 10, 2));
@@ -101,8 +104,8 @@ describe('Offering a shift to several people', () => {
     });
 
     it('asks to save the shift first when there is none', () => {
-      const alert = spyOn(window, 'alert');
       const { component, emitted } = modal(null);
+      const alert = spyOn(TestBed.inject(ToastrService), 'warning');
       component.personId = 10;
       component.findReplacement();
       expect(emitted).toEqual([]);
@@ -118,7 +121,7 @@ describe('Offering a shift to several people', () => {
 
     beforeEach(async () => {
       await TestBed.configureTestingModule({
-        imports: [ScheduleGridComponent],
+        imports: [ScheduleGridComponent, ToastrModule.forRoot()],
         providers: [
           provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
           provideMockStore({ selectors: [{ selector: selectActiveCompany, value: null }] }),
@@ -167,7 +170,7 @@ describe('Offering a shift to several people', () => {
     });
 
     it('says the shift changed when a yes can no longer be given, and reads the answers again', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
       assign().flush({ code: 'changed', message: 'x', errors: ['x'] }, { status: 409, statusText: 'Conflict' });
       expect(component.offerMessage).toBe('The shift changed. Offer it again.');
       last(offersUrl).flush({ requestId: 9, status: 'Open', offers: [] });
@@ -177,9 +180,9 @@ describe('Offering a shift to several people', () => {
       component.handleFindReplacement(ctx);
       http.expectOne(r => r.url.includes('/replacement-candidates')).flush([{ personId: 1, name: 'Ana' }]);
       last(offersUrl).flush({ requestId: null, status: null, offers: [], isRest: true });
-      const confirm = spyOn(window, 'confirm').and.returnValue(false);
+      const confirm = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(false));
       component.onAssignCandidate(1);
-      expect(confirm.calls.mostRecent().args[0]).toContain('only what is left of it');
+      expect(confirm.calls.mostRecent().args[0].message).toContain('only what is left of it');
     });
 
     it('says a draft has to be published first', () => {
@@ -199,7 +202,7 @@ describe('Offering a shift to several people', () => {
     }
 
     it('gives the shift itself to somebody, without making a second one', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
       assign().flush({ requestId: 9 });
       expect(component.showReplacementPanel).toBeFalse();
       expect(component.loadScheduleData).toHaveBeenCalled();
@@ -207,9 +210,9 @@ describe('Offering a shift to several people', () => {
     });
 
     it('shows the rule warnings and gives it only if the manager still says so', () => {
-      const confirm = spyOn(window, 'confirm').and.returnValue(true);
-      assign().flush({ errors: [], warnings: ['Over 40 hours'] }, { status: 409, statusText: 'Conflict' });
-      expect(confirm.calls.mostRecent().args[0]).toContain('Over 40 hours');
+      const confirm = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
+      assign().flush({ errors: [], warnings: ['Would exceed maximum weekly hours of 40'] }, { status: 409, statusText: 'Conflict', headers: { 'X-Problem-Codes': 'max_weekly:40' } });
+      expect(confirm.calls.mostRecent().args[0].message).toContain('over 40 hours in the week');
       const again = last('/replacement-requests/9/accept');
       expect(again.request.body).toEqual({ personId: 1, acceptWarnings: true });
       again.flush({ requestId: 9 });
@@ -217,8 +220,8 @@ describe('Offering a shift to several people', () => {
     });
 
     it('says why the shift cannot be given', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
-      assign().flush({ message: 'This person has approved time off.', errors: ['This person has approved time off.'] }, { status: 409, statusText: 'Conflict' });
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
+      assign().flush({ message: 'This person has approved time off.', errors: ['This person has approved time off.'] }, { status: 409, statusText: 'Conflict', headers: { 'X-Problem-Codes': 'person_time_off' } });
       expect(component.offerMessage).toContain('approved time off');
       expect(component.showReplacementPanel).toBeTrue();
     });

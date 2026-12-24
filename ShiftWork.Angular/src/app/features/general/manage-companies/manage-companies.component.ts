@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { LastAdminError } from 'src/app/core/errors/last-admin.error';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
@@ -18,6 +19,7 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule]
 })
 export class ManageCompaniesComponent implements OnInit {
+  private readonly confirms = inject(ConfirmService);
   companies: Company[] = [];
   selectedCompany: Company | null = null;
 
@@ -50,7 +52,7 @@ export class ManageCompaniesComponent implements OnInit {
         this.isLoading = false;
       },
       error: (err: any) => {
-        this.toastr.error('Failed to load companies.');
+        this.toastr.error($localize`:@@companies.load_failed:The companies couldn't be loaded. Try again.`);
         console.error(err);
         this.isLoading = false;
       }
@@ -90,7 +92,7 @@ export class ManageCompaniesComponent implements OnInit {
         });
       },
       error: (err: any) => {
-        this.toastr.error('Failed to load users for company.');
+        this.toastr.error($localize`:@@admin.users_load_failed:The users couldn't be loaded. Try again.`);
         console.error(err);
         this.isLoadingUsers = false;
       }
@@ -115,11 +117,11 @@ export class ManageCompaniesComponent implements OnInit {
 
     this.companyUsersService.createCompanyUser(this.selectedCompany.companyId, newMember).subscribe({
       next: () => {
-        this.toastr.success(`${person.name} added to ${this.selectedCompany?.name}.`);
+        this.toastr.success($localize`:@@companies.user_added:${person.name}:name: was added to ${this.selectedCompany?.name}:company:.`);
         this.loadUsersForCompany(this.selectedCompany!.companyId);
       },
       error: (err: any) => {
-        this.toastr.error('Failed to add user.');
+        this.toastr.error($localize`:@@companies.add_failed:The user wasn't added. Try again.`);
         console.error(err);
       }
     });
@@ -130,11 +132,11 @@ export class ManageCompaniesComponent implements OnInit {
 
     this.companyUsersService.deleteCompanyUser(this.selectedCompany.companyId, member.companyUserId).subscribe({
       next: () => {
-        this.toastr.success(`${member.displayName || member.email} removed from ${this.selectedCompany?.name}.`);
+        this.toastr.success($localize`:@@companies.user_removed:${member.displayName || member.email}:name: was removed from ${this.selectedCompany?.name}:company:.`);
         this.loadUsersForCompany(this.selectedCompany!.companyId);
       },
       error: (err: any) => {
-        this.toastr.error(err instanceof LastAdminError ? err.message : 'Failed to remove user.');
+        this.toastr.error(err instanceof LastAdminError ? err.message : $localize`:@@companies.remove_failed:The user wasn't removed. Try again.`);
         console.error(err);
       }
     });
@@ -147,11 +149,11 @@ export class ManageCompaniesComponent implements OnInit {
     this.companyUsersService.setCompanyUserActive(this.selectedCompany.companyId, member.companyUserId, newStatus).subscribe({
       next: (updated) => {
         member.isActive = updated.isActive;
-        this.toastr.success(`${member.displayName || member.email} ${newStatus ? 'activated' : 'deactivated'}`);
+        this.toastr.success($localize`:@@admin.user_status_saved:Access updated for ${member.displayName || member.email}:email:.`);
         this.togglingId = null;
       },
       error: (err: any) => {
-        this.toastr.error(err instanceof LastAdminError ? err.message : 'Failed to update user status.');
+        this.toastr.error(err instanceof LastAdminError ? err.message : $localize`:@@admin.user_status_failed:The access wasn't changed. Try again.`);
         console.error(err);
         this.togglingId = null;
       }
@@ -167,10 +169,19 @@ export class ManageCompaniesComponent implements OnInit {
   }
 
   deleteCompany(company: Company): void {
-    if (confirm(`Are you sure you want to delete ${company.name}?`)) {
+    this.confirms.ask({
+      message: $localize`:@@companies.delete_confirm:Delete the company ${company.name}:name:?`,
+      confirm: $localize`:@@companies.delete_yes:Delete company`,
+      danger: true,
+    }).subscribe((yes) => {
+      if (yes) this.removeCompany(company);
+    });
+  }
+
+  private removeCompany(company: Company): void {
       this.companyService.deleteCompany(company.companyId).subscribe({
         next: () => {
-          this.toastr.success('Company deleted.');
+          this.toastr.success($localize`:@@companies.deleted:Company deleted.`);
           this.loadCompanies();
           if (this.selectedCompany?.companyId === company.companyId) {
             this.selectedCompany = null;
@@ -179,10 +190,9 @@ export class ManageCompaniesComponent implements OnInit {
           }
         },
         error: (err: any) => {
-          this.toastr.error('Failed to delete company.');
+          this.toastr.error($localize`:@@companies.delete_failed:The company wasn't deleted. Try again.`);
           console.error(err);
         }
       });
-    }
   }
 }

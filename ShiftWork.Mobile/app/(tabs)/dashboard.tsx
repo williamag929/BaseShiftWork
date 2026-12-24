@@ -189,7 +189,7 @@ function ByHand() {
         <Row icon="shield-checkmark-outline" title={t('tabs.safety')} text={say(talks, 'hand.talks', 'hand.talks_none')} chip={count(talks.data?.length)} onPress={() => router.navigate(go('safety'))} />
         <Row icon="megaphone-outline" title={t('tabs.bulletins')} text={say(bulletins, 'hand.unread', 'hand.unread_none')} chip={count(bulletins.data?.length)} onPress={() => router.navigate(go('bulletins'))} />
         <HoursRow />
-        <Row icon="sunny-outline" title={t('hand.time_off_mine')} text={balance.data === undefined ? null : t('hand.balance', { hours: Math.round(balance.data * 100) / 100 })} onPress={() => router.navigate(go('time-off-request'))} />
+        <Row icon="sunny-outline" title={t('hand.time_off_mine')} text={balance.data === undefined ? null : t('hand.balance', { hours: numberText(balance.data) })} onPress={() => router.navigate(go('time-off-request'))} />
         <Row icon="document-text-outline" title={t('documents.title')} text={t('hand.documents')} onPress={() => router.navigate(go('documents'))} />
         {(can('reports.submit') || can('reports.approve')) && <Row icon="clipboard-outline" title={t('daily_report.title')} text={t('hand.report')} onPress={() => router.navigate(go('daily-report'))} />}
         {manages && <Row icon="calendar-outline" title={t('schedule.mine')} onPress={() => router.navigate(go('schedule'))} />}

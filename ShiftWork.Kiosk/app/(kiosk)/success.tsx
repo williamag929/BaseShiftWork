@@ -1,3 +1,4 @@
+import { clockTime } from '@/utils/time';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated, ScrollView, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -32,7 +33,7 @@ export default function SuccessScreen() {
   const compact = useWindowDimensions().height < 700;
   const [undone, setUndone] = useState(false);
   const [eventTime] = useState(() =>
-    new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+    clockTime(new Date(), locale)
   );
   const scale = useRef(new Animated.Value(0)).current;
 

@@ -164,7 +164,7 @@ describe('a night shift that runs into a day off', () => {
     answers['timeoff-requests'] = [leave(2)];
     await show(<ScheduleScreen />);
     expect(screen.getByText('Obra 11')).toBeTruthy();
-    expect(screen.getByText(`Libre de ${clock(0)} a ${clock(6)}`)).toBeTruthy();
+    expect(screen.getByText(`Libre de 12:00 a 6:00 a. m.`)).toBeTruthy();
     expect(screen.getByText('2 horas confirmadas esta semana')).toBeTruthy();
   });
 
@@ -173,7 +173,7 @@ describe('a night shift that runs into a day off', () => {
     mockParams = { id: '11', start: s.startDate, end: s.endDate, site: 'Obra 11', siteId: '' };
     answers['timeoff-requests'] = [leave(7)];
     await show(<ShiftScreen />);
-    expect(screen.getByText(`Libre de ${clock(0)} a ${clock(6)}`)).toBeTruthy();
+    expect(screen.getByText(`Libre de 12:00 a 6:00 a. m.`)).toBeTruthy();
     expect(screen.getByText('No puedo ir este día')).toBeTruthy();
   });
 });

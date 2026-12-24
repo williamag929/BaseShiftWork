@@ -1,5 +1,8 @@
+import { WallTimesPipe, dayTime } from 'src/app/shared/times';
+import { serverProblem } from 'src/app/shared/server-problem';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { requestDay } from 'src/app/core/utils/request-day';
-import { Component, Inject, LOCALE_ID, OnInit } from '@angular/core';
+import { Component, Inject, LOCALE_ID, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -18,11 +21,12 @@ import { StatusLabelPipe } from 'src/app/shared/pipes/status-label.pipe';
 @Component({
   selector: 'app-time-off-approvals',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatSnackBarModule, StatusLabelPipe],
+  imports: [WallTimesPipe, CommonModule, FormsModule, MatSnackBarModule, StatusLabelPipe],
   templateUrl: './time-off-approvals.component.html',
   styleUrls: ['./time-off-approvals.component.css']
 })
 export class TimeOffApprovalsComponent implements OnInit {
+  private readonly confirms = inject(ConfirmService);
   activeCompany$: Observable<any>;
   activeCompany: any;
 
@@ -141,7 +145,7 @@ export class TimeOffApprovalsComponent implements OnInit {
         },
         error: (err) => {
           console.error('Approve failed', err);
-          this.say($localize`:@@time_off_approvals.approve_failed:Failed to approve request.`);
+          this.say(serverProblem(err, $localize`:@@time_off_approvals.approve_failed:The request wasn't approved. Try again.`));
         }
       });
   }
@@ -150,8 +154,19 @@ export class TimeOffApprovalsComponent implements OnInit {
     if (!this.activeCompany?.companyId) return;
     const notes = this.noteText[request.timeOffRequestId] || '';
     if (!notes || notes.trim().length === 0) {
-      if (!window.confirm($localize`:@@time_off_approvals.deny_no_notes:Deny without notes?`)) return;
+      this.confirms.ask({
+        message: $localize`:@@time_off_approvals.deny_no_notes:Deny without notes?`,
+        confirm: $localize`:@@time_off_approvals.deny_yes:Deny request`,
+        danger: true,
+      }).subscribe((yes) => {
+        if (yes) this.sendDeny(request, notes);
+      });
+      return;
     }
+    this.sendDeny(request, notes);
+  }
+
+  private sendDeny(request: TimeOffRequest, notes: string): void {
     this.timeOffService
       .approveTimeOffRequest(this.activeCompany.companyId, request.timeOffRequestId, false, notes)
       .subscribe({
@@ -161,7 +176,7 @@ export class TimeOffApprovalsComponent implements OnInit {
         },
         error: (err) => {
           console.error('Deny failed', err);
-          this.say($localize`:@@time_off_approvals.deny_failed:Failed to deny request.`);
+          this.say(serverProblem(err, $localize`:@@time_off_approvals.deny_failed:The request wasn't denied. Try again.`));
         }
       });
   }
@@ -174,9 +189,12 @@ export class TimeOffApprovalsComponent implements OnInit {
     const question = over
       ? $localize`:@@time_off_approvals.undo_over:Those days are over. Undo it only if the person did work.`
       : $localize`:@@time_off_approvals.undo_confirm:Undo the approval for ${name}:name:? The hours go back to their balance and they are told. What is written in the notes is kept as the reason.`;
-    if (!window.confirm(question)) return;
-    this.sendUndo(request, over);
+    this.confirms.ask({ message: question, confirm: this.undoLabel, danger: true }).subscribe((yes) => {
+      if (yes) this.sendUndo(request, over);
+    });
   }
+
+  private readonly undoLabel = $localize`:@@time_off_approvals.undo_yes:Undo approval`;
 
   private sendUndo(request: TimeOffRequest, over: boolean): void {
     this.timeOffService
@@ -194,11 +212,17 @@ export class TimeOffApprovalsComponent implements OnInit {
         error: (err) => {
           // The company's day may already be the next one.
           if (err?.error?.code === 'days_over' && !over) {
-            if (window.confirm($localize`:@@time_off_approvals.undo_over:Those days are over. Undo it only if the person did work.`)) this.sendUndo(request, true);
+            this.confirms.ask({
+              message: $localize`:@@time_off_approvals.undo_over:Those days are over. Undo it only if the person did work.`,
+              confirm: this.undoLabel,
+              danger: true,
+            }).subscribe((yes) => {
+              if (yes) this.sendUndo(request, true);
+            });
             return;
           }
           console.error('Undo failed', err);
-          this.say($localize`:@@time_off_approvals.undo_failed:Failed to undo the approval.`);
+          this.say(serverProblem(err, $localize`:@@time_off_approvals.undo_failed:The approval wasn't undone. Try again.`));
           this.loadRequests();
         }
       });
@@ -235,7 +259,7 @@ export class TimeOffApprovalsComponent implements OnInit {
 
   formatDate(d: Date | string): string {
     const date = new Date(d);
-    return date.toLocaleString(this.locale);
+    return dayTime(date, this.locale);
   }
 
   days(r: { startDate: Date | string; endDate: Date | string }): string {

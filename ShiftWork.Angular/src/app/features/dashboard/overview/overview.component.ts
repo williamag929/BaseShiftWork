@@ -1,3 +1,5 @@
+import { serverProblem } from 'src/app/shared/server-problem';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { Component, LOCALE_ID, OnDestroy, OnInit, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { Observable, Subject, combineLatest, forkJoin, of, throwError } from 'rxjs';
@@ -22,6 +24,7 @@ export interface OverviewTask { id: string; label: string; count: number; route:
   standalone: false
 })
 export class DashboardOverviewComponent implements OnInit, OnDestroy {
+  private readonly confirms = inject(ConfirmService);
   loading = false;
   updatedAt: Date | null = null;
   tasks: OverviewTask[] = [];
@@ -65,7 +68,15 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
     const question = w.isRest
       ? $localize`:@@replacement.confirm_give_rest:This shift has started: ${w.name}:NAME: gets only what is left of it. Give it?`
       : $localize`:@@replacement.confirm_give:Give this shift to ${w.name}:NAME:?`;
-    if (!confirm(question)) return;
+    this.confirms.ask({
+      message: question,
+      confirm: $localize`:@@replacement.confirm_give_yes:Give shift`,
+    }).subscribe((yes) => {
+      if (yes) this.sendGive(companyId, w);
+    });
+  }
+
+  private sendGive(companyId: string, w: WaitingOffer): void {
     this.giving = true;
     this.problem = '';
     const told = (x: WaitingOffer) => JSON.stringify([x.version, x.why]);
@@ -86,7 +97,7 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
       error: err => {
         this.giving = false;
         this.problem = err.error?.code === 'changed' ? changed
-          : err.error?.message ?? $localize`:@@replacement.failed:That didn't work. Try again.`;
+          : serverProblem(err, $localize`:@@replacement.failed:That didn't work. Try again.`);
         this.refresh();
       },
     });

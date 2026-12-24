@@ -1,8 +1,9 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { PermissionService } from 'src/app/core/services/permission.service';
 import '@angular/localize/init';
 import '@angular/localize/init';
-import { Component, OnInit, ViewChild, ElementRef, NgZone } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, OnInit, ViewChild, ElementRef, NgZone, inject } from '@angular/core';
+import { FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { Location } from 'src/app/core/models/location.model';
 import { LocationRefusedError, LocationService } from 'src/app/core/services/location.service';
 import { AuthService } from 'src/app/core/services/auth.service';
@@ -17,6 +18,12 @@ import { TIMEZONES } from 'src/app/core/data/timezones';
 import { themeColor } from 'src/app/core/services/theme.service';
 import { Timezone } from 'src/app/core/models/timezone.model';
 
+const isBlank = (value: unknown): boolean => value === null || value === undefined || value === '';
+
+/** A site may have no point, but half of one is a mistake. */
+const halfPoint: ValidatorFn = (form) =>
+  isBlank(form.get('latitude')?.value) === isBlank(form.get('longitude')?.value) ? null : { halfPoint: true };
+
 @Component({
   selector: 'app-locations',
   templateUrl: './locations.component.html',
@@ -24,6 +31,7 @@ import { Timezone } from 'src/app/core/models/timezone.model';
   standalone: false
 })
 export class LocationsComponent implements OnInit {
+  private readonly confirms = inject(ConfirmService);
   @ViewChild(GoogleMap, { static: false }) map!: GoogleMap;
   @ViewChild(MapCircle, { static: false }) circle!: MapCircle;
   // @ViewChild('addressSearch', { static: true }) addressSearch!: ElementRef;
@@ -93,8 +101,8 @@ export class LocationsComponent implements OnInit {
       state: [''],
       country: [''],
       zipCode: [''],
-      latitude: [0, Validators.required],
-      longitude: [0, Validators.required],
+      latitude: [null],
+      longitude: [null],
       ratioMax: [100, Validators.required],
       timezone: [''],
       email: ['', [Validators.email]],
@@ -104,7 +112,7 @@ export class LocationsComponent implements OnInit {
       requirePin: [true],
       requirePhoto: [true],
       requireNfc: [false],
-    });
+    }, { validators: halfPoint });
 
     this.mapOptions = {
       center: { lat: 36.1699, lng: -115.1398 }, // Default to Las Vegas
@@ -131,8 +139,8 @@ export class LocationsComponent implements OnInit {
       state: '',
       country: '',
       zipCode: '',
-      latitude: 0,
-      longitude: 0,
+      latitude: null,
+      longitude: null,
       ratioMax: 100,
       timezone: '',
       email: '',
@@ -149,6 +157,11 @@ export class LocationsComponent implements OnInit {
       this.locationForm.get('timezone')?.setValue(userTimezone);
     }
     this.setCurrentLocation();
+  }
+
+  get hasPoint(): boolean {
+    const { latitude, longitude } = this.locationForm.value;
+    return !isBlank(latitude) && !isBlank(longitude);
   }
 
   onMapClick(event: google.maps.MapMouseEvent): void {
@@ -169,7 +182,7 @@ export class LocationsComponent implements OnInit {
     const formValue = this.locationForm.value;
     const locationData = {
       ...formValue,
-      geoCoordinates: {
+      geoCoordinates: isBlank(formValue.latitude) ? null : {
         latitude: formValue.latitude,
         longitude: formValue.longitude,
       },
@@ -193,20 +206,20 @@ export class LocationsComponent implements OnInit {
           if (index > -1) {
             this.locations[index] = result;
           }
-          this.toastr.success('Location updated successfully.');
+          this.toastr.success($localize`:@@locations.saved:Location saved.`);
           this.cancelEdit();
         },
-        err => this.saveFailed(err, 'Failed to update location.')
+        err => this.saveFailed(err, $localize`:@@locations.save_failed:The location wasn't saved. Try again.`)
       );
     } else {
       const newLocation = { ...locationData, companyId: this.activeCompany.companyId } as Location;
       this.locationService.createLocation(this.activeCompany.companyId, newLocation).subscribe({
         next: (location: Location) => {
           this.locations.push(location);
-          this.toastr.success('Location created successfully');
+          this.toastr.success($localize`:@@locations.created:Location created.`);
           this.cancelEdit();
         },
-        error: err => this.saveFailed(err, 'Failed to create location.')
+        error: err => this.saveFailed(err, $localize`:@@locations.create_failed:The location wasn't created. Try again.`)
       });
     }
   }
@@ -240,10 +253,20 @@ export class LocationsComponent implements OnInit {
     if (!current || this.nfcBusy) {
       return;
     }
-    if (current.nfcTagKey && !window.confirm($localize`:@@locations.nfc_regenerate_confirm:Create a new tag link? The current tag stops working right away and must be written again.`)) {
+    if (!current.nfcTagKey) {
+      this.writeNfcTag(current);
       return;
     }
+    this.confirms.ask({
+      message: $localize`:@@locations.nfc_regenerate_confirm:Create a new tag link? The current tag stops working right away and must be written again.`,
+      confirm: $localize`:@@locations.nfc_regenerate_yes:Create new link`,
+      danger: true,
+    }).subscribe((yes) => {
+      if (yes) this.writeNfcTag(current);
+    });
+  }
 
+  private writeNfcTag(current: Location): void {
     this.nfcBusy = true;
     // With no tag on screen, only create a missing one: this page may be older than a tag already written.
     const request = current.nfcTagKey
@@ -286,7 +309,7 @@ export class LocationsComponent implements OnInit {
             this.locationForm.patchValue({ latitude, longitude });
           }
         },
-        () => this.toastr.info('Could not get current location. Map centered on default.')
+        () => this.toastr.info($localize`:@@locations.no_current:Your location couldn't be read. The map starts at its usual place.`)
       );
     }
   }
@@ -391,6 +414,8 @@ export class LocationsComponent implements OnInit {
       if (this.map) {
         this.map.panTo(this.markerPosition);
       }
+    } else {
+      this.markerPosition = undefined;
     }
   }
 

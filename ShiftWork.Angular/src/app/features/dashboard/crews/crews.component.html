@@ -22,7 +22,7 @@
             <ng-container i18n="@@crews.list_title">Crews</ng-container>
           </h3>
           <span class="badge">{{ crews.length }}</span>
-          <button *appEverySite class="btn-icon-round" (click)="toggleCreateForm()" [title]="showCreateForm ? 'Cancel' : 'New crew'">
+          <button *appEverySite class="btn-icon-round" (click)="toggleCreateForm()" [title]="showCreateForm ? cancelLabel : newCrewLabel">
             <i class="fa" [class.fa-plus]="!showCreateForm" [class.fa-times]="showCreateForm"></i>
           </button>
         </div>
@@ -77,7 +77,7 @@
             <div *ngIf="crews.length === 0" class="empty-state">
               <i class="fa fa-users empty-icon"></i>
               <p i18n="@@crews.empty_text">No crews yet</p>
-              <p class="empty-subtext" *appEverySite>Click <strong>+</strong> to create your first crew</p>
+              <p class="empty-subtext" *appEverySite i18n="@@crews.first_hint">Click <strong>+</strong> to create your first crew</p>
             </div>
           </div>
         </div>
@@ -90,9 +90,9 @@
         <div class="card-header">
           <h3 class="card-title">
             <i class="fa" [class.fa-edit]="selectedCrew" [class.fa-info-circle]="!selectedCrew"></i>
-            {{ selectedCrew ? selectedCrew.name : 'Select a crew' }}
+            <ng-container *ngIf="selectedCrew">{{ selectedCrew.name }}</ng-container><ng-container *ngIf="!selectedCrew" i18n="@@crews.select_one">Select a crew</ng-container>
           </h3>
-          <button *ngIf="selectedCrew" class="clear-btn" (click)="cancelEdit()" title="Close">
+          <button *ngIf="selectedCrew" class="clear-btn" (click)="cancelEdit()" i18n-title="@@crews.close" title="Close">
             <i class="fa fa-times"></i>
           </button>
         </div>

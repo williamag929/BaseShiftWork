@@ -1,3 +1,4 @@
+import { namesProblem } from 'src/app/shared/server-problem';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
@@ -99,6 +100,7 @@ export class CompanyUserProfileService {
   }
 
   private handleError(error: HttpErrorResponse) {
+    if (namesProblem(error)) return throwError(() => error);
     let errorMessage = 'An unknown error occurred';
     if (error.error instanceof ErrorEvent) {
       // Client-side error

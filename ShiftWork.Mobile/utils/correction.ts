@@ -9,6 +9,8 @@ export interface DayShift {
   breakAutoDeducted?: boolean;
   /** The break shown is the company's rule, and other times could give another. */
   breakByRule?: boolean;
+  /** What is in the box while it has a decimal mark. Never sent. */
+  breakText?: string;
   /** The person typed the break, so the server keeps it. */
   breakTyped?: boolean; issue?: string | null; notes?: PunchNote[] | null;
 }

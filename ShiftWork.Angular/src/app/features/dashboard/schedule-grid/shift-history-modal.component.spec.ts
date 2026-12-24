@@ -53,6 +53,11 @@ describe('ShiftHistoryModalComponent', () => {
     component.companyId = '77';
   });
 
+  it('writes a punch on a 12-hour clock', () => {
+    expect(component.formatTime(local(0, 15, 30))).toMatch(/^3:30\sPM$/);
+    expect(component.formatTime(undefined)).toBe('--:--');
+  });
+
   it('keeps a night shift on the day it started', async () => {
     events = [punch('clockin', local(0, 22)), punch('clockout', local(1, 6))];
     await open();

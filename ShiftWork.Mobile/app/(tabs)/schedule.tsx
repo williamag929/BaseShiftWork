@@ -15,7 +15,7 @@ import { useTranslation } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/styles/tokens';
 import type { ScheduleShiftDto } from '@/types/api';
-import { formatScheduleTime, formatWeekday, localDay } from '@/utils/date.utils';
+import { formatScheduleRange, formatWeekday, localDay } from '@/utils/date.utils';
 import { addDays, startOfWeek } from '@/utils/hours';
 import { labelOf } from '@/utils/labels';
 import { isDraft, shiftKey } from '@/utils/shift.utils';
@@ -98,7 +98,7 @@ export default function ScheduleScreen() {
         {off.full ? free(off.leave!) : (
           <View style={st.text}>
             <Text style={st.site}>{site || t('schedule.shift')}</Text>
-            <Text style={st.time}>{t('schedule.from_to', { from: formatScheduleTime(s.startDate, zone), to: formatScheduleTime(s.endDate, zone) })}</Text>
+            <Text style={st.time}>{formatScheduleRange(s.startDate, s.endDate, zone)}</Text>
             {!!off.leave && <Text style={st.time}>{offHours(t, off.leave)}</Text>}
           </View>
         )}
@@ -109,7 +109,7 @@ export default function ScheduleScreen() {
 
   return (
     <Page back={manages ? '/(tabs)/dashboard' : undefined} refreshing={false} onRefresh={refresh}>
-      <Title title={t('schedule.mine')} text={loading ? t('common.loading') : t('schedule.confirmed', { hours: Math.round(worked * 10) / 10 })} />
+      <Title title={t('schedule.mine')} text={loading ? t('common.loading') : t('schedule.confirmed', { hours: numberText(worked) })} />
       {!!done && <Rows><Row icon="time-outline" title={t('my_hours.this_week', { hours: numberText(done.worked) })} onPress={() => router.navigate('/(tabs)/my-hours' as any)} /></Rows>}
       {!isOnline && <Quiet>{t('schedule.offline_cached')}</Quiet>}
       {!!error && <Quiet>{t('schedule.error')}</Quiet>}

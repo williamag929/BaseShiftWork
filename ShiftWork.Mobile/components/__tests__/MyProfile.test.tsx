@@ -21,7 +21,8 @@ jest.mock('@/services', () => ({ biometricAuthService: { isAvailable: async () =
 jest.mock('@/services/upload.service', () => ({ uploadPhoto: jest.fn() }));
 jest.mock('@/hooks/useMyHours', () => ({ useMyHours: () => ({ week: undefined, savedAt: null }) }));
 jest.mock('@/hooks/useAccess', () => ({ useAccess: () => ({ can: () => false, manages: false }) }));
-jest.mock('@/hooks/useContent', () => ({ usePtoBalance: () => ({ data: 40 }) }));
+let mockBalance = 40;
+jest.mock('@/hooks/useContent', () => ({ usePtoBalance: () => ({ data: mockBalance }) }));
 jest.mock('@/hooks/useWaitingPunches', () => ({ useWaitingPunches: () => [] }));
 jest.mock('@/components/screens/profile/AccountEntry', () => ({ AccountRows: () => null }));
 
@@ -32,6 +33,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useToastStore } from '@/hooks/useToast';
 import { apiClient } from '@/services/api-client';
 import { uploadPhoto } from '@/services/upload.service';
+import { setDateLocale } from '@/utils/date.utils';
 
 const api = apiClient as unknown as Record<'get' | 'put' | 'patch', jest.Mock>;
 const mine = { canEditName: true, name: 'Ana Ruiz', email: 'ana@obra.com', phoneNumber: '555 0100 200', preferredLanguage: 'es', photoUrl: null, employeeNumber: '00042' };
@@ -47,6 +49,17 @@ beforeEach(() => {
   useToastStore.setState({ toasts: [] });
   api.get.mockResolvedValue(mine);
   api.patch.mockResolvedValue(mine);
+});
+
+it('writes the time-off balance with the decimals of the language', async () => {
+  setDateLocale('es');
+  mockBalance = 20.49;
+  render(<ProfileScreen />);
+  await settle();
+
+  expect(screen.getByText('20,49 horas')).toBeTruthy();
+  mockBalance = 40;
+  setDateLocale('en');
 });
 
 describe('one’s own data', () => {

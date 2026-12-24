@@ -52,20 +52,20 @@ it('does not offer Try again for an unknown tag', () => {
   expect(queryByText('nfc.try_again')).toBeNull();
 });
 
-it('shows the server message for other failures', () => {
-  const { getByText } = render(
-    <NfcPunchResultView state={{ status: 'error', kind: 'failed', message: 'Person is already OnShift.' }} onRetry={jest.fn()} onDone={jest.fn()} />,
-  );
-  getByText('nfc.error_failed');
-  getByText('Person is already OnShift.');
-});
-
-it('shows the server message and no Try again for a rejected punch', () => {
+it('says what a known refusal means, in the words of the app', () => {
   const { getByText, queryByText } = render(
-    <NfcPunchResultView state={{ status: 'error', kind: 'rejected', message: 'NFC_REQUIRED at North Tower' }} onRetry={jest.fn()} onDone={jest.fn()} />,
+    <NfcPunchResultView state={{ status: 'error', kind: 'rejected', why: { code: 'NFC_REQUIRED', message: 'NFC_REQUIRED at North Tower' } }} onRetry={jest.fn()} onDone={jest.fn()} />,
   );
   getByText('nfc.error_failed');
-  getByText('NFC_REQUIRED at North Tower');
+  getByText('punch.refused_nfc');
+  expect(queryByText('NFC_REQUIRED at North Tower')).toBeNull();
   expect(queryByText('nfc.try_again')).toBeNull();
   getByText('nfc.done');
+});
+
+it('never shows the English of the server', () => {
+  const { queryByText } = render(
+    <NfcPunchResultView state={{ status: 'error', kind: 'failed', why: { message: 'Object reference not set.' } }} onRetry={jest.fn()} onDone={jest.fn()} />,
+  );
+  expect(queryByText('Object reference not set.')).toBeNull();
 });

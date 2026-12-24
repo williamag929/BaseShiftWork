@@ -36,7 +36,7 @@ export class TodoDetailComponent implements OnInit {
             error => {
               this.error = error;
               this.loading = false;
-              this.toastr.error('Error loading task');
+              this.toastr.error($localize`:@@kiosk_web.task_failed:The task couldn't be loaded. Try again.`);
             }
           );
         }

@@ -201,7 +201,7 @@ describe('KioskComponent', () => {
       fixture.detectChanges();
 
       expect(permissionSpy.loadUserClaims).toHaveBeenCalledWith(mockCompany.companyId);
-      expect(notice()?.textContent).toContain('Shift Events - Update');
+      expect(notice()?.textContent).toContain('Shift Events: Change');
       expect(fixture.nativeElement.querySelector('router-outlet')).toBeNull();
       expect(dialogSpy.open).not.toHaveBeenCalled();
     });

@@ -1,4 +1,6 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
+import { DayTimePipe, WallTimesPipe } from 'src/app/shared/times';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,12 +18,13 @@ import { LzButtonDirective } from 'src/app/shared/ui/button/lz-button.directive'
 @Component({
   selector: 'app-day-correction',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, LzButtonDirective],
+  imports: [DayTimePipe, WallTimesPipe, CommonModule, FormsModule, MatIconModule, LzButtonDirective],
   templateUrl: './day-correction.component.html',
   // The build drops Tailwind's backdrop: colour when it has transparency.
   styles: 'dialog::backdrop { background: color-mix(in srgb, var(--lz-ink) 50%, transparent); }'
 })
 export class DayCorrectionComponent implements OnInit, AfterViewInit {
+  private readonly confirms = inject(ConfirmService);
   @Input({ required: true }) companyId = '';
   @Input() personId: number | null = null;
   /** yyyy-MM-dd */
@@ -153,6 +156,11 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
     s.breakTyped = s.breakMinutes !== null;
   }
 
+  /** Minutes are whole: the server refuses a fraction, and pay comes out of them. */
+  wholeBreak(s: TimesheetShift): void {
+    if (s.breakMinutes !== null) s.breakMinutes = Math.max(0, Math.round(s.breakMinutes));
+  }
+
   /** Hours of a row while it is being edited; null until both times are there. */
   hours(s: TimesheetShift): number | null {
     if (!s.start || !s.end) return null;
@@ -169,6 +177,7 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
 
   async save(approve: boolean, confirmed = false): Promise<void> {
     if (!this.ready || !this.data || this.personId == null) return;
+    this.shifts.forEach(s => this.wholeBreak(s));
     this.busy = true;
     this.problem = '';
     this.asked = null;
@@ -195,7 +204,18 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
 
   close(event?: Event): void {
     event?.preventDefault();
-    if (event && (this.busy || (this.edited && !window.confirm($localize`:@@day_correction.discard:Close without saving the changes?`)))) return;
+    if (event && this.busy) return;
+    if (event && this.edited) {
+      this.confirms.ask({
+        message: $localize`:@@day_correction.discard:Close without saving the changes?`,
+        confirm: $localize`:@@day_correction.discard_yes:Discard changes`,
+        cancel: $localize`:@@day_correction.keep_editing:Keep editing`,
+        danger: true,
+      }).subscribe((yes) => {
+        if (yes) this.close();
+      });
+      return;
+    }
     this.dialog.nativeElement.close();
     this.closed.emit(this.saved);
   }

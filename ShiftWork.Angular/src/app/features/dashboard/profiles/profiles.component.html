@@ -11,7 +11,7 @@
         <p class="page-subtitle" i18n="@@roles.page_subtitle">Manage user roles and configure access permissions</p>
       </div>
       <span class="badge badge-blue" *ngIf="!loading && roles.length > 0">
-        {{ roles.length }} role(s)
+        <ng-container i18n="@@roles.count">{roles.length, plural, =1 {1 role} other {{{ roles.length }} roles}}</ng-container>
       </span>
     </div>
     <button mat-flat-button color="primary" class="cta-btn" (click)="cancelEdit()">
@@ -75,7 +75,7 @@
             <div *ngFor="let group of objectKeys(availablePermissions)" class="perm-group">
               <div class="perm-group-label">
                 <mat-icon>category</mat-icon>
-                {{ group }}
+                {{ getGroupLabel(group) }}
               </div>
               <div class="perm-checkboxes">
                 <mat-checkbox

@@ -1,3 +1,4 @@
+import { decimalFrom } from '@/utils/numbers';
 import { type MutableRefObject, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -190,10 +191,12 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
           {shift.issue === 'auto-clock-out' && <Quiet>{t('correct.auto_out')}</Quiet>}
           <Input
             label={t('correct.break')} keyboardType="number-pad" placeholder={t('correct.break_auto')}
-            value={shift.breakMinutes === null ? '' : String(shift.breakMinutes)}
+            value={shift.breakText ?? (shift.breakMinutes === null ? '' : String(shift.breakMinutes))}
             onChangeText={(text) => {
-              const typed = /\d/.test(text);
-              set(index, { breakMinutes: typed ? Number(text.replace(/\D/g, '')) : null, breakTyped: typed });
+              // Pay comes out of these minutes: a decimal mark is rounded, never dropped, and anything else is not taken.
+              if (!/^\d*([.,]\d*)?$/.test(text)) return;
+              const minutes = decimalFrom(text);
+              set(index, { breakMinutes: minutes === null ? null : Math.round(minutes), breakTyped: minutes !== null, breakText: /[.,]/.test(text) ? text : undefined });
             }}
           />
           <Button variant="ghost" label={t('correct.remove')} onPress={() => edit((all) => underRule(found.shifts, all.filter((_, i) => i !== index)))} />

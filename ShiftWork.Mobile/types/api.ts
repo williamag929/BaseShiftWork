@@ -108,6 +108,8 @@ export interface LocationDto {
   zipCode?: string;
   latitude?: number;
   longitude?: number;
+  /** Null for a site saved without its point. */
+  geoCoordinates?: { latitude: number; longitude: number } | null;
   status?: string;
   /** Phone punches at this site must come from an NFC tag tap. */
   requireNfc?: boolean;
