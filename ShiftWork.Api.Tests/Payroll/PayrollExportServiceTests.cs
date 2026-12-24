@@ -347,8 +347,8 @@ public class PayrollExportServiceTests : IDisposable
         _w.Db.CompanySettings.Single().AutoDeductBreakMinutes = 30;
         _w.Worked(Ana, Utc(1, 4, 8), Utc(1, 4, 8, 25), SiteA);
         _w.Punch(Ana, "clockin", Utc(1, 5, 8), SiteA);
-        _w.Punch(Ana, "breakstart", Utc(1, 5, 8), SiteA);
-        _w.Punch(Ana, "breakend", Utc(1, 5, 9), SiteA);
+        _w.Punch(Ana, "break_start", Utc(1, 5, 8), SiteA);
+        _w.Punch(Ana, "break_end", Utc(1, 5, 9), SiteA);
         _w.Punch(Ana, "clockout", Utc(1, 5, 9), SiteA);
         await _w.Approve(Ana, Day(1, 4), Boss);
         await _w.Approve(Ana, Day(1, 5), Boss);

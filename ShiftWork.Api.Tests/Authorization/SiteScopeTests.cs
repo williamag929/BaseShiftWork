@@ -167,7 +167,9 @@ public sealed class SiteScopeTests : IDisposable
         var all = await Read("boss", $"payroll-export?{range}&shape=day");
         Assert.Contains(all.GetProperty("leftOut").EnumerateArray(), d => d.GetProperty("personId").GetInt32() == Bo);
 
-        var csv = await Send(As("fore"), "GET", $"payroll-export/file?{range}&shape=totals");
+        var totals = await Read("fore", $"payroll-export?{range}&shape=totals");
+        var csv = await Send(As("fore"), "GET",
+            $"payroll-export/file?{range}&shape=totals&fingerprint={totals.GetProperty("fingerprint").GetString()}");
         Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);
         Assert.Contains("loqzen-payroll-scope-a-", csv.Content.Headers.ContentDisposition!.ToString());
 
