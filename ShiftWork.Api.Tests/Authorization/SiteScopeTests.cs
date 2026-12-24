@@ -155,6 +155,37 @@ public sealed class SiteScopeTests : IDisposable
         Assert.Contains(Items(await Read("boss", "kiosk-refused-punches")), r => true);
     }
 
+    [Fact]
+    public async Task ThePayrollExportKeepsToHisSites_AndOnesOwnHoursAreAlwaysHis()
+    {
+        var range = $"from={Today.AddDays(-7):yyyy-MM-dd}&to={Today:yyyy-MM-dd}";
+
+        var file = await Read("fore", $"payroll-export?{range}&shape=day");
+        Assert.True(file.GetProperty("partial").GetBoolean());
+        Assert.DoesNotContain(file.GetProperty("leftOut").EnumerateArray(), d => d.GetProperty("personId").GetInt32() == Bo);
+        Assert.Contains(file.GetProperty("leftOut").EnumerateArray(), d => d.GetProperty("personId").GetInt32() == Ana);
+        var all = await Read("boss", $"payroll-export?{range}&shape=day");
+        Assert.Contains(all.GetProperty("leftOut").EnumerateArray(), d => d.GetProperty("personId").GetInt32() == Bo);
+
+        var csv = await Send(As("fore"), "GET", $"payroll-export/file?{range}&shape=totals");
+        Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);
+        Assert.Contains("loqzen-payroll-scope-a-", csv.Content.Headers.ContentDisposition!.ToString());
+
+        await Read("fore", "my-hours");
+        // Somebody with no permission at all still reads their own.
+        Change(db => db.UserRoles.RemoveRange(db.UserRoles.Where(u => u.CompanyUserId == "cu-fore")));
+        await Read("fore", "my-hours");
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(As("fore"), "GET", $"payroll-export?{range}&shape=day")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("payroll-export?from=2027-01-05&to=2027-01-04&shape=day")]
+    [InlineData("payroll-export?from=2027-01-01&to=2027-12-31&shape=day")]
+    [InlineData("payroll-export?from=2027-01-01&shape=day")]
+    [InlineData("payroll-export?from=2027-01-01&to=2027-01-02&shape=money")]
+    public async Task APayrollExportThatMakesNoSense_IsRefused(string path) =>
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(As("boss"), "GET", path)).StatusCode);
+
     [Theory]
     [InlineData("schedules/200", "schedules/999")]
     [InlineData("scheduleshifts/200", "scheduleshifts/999")]

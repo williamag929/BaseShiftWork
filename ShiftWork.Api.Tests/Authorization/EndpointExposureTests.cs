@@ -92,6 +92,8 @@ public class EndpointExposureTests
     [InlineData(typeof(ShiftOffersController), "Decline", "shift-offers.respond")]
     [InlineData(typeof(ReplacementRequestsController), "GetShiftOffers", "replacement-requests.answers")]
     [InlineData(typeof(ReplacementRequestsController), "GetWaitingOffers", "replacement-requests.answers")]
+    [InlineData(typeof(PayrollExportController), "Preview", "schedule-shift-summaries.read")]
+    [InlineData(typeof(PayrollExportController), "Download", "schedule-shift-summaries.read")]
     public void FormerlyOpenEndpoints_RequireTheirPermission(Type controller, string action, string policy)
     {
         var method = controller.GetMethods().Single(m => m.Name == action);
@@ -103,11 +105,19 @@ public class EndpointExposureTests
     [InlineData(typeof(CompanyController), "GetMyCompanies")]
     [InlineData(typeof(AuthController), "GetCurrentUser")]
     [InlineData(typeof(PeopleController), "CompleteInvite")]
+    [InlineData(typeof(MyHoursController), "Get")]
     public void FormerlyOpenEndpoints_RequireASession(Type controller, string action)
     {
         var method = controller.GetMethods().Single(m => m.Name == action);
         Assert.True(method.IsDefined(typeof(AuthorizeAttribute), true));
         Assert.False(method.IsDefined(typeof(AllowAnonymousAttribute), true));
+    }
+
+    [Fact]
+    public void OnesOwnHours_NeverTakeAPersonFromTheCaller()
+    {
+        var action = typeof(MyHoursController).GetMethod("Get")!;
+        Assert.Equal(new[] { "companyId" }, action.GetParameters().Select(p => p.Name).ToArray());
     }
 
     [Fact]

@@ -106,6 +106,7 @@ public class AccountDeletionTests : IDisposable
         person.Pin = "4321";
         person.PhotoUrl = Face;
         person.ExternalCode = "E-7";
+        person.EmployeeNumber = "00030";
         person.PreferredLanguage = "es";
         _w.User("ana", "A", Email, Employee, account.Id, 30);
         _w.Db.SaveChanges();
@@ -165,6 +166,7 @@ public class AccountDeletionTests : IDisposable
 
         var person = _w.Db.Persons.AsNoTracking().Single(p => p.PersonId == 30);
         Assert.Equal(("P30", "E-7", "Inactive"), (person.Name, person.ExternalCode, person.Status));
+        Assert.Equal("00030", person.EmployeeNumber);
         Assert.Equal("", person.Email);
         Assert.All(new[] { person.PhoneNumber, person.Address, person.City, person.Pin, person.PhotoUrl, person.PasswordHash, person.PreferredLanguage }, Assert.Null);
         Assert.Null(person.AccountId);
