@@ -88,6 +88,7 @@ public class EndpointExposureTests
     [InlineData(typeof(ShiftOffersController), "Accept", "shift-offers.respond")]
     [InlineData(typeof(ShiftOffersController), "Decline", "shift-offers.respond")]
     [InlineData(typeof(ReplacementRequestsController), "GetShiftOffers", "replacement-requests.answers")]
+    [InlineData(typeof(ReplacementRequestsController), "GetWaitingOffers", "replacement-requests.answers")]
     public void FormerlyOpenEndpoints_RequireTheirPermission(Type controller, string action, string policy)
     {
         var method = controller.GetMethods().Single(m => m.Name == action);

@@ -559,4 +559,90 @@ public sealed class ShiftOfferTests : IDisposable
         await new PermissionSeedService(db).SeedAsync();
         Assert.Equal(db.Roles.Count() - 1, db.RolePermissions.Count(r => r.Permission.Key == "shift-offers.respond"));
     }
+
+    private async Task<int> SaidYes(string who = "ana", int person = Ana, int shift = Open)
+    {
+        // Every shift here is longer than this, so a yes has to wait for a manager.
+        Change(db => db.CompanySettings.Single(s => s.CompanyId == C).MaximumWeeklyHours = 4);
+        var request = await Offer(new[] { person }, shift);
+        var offer = (await Mine_(who)).Single(o => o.GetProperty("offerId").GetInt32()
+            == Read(db => db.ShiftOffers.Single(x => x.RequestId == request && x.PersonId == person).ShiftOfferId));
+        Assert.Equal("needs_manager", (await Json(await Accept(who, offer))).GetProperty("status").GetString());
+        return request;
+    }
+
+    private async Task<List<JsonElement>> Waiting(string who = "boss") =>
+        (await Json(await Send(who, HttpMethod.Get, "replacement-requests/waiting"))).EnumerateArray().ToList();
+
+    [Fact]
+    public async Task AYesThatWaitsIsListedForTheManager()
+    {
+        Assert.Empty(await Waiting());
+        var request = await SaidYes();
+
+        var waiting = Assert.Single(await Waiting());
+        Assert.Equal(Open, waiting.GetProperty("shiftId").GetInt32());
+        Assert.Equal(request, waiting.GetProperty("requestId").GetInt32());
+        Assert.Equal(Ana, waiting.GetProperty("personId").GetInt32());
+        Assert.Equal("ana", waiting.GetProperty("name").GetString());
+        Assert.Equal("cal", waiting.GetProperty("holderName").GetString());
+        Assert.Equal("Mine", waiting.GetProperty("locationName").GetString());
+        Assert.False(waiting.GetProperty("isRest").GetBoolean());
+        Assert.Equal(Day.AddHours(7), waiting.GetProperty("start").GetDateTime().ToUniversalTime());
+        Assert.Equal(Day.AddHours(15), waiting.GetProperty("end").GetDateTime().ToUniversalTime());
+        Assert.Contains(waiting.GetProperty("why").EnumerateArray(), c => c.GetProperty("code").GetString() == "weekly_max");
+        // Whoever may only edit the schedule may hand it over, so sees it too.
+        Assert.Single(await Waiting("lead"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send("ana", HttpMethod.Get, "replacement-requests/waiting")).StatusCode);
+
+        var version = waiting.GetProperty("version").GetString();
+        await Refused(await Send("boss", HttpMethod.Post, $"replacement-requests/{request}/accept", new { personId = Ana, acceptWarnings = true, version = version + "0" }), "changed");
+        Assert.Equal(Cal.ToString(), Holder());
+        await Json(await Send("boss", HttpMethod.Post, $"replacement-requests/{request}/accept", new { personId = Ana, acceptWarnings = true, version }));
+        Assert.Equal(Ana.ToString(), Holder());
+        Assert.Empty(await Waiting());
+    }
+
+    [Theory]
+    [InlineData("declined")]
+    [InlineData("taken")]
+    [InlineData("changed")]
+    [InlineData("voided")]
+    [InlineData("cancelled")]
+    [InlineData("over")]
+    [InlineData("another company's")]
+    public async Task WhatCanNoLongerBeConfirmedIsNotListed(string what)
+    {
+        var request = await SaidYes();
+        Assert.Single(await Waiting());
+
+        Change(db =>
+        {
+            var shift = db.Schedules.Single(s => s.ScheduleId == Open);
+            var offer = db.ShiftOffers.Single(o => o.RequestId == request);
+            if (what == "declined") offer.Answer = ShiftOffer.Declined;
+            else if (what == "taken") shift.PersonId = Bea.ToString();
+            else if (what == "changed") shift.StartDate = Day.AddHours(5);
+            else if (what == "voided") shift.Status = "void";
+            else if (what == "cancelled") db.ReplacementRequests.Single(r => r.RequestId == request).Status = "Cancelled";
+            else if (what == "over")
+            {
+                shift.StartDate = offer.StartDate = Today.AddDays(-3).AddHours(7);
+                shift.EndDate = offer.EndDate = Today.AddDays(-3).AddHours(15);
+            }
+            else offer.CompanyId = Other;
+        });
+
+        Assert.Empty(await Waiting());
+    }
+
+    [Fact]
+    public async Task ASiteLimitedManagerSeesOnlyWhatTheyMayConfirm()
+    {
+        await SaidYes();
+        await SaidYes("bea", Bea, Elsewhere);
+
+        Assert.Equal(new[] { Open, Elsewhere }, (await Waiting()).Select(w => w.GetProperty("shiftId").GetInt32()).ToArray());
+        Assert.Equal(Open, Assert.Single(await Waiting("fore")).GetProperty("shiftId").GetInt32());
+    }
 }
