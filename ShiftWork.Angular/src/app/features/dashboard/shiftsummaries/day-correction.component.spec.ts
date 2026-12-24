@@ -35,7 +35,7 @@ describe('DayCorrectionComponent', () => {
     fixture.detectChanges();
   }
 
-  const field = { reason: '[name=reason]', end: 'fieldset label:nth-of-type(3) input' };
+  const field = { reason: '[name=reason]', end: 'fieldset label:nth-of-type(3) input', pause: 'fieldset label:nth-of-type(4) input' };
 
   async function type(name: keyof typeof field, value: string) {
     const input = page().querySelector<HTMLInputElement>(field[name])!;
@@ -148,6 +148,19 @@ describe('DayCorrectionComponent', () => {
     expect([company, person, on, version, reason, shifts[0].start, shifts[0].end]).toEqual(['77', 5, '2027-01-05', 'v1', 'Olvidó salir', '07:00', '15:30']);
     expect(approvals.upsertApproval).toHaveBeenCalledOnceWith('77', { personId: 5, day: '2027-01-05', status: 'approved' });
     expect(closed).toEqual([true]);
+  });
+
+  it('says which break was typed, also when it is the one already shown, and keeps it when the times change', async () => {
+    days.get.and.callFake(() => of(day({ shifts: [{ ...day().shifts[0], breakByRule: true }] })));
+    await open();
+
+    await type('pause', '30');
+    await type('end', '12:00');
+    await type('reason', 'Olvidó salir');
+
+    expect(c.shifts[0].breakMinutes).toBe(30);
+    await c.save(false);
+    expect(days.correct.calls.mostRecent().args[5][0]).toEqual(jasmine.objectContaining({ breakMinutes: 30, breakTyped: true }));
   });
 
   it('offers only saving to someone who cannot approve', async () => {

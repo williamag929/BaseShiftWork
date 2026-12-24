@@ -31,9 +31,10 @@ import { ProfileInfoSection } from '@/components/screens/profile/ProfileInfoSect
 import { useProfile } from '@/hooks/useProfile';
 import { useToastStore } from '@/hooks/useToast';
 import { apiClient } from '@/services/api-client';
+import { uploadPhoto } from '@/services/upload.service';
 
 const api = apiClient as unknown as Record<'get' | 'put' | 'patch', jest.Mock>;
-const mine = { name: 'Ana Ruiz', email: 'ana@obra.com', phoneNumber: '555 0100 200', preferredLanguage: 'es', photoUrl: null, employeeNumber: '00042' };
+const mine = { canEditName: true, name: 'Ana Ruiz', email: 'ana@obra.com', phoneNumber: '555 0100 200', preferredLanguage: 'es', photoUrl: null, employeeNumber: '00042' };
 const URL = '/api/companies/1/my-profile';
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
@@ -70,6 +71,34 @@ describe('one’s own data', () => {
     expect(api.patch).toHaveBeenCalledWith(URL, { name: 'Ana Ruiz', phoneNumber: '555 0100 999' });
     expect(api.put).not.toHaveBeenCalled();
     expect(toasts()).toContain('Cambios guardados.');
+  });
+
+  it('shows the name of the payroll record without letting it be changed by who may not', async () => {
+    api.get.mockResolvedValue({ ...mine, canEditName: false });
+    render(<MyData />);
+    await settle();
+
+    await press('Editar');
+    expect(screen.queryByDisplayValue('Ana Ruiz')).toBeNull();
+    expect(screen.getByText('Ana Ruiz')).toBeTruthy();
+    expect(screen.getByText('Pide a tu gerente que lo corrija.')).toBeTruthy();
+    fireEvent.changeText(screen.getByDisplayValue('555 0100 200'), '555 0100 999');
+    await press('Guardar cambios');
+
+    expect(api.patch).toHaveBeenCalledWith(URL, { phoneNumber: '555 0100 999' });
+  });
+
+  it('changes one’s own photo on one’s own record', async () => {
+    (uploadPhoto as jest.Mock).mockResolvedValue('https://shiftwork-photos.s3.amazonaws.com/me.jpg');
+    let profile!: ReturnType<typeof useProfile>;
+    function Probe() { profile = useProfile(); return null; }
+    render(<Probe />);
+    await settle();
+
+    await act(async () => { await profile.handlePhotoCapture('file:///me.jpg'); });
+
+    expect(api.patch).toHaveBeenCalledWith(URL, { photoUrl: 'https://shiftwork-photos.s3.amazonaws.com/me.jpg' });
+    expect(toasts()).toContain('Foto actualizada.');
   });
 
   it('says when the save failed', async () => {

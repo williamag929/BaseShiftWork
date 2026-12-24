@@ -412,3 +412,19 @@ it('keeps that break while the times are as recorded, and gives it back when the
   expect(moved.map((s) => s.breakMinutes)).toEqual([null, 15]);
   expect(underRule(loaded, [moved[0], loaded[1]]).map((s) => s.breakMinutes)).toEqual([30, 15]);
 });
+
+it('says which break was typed, also when it is the one already shown', async () => {
+  useModeStore.setState({ mode: 'hand' });
+  day.shifts = [full({ breakByRule: true })];
+  await show();
+  await act(async () => { fireEvent.changeText(screen.getByDisplayValue('30'), '30'); });
+  fireEvent.changeText(reason(), 'Tomó 30');
+  await press('Guardar');
+  expect(api.put.mock.calls[0][1].shifts[0]).toMatchObject({ breakMinutes: 30, breakTyped: true });
+});
+
+it('keeps a typed break when the times change', () => {
+  const loaded = [full({ breakByRule: true })];
+  const moved = underRule(loaded, [{ ...loaded[0], end: '17:00', breakTyped: true }]);
+  expect(moved[0].breakMinutes).toBe(30);
+});

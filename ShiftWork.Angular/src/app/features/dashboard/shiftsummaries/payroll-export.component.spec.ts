@@ -88,6 +88,19 @@ describe('PayrollExportComponent', () => {
     expect(el().querySelector<HTMLButtonElement>('[data-download]')!.disabled).toBeFalse();
   });
 
+  it('says which absences have no approved request, and where to make one', async () => {
+    await setup(of(preview({ timeOffNotIncluded: [
+      { personId: 5, personName: 'Ana', from: '2026-12-22', to: '2026-12-22', type: 'Sick', reason: 'sick-no-request' },
+      { personId: 6, personName: 'Bo', from: '2026-12-23', to: '2026-12-23', type: 'TimeOff', reason: 'off-no-request' },
+    ] })));
+
+    expect(text()).toContain('reported sick, no approved request');
+    expect(text()).toContain('Bo, Time off');
+    expect(text()).toContain('reported off, no approved request');
+    expect(Array.from(el().querySelectorAll('a[data-request]')).map(a => a.getAttribute('href')))
+      .toEqual(['/dashboard/schedule-grid', '/dashboard/time-off-approvals']);
+  });
+
   it('takes you to a day left out, to fix it or to approve it', async () => {
     await setup(of(preview({ leftOut: [
       { personId: 5, personName: 'Ana', day: '2026-12-22', reason: 'waiting' },

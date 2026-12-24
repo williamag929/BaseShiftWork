@@ -175,6 +175,22 @@ describe('CompanySettingsComponent', () => {
       expect(snack.calls.mostRecent().args[0]).toContain('Jan 9, 2027');
     });
 
+    it('sends nothing of the break when another setting is saved, so a newer rule is not undone', async () => {
+      await tab('hours');
+      fixture.componentInstance.saveSettings();
+
+      const sent = api.updateSettings.calls.mostRecent().args[1];
+      expect(Object.keys(sent).filter(k => k.startsWith('autoDeductBreak') && (sent as any)[k] != null)).toEqual([]);
+    });
+
+    it('sends only the part of the break that was changed', () => {
+      fixture.componentInstance.settings!.autoDeductBreakMinutes = 45;
+      fixture.componentInstance.saveSettings();
+
+      const sent = api.updateSettings.calls.mostRecent().args[1];
+      expect([sent.autoDeductBreakMinutes, sent.autoDeductBreakOnceADay, sent.autoDeductBreakMinHours]).toEqual([45, undefined, undefined]);
+    });
+
     it('marks which time off types are paid', async () => {
       await tab('hours');
       const box = (id: string) => (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#' + id)!;
