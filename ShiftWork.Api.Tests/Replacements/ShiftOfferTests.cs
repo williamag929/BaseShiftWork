@@ -18,7 +18,7 @@ namespace ShiftWork.Api.Tests.Replacements;
 public sealed class ShiftOfferTests : IDisposable
 {
     private const string C = "offer-a", Other = "offer-b";
-    private const int Ana = 11, Bea = 12, Boss = 13, Cal = 14, Fore = 15, Stranger = 50, Mine = 1, Theirs = 2;
+    private const int Ana = 11, Bea = 12, Boss = 13, Cal = 14, Fore = 15, Stranger = 50, Lead = 16, Upd = 17, Nop = 18, Mine = 1, Theirs = 2;
     private const int Open = 100, Elsewhere = 101;
     private static readonly DateTime Today = DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);
     private static readonly DateTime Day = Today.AddDays(3);
@@ -49,7 +49,7 @@ public sealed class ShiftOfferTests : IDisposable
         }
         foreach (var (id, name) in new[] { (Mine, "Mine"), (Theirs, "Theirs") })
             db.Locations.Add(new Location { LocationId = id, CompanyId = C, Name = name, Address = "1 Main", City = "", State = "", Country = "US", ZipCode = "0", GeoCoordinates = "", RatioMax = 100, Status = "Active", TimeZone = "UTC" });
-        foreach (var (id, name, company) in new[] { (Ana, "ana", C), (Bea, "bea", C), (Boss, "boss", C), (Cal, "cal", C), (Fore, "fore", C), (Stranger, "stranger", Other) })
+        foreach (var (id, name, company) in new[] { (Ana, "ana", C), (Bea, "bea", C), (Boss, "boss", C), (Cal, "cal", C), (Fore, "fore", C), (Stranger, "stranger", Other), (Lead, "lead", C), (Upd, "upd", C), (Nop, "nop", C) })
             db.Persons.Add(new Person { PersonId = id, CompanyId = company, Name = name, Email = $"{name}@example.test", Status = "Active", PreferredLanguage = name == "bea" ? "es" : "en" });
         db.Schedules.Add(Shift(Open, Cal, Mine, Day.AddHours(7), Day.AddHours(15)));
         db.Schedules.Add(Shift(Elsewhere, Cal, Theirs, Day.AddDays(1).AddHours(7), Day.AddDays(1).AddHours(15)));
@@ -64,6 +64,9 @@ public sealed class ShiftOfferTests : IDisposable
         Member(db, "boss", "Office", all);
         Member(db, "fore", "Foreman", all.Where(p => p.Key != "locations.all"));
         db.UserLocationScopes.Add(new UserLocationScope { CompanyId = C, CompanyUserId = "cu-fore", LocationId = Mine });
+        Member(db, "lead", "Scheduler", Only("schedules.update", "locations.all"));
+        Member(db, "upd", "Cover", Only("replacement-requests.update", "shift-offers.respond", "locations.all"));
+        Member(db, "nop", "No answers", Only("locations.all"));
         db.SaveChanges();
     }
 
@@ -103,7 +106,7 @@ public sealed class ShiftOfferTests : IDisposable
     private Task<HttpResponseMessage> Send(string who, HttpMethod method, string path, object? body = null, string company = C)
     {
         var client = _api.CreateClient();
-        var id = who switch { "ana" => Ana, "bea" => Bea, "cal" => Cal, "fore" => Fore, _ => Boss };
+        var id = who switch { "lead" => Lead, "upd" => Upd, "ana" => Ana, "bea" => Bea, "cal" => Cal, "fore" => Fore, _ => Boss };
         var token = ApiToken.Create(new Person { PersonId = id, CompanyId = C, Email = $"{who}@example.test" }, $"{who}-uid",
             _api.Services.GetRequiredService<SigningKeys>().Current, 1);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -341,7 +344,11 @@ public sealed class ShiftOfferTests : IDisposable
         var whole = Assert.Single(await Mine_("ana"));
         Assert.False(whole.GetProperty("isRest").GetBoolean());
 
+        var seen = await Json(await Send("boss", HttpMethod.Get, $"replacement-requests/shift/{Open}/offers"));
+        Assert.False(seen.GetProperty("isRest").GetBoolean());
         Change(db => db.ShiftEvents.Add(new ShiftEvent { EventLogId = Guid.NewGuid(), CompanyId = C, PersonId = Cal, EventType = "clockin", EventDate = start, LocationId = Mine }));
+
+        Assert.True((await Json(await Send("boss", HttpMethod.Get, $"replacement-requests/shift/{Open}/offers"))).GetProperty("isRest").GetBoolean());
 
         // Whoever saw the whole shift is not given part of it without being told.
         await Refused(await Accept("ana", whole), "changed");
@@ -391,6 +398,148 @@ public sealed class ShiftOfferTests : IDisposable
         Assert.Contains("app de Loqzen", spanish.Body);
         Assert.Contains("7:00", spanish.Body);
         Assert.Single(await Mine_("ana"));
+    }
+
+    [Fact]
+    public async Task UndoingTimeOffClosesWhatWasOpenOnThoseDays()
+    {
+        Change(db => db.TimeOffRequests.Add(new TimeOffRequest { TimeOffRequestId = 5, CompanyId = C, PersonId = Cal, Type = "Sick", Status = "Approved", StartDate = Day, EndDate = Day }));
+        await Offer(new[] { Ana });
+        await Offer(new[] { Ana }, Elsewhere);
+        Assert.Equal(2, (await Mine_("ana")).Count);
+
+        await Json(await Send("boss", HttpMethod.Post, "timeoff-requests/5/undo", new { }));
+
+        // The one on a day the person was never away stays.
+        var left = Assert.Single(await Mine_("ana"));
+        Assert.Equal("Theirs", left.GetProperty("locationName").GetString());
+        Assert.Equal("closed", (await Answers())[Ana]);
+    }
+
+    [Fact]
+    public async Task AYesToAShiftThatChangedIsNotConfirmed()
+    {
+        Change(db => db.CompanySettings.Single(s => s.CompanyId == C).MaximumWeeklyHours = 4);
+        var request = await Offer(new[] { Ana });
+        await Json(await Accept("ana", Assert.Single(await Mine_("ana"))));
+        Change(db => db.Schedules.Single(s => s.ScheduleId == Open).StartDate = Day.AddHours(5));
+
+        var refused = await Send("boss", HttpMethod.Post, $"replacement-requests/{request}/accept", new { personId = Ana, acceptWarnings = true });
+
+        await Refused(refused, "changed");
+        Assert.Equal(Cal.ToString(), Holder());
+    }
+
+    [Fact]
+    public async Task AskingAgainDoesNotForgetAYesThatWaits()
+    {
+        Change(db => db.CompanySettings.Single(s => s.CompanyId == C).MaximumWeeklyHours = 4);
+        await Offer(new[] { Ana });
+        await Json(await Accept("ana", Assert.Single(await Mine_("ana"))));
+
+        await Offer(new[] { Ana, Bea });
+
+        Assert.Equal("asked", (await Answers())[Ana]);
+    }
+
+    [Fact]
+    public async Task AYesThatWaitsSaysWhy()
+    {
+        Change(db => db.CompanySettings.Single(s => s.CompanyId == C).MaximumWeeklyHours = 4);
+        await Offer(new[] { Ana });
+        await Json(await Accept("ana", Assert.Single(await Mine_("ana"))));
+
+        var answer = (await Json(await Send("boss", HttpMethod.Get, $"replacement-requests/shift/{Open}/offers"))).GetProperty("offers")[0];
+
+        var why = Assert.Single(answer.GetProperty("why").EnumerateArray().ToList());
+        Assert.Equal("weekly_max", why.GetProperty("code").GetString());
+        Assert.Equal(8, why.GetProperty("hours").GetDecimal());
+    }
+
+    [Fact]
+    public async Task SendingSaysWhoCannotAnswerAndCountsOnlyWhoWasAsked()
+    {
+        var request = await Ask();
+
+        var sent = await Json(await Send("boss", HttpMethod.Post, $"replacement-requests/{request}/notify",
+            new { personIds = new[] { Ana, Nop, Cal, Stranger }, channel = "email" }));
+
+        Assert.Equal(2, sent.GetProperty("offered").GetInt32());
+        Assert.Equal(0, sent.GetProperty("failed").GetInt32());
+        var cannot = Assert.Single(sent.GetProperty("cannotAnswer").EnumerateArray().ToList());
+        Assert.Equal((Nop, "no_permission"), (cannot.GetProperty("personId").GetInt32(), cannot.GetProperty("reason").GetString()));
+        Assert.Equal("cannot", (await Answers())[Nop]);
+
+        var pushed = await Json(await Send("boss", HttpMethod.Post, $"replacement-requests/{request}/notify", new { personIds = new[] { Ana }, channel = "push" }));
+        Assert.Equal("no_app", pushed.GetProperty("cannotAnswer")[0].GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task TwoSendsAndTwoOpeningsAtOnceMakeOneOfEach()
+    {
+        var opened = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Ask()));
+        var request = Assert.Single(opened.Distinct());
+        Assert.Equal(1, Read(db => db.ReplacementRequests.Count()));
+
+        var sent = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ =>
+            Send("boss", HttpMethod.Post, $"replacement-requests/{request}/notify", new { personIds = new[] { Ana }, channel = "push" })));
+
+        Assert.All(sent, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        Assert.Equal(1, Read(db => db.ShiftOffers.Count()));
+    }
+
+    [Fact]
+    public async Task WhoeverMayEditTheScheduleCanHandTheShiftOver()
+    {
+        await Offer(new[] { Bea });
+        var request = await Ask(Open, "lead");
+
+        await Json(await Send("lead", HttpMethod.Post, $"replacement-requests/{request}/accept", new { personId = Ana, acceptWarnings = false }));
+
+        Assert.Equal(Ana.ToString(), Holder());
+        Assert.Empty(await Mine_("bea"));
+    }
+
+    [Fact]
+    public async Task NobodyOverridesTheRulesForThemselvesWithoutEditingSchedules()
+    {
+        Change(db => db.CompanySettings.Single(s => s.CompanyId == C).MaximumWeeklyHours = 4);
+        var request = await Ask();
+
+        var response = await Send("upd", HttpMethod.Post, $"replacement-requests/{request}/accept", new { personId = Upd, acceptWarnings = true });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(Cal.ToString(), Holder());
+        await Json(await Send("boss", HttpMethod.Post, $"replacement-requests/{request}/accept", new { personId = Boss, acceptWarnings = true }));
+        Assert.Equal(Boss.ToString(), Holder());
+    }
+
+    [Fact]
+    public async Task ASiteForemanNeitherCancelsNorGivesAnotherSitesShift()
+    {
+        // Ana works at his site, so he reads her shift at the other one.
+        Change(db =>
+        {
+            db.Schedules.Add(Shift(302, Ana, Theirs, Day.AddDays(5).AddHours(7), Day.AddDays(5).AddHours(15)));
+            db.Schedules.Add(Shift(303, Ana, Mine, Day.AddDays(6).AddHours(7), Day.AddDays(6).AddHours(15)));
+            db.Schedules.Add(Shift(304, Bea, Mine, Day.AddDays(6).AddHours(7), Day.AddDays(6).AddHours(15)));
+        });
+        var request = await Ask(302);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Send("fore", HttpMethod.Post, $"replacement-requests/{request}/accept", new { personId = Bea })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send("fore", HttpMethod.Delete, $"replacement-requests/{request}")).StatusCode);
+        Assert.Equal(Ana.ToString(), Holder(302));
+        Assert.Equal("Open", Read(db => db.ReplacementRequests.Single().Status));
+    }
+
+    [Fact]
+    public async Task ANewRoleMayAnswerUnlessTheSenderKnowsAndLeftItOut()
+    {
+        async Task<List<string?>> Create(object role) =>
+            (await Json(await Send("boss", HttpMethod.Post, "roles", role))).GetProperty("permissions").EnumerateArray().Select(p => p.GetString()).ToList();
+
+        Assert.Contains("shift-offers.respond", await Create(new { name = "Old page", description = "d", status = "Active", companyId = C, knowsAllSites = true }));
+        Assert.DoesNotContain("shift-offers.respond", await Create(new { name = "New page", description = "d", status = "Active", companyId = C, knowsAllSites = true, knowsShiftOffers = true }));
     }
 
     [Fact]
