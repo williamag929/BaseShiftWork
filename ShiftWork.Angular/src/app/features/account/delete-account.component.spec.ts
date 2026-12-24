@@ -53,7 +53,7 @@ describe('DeleteAccountComponent', () => {
   it('shows what stands in the way, without a way to delete', async () => {
     await open({ blockers: [{ code: 'only_admin', companyName: 'Techos' }, { code: 'clocked_in', companyName: 'Muros' }] });
     expect(root().textContent).toContain('only administrator of Techos');
-    expect(root().textContent).toContain('clocked in at Muros');
+    expect(root().textContent).toContain('clocked in at Muros. Clock out first.');
     expect(root().querySelector('input')).toBeNull();
     expect(button('Delete my account')).toBeUndefined();
     button('Check again')!.click();
@@ -63,7 +63,7 @@ describe('DeleteAccountComponent', () => {
 
   it('warns that the company closes too', async () => {
     await open({ closingCompanies: ['Techos'] });
-    expect(root().textContent).toContain('also closes the company');
+    expect(root().textContent).toContain('only person in Techos. Deleting your account also closes the company');
   });
 
   it('says why nothing was deleted, and stays', async () => {

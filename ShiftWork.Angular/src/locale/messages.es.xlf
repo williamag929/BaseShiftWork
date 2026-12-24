@@ -8737,16 +8737,16 @@ Opción C</target>
         <target state="translated">Tus firmas en las charlas de seguridad</target>
       </trans-unit>
       <trans-unit id="account.delete.blocked.clocked_in" datatype="html">
-        <source>You are clocked in at <x id="company"/>. Clock out first.</source>
-        <target state="translated">Tienes una entrada abierta en <x id="company"/>. Marca tu salida primero.</target>
+        <source>You are clocked in at <x id="COMPANY"/>. Clock out first.</source>
+        <target state="translated">Tienes una entrada abierta en <x id="COMPANY"/>. Marca tu salida primero.</target>
       </trans-unit>
       <trans-unit id="account.delete.blocked.only_admin" datatype="html">
-        <source>You are the only administrator of <x id="company"/> and other people use it. Make somebody else an administrator first.</source>
-        <target state="translated">Eres el único administrador de <x id="company"/> y otras personas la usan. Primero haz administrador a alguien más.</target>
+        <source>You are the only administrator of <x id="COMPANY"/> and other people use it. Make somebody else an administrator first.</source>
+        <target state="translated">Eres el único administrador de <x id="COMPANY"/> y otras personas la usan. Primero haz administrador a alguien más.</target>
       </trans-unit>
       <trans-unit id="account.delete.closes" datatype="html">
-        <source>You are the only person in <x id="company"/>. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</source>
-        <target state="translated">Eres la única persona de <x id="company"/>. Al borrar tu cuenta también se cierra la empresa: nadie podrá entrar a ella y su suscripción se cancela.</target>
+        <source>You are the only person in <x id="COMPANY"/>. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</source>
+        <target state="translated">Eres la única persona de <x id="COMPANY"/>. Al borrar tu cuenta también se cierra la empresa: nadie podrá entrar a ella y su suscripción se cancela.</target>
       </trans-unit>
       <trans-unit id="account.delete.check_again" datatype="html">
         <source>Check again</source>

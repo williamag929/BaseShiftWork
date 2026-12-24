@@ -5872,13 +5872,13 @@ Option C</source>
         <source>Your signatures on safety talks</source>
       </trans-unit>
       <trans-unit id="account.delete.blocked.clocked_in" datatype="html">
-        <source>You are clocked in at <x id="company"/>. Clock out first.</source>
+        <source>You are clocked in at <x id="COMPANY"/>. Clock out first.</source>
       </trans-unit>
       <trans-unit id="account.delete.blocked.only_admin" datatype="html">
-        <source>You are the only administrator of <x id="company"/> and other people use it. Make somebody else an administrator first.</source>
+        <source>You are the only administrator of <x id="COMPANY"/> and other people use it. Make somebody else an administrator first.</source>
       </trans-unit>
       <trans-unit id="account.delete.closes" datatype="html">
-        <source>You are the only person in <x id="company"/>. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</source>
+        <source>You are the only person in <x id="COMPANY"/>. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</source>
       </trans-unit>
       <trans-unit id="account.delete.check_again" datatype="html">
         <source>Check again</source>

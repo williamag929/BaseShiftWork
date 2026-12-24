@@ -7,14 +7,14 @@
     @for (blocker of preview.blockers; track $index) {
       <p class="reason" role="alert">
         @if (blocker.code === 'clocked_in') {
-          <ng-container i18n="@@account.delete.blocked.clocked_in">You are clocked in at {{ blocker.companyName }}:company:. Clock out first.</ng-container>
+          <ng-container i18n="@@account.delete.blocked.clocked_in">You are clocked in at {{ blocker.companyName // i18n(ph="company") }}. Clock out first.</ng-container>
         } @else {
-          <ng-container i18n="@@account.delete.blocked.only_admin">You are the only administrator of {{ blocker.companyName }}:company: and other people use it. Make somebody else an administrator first.</ng-container>
+          <ng-container i18n="@@account.delete.blocked.only_admin">You are the only administrator of {{ blocker.companyName // i18n(ph="company") }} and other people use it. Make somebody else an administrator first.</ng-container>
         }
       </p>
     }
     @if (!preview.blockers.length && closing) {
-      <p class="reason" i18n="@@account.delete.closes">You are the only person in {{ closing }}:company:. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</p>
+      <p class="reason" i18n="@@account.delete.closes">You are the only person in {{ closing // i18n(ph="company") }}. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</p>
     }
 
     <app-deletion-facts></app-deletion-facts>
