@@ -23,8 +23,9 @@ namespace ShiftWork.Api.Services.Accounts
         public const string Locked = "locked";
         public const string SessionReused = "session_reused";
         public const string AlreadyRegistered = "already_registered";
+        public const string AccountDeleted = "account_deleted";
 
-        public static readonly string[] All = { Verify, Reset, Invite, CreatePassword, PasswordChanged, Locked, SessionReused, AlreadyRegistered };
+        public static readonly string[] All = { Verify, Reset, Invite, CreatePassword, PasswordChanged, Locked, SessionReused, AlreadyRegistered, AccountDeleted };
     }
 
     public record AccountEmail(string Kind, string To, string Subject, string Body);

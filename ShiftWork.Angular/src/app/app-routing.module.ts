@@ -9,6 +9,9 @@ const routes: Routes = [
   // New customer self-registration wizard (public — no auth guard)
   { path: 'register', loadChildren: () => import('./features/registration/registration.module').then(m => m.RegistrationModule) },
 
+  // Public: the app stores link to it.
+  { path: 'delete-account', loadComponent: () => import('./features/account/delete-account-info.component').then(m => m.DeleteAccountInfoComponent) },
+
   // --- Authenticated routes. `company` ones also need a company chosen, and its second step ---
   { path: 'account', loadChildren: () => import('./features/account/account.routes').then(m => m.accountRoutes), canActivate: [authGuard] },
   { path: 'onboarding', loadChildren: () => import('./features/onboarding/onboarding.module').then(m => m.OnboardingModule), canActivate: [authGuard], data: { company: true } },

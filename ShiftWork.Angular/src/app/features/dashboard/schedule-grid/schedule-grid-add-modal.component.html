@@ -62,7 +62,7 @@
           <button class="menu-item" (click)="repeatSetPattern()" i18n="@@add_modal.repeat_pattern">Repeat for set pattern</button>
           <hr class="menu-separator" />
           <button class="menu-item" (click)="requestTimeOff()" i18n="@@add_modal.request_time_off">Request time off</button>
-          <button class="menu-item" (click)="reportSick()" i18n="@@add_modal.report_sick">Report sick</button>
+          <button class="menu-item" *ngIf="canReportSick" (click)="reportSick()" i18n="@@add_modal.report_sick">Report sick</button>
           <button class="menu-item" (click)="findReplacement()" i18n="@@add_modal.find_replacement">Find replacement</button>
           <button class="menu-item" (click)="viewProfile()" i18n="@@add_modal.view_profile">View {{ personName }}'s profile</button>
           <button class="menu-item" (click)="viewShiftHistory()">

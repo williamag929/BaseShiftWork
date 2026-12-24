@@ -119,6 +119,11 @@ else
 builder.Services.AddScoped<IAreaService, AreaService>();
 builder.Services.AddScoped<ICostCodeService, CostCodeService>();
 builder.Services.AddScoped<IProcoreService, ProcoreService>();
+builder.Services.AddSingleton(new ShiftWork.Api.Helpers.ProcoreHosts(
+    Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreHosts.Variable)));
+builder.Services.AddSingleton(new ShiftWork.Api.Helpers.ProcoreSecrets(
+    Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreSecrets.KeyVariable),
+    Environment.GetEnvironmentVariable(ShiftWork.Api.Helpers.ProcoreSecrets.PreviousKeyVariable)));
 builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<IPeopleService, PeopleService>();
@@ -136,6 +141,10 @@ builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<ICompanyUserProfileService, CompanyUserProfileService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
 builder.Services.AddScoped<IScheduleShiftService, ScheduleShiftService>();
+builder.Services.AddScoped<IShiftCheckService, ShiftCheckService>();
+builder.Services.AddScoped<ISeatRuleService, SeatRuleService>();
+builder.Services.AddScoped<ICompanyBoundsService, CompanyBoundsService>();
+builder.Services.AddScoped<IShiftLockService, ShiftLockService>();
 builder.Services.AddScoped<ITaskShiftService, TaskShiftService>();
 builder.Services.AddScoped<IAwsS3Service, AwsS3Service>();
 builder.Services.AddScoped<AuditInterceptor>();
@@ -143,6 +152,7 @@ builder.Services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
 builder.Services.AddScoped<ICompanyUserService, CompanyUserService>();
 builder.Services.AddScoped<IShiftEventService, ShiftEventService>();
 builder.Services.AddScoped<INfcPunchService, NfcPunchService>();
+builder.Services.AddScoped<IPhonePunchService, PhonePunchService>();
 builder.Services.AddScoped<IScheduleShiftSummaryService, ScheduleShiftSummaryService>();
 builder.Services.AddScoped<IKioskService, KioskService>();
 builder.Services.AddScoped<IKioskDeviceService, KioskDeviceService>();
@@ -150,11 +160,14 @@ builder.Services.AddScoped<IKioskAdminPasswordService, KioskAdminPasswordService
 builder.Services.AddScoped<IPtoService, PtoService>();
 builder.Services.AddScoped<ITimeOffDecisionService, TimeOffDecisionService>();
 builder.Services.AddScoped<IReplacementService, ReplacementService>();
+builder.Services.AddScoped<IShiftOfferService, ShiftOfferService>();
 builder.Services.AddScoped<ICompanySettingsService, CompanySettingsService>();
 builder.Services.AddScoped<IScheduleValidationService, ScheduleValidationService>();
 builder.Services.AddScoped<ICompanyTimeZoneService, CompanyTimeZoneService>();
 builder.Services.AddScoped<IWorkedTimeService, WorkedTimeService>();
 builder.Services.AddScoped<IActingPersonService, ActingPersonService>();
+builder.Services.AddScoped<ISiteAccessService, SiteAccessService>();
+builder.Services.AddScoped<IPunchCallerService, PunchCallerService>();
 builder.Services.AddScoped<IPlannedShiftService, PlannedShiftService>();
 builder.Services.AddScoped<IOvertimeOutlookService, OvertimeOutlookService>();
 builder.Services.AddSingleton<ShiftNotices>();
@@ -162,6 +175,12 @@ builder.Services.AddHostedService<ShiftNoticesHostedService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddHostedService<ClockReminderHostedService>();
 builder.Services.AddScoped<ITimesheetDayService, TimesheetDayService>();
+builder.Services.AddScoped<IOwnHoursService, OwnHoursService>();
+builder.Services.AddScoped<IPayrollExportService, PayrollExportService>();
+builder.Services.AddScoped<IBreakRuleService, BreakRuleService>();
+builder.Services.AddScoped<ShiftWork.Api.Services.IBreakRuleService, ShiftWork.Api.Services.BreakRuleService>();
+builder.Services.AddScoped<IMyHoursService, MyHoursService>();
+builder.Services.AddScoped<IMyProfileService, MyProfileService>();
 builder.Services.AddScoped<IShiftSummaryApprovalService, ShiftSummaryApprovalService>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddScoped<IAuditHistoryService, AuditHistoryService>();
@@ -170,10 +189,7 @@ builder.Services.AddScoped<PushNotificationService>();
 builder.Services.AddScoped<IWebhookService, WebhookService>();
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient("weather");
-builder.Services.AddHttpClient("procore", client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(15);
-});
+ShiftWork.Api.Helpers.ProcoreHttp.AddProcoreClient(builder.Services);
 
 // v2 Content & Communication services
 builder.Services.AddScoped<IBulletinService, BulletinService>();
@@ -200,6 +216,16 @@ builder.Services.AddLoqzenAccounts();
 builder.Services.AddSingleton<AccountEmailQueue>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AccountEmailQueue>());
 builder.Services.AddHostedService<AccountCleanup>();
+builder.Services.AddScoped<IAccountDeletionService, AccountDeletionService>();
+builder.Services.AddScoped<IDepartureNotices, DepartureNotices>();
+builder.Services.AddScoped<IFileDeletions, FileDeletions>();
+builder.Services.AddSingleton<MaintenanceSignal>();
+builder.Services.AddScoped<IAfterDeletion, AfterDeletion>();
+builder.Services.AddSingleton<ErrorRowsPerAddress>();
+builder.Services.AddScoped<IErrorReportService, ErrorReportService>();
+builder.Services.AddSingleton(sp => new ErrorReportAlerts(sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<AccountEmailQueue>().Add,
+    sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<ErrorReportAlerts>>()));
+builder.Services.AddHostedService<MaintenanceWorker>();
 
 // Rate limiting: protect /api/auth/register from brute-force / account enumeration
 builder.Services.AddSingleton<LoginAttempts>();
@@ -315,7 +341,9 @@ builder.Services.AddCors(options =>
                           {
                               builder.AllowAnyOrigin()
                                     .AllowAnyHeader()
-                                    .AllowAnyMethod();
+                                    .AllowAnyMethod()
+                                    // The web page is on another address and may read only the headers named here.
+                                    .WithExposedHeaders("X-Problem-Codes");
                           }
                           else
                           {
@@ -332,13 +360,20 @@ builder.Services.AddCors(options =>
                                   // AWS Elastic Beanstalk)
                                 .AllowAnyHeader()
                                 .AllowAnyMethod()
+                                .WithExposedHeaders("X-Problem-Codes")
                                 .AllowCredentials();
                           }
                           //.WithMethods("OPTIONS", "GET");
                       });
 });
 
-builder.Services.AddControllers(options => options.Filters.Add<RouteCompanyFilter>())
+builder.Services.AddControllers(options =>
+    {
+        options.Filters.Add<RouteCompanyFilter>();
+        options.Filters.Add<ProblemCodeFilter>();
+        // A type filter does not take its order from the class.
+        options.Filters.Add<SiteScopeFilter>(SiteScopeFilter.RunsAt);
+    })
     .AddJsonOptions(options =>
     {
         // camelCase for all API responses so Angular/Mobile clients can use their
@@ -402,6 +437,8 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("schedules.create", policy => policy.Requirements.Add(new PermissionRequirement("schedules.create")));
     options.AddPolicy("schedules.update", policy => policy.Requirements.Add(new PermissionRequirement("schedules.update")));
     options.AddPolicy("schedules.delete", policy => policy.Requirements.Add(new PermissionRequirement("schedules.delete")));
+    // Checking a shift before saving it is part of creating it as much as of changing it.
+    options.AddPolicy("schedules.check", policy => policy.Requirements.Add(new PermissionRequirement("schedules.create", "schedules.update")));
 
     options.AddPolicy("schedule-shifts.read", policy => policy.Requirements.Add(new PermissionRequirement("schedule-shifts.read")));
     options.AddPolicy("schedule-shifts.create", policy => policy.Requirements.Add(new PermissionRequirement("schedule-shifts.create")));
@@ -423,6 +460,8 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("timeoff-requests.create", policy => policy.Requirements.Add(new PermissionRequirement("timeoff-requests.create")));
     options.AddPolicy("timeoff-requests.approve", policy => policy.Requirements.Add(new PermissionRequirement("timeoff-requests.approve")));
     options.AddPolicy("timeoff-requests.delete", policy => policy.Requirements.Add(new PermissionRequirement("timeoff-requests.delete")));
+    // Whose request it is decides which of these is enough.
+    options.AddPolicy("timeoff-requests.cancel", policy => policy.Requirements.Add(new PermissionRequirement("timeoff-requests.create", "timeoff-requests.delete", "timeoff-requests.approve")));
 
     options.AddPolicy("pto.read", policy => policy.Requirements.Add(new PermissionRequirement("pto.read")));
     options.AddPolicy("pto.update", policy => policy.Requirements.Add(new PermissionRequirement("pto.update")));
@@ -445,6 +484,10 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("replacement-requests.read", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.read")));
     options.AddPolicy("replacement-requests.create", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.create")));
     options.AddPolicy("replacement-requests.update", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.update")));
+    // Handing a shift over is changing the schedule, so whoever may edit it may do it.
+    options.AddPolicy("replacement-requests.open", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.create", "schedules.update")));
+    options.AddPolicy("replacement-requests.give", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.update", "schedules.update")));
+    options.AddPolicy("replacement-requests.answers", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.read", "schedules.update")));
     options.AddPolicy("replacement-requests.delete", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.delete")));
 
     options.AddPolicy("companies.read", policy => policy.Requirements.Add(new PermissionRequirement("companies.read")));
@@ -512,6 +555,11 @@ using (var scope = app.Services.CreateScope())
         throw;
     }
 
+    var procoreSecrets = scope.ServiceProvider.GetRequiredService<ShiftWork.Api.Helpers.ProcoreSecrets>();
+    if (!procoreSecrets.HasKey)
+        Console.WriteLine("⚠ SECRETS_KEY is not set (at least 32 characters): Procore credentials can't be saved, and stored ones are not encrypted.");
+    ShiftWork.Api.Services.ProcoreSecretsUpgrade.AtStartAsync(db, procoreSecrets, Console.WriteLine).GetAwaiter().GetResult();
+
     try
     {
         var seedService = scope.ServiceProvider.GetRequiredService<IPermissionSeedService>();
@@ -554,6 +602,7 @@ else
 
 app.UseRateLimiter();
 app.UseCors("ApiCorsPolicy");
+app.UseClientVersionLog();
 app.UseAuthentication();
 app.UseMiddleware<SecondStepRequired>();
 app.UseAuthorization();
@@ -594,3 +643,4 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 }).AllowAnonymous();
 
 app.Run();
+public partial class Program { }

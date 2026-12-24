@@ -58,14 +58,18 @@ namespace ShiftWork.Api.Services
             DisplayOrder  = q.DisplayOrder,
         };
 
-        private static string? SerializeOptions(List<string>? options) =>
-            (options == null || options.Count == 0)
-                ? null
-                : JsonSerializer.Serialize(options);
+        /// <summary>The options to store, or an <see cref="ArgumentException"/> whose message is the code of what is wrong.</summary>
+        private static string? CheckedOptions(string type, List<string>? options)
+        {
+            if (type is "text" or "yes_no") return null;
+            if (type != "multiple_choice") throw new ArgumentException("question_type");
+            var choices = (options ?? new()).Select(o => o?.Trim() ?? string.Empty).Where(o => o.Length > 0).Distinct().ToList();
+            return choices.Count >= 2 ? JsonSerializer.Serialize(choices) : throw new ArgumentException("question_options");
+        }
 
         // ── Public endpoints ─────────────────────────────────────────────────────
 
-        public async Task<List<KioskQuestionDto>> GetActiveQuestionsAsync(int companyId)
+        public async Task<List<KioskQuestionDto>> GetActiveQuestionsAsync(string companyId)
         {
             var questions = await _context.KioskQuestions
                 .Where(q => q.CompanyId == companyId && q.IsActive)
@@ -76,14 +80,33 @@ namespace ShiftWork.Api.Services
 
         public async Task PostAnswersAsync(List<KioskAnswer> answers)
         {
-            _context.KioskAnswers.AddRange(answers);
-            await _context.SaveChangesAsync();
+            var punches = answers.Select(a => a.ShiftEventId).Distinct().ToList();
+            var companies = await _context.ShiftEvents.AsNoTracking()
+                .Where(e => punches.Contains(e.EventLogId))
+                .ToDictionaryAsync(e => e.EventLogId, e => e.CompanyId);
+            foreach (var group in answers.GroupBy(a => a.ShiftEventId))
+            {
+                if (!companies.TryGetValue(group.Key, out var company)) continue;
+                // One at a time per punch: answers sent twice at once would each find none and both be kept.
+                await using var only = await DevicePunches.LockAsync(_context, $"answers|{group.Key}");
+                await KioskAnswers.AddAsync(_context, company, group.Key, group.Select(a => new GivenAnswer(a.KioskQuestionId, a.AnswerText)));
+                await _context.SaveChangesAsync();
+                if (only != null) await only.CommitAsync();
+            }
         }
 
-        public async Task<List<KioskEmployeeDto>> GetKioskEmployeesAsync(string companyId)
+        public Task<List<KioskEmployeeDto>> GetKioskEmployeesAsync(string companyId) =>
+            EmployeesAsync(_context.Persons.Where(p => p.CompanyId == companyId && p.Status == "Active"));
+
+        public Task<List<KioskEmployeeDto>> GetKioskEmployeesOfAsync(string companyId, IReadOnlyCollection<int> personIds)
         {
-            return await _context.Persons
-                .Where(p => p.CompanyId == companyId && p.Status == "Active")
+            var ids = personIds.ToList();
+            return EmployeesAsync(_context.Persons.Where(p => p.CompanyId == companyId && p.Status == "Active" && ids.Contains(p.PersonId)));
+        }
+
+        private static async Task<List<KioskEmployeeDto>> EmployeesAsync(IQueryable<Person> people)
+        {
+            return await people
                 .OrderBy(p => p.Name)
                 .Select(p => new KioskEmployeeDto
                 {
@@ -109,6 +132,7 @@ namespace ShiftWork.Api.Services
                 RequirePhoto = location.RequirePhoto,
                 QuestionsOnClockOutOnly = true,
                 PinPublicKey = (await PinKeyAsync(companyId)).PublicKey,
+                HasNfcTag = !string.IsNullOrEmpty(location.NfcTagKey),
             };
         }
 
@@ -143,6 +167,10 @@ namespace ShiftWork.Api.Services
 
         public async Task<KioskClockResponse> ClockFromKioskAsync(string companyId, KioskClockRequest request)
         {
+            // As phones: only a photo uploaded here is kept. The punch is never refused for it.
+            if (!PhotoLinks.IsOurs(request.PhotoUrl, _configuration == null ? PhotoFile.DefaultBucket : PhotoFile.Bucket(_configuration)))
+                request.PhotoUrl = null;
+
             var person = await _context.Persons
                 .FirstOrDefaultAsync(p => p.PersonId == request.PersonId && p.CompanyId == companyId);
             if (person == null)
@@ -187,6 +215,26 @@ namespace ShiftWork.Api.Services
 
             await CheckPinAsync(companyId, request, person, eventId, tapped, now);
 
+            await using var only = await DevicePunches.LockAsync(_context, companyId, request.PersonId);
+            var same = (request.EventLogId.HasValue
+                    ? await _context.ShiftEvents.AsNoTracking().FirstOrDefaultAsync(e =>
+                        e.EventLogId == eventId && e.CompanyId == companyId && e.PersonId == request.PersonId)
+                    : null)
+                ?? await DevicePunches.FindSameAsync(_context, companyId, request.PersonId, PunchTypes.Normalize(request.EventType), eventDate);
+            if (same != null)
+            {
+                if (same.EventLogId != eventId) await AddMissingAsync(same.EventLogId, request);
+                if (only != null) await only.CommitAsync();
+                return ToClockResponse(same, person);
+            }
+
+            if (await DevicePunches.IsInactiveAsync(_context, companyId, request.PersonId))
+            {
+                await KeepRefusedAsync(companyId, request, eventId, tapped, now, "inactive");
+                if (only != null) await only.CommitAsync();
+                throw Rejection();
+            }
+
             var shiftEvent = new ShiftEvent
             {
                 EventLogId = eventId,
@@ -201,16 +249,8 @@ namespace ShiftWork.Api.Services
             };
             _context.ShiftEvents.Add(shiftEvent);
 
-            if (request.Answers != null && request.Answers.Count > 0)
-            {
-                var answers = request.Answers.Select(a => new KioskAnswer
-                {
-                    ShiftEventId = eventId,
-                    KioskQuestionId = a.KioskQuestionId,
-                    AnswerText = a.AnswerText,
-                }).ToList();
-                _context.KioskAnswers.AddRange(answers);
-            }
+            if (request.Answers != null)
+                await KioskAnswers.AddAsync(_context, companyId, eventId, request.Answers.Select(a => new GivenAnswer(a.KioskQuestionId, a.AnswerText)));
 
             try
             {
@@ -219,6 +259,7 @@ namespace ShiftWork.Api.Services
             catch (DbUpdateException) when (request.EventLogId.HasValue)
             {
                 // A concurrent retry inserted the same event id first: return that one.
+                if (only != null) await only.RollbackAsync();
                 _context.ChangeTracker.Clear();
                 var winner = await _context.ShiftEvents.AsNoTracking().FirstOrDefaultAsync(e =>
                     e.EventLogId == eventId && e.CompanyId == companyId && e.PersonId == request.PersonId);
@@ -231,8 +272,19 @@ namespace ShiftWork.Api.Services
             // updated for kiosk clock-ins (see ShiftEventService.CreateShiftEventAsync for the
             // mobile/API-direct equivalent of this same logic).
             await _shiftEventService.ApplyStatusAndGeofenceAsync(shiftEvent, request.LocationId);
+            if (only != null) await only.CommitAsync();
 
             return ToClockResponse(shiftEvent, person);
+        }
+
+        // The phone recorded this punch first: what only the tablet asked for must not be lost.
+        private async Task AddMissingAsync(Guid eventLogId, KioskClockRequest request)
+        {
+            var stored = await _context.ShiftEvents.FirstAsync(e => e.EventLogId == eventLogId);
+            if (string.IsNullOrEmpty(stored.PhotoUrl) && !string.IsNullOrEmpty(request.PhotoUrl)) stored.PhotoUrl = request.PhotoUrl;
+            if (request.Answers != null)
+                await KioskAnswers.AddAsync(_context, stored.CompanyId!, eventLogId, request.Answers.Select(a => new GivenAnswer(a.KioskQuestionId, a.AnswerText)));
+            await _context.SaveChangesAsync();
         }
 
         private static KioskClockResponse ToClockResponse(ShiftEvent e, Person person) => new()
@@ -357,6 +409,13 @@ namespace ShiftWork.Api.Services
 
         private async Task KeepRefusedAsync(string companyId, KioskClockRequest request, Guid eventId, DateTime tapped, DateTime now, string reason)
         {
+            if (!await DevicePunches.RoomToHoldAsync(_context, companyId, request.PersonId)) throw Wait(TimeSpan.FromHours(1));
+
+            var answers = request.Answers is { Count: > 0 }
+                ? await KioskAnswers.ForHoldingAsync(_context, companyId, request.Answers.Select(a => new GivenAnswer(a.KioskQuestionId, a.AnswerText)))
+                : null;
+            // Under the person's lock, so that it is not missed while their account is being deleted.
+            await using var only = await DevicePunches.LockAsync(_context, companyId, request.PersonId);
             var row = new KioskRefusedPunch
             {
                 CompanyId = companyId,
@@ -368,7 +427,7 @@ namespace ShiftWork.Api.Services
                 KioskDevice = Cut(request.KioskDevice, 200),
                 PhotoUrl = Cut(request.PhotoUrl, 2048),
                 GeoLocation = Cut(request.GeoLocation, 200),
-                AnswersJson = request.Answers is { Count: > 0 } ? JsonSerializer.Serialize(request.Answers) : null,
+                AnswersJson = answers,
                 Tablet = Cut(request.TabletId, 100) ?? string.Empty,
                 Reason = reason,
                 RecordedAt = now,
@@ -377,19 +436,26 @@ namespace ShiftWork.Api.Services
             try
             {
                 await _context.SaveChangesAsync();
+                if (only != null) await only.CommitAsync();
             }
             catch (DbUpdateException)
             {
+                if (only != null) await only.RollbackAsync();
                 // Only the same punch arriving twice at once is fine; any other failure must reach the tablet, which tries again.
                 _context.Entry(row).State = EntityState.Detached;
                 if (!await _context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == companyId && r.EventLogId == eventId)) throw;
             }
         }
 
-        public async Task<KioskRefusedPageDto> GetRefusedPunchesAsync(string companyId, int page = 1)
+        public async Task<KioskRefusedPageDto> GetRefusedPunchesAsync(string companyId, int page = 1, SiteScope? scope = null)
         {
             var open = _context.KioskRefusedPunches.AsNoTracking()
                 .Where(r => r.CompanyId == companyId && r.ReviewedAt == null);
+            if (scope is { Limited: true })
+            {
+                var (allowed, people) = (scope.Sites.ToList(), scope.People.ToList());
+                open = open.Where(r => r.LocationId != null && allowed.Contains(r.LocationId.Value) && people.Contains(r.PersonId));
+            }
             var punches = await open
                 .OrderByDescending(r => r.EventDate).ThenByDescending(r => r.KioskRefusedPunchId)
                 .Skip((Math.Max(page, 1) - 1) * RefusedPageSize)
@@ -420,6 +486,8 @@ namespace ShiftWork.Api.Services
                     LocationName = site?.Name,
                     PhotoUrl = r.PhotoUrl,
                     Reason = r.Reason,
+                    Source = r.Tablet == DevicePunches.PhoneSource ? "phone" : "tablet",
+                    ArrivedLateHours = (int)Math.Max(0, (r.RecordedAt - r.EventDate).TotalHours),
                 };
             }).ToList(), await open.CountAsync());
         }
@@ -437,7 +505,7 @@ namespace ShiftWork.Api.Services
 
         // ── Management CRUD ───────────────────────────────────────────────────────
 
-        public async Task<List<KioskQuestionDto>> GetAllQuestionsAsync(int companyId)
+        public async Task<List<KioskQuestionDto>> GetAllQuestionsAsync(string companyId)
         {
             var questions = await _context.KioskQuestions
                 .Where(q => q.CompanyId == companyId)
@@ -446,7 +514,7 @@ namespace ShiftWork.Api.Services
             return questions.Select(ToDto).ToList();
         }
 
-        public async Task<KioskQuestionDto> GetQuestionAsync(int companyId, int questionId)
+        public async Task<KioskQuestionDto> GetQuestionAsync(string companyId, int questionId)
         {
             var q = await _context.KioskQuestions
                 .FirstOrDefaultAsync(q => q.KioskQuestionId == questionId && q.CompanyId == companyId)
@@ -454,14 +522,15 @@ namespace ShiftWork.Api.Services
             return ToDto(q);
         }
 
-        public async Task<KioskQuestionDto> CreateQuestionAsync(int companyId, CreateKioskQuestionDto dto)
+        public async Task<KioskQuestionDto> CreateQuestionAsync(string companyId, CreateKioskQuestionDto dto)
         {
+            var options = CheckedOptions(dto.QuestionType, dto.Options);
             var question = new KioskQuestion
             {
                 CompanyId    = companyId,
                 QuestionText = dto.QuestionText,
                 QuestionType = dto.QuestionType,
-                OptionsJson  = SerializeOptions(dto.Options),
+                OptionsJson  = options,
                 IsRequired   = dto.IsRequired,
                 IsActive     = dto.IsActive,
                 DisplayOrder = dto.DisplayOrder,
@@ -471,15 +540,16 @@ namespace ShiftWork.Api.Services
             return ToDto(question);
         }
 
-        public async Task<KioskQuestionDto> UpdateQuestionAsync(int companyId, int questionId, UpdateKioskQuestionDto dto)
+        public async Task<KioskQuestionDto> UpdateQuestionAsync(string companyId, int questionId, UpdateKioskQuestionDto dto)
         {
             var question = await _context.KioskQuestions
                 .FirstOrDefaultAsync(q => q.KioskQuestionId == questionId && q.CompanyId == companyId)
                 ?? throw new KeyNotFoundException($"Question {questionId} not found.");
 
+            var options = CheckedOptions(dto.QuestionType, dto.Options);
             question.QuestionText = dto.QuestionText;
             question.QuestionType = dto.QuestionType;
-            question.OptionsJson  = SerializeOptions(dto.Options);
+            question.OptionsJson  = options;
             question.IsRequired   = dto.IsRequired;
             question.IsActive     = dto.IsActive;
             question.DisplayOrder = dto.DisplayOrder;
@@ -488,7 +558,7 @@ namespace ShiftWork.Api.Services
             return ToDto(question);
         }
 
-        public async Task DeleteQuestionAsync(int companyId, int questionId)
+        public async Task DeleteQuestionAsync(string companyId, int questionId)
         {
             var question = await _context.KioskQuestions
                 .FirstOrDefaultAsync(q => q.KioskQuestionId == questionId && q.CompanyId == companyId)

@@ -61,12 +61,12 @@ export class SickReportModalComponent implements OnInit {
     this.errorMessage = '';
 
     if (!this.personId) {
-      this.errorMessage = 'Person ID is required.';
+      this.errorMessage = $localize`:@@schedule_grid.pick_person:Choose a person first.`;
       return;
     }
 
     if (!this.startDate) {
-      this.errorMessage = 'Start date is required.';
+      this.errorMessage = $localize`:@@sick.start_required:Choose the first day.`;
       return;
     }
 
@@ -75,13 +75,13 @@ export class SickReportModalComponent implements OnInit {
 
     if (this.isMultiDay) {
       if (!this.endDate) {
-        this.errorMessage = 'End date is required for multi-day sick leave.';
+        this.errorMessage = $localize`:@@sick.end_required:Choose the last day.`;
         return;
       }
       end = new Date(this.endDate);
 
       if (end < start) {
-        this.errorMessage = 'End date must be after start date.';
+        this.errorMessage = $localize`:@@time_off.dates_order:The last day must be on or after the first.`;
         return;
       }
     }

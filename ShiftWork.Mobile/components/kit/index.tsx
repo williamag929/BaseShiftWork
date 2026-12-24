@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,14 +30,15 @@ function ModeSwitch() {
 }
 
 /** Every screen of the app: the band with the name and the switch, and one column that scrolls. */
-export function Page({ children, foot, back, refreshing = false, onRefresh }: {
-  children: ReactNode; foot?: ReactNode; back?: string; refreshing?: boolean; onRefresh?: () => void;
+export function Page({ children, foot, back, onBack, refreshing = false, onRefresh }: {
+  children: ReactNode; foot?: ReactNode; back?: string; onBack?: () => void; refreshing?: boolean; onRefresh?: () => void;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
   const top = useSafeAreaInsets().top;
   return (
-    <View style={s.page}>
+    // Android draws behind its keyboard; the iPhone moves the list by itself, below.
+    <KeyboardAvoidingView style={s.page} behavior="padding" enabled={Platform.OS === 'android'}>
       <StatusBar style="dark" />
       <View style={[s.band, { paddingTop: top + 12 }]}>
         <View style={s.brand}><Logo size={32} /><Text style={s.name} maxFontSizeMultiplier={1.15}>Loqzen</Text></View>
@@ -50,14 +51,14 @@ export function Page({ children, foot, back, refreshing = false, onRefresh }: {
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}
       >
         {!!back && (
-          <Pressable style={s.back} onPress={() => router.navigate(back as any)} accessibilityRole="button">
+          <Pressable style={s.back} onPress={onBack ?? (() => router.navigate(back as any))} accessibilityRole="button">
             <Text style={s.link}>{t('kit.back')}</Text>
           </Pressable>
         )}
         {children}
       </ScrollView>
       {!!foot && <View style={s.foot}>{foot}</View>}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -80,10 +81,13 @@ export function Draft({ children }: { children: ReactNode }) {
   );
 }
 
-export function Fact({ children, bad = false }: { children: ReactNode; bad?: boolean }) {
+export function Fact({ children, bad = false, note = false }: { children: ReactNode; bad?: boolean; note?: boolean }) {
+  const [icon, color] = bad ? ['warning-outline' as const, colors.danger]
+    : note ? ['information-circle-outline' as const, colors.textSecondary]
+    : ['checkmark' as const, colors.success];
   return (
     <View style={s.fact}>
-      <Ionicons name={bad ? 'warning-outline' : 'checkmark'} size={20} color={bad ? colors.danger : colors.success} />
+      <Ionicons name={icon} size={20} color={color} />
       <Text style={s.factText}>{children}</Text>
     </View>
   );
@@ -102,11 +106,15 @@ export const Chip = ({ children, tone = 'draft' }: { children: ReactNode; tone?:
 export function Rows({ children }: { children: ReactNode }) {
   return <View style={s.rows}>{children}</View>;
 }
-export function Row({ icon, title, text, value, chip, onPress, done = false }: {
+export function Row({ icon, title, text, value, chip, onPress, done = false, checked }: {
   icon?: Icon; title: string; text?: string | null; value?: string | null; chip?: string | null; onPress?: () => void; done?: boolean;
+  /** Makes the row one of several to tick, with its box at the left. */
+  checked?: boolean;
 }) {
+  const ticks = checked !== undefined;
   const body = (
     <>
+      {ticks && <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={24} color={checked ? colors.info : colors.muted} />}
       {!!icon && <Ionicons name={icon} size={22} color={colors.info} />}
       <View style={s.rowText}>
         <Text style={s.rowTitle}>{title}</Text>
@@ -115,11 +123,11 @@ export function Row({ icon, title, text, value, chip, onPress, done = false }: {
       {!!value && <Text style={s.rowTitle}>{value}</Text>}
       {!!chip && <View><Chip>{chip}</Chip></View>}
       {done && <Ionicons name="checkmark" size={20} color={colors.success} />}
-      {!!onPress && <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
+      {!!onPress && !ticks && <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
     </>
   );
   if (!onPress) return <View style={s.row}>{body}</View>;
-  return <Pressable style={({ pressed }) => [s.row, pressed && s.pressed]} onPress={onPress} accessibilityRole="button">{body}</Pressable>;
+  return <Pressable style={({ pressed }) => [s.row, pressed && s.pressed]} onPress={onPress} accessibilityRole={ticks ? 'checkbox' : 'button'} accessibilityState={ticks ? { checked } : undefined}>{body}</Pressable>;
 }
 
 export const Pair = ({ name, value }: { name: string; value: string }) => (
@@ -149,7 +157,7 @@ const s = StyleSheet.create({
   column: { paddingHorizontal: 16, paddingVertical: 20, gap: 18 },
   back: { alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center', paddingRight: 16, marginVertical: -10 },
   link: { fontSize: 16, fontWeight: '500', color: colors.info },
-  foot: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 16, paddingVertical: 12 },
+  foot: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   title: { gap: 6 },
   h1: { fontSize: 24, lineHeight: 30, fontWeight: '600', color: colors.text },
   h2: { fontSize: 16, fontWeight: '600', color: colors.text },

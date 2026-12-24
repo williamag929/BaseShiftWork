@@ -43,23 +43,64 @@
             </label>
             <label class="block text-[13px] font-medium text-ink-soft">
               <ng-container i18n="@@day_correction.start">Clock-in</ng-container>
-              <input [name]="'start' + $index" type="time" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.start">
+              <input [name]="'start' + $index" type="time" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.start" (ngModelChange)="timesChanged()">
             </label>
             <label class="block text-[13px] font-medium text-ink-soft">
               <ng-container i18n="@@day_correction.end">Clock-out</ng-container>
-              <input [name]="'end' + $index" type="time" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.end">
+              <input [name]="'end' + $index" type="time" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.end" (ngModelChange)="timesChanged()">
             </label>
             <label class="block text-[13px] font-medium text-ink-soft">
               <ng-container i18n="@@day_correction.break">Break (min)</ng-container>
-              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" placeholder="Auto" [(ngModel)]="s.breakMinutes">
+              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" i18n-placeholder="@@day_correction.auto" placeholder="Auto" [(ngModel)]="s.breakMinutes" (ngModelChange)="typedBreak(s)" (blur)="wholeBreak(s)">
             </label>
             <div class="flex items-end justify-between gap-2">
-              <span class="pb-3 font-medium tabular-nums">{{ hours(s) === null ? '–' : (hours(s) | number:'1.2-2') + ' h' }}</span>
+              <span class="pb-3 font-medium tabular-nums">{{ hours(s) === null ? '–' : (hours(s) | number:'1.0-2') + ' h' }}</span>
               <button lzButton variant="quiet" type="button" (click)="remove($index)" i18n="@@day_correction.remove">Remove</button>
             </div>
           </div>
+          @if (hasPhoto(s)) {
+            <div class="mt-3 flex flex-wrap gap-4">
+              @for (p of s.photos; track p.punch) {
+                <div class="flex flex-col gap-1 text-[13px] text-ink-soft" data-photo>
+                  @if (p.punch === 'clockin') { <span i18n="@@day_correction.start">Clock-in</span> } @else { <span i18n="@@day_correction.end">Clock-out</span> }
+                  @if (!p.photoUrl) {
+                    <span class="flex h-16 w-16 items-center justify-center rounded-control border border-dashed border-line-strong text-center" i18n="@@day_correction.no_photo">No photo</span>
+                  } @else if (brokenPhotos.has(p.photoUrl)) {
+                    <span class="flex min-h-16 w-24 items-center justify-center rounded-control border border-line-strong p-1 text-center text-danger-ink" i18n="@@day_correction.photo_failed">The photo couldn't be loaded</span>
+                  } @else {
+                    <button type="button" class="h-16 w-16 cursor-pointer overflow-hidden rounded-control border border-line-strong p-0" (click)="enlarge(p.photoUrl, p.punch)">
+                      <img loading="lazy" class="h-full w-full object-cover" [src]="p.photoUrl" [alt]="photoAlt(p.punch)" (error)="brokenPhotos.add(p.photoUrl)">
+                    </button>
+                  }
+                  @if (p.photoUrl && p.takenAt) { <span i18n="@@day_correction.photo_taken">Photo taken at {{ p.takenAt | lzWall }}</span> }
+                </div>
+              }
+            </div>
+          }
+          @for (n of s.notes ?? []; track n.punch) {
+            @if (n.clockCorrectedMinutes; as moved) {
+              <p class="m-0 mt-2 flex items-start gap-2 text-[13px] text-ink-soft" data-test="note">
+                <mat-icon class="!h-4 !w-4 shrink-0 !text-base" aria-hidden="true">info</mat-icon>
+                <span>
+                  @if (n.punch === 'clockin') { <ng-container i18n="@@day_correction.start">Clock-in</ng-container> } @else { <ng-container i18n="@@day_correction.end">Clock-out</ng-container> }:
+                  <ng-container i18n="@@day_correction.phone_clock">the phone's clock was wrong; the time was corrected by {{ abs(moved) }} min</ng-container>
+                </span>
+              </p>
+            }
+            @if (n.arrivedLateHours; as hoursLate) {
+              <p class="m-0 mt-2 flex items-start gap-2 text-[13px] text-ink-soft" data-test="note">
+                <mat-icon class="!h-4 !w-4 shrink-0 !text-base" aria-hidden="true">info</mat-icon>
+                @if (n.punch === 'clockin') {
+                  <span i18n="@@day_correction.in_received">The clock-in was received {{ hoursLate | number:'1.0-2' }} h after it was made</span>
+                } @else {
+                  <span i18n="@@day_correction.out_received">The clock-out was received {{ hoursLate | number:'1.0-2' }} h after it was made</span>
+                }
+              </p>
+            }
+          }
           @if (s.issue === 'auto-clock-out') { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.auto_out">Nobody clocked out. The system set this clock-out, so check the real time.</p> }
-          @if (s.breakAutoDeducted) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.auto_break">No break was recorded; the company's rule took it off. Enter 0 if there was none.</p> }
+          @if (s.breakByRule && s.breakMinutes === null) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.rule_on_save">The company's rule decides the break when you save. The hours shown are before it.</p> }
+          @else if (s.breakAutoDeducted) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.auto_break">No break was recorded; the company's rule took it off. Enter 0 if there was none.</p> }
           @if (endsNextDay(s)) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.next_day">This shift runs past midnight.</p> }
         </fieldset>
       }
@@ -71,6 +112,17 @@
       </label>
     }
 
+    @if (doubt; as d) {
+      <div class="flex flex-col items-start gap-2 rounded-control border border-line-strong p-3">
+        <p class="m-0 text-danger-ink" role="alert">
+          @if (d.code === 'long') { <ng-container i18n="@@day_correction.confirm_long">A shift is longer than 16 hours. Check the times before saving.</ng-container> }
+          @else { <ng-container i18n="@@day_correction.confirm_overnight">A shift runs past midnight and the schedule did not plan that. Check the times before saving.</ng-container> }
+        </p>
+        <button lzButton variant="secondary" type="button" [disabled]="busy" (click)="save(d.approve, true)" i18n="@@day_correction.confirm_yes">Yes, the times are right</button>
+      </div>
+    }
+    @if (ownHours === 'another') { <p class="m-0 text-ink-soft" i18n="@@day_correction.own_another">These are your own hours: someone else has to approve them. You can still correct them.</p> }
+    @if (ownHours === 'self') { <p class="m-0 text-ink-soft" i18n="@@day_correction.own_self">Nobody else can approve your hours. The record will say you approved them yourself.</p> }
     @if (problem) { <p class="m-0 text-danger-ink" role="alert">{{ problem }}</p> }
 
     <div class="flex flex-wrap justify-end gap-2">
@@ -83,17 +135,45 @@
       }
     </div>
 
+    @if (data?.answers?.length) {
+      <section class="border-t border-line pt-4" data-answers>
+        <h3 class="m-0 mb-2 text-[15px] font-medium" i18n="@@day_correction.answers">Answers to the questions</h3>
+        @for (a of data!.answers; track $index) {
+          <div class="mb-3 text-[13px]">
+            <div class="text-ink-soft">
+              {{ a.at | lzWall }}
+              @if (a.question !== null) { {{ a.question }} } @else { <ng-container i18n="@@day_correction.deleted_question">Deleted question</ng-container> }
+            </div>
+            <strong>
+              @switch (a.type === 'yes_no' ? a.answer : null) {
+                @case ('Yes') { <ng-container i18n="@@kiosk_questions.yes">Yes</ng-container> }
+                @case ('No') { <ng-container i18n="@@kiosk_questions.no">No</ng-container> }
+                @default { {{ a.answer }} }
+              }
+            </strong>
+          </div>
+        }
+      </section>
+    }
+
     @if (data?.corrections?.length) {
       <section class="border-t border-line pt-4">
         <h3 class="m-0 mb-2 text-[15px] font-medium" i18n="@@day_correction.history">Changes made to this day</h3>
         @for (c of data!.corrections; track c.at) {
           <div class="mb-3 text-[13px]">
-            <div><strong>{{ c.by }}</strong>, {{ c.at | date:'short' }}: {{ c.reason }}</div>
-            <div class="text-ink-soft"><ng-container i18n="@@day_correction.before">Before:</ng-container> {{ c.before || '–' }}</div>
-            <div class="text-ink-soft"><ng-container i18n="@@day_correction.after">After:</ng-container> {{ c.after || '–' }}</div>
+            <div><strong>{{ c.by }}</strong>, {{ c.at | lzDayTime }}: {{ c.reason }}</div>
+            <div class="text-ink-soft"><ng-container i18n="@@day_correction.before">Before:</ng-container> {{ (c.before | lzWall) || '–' }}</div>
+            <div class="text-ink-soft"><ng-container i18n="@@day_correction.after">After:</ng-container> {{ (c.after | lzWall) || '–' }}</div>
           </div>
         }
       </section>
     }
+  </div>
+</dialog>
+
+<dialog #photoDialog data-large class="m-auto max-h-[90vh] max-w-[90vw] rounded-dialog border-0 bg-paper p-4 text-ink shadow-overlay" [attr.aria-label]="large?.alt" (close)="large = null">
+  @if (large; as photo) { <img class="max-h-[70vh] max-w-full" [src]="photo.url" [alt]="photo.alt"> }
+  <div class="mt-3 flex justify-end">
+    <button lzButton variant="secondary" type="button" (click)="photoDialog.close()" i18n="@@day_correction.close_photo">Close photo</button>
   </div>
 </dialog>

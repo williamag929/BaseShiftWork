@@ -64,12 +64,12 @@ export class CompanyFormComponent implements OnInit {
 
     if (this.isEditMode && this.companyId) {
       this.companyService.updateCompany(this.companyId, companyData).subscribe(() => {
-        this.toastr.success('Company updated successfully');
+        this.toastr.success($localize`:@@admin.company_saved:Company saved.`);
         this.router.navigate(['/general/manage-companies']);
       });
     } else {
       this.companyService.createCompany(companyData).subscribe(() => {
-        this.toastr.success('Company created successfully');
+        this.toastr.success($localize`:@@admin.company_created:Company created.`);
         this.router.navigate(['/general/manage-companies']);
       });
     }

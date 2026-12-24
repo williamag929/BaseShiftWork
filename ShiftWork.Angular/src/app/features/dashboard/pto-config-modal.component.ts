@@ -64,18 +64,18 @@ export class PtoConfigModalComponent implements OnInit {
 
   save(): void {
     if (!this.person?.personId || !this.companyId) {
-      this.snackBar.open('Invalid person or company.', 'Close', { duration: 3000 });
+      this.snackBar.open($localize`:@@pto_config.no_person:Choose an employee first.`, $localize`:@@common.close:Close`, { duration: 3000 });
       return;
     }
 
     // Validate inputs
     if (this.accrualRatePerMonth !== null && this.accrualRatePerMonth < 0) {
-      this.snackBar.open('Accrual rate cannot be negative.', 'Close', { duration: 3000 });
+      this.snackBar.open($localize`:@@pto_config.rate_negative:The accrual rate must be zero or more.`, $localize`:@@common.close:Close`, { duration: 3000 });
       return;
     }
 
     if (this.startingBalance !== null && this.startingBalance < 0) {
-      this.snackBar.open('Starting balance cannot be negative.', 'Close', { duration: 3000 });
+      this.snackBar.open($localize`:@@pto_config.start_negative:The starting balance must be zero or more.`, $localize`:@@common.close:Close`, { duration: 3000 });
       return;
     }
 
@@ -89,14 +89,14 @@ export class PtoConfigModalComponent implements OnInit {
 
     this.ptoService.configurePto(this.companyId, this.person.personId, config).subscribe({
       next: () => {
-        this.snackBar.open(`PTO configuration saved for ${this.person!.name}.`, 'Close', { duration: 3000 });
+        this.snackBar.open($localize`:@@pto_config.saved:PTO saved for ${this.person!.name}:name:.`, $localize`:@@common.close:Close`, { duration: 3000 });
         this.loading = false;
         this.saved.emit();
         this.onClose();
       },
       error: (err) => {
         console.error('Failed to save PTO config', err);
-        this.snackBar.open('Failed to save PTO configuration.', 'Close', { duration: 3000 });
+        this.snackBar.open($localize`:@@pto_config.save_failed:The PTO settings weren't saved. Try again.`, $localize`:@@common.close:Close`, { duration: 3000 });
         this.loading = false;
       }
     });

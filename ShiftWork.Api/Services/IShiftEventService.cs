@@ -9,6 +9,14 @@ namespace ShiftWork.Api.Services
     public interface IShiftEventService
     {
         Task<ShiftEvent> CreateShiftEventAsync(ShiftEventDto shiftEventDto);
+        /// <summary>A device punch that was kept and arrives later: recorded whatever the person's status is by now.</summary>
+        Task<ShiftEvent> RecordKeptPunchAsync(ShiftEventDto shiftEventDto);
+        /// <summary>
+        /// Lists a refused punch from a person's own phone for the office. False when the day's limit is reached,
+        /// so the phone should try again later.
+        /// </summary>
+        Task<bool> HoldRefusedPhonePunchAsync(ShiftEventDto shiftEventDto, string reason);
+        Task<bool> IsInactiveAsync(string companyId, int personId);
 
         /// <summary>
         /// Throws <see cref="NfcRequiredException"/> when a clock-in/out would land on a site with

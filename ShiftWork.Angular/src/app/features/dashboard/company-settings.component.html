@@ -81,6 +81,15 @@
         <input type="date" id="payPeriodStart" [ngModel]="settings.payPeriodStart" (ngModelChange)="settings.payPeriodStart = $event || null">
         <small i18n="@@settings.pay_period_start_hint">For example, the first day of your last payroll. The other periods follow from it.</small>
       </div>
+
+      <fieldset class="form-group paid-types">
+        <legend i18n="@@settings.paid_types">Paid time off that goes in the payroll file</legend>
+        <div class="form-group checkbox" *ngFor="let t of timeOffTypes">
+          <input type="checkbox" [id]="'paid' + t.value" [checked]="isPaid(t.value)" (change)="setPaid(t.value, $any($event.target).checked)">
+          <label [for]="'paid' + t.value">{{ t.label }}</label>
+        </div>
+        <small i18n="@@settings.paid_types_hint">Unpaid time off never goes in. This changes the file from now on, also for past periods. Balances and approvals stay as they are.</small>
+      </fieldset>
     </div>
 
     <div *ngIf="activeTab === 'scheduling'" class="settings-section">
@@ -137,10 +146,41 @@
         <input type="number" id="autoClockOutAfter" [(ngModel)]="settings.autoClockOutAfter" min="1" step="1">
       </div>
 
+      <h3 i18n="@@settings.break_heading">Automatic break</h3>
+
       <div class="form-group">
         <label for="autoDeductBreakMinutes" i18n="@@settings.auto_deduct_break">Break taken off automatically (minutes)</label>
         <input type="number" id="autoDeductBreakMinutes" [(ngModel)]="settings.autoDeductBreakMinutes" min="0" max="120" step="1" aria-describedby="autoDeductBreakHint">
-        <small id="autoDeductBreakHint" i18n="@@settings.auto_deduct_break_hint">Used when nobody records a break. Changing it also changes past days, and approved ones will need approval again.</small>
+        <small id="autoDeductBreakHint" i18n="@@settings.auto_deduct_break_hint">Used when nobody records a break. 0 = never.</small>
+      </div>
+
+      <div class="form-group checkbox">
+        <input type="checkbox" id="autoDeductBreakOnceADay" [(ngModel)]="settings.autoDeductBreakOnceADay">
+        <label for="autoDeductBreakOnceADay" i18n="@@settings.break_once">Only once a day</label>
+        <small i18n="@@settings.break_once_hint">All the day's shifts are added up, at every site, and the break comes off the longest one. A break recorded on any of them means none is taken off that day.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="autoDeductBreakMinHours" i18n="@@settings.break_min_hours">Only when there are more than (hours)</label>
+        <input type="number" id="autoDeductBreakMinHours" [(ngModel)]="settings.autoDeductBreakMinHours" min="0" max="24" step="0.25">
+        <small i18n="@@settings.break_min_hours_hint">The break never leaves less than this: hours of the day with "once a day", otherwise of the shift. 0 = no limit.</small>
+      </div>
+
+      <p class="section-note" role="status">{{ breakExample }}</p>
+
+      <div class="form-group">
+        <label for="autoDeductBreakFrom" i18n="@@settings.break_from">First day of a change</label>
+        <input type="date" id="autoDeductBreakFrom" [ngModel]="breakFrom" (ngModelChange)="settings.autoDeductBreakFrom = $event || null" [min]="settings.breakRule?.earliest ?? ''">
+        <small>
+          @if (breakFrom) {
+            <ng-container i18n="@@settings.break_applies_from">Applies to days from {{ breakFrom | date:'mediumDate' // i18n(ph="date") }}. Days before that keep the rule they had.</ng-container>
+          } @else {
+            <ng-container i18n="@@settings.break_applies_all">Applies to all days.</ng-container>
+          }
+        </small>
+        @if (breakToday) {
+          <small><ng-container i18n="@@settings.break_today">Until then:</ng-container> {{ breakToday }}</small>
+        }
       </div>
     </div>
 
@@ -236,14 +276,14 @@
             <div class="question-info">
               <span class="question-text">{{ q.questionText }}</span>
               <span class="question-meta">
-                {{ q.questionType | titlecase }}
+                {{ questionTypeLabel(q.questionType) }}
                 <span *ngIf="q.isRequired" class="badge-required" i18n="@@settings.question_required_badge">Required</span>
                 <span *ngIf="!q.isActive" class="badge-inactive" i18n="@@settings.question_inactive_badge">Inactive</span>
               </span>
             </div>
             <div class="question-actions">
-              <button class="btn-icon" (click)="openEditQuestionForm(q)" title="Edit" type="button">✏️</button>
-              <button class="btn-icon btn-danger" (click)="deleteQuestion(q)" title="Delete" type="button">🗑️</button>
+              <button class="btn-icon" (click)="openEditQuestionForm(q)" [attr.aria-label]="editLabel(q)" [title]="editLabel(q)" type="button">✏️</button>
+              <button class="btn-icon btn-danger" (click)="deleteQuestion(q)" [attr.aria-label]="deleteLabel(q)" [title]="deleteLabel(q)" type="button">🗑️</button>
             </div>
           </div>
         </div>
@@ -256,16 +296,16 @@
           </h4>
 
           <div class="form-group">
-            <label i18n="@@settings.question_text">Question Text</label>
-            <input type="text" [(ngModel)]="questionForm.questionText"
+            <label for="qText" i18n="@@settings.question_text">Question Text</label>
+            <input type="text" id="qText" [(ngModel)]="questionForm.questionText"
                    placeholder="Enter question…"
                    i18n-placeholder="@@settings.question_text_ph"
                    maxlength="500">
           </div>
 
           <div class="form-group">
-            <label i18n="@@settings.question_type">Question Type</label>
-            <select [(ngModel)]="questionForm.questionType">
+            <label for="qType" i18n="@@settings.question_type">Question Type</label>
+            <select id="qType" [(ngModel)]="questionForm.questionType">
               <option value="yes_no" i18n="@@settings.q_yes_no">Yes / No</option>
               <option value="multiple_choice" i18n="@@settings.q_multiple_choice">Multiple Choice</option>
               <option value="text" i18n="@@settings.q_free_text">Free Text</option>
@@ -273,11 +313,11 @@
           </div>
 
           <div class="form-group" *ngIf="questionForm.questionType === 'multiple_choice'">
-            <label>
+            <label for="qOptions">
               <ng-container i18n="@@settings.options_label">Options</ng-container>
               <small i18n="@@settings.options_hint">(one per line)</small>
             </label>
-            <textarea [(ngModel)]="questionOptionsText" rows="4" placeholder="Option A&#10;Option B&#10;Option C"></textarea>
+            <textarea id="qOptions" [(ngModel)]="questionOptionsText" rows="4" placeholder="Option A&#10;Option B&#10;Option C" i18n-placeholder="@@settings.options_ph"></textarea>
           </div>
 
           <div class="form-row">
@@ -292,9 +332,11 @@
           </div>
 
           <div class="form-group">
-            <label i18n="@@settings.display_order">Display Order</label>
-            <input type="number" [(ngModel)]="questionForm.displayOrder" min="0" step="1" style="width:80px">
+            <label for="qOrder" i18n="@@settings.display_order">Display Order</label>
+            <input type="number" id="qOrder" [(ngModel)]="questionForm.displayOrder" min="0" step="1" style="width:80px">
           </div>
+
+          <p id="questionError" class="question-error" role="alert" *ngIf="questionError">{{ questionError }}</p>
 
           <div class="form-actions">
             <button class="btn-save" (click)="saveQuestion()" [disabled]="savingQuestion || !questionForm.questionText.trim()" type="button">

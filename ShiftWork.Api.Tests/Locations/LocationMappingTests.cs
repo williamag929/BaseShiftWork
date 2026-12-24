@@ -26,4 +26,9 @@ public class LocationMappingTests
     [InlineData("somewhere")]
     public void Coordinates_ThatAreNot_AreNull(string? stored) =>
         Assert.Null(_mapper.Map<LocationDto>(new Location { GeoCoordinates = stored }).GeoCoordinates);
+
+    // A site can be added before anybody has its point; the column takes no null.
+    [Fact]
+    public void ASiteWithoutItsPoint_IsStoredAsEmptyText() =>
+        Assert.Equal("", _mapper.Map<Location>(new LocationDto { GeoCoordinates = null }).GeoCoordinates);
 }

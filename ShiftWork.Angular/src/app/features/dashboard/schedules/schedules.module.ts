@@ -1,3 +1,4 @@
+import { DayTimePipe } from 'src/app/shared/times';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -7,7 +8,7 @@ import { SharedModule } from '../../../shared/shared.module';
 
 
 @NgModule({
-  imports: [
+  imports: [ DayTimePipe,
     CommonModule,
     SchedulesRoutingModule,
     SharedModule

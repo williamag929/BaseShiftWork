@@ -51,7 +51,7 @@
               <strong>{{ deviceName(device) }}</strong>
               <small>
                 @if (device.current) { <ng-container i18n="@@account.devices.this_one">This browser</ng-container> }
-                @else { <ng-container i18n="@@account.devices.last_used">Last used {{ device.lastUsedAt | date: 'short' }}</ng-container> }
+                @else { <ng-container i18n="@@account.devices.last_used">Last used {{ device.lastUsedAt | lzDayTime }}</ng-container> }
               </small>
             </span>
             @if (!device.current) {
@@ -64,6 +64,11 @@
         <button lzButton variant="danger" type="button" [disabled]="ending" (click)="signOut(others)" i18n="@@account.devices.sign_out_others">Sign out of all the others</button>
       }
     }
+  </section>
+  <section aria-labelledby="delete-title">
+    <h2 id="delete-title" i18n="@@account.delete.title">Delete account</h2>
+    <p i18n="@@account.delete.intro">This erases your account and the details of the employee records linked to it. It cannot be undone.</p>
+    <a lzButton variant="danger" routerLink="/account/delete" i18n="@@account.delete.entry">Delete my account…</a>
   </section>
   <app-sign-out class="after"></app-sign-out>
 </main>

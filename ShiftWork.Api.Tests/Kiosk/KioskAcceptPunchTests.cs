@@ -26,7 +26,7 @@ public class KioskAcceptPunchTests : IDisposable
 
     private TimesheetDayService Days(ShiftWork.Api.Data.ShiftWorkContext db) =>
         new(db, new WorkedTimeService(db, new CompanySettingsService(db), new CompanyTimeZoneService(db), _w.Clock),
-            new CompanyTimeZoneService(db), _people.Object, _w.Clock);
+            new CompanyTimeZoneService(db), _people.Object, new PlannedShiftService(db, new CompanyTimeZoneService(db)), _w.Clock);
 
     private KioskRefusedPunch Held(DateTime at, string type = "clockin")
     {
@@ -38,6 +38,22 @@ public class KioskAcceptPunchTests : IDisposable
         _w.Db.KioskRefusedPunches.Add(punch);
         _w.Db.SaveChanges();
         return punch;
+    }
+
+    [ShiftWork.Api.Tests.TestHelpers.PostgresFact]
+    public async Task TheHeldPunch_IsReadUnderThePersonsLock()
+    {
+        var held = Held(WorkedTimeWorld.Utc(1, 20, 8));
+        var erasing = _w.NewContext();
+        await using var locked = await DevicePunches.LockAsync(erasing, Co, 7);
+        var accepting = Task.Run(() => Days(_w.NewContext()).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "ok", Boss));
+        await Task.Delay(1500);
+        await erasing.KioskRefusedPunches.Where(r => r.KioskRefusedPunchId == held.KioskRefusedPunchId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.PhotoUrl, (string?)null));
+        await locked!.CommitAsync();
+
+        Assert.Null(await accepting);
+        Assert.Null((await _w.NewContext().ShiftEvents.SingleAsync()).PhotoUrl);
     }
 
     [Fact]
@@ -81,6 +97,34 @@ public class KioskAcceptPunchTests : IDisposable
         Assert.Equal("future", await Days(_w.Db).AcceptTabletPunchAsync(Co, ahead.KioskRefusedPunchId, "r", Boss));
     }
 
+    [Theory]
+    [InlineData("clockin", 20, 7, "clockout", 20, 23, 30, "long")]
+    [InlineData("clockin", 20, 22, "clockout", 21, 6, 0, "overnight")]
+    [InlineData("clockout", 21, 6, "clockin", 20, 22, 0, "overnight")]
+    public async Task APunchThatWouldCompleteADoubtfulShift_IsNotAcceptedWithoutAYes(
+        string recorded, int recordedDay, int recordedHour, string type, int day, int hour, int minute, string problem)
+    {
+        _w.Punch(7, recorded, WorkedTimeWorld.Utc(1, recordedDay, recordedHour), WorkedTimeWorld.SiteA);
+        _w.Db.SaveChanges();
+        var held = Held(WorkedTimeWorld.Utc(1, day, hour, minute), type);
+
+        Assert.Equal(problem, await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
+
+        Assert.Equal(1, await _w.NewContext().ShiftEvents.CountAsync());
+        Assert.Null(await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss, confirmed: true));
+    }
+
+    [Fact]
+    public async Task APunchThatCompletesAPlannedNight_IsAcceptedAtOnce()
+    {
+        _w.ScheduleShift(7, WorkedTimeWorld.Wall(1, 20, 22), WorkedTimeWorld.Wall(1, 21, 6), WorkedTimeWorld.SiteA);
+        _w.Punch(7, "clockin", WorkedTimeWorld.Utc(1, 20, 22), WorkedTimeWorld.SiteA);
+        _w.Db.SaveChanges();
+        var held = Held(WorkedTimeWorld.Utc(1, 21, 6), "clockout");
+
+        Assert.Null(await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
+    }
+
     [Fact]
     public async Task TwoPeopleAcceptingAtOnce_CreateOnePunch()
     {
@@ -95,5 +139,42 @@ public class KioskAcceptPunchTests : IDisposable
 
         Assert.Equal(1, results.Count(r => r == null));
         Assert.Equal(1, await _w.NewContext().ShiftEvents.CountAsync());
+    }
+
+    [Theory]
+    [InlineData("break_start")]
+    [InlineData("break_end")]
+    public async Task AHeldBreak_IsAcceptedInsideItsShift_AsABreak(string type)
+    {
+        _w.Worked(7, WorkedTimeWorld.Utc(1, 20, 8), WorkedTimeWorld.Utc(1, 20, 16));
+        _w.Db.SaveChanges();
+        var held = Held(WorkedTimeWorld.Utc(1, 20, 12), type);
+
+        Assert.Null(await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
+
+        var punch = await _w.NewContext().ShiftEvents.SingleAsync(e => e.EventLogId == held.EventLogId);
+        Assert.Equal((type, (string?)null), (punch.EventType, punch.EventObject));
+    }
+
+    [Fact]
+    public async Task AcceptingAPunch_KeepsOnlyTheCompanysAnswers_WithTheQuestionAsAsked()
+    {
+        var mine = new KioskQuestion { CompanyId = Co, QuestionText = "Were you hurt?", QuestionType = "yes_no" };
+        var theirs = new KioskQuestion { CompanyId = "88", QuestionText = "Theirs", QuestionType = "yes_no" };
+        _w.Db.KioskQuestions.AddRange(mine, theirs);
+        _w.Db.SaveChanges();
+        var held = Held(WorkedTimeWorld.Utc(1, 5, 15), "clockout");
+        held.AnswersJson = $$"""
+            [{"KioskQuestionId":{{mine.KioskQuestionId}},"AnswerText":"No","QuestionText":"As asked then"},
+             {"KioskQuestionId":{{theirs.KioskQuestionId}},"AnswerText":"x"},
+             {"KioskQuestionId":999999,"AnswerText":"Deleted meanwhile"}]
+            """;
+        _w.Db.SaveChanges();
+
+        Assert.Null(await Days(_w.Db).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "r", Boss));
+
+        Assert.Equal(new (string, string?)[] { ("No", "As asked then"), ("Deleted meanwhile", null) },
+            _w.Db.KioskAnswers.Where(a => a.ShiftEventId == held.EventLogId).OrderBy(a => a.KioskQuestionId).Select(a => new { a.AnswerText, a.QuestionText })
+                .AsEnumerable().Select(a => (a.AnswerText, a.QuestionText)));
     }
 }

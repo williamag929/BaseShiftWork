@@ -42,40 +42,20 @@ namespace ShiftWork.Api.Authorization
                 return;
             }
 
-            var uid = UserClaims.GetUserId(context.User);
-            if (string.IsNullOrWhiteSpace(uid))
-            {
-                return;
-            }
-
-            var companyUser = await _context.CompanyUsers
-                .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Uid == uid && u.CompanyId == companyId);
-
-            // Fallback: API JWT tokens use personId as NameIdentifier, not CompanyUser.Uid.
-            // Match by email so invite-accepted users can pass authorization.
-            if (companyUser == null)
-            {
-                var email = UserClaims.EmailFor(context.User, companyId);
-                if (!string.IsNullOrWhiteSpace(email))
-                {
-                    companyUser = await _context.CompanyUsers
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(u => u.Email == email && u.CompanyId == companyId);
-                }
-            }
+            var companyUser = await CompanyMember.FindAsync(_context, context.User, companyId);
 
             if (companyUser is not { IsActive: true })
             {
                 return;
             }
 
+            var keys = requirement.AlsoAllowed.Append(requirement.PermissionKey).ToArray();
             var hasPermission = await _context.UserRoles
                 .AsNoTracking()
                 .Where(ur => ur.CompanyUserId == companyUser.CompanyUserId && ur.CompanyId == companyId)
                 .SelectMany(ur => _context.RolePermissions.Where(rp => rp.RoleId == ur.RoleId))
                 .Select(rp => rp.Permission)
-                .AnyAsync(p => p.Key == requirement.PermissionKey);
+                .AnyAsync(p => keys.Contains(p.Key));
 
             if (hasPermission)
             {

@@ -462,24 +462,7 @@ namespace ShiftWork.Api.Controllers
                 .ToListAsync();
 
             if (profileRoles.Count > 0)
-            {
-                // Remove any stale UserRoles for this CompanyUser
-                var existingRoles = await _context.UserRoles
-                    .Where(ur => ur.CompanyUserId == companyUser.CompanyUserId && ur.CompanyId == request.CompanyId)
-                    .ToListAsync();
-                if (existingRoles.Count > 0)
-                    _context.UserRoles.RemoveRange(existingRoles);
-
-                foreach (var roleId in profileRoles)
-                {
-                    _context.UserRoles.Add(new UserRole
-                    {
-                        CompanyUserId = companyUser.CompanyUserId,
-                        RoleId = roleId,
-                        CompanyId = request.CompanyId
-                    });
-                }
-            }
+                await LastAdmin.ApplyInvitedRolesAsync(_context, companyUser.CompanyUserId, request.CompanyId, profileRoles);
 
             await _context.SaveChangesAsync();
 

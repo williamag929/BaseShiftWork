@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace ShiftWork.Api.DTOs;
@@ -59,6 +61,17 @@ public class CompanySettingsDto
     /// <summary>Null means "leave as it is", so clients that predate this field cannot reset it to 0.</summary>
     [Range(0, 120)]
     public int? AutoDeductBreakMinutes { get; set; }
+    /// <summary>Taken once a day, from the longest shift, and not from each shift. Null = leave as it is.</summary>
+    public bool? AutoDeductBreakOnceADay { get; set; }
+    /// <summary>Taken only from a day, or shift, longer than this. 0 = always. Null = leave as it is.</summary>
+    [Range(0, 24)]
+    public decimal? AutoDeductBreakMinHours { get; set; }
+    /// <summary>The first day a change applies to. Null = the next pay period. Only read.</summary>
+    public DateOnly? AutoDeductBreakFrom { get; set; }
+    /// <summary>Only sent: when the rule above starts and which days a change may take.</summary>
+    public BreakRuleDatesDto? BreakRule { get; set; }
+    /// <summary>Time off types that go in the payroll file. Null = leave as it is.</summary>
+    public List<string>? PaidTimeOffTypes { get; set; }
 
     // ==================== Notification Settings ====================
     public bool EmailNotificationsEnabled { get; set; }
@@ -98,3 +111,9 @@ public class CompanySettingsDto
 
     public bool KioskAdminPasswordSet { get; set; }
 }
+
+public record BreakRuleDto(int Minutes, bool OnceADay, decimal MinHours);
+
+/// <param name="From">Null when the rule has applied from the start.</param>
+/// <param name="Today">The rule in force today, which differs while a change is still to come.</param>
+public record BreakRuleDatesDto(DateOnly? From, DateOnly Earliest, DateOnly Suggested, BreakRuleDto Today);

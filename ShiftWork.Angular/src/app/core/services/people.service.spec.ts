@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { PeopleService } from './people.service';
+import { EmployeeNumberError, PeopleService } from './people.service';
 import { PlanLimitError } from '../errors/plan-limit.error';
 import { environment } from '../../../environments/environment';
 
@@ -43,5 +43,21 @@ describe('PeopleService plan-limit handling', () => {
     http.expectOne(url).flush({}, { status: 500, statusText: 'Server Error' });
     expect(caught instanceof PlanLimitError).toBeFalse();
     expect(caught.message).toContain('Error Code: 500');
+  });
+
+  it('says which way an employee number was refused', () => {
+    const caught: any[] = [];
+    for (const [code, status] of [['person_employee_number_taken', 409], ['person_employee_number_invalid', 400]] as const) {
+      service.createPerson('co-1', { name: 'x' } as any).subscribe({ error: e => caught.push(e) });
+      http.expectOne(url).flush({ code }, { status, statusText: 'Refused' });
+    }
+    expect(caught.map(e => e instanceof EmployeeNumberError && e.reason)).toEqual(['taken', 'invalid']);
+  });
+
+  it('keeps that the holder of a number is inactive', () => {
+    let caught: any;
+    service.createPerson('co-1', { name: 'x' } as any).subscribe({ error: e => (caught = e) });
+    http.expectOne(url).flush({ code: 'person_employee_number_taken', inactive: true }, { status: 409, statusText: 'Refused' });
+    expect(caught.inactive).toBeTrue();
   });
 });

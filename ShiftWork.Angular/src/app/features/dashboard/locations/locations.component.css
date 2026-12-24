@@ -672,6 +672,14 @@
   font-style: italic;
 }
 
+.no-point {
+  color: var(--lz-amber-ink);
+}
+
+.half-point {
+  color: var(--lz-danger-ink);
+}
+
 /* ==================== FORM ACTIONS ==================== */
 .form-actions {
   display: flex;

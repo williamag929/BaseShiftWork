@@ -8,12 +8,13 @@ import {
 import { RouterTestingModule } from '@angular/router/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideMockStore, MockStore } from '@ngrx/store/testing';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { KioskComponent } from './kiosk.component';
 import { AuthService } from 'src/app/core/services/auth.service';
 import { KioskService } from './core/services/kiosk.service';
 import { LocationService } from 'src/app/core/services/location.service';
+import { PermissionService } from 'src/app/core/services/permission.service';
 import { LocationSelectDialogComponent } from './location-select-dialog/location-select-dialog.component';
 import { AdminPasswordDialogComponent } from './admin-password-dialog/admin-password-dialog.component';
 import { Location } from 'src/app/core/models/location.model';
@@ -74,6 +75,7 @@ describe('KioskComponent', () => {
   let kioskServiceSpy: jasmine.SpyObj<KioskService>;
   let locationServiceSpy: jasmine.SpyObj<LocationService>;
   let dialogSpy: jasmine.SpyObj<MatDialog>;
+  let permissionSpy: jasmine.SpyObj<PermissionService>;
   let selectedLocationSubject: BehaviorSubject<Location | null>;
 
   beforeEach(async () => {
@@ -98,6 +100,9 @@ describe('KioskComponent', () => {
     // Default: dialog closes with null result — handles auto-opens from ngOnInit
     dialogSpy.open.and.returnValue(createDialogRef(null));
 
+    permissionSpy = jasmine.createSpyObj<PermissionService>('PermissionService', ['loadUserClaims']);
+    permissionSpy.loadUserClaims.and.returnValue(of({ permissions: ['shift-events.update'] } as any));
+
     await TestBed.configureTestingModule({
       imports: [KioskComponent, RouterTestingModule],
       providers: [
@@ -107,6 +112,7 @@ describe('KioskComponent', () => {
         { provide: KioskService, useValue: kioskServiceSpy },
         { provide: LocationService, useValue: locationServiceSpy },
         { provide: MatDialog, useValue: dialogSpy },
+        { provide: PermissionService, useValue: permissionSpy },
       ],
     }).compileComponents();
 
@@ -183,6 +189,30 @@ describe('KioskComponent', () => {
 
       component.ngOnDestroy(); // clear the interval so fakeAsync zone is clean
     }));
+  });
+
+  // ── entrance ────────────────────────────────────────────────────────────────
+
+  describe('entrance', () => {
+    const notice = () => (fixture.nativeElement as HTMLElement).querySelector('[data-test="no-permission"]');
+
+    it('says once, at the door, that this account cannot record times here', () => {
+      permissionSpy.loadUserClaims.and.returnValue(of({ permissions: ['shift-events.create'] } as any));
+      fixture.detectChanges();
+
+      expect(permissionSpy.loadUserClaims).toHaveBeenCalledWith(mockCompany.companyId);
+      expect(notice()?.textContent).toContain('Shift Events: Change');
+      expect(fixture.nativeElement.querySelector('router-outlet')).toBeNull();
+      expect(dialogSpy.open).not.toHaveBeenCalled();
+    });
+
+    it('opens as usual for who may, and when the permissions cannot be read', () => {
+      permissionSpy.loadUserClaims.and.returnValue(throwError(() => new Error('offline')));
+      fixture.detectChanges();
+
+      expect(notice()).toBeNull();
+      expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
+    });
   });
 
   // ── openLocationSelectDialog ──────────────────────────────────────────────────

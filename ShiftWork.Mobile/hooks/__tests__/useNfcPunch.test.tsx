@@ -1,5 +1,12 @@
 jest.mock('@/services/nfc-punch.service', () => ({ nfcPunchService: { punch: jest.fn() } }));
+jest.mock('@/services/session', () => ({ hasSession: jest.fn(async () => true), getAccessToken: jest.fn(async () => 'a') }));
+jest.mock('@/utils/storage.utils', () => ({ getUserData: jest.fn(async () => ({ personId: 1 })), getCompanyId: jest.fn(async () => 'co') }));
+jest.mock('@/services/phone-punch.service', () => ({ phonePunchService: { punch: jest.fn() } }));
+jest.mock('@/services/kiosk.service', () => ({ kioskService: {} }));
+jest.mock('@/services/upload.service', () => ({ uploadService: {} }));
+jest.mock('expo-file-system', () => ({ File: jest.fn(), Paths: {} }));
 jest.mock('@/utils', () => ({
+  getActiveClockInAt: jest.fn(async () => null),
   getQuickLocation: jest.fn(),
   saveActiveClockInAt: jest.fn().mockResolvedValue(undefined),
   clearActiveClockInAt: jest.fn().mockResolvedValue(undefined),
@@ -23,6 +30,7 @@ import { nfcPunchService } from '@/services/nfc-punch.service';
 import { getQuickLocation, saveActiveClockInAt, clearActiveClockInAt } from '@/utils';
 import { usePendingTagStore } from '@/store/pendingTagStore';
 import { classifyNfcPunchError, useNfcPunch } from '../useNfcPunch';
+import { outbox } from '@/services/punch-outbox';
 
 const punchMock = nfcPunchService.punch as jest.Mock;
 const uuidMock = Crypto.randomUUID as jest.Mock;
@@ -41,7 +49,9 @@ function setup() {
   return { client, hook };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await outbox.init();
+  for (const kept of outbox.getSnapshot()) await outbox.dismiss(kept.eventLogId);
   jest.clearAllMocks();
   // mockReset, not just clear: leftover *Once values would leak between tests.
   punchMock.mockReset();
@@ -60,7 +70,7 @@ it('punches, shows success, and records the clock-in locally', async () => {
   expect(punchMock).toHaveBeenCalledWith('co', expect.objectContaining({
     tagKey: 'KEY', eventLogId: 'uuid-A', geoLocation: '1,2', device: 'Pixel 8',
   }));
-  expect(hook.result.current.state).toEqual({ status: 'success', result: result() });
+  expect(hook.result.current.state).toMatchObject({ status: 'success', result: result(), entry: { kind: 'tag' } });
   expect(saveActiveClockInAt).toHaveBeenCalledWith(new Date('2026-09-30T12:00:00Z').toISOString());
   expect(client.getQueryData<unknown[]>(['shiftEvents', 'co', 1])).toHaveLength(1);
 });
@@ -88,22 +98,19 @@ it('posts without geoLocation when there is no fix', async () => {
   expect(hook.result.current.state.status).toBe('success');
 });
 
-it('retry reuses the eventLogId and tap time; reset starts a new punch', async () => {
+it('without signal the tap is kept with its time and sent later with the same id', async () => {
   punchMock.mockRejectedValueOnce({ statusCode: 0, message: 'Network error' });
   const { hook } = setup();
 
   await act(() => hook.result.current.punch('KEY'));
-  expect(hook.result.current.state).toEqual({ status: 'error', kind: 'offline', message: 'Network error' });
+  expect(hook.result.current.state).toMatchObject({ status: 'waiting' });
+  expect(outbox.getSnapshot()).toMatchObject([{ kind: 'tag', tagKey: 'KEY', eventLogId: 'uuid-A' }]);
 
   punchMock.mockResolvedValueOnce(result());
-  await act(() => hook.result.current.punch('KEY'));
+  await act(() => outbox.retryNow());
   expect(punchMock.mock.calls[1][1].eventLogId).toBe('uuid-A');
   expect(punchMock.mock.calls[1][1].eventDate).toBe(punchMock.mock.calls[0][1].eventDate);
-
-  act(() => hook.result.current.reset());
-  punchMock.mockResolvedValueOnce(result());
-  await act(() => hook.result.current.punch('KEY'));
-  expect(punchMock.mock.calls[2][1].eventLogId).toBe('uuid-B');
+  expect(outbox.getSnapshot()).toEqual([]);
 });
 
 it('ignores a second punch while one is in flight', async () => {
@@ -136,12 +143,14 @@ it('a reset during the GPS wait does not crash the in-flight punch', async () =>
   expect(hook.result.current.state.status).toBe('success');
 });
 
-it('keeps the tag key for after sign-in when the token is expired (401)', async () => {
+it('keeps the tap, with its time, when the session has ended (401)', async () => {
   punchMock.mockRejectedValue({ statusCode: 401, message: 'Unauthorized' });
   const { hook } = setup();
   await act(() => hook.result.current.punch('KEY'));
   expect(hook.result.current.state).toMatchObject({ status: 'error', kind: 'signed_out' });
-  expect(usePendingTagStore.getState().tagKey).toBe('KEY');
+  expect(outbox.getSnapshot()).toMatchObject([{ tagKey: 'KEY', status: 'pending' }]);
+  // Kept, so it is not punched a second time after signing in.
+  expect(usePendingTagStore.getState().tagKey).toBeNull();
 });
 
 describe('classifyNfcPunchError', () => {
@@ -149,6 +158,9 @@ describe('classifyNfcPunchError', () => {
     [{ statusCode: 0 }, 'offline'],
     [{ statusCode: 404 }, 'unknown_tag'],
     [{ statusCode: 401 }, 'signed_out'],
+    [{ statusCode: 409, code: 'ALREADY_ON_SHIFT' }, 'already_in'],
+    [{ statusCode: 409, code: 'NOT_ON_SHIFT' }, 'not_in'],
+    [{ statusCode: 403, code: 'punch_refused' }, 'review'],
     [{ statusCode: 400 }, 'rejected'],
     [{ statusCode: 403 }, 'rejected'],
     [{ statusCode: 409 }, 'failed'],
@@ -159,13 +171,12 @@ describe('classifyNfcPunchError', () => {
   });
 });
 
-it('a tap that needs the second step is not recorded, and keeps its time for trying again', async () => {
+it('a tap that needs the second step waits, and trying again sends the same one', async () => {
   punchMock.mockRejectedValueOnce({ statusCode: 403, code: 'second_step_required' }).mockResolvedValueOnce(result());
   const { client, hook } = setup();
   await act(() => hook.result.current.punch('KEY'));
   expect(hook.result.current.state).toMatchObject({ status: 'error', kind: 'second_step' });
   expect(client.getQueryData(['shiftEvents', 'co', 1])).toEqual([]);
-  expect(saveActiveClockInAt).not.toHaveBeenCalled();
   await act(() => hook.result.current.punch('KEY'));
   expect(punchMock.mock.calls[1][1]).toMatchObject({ eventLogId: 'uuid-A', eventDate: punchMock.mock.calls[0][1].eventDate });
 });

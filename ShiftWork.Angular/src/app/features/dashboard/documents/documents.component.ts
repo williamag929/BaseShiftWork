@@ -115,7 +115,7 @@ export class DocumentsComponent implements OnInit, OnDestroy {
     );
     obs.subscribe({
       next: result => { this.documents = result.items; this.totalCount = result.totalCount; this.loading = false; },
-      error: () => { this.errorMessage = 'Failed to load documents. Check your connection and try again.'; this.loading = false; }
+      error: () => { this.errorMessage = $localize`:@@documents.load_failed:The documents couldn't be loaded. Check your connection and try again.`; this.loading = false; }
     });
     return obs;
   }
@@ -131,7 +131,7 @@ export class DocumentsComponent implements OnInit, OnDestroy {
   }
 
   locationName(locationId?: number): string {
-    if (!locationId) return 'All locations';
+    if (!locationId) return $localize`:@@common.all_locations:All locations`;
     return this.locations.find(l => l.locationId === locationId)?.name ?? `Location #${locationId}`;
   }
 
@@ -147,7 +147,7 @@ export class DocumentsComponent implements OnInit, OnDestroy {
 
   async startUpload(): Promise<void> {
     if (this.uploadForm.invalid || !this.selectedFile) {
-      this.toastr.warning('Please fill in all required fields and select a file.');
+      this.toastr.warning($localize`:@@documents.required:Fill in the required fields and choose a file.`);
       return;
     }
 
@@ -170,15 +170,15 @@ export class DocumentsComponent implements OnInit, OnDestroy {
                 this.selectedFile = null;
                 this.uploadForm.reset({ type: 'Other', version: '1.0', accessLevel: 'Public' });
                 this.uploading = false;
-                this.toastr.success('Document uploaded');
+                this.toastr.success($localize`:@@documents.uploaded:Document uploaded.`);
               },
-              error: () => { this.uploading = false; this.toastr.error('Upload confirmation failed'); }
+              error: () => { this.uploading = false; this.toastr.error($localize`:@@documents.upload_failed:The file wasn't uploaded. Try again.`); }
             });
           },
-          error: () => { this.uploading = false; this.toastr.error('S3 upload failed'); }
+          error: () => { this.uploading = false; this.toastr.error($localize`:@@documents.upload_failed:The file wasn't uploaded. Try again.`); }
         });
       },
-      error: () => { this.uploading = false; this.toastr.error('Failed to initiate upload'); }
+      error: () => { this.uploading = false; this.toastr.error($localize`:@@documents.upload_failed:The file wasn't uploaded. Try again.`); }
     });
   }
 
@@ -189,7 +189,7 @@ export class DocumentsComponent implements OnInit, OnDestroy {
           window.open(detail.presignedUrl, '_blank');
         }
       },
-      error: () => this.toastr.error('Could not open document')
+      error: () => this.toastr.error($localize`:@@documents.open_failed:The document couldn't be opened. Try again.`)
     });
   }
 
@@ -198,9 +198,9 @@ export class DocumentsComponent implements OnInit, OnDestroy {
     this.documentService.archiveDocument(this.activeCompany.companyId, doc.documentId).subscribe({
       next: () => {
         this.documents = this.documents.filter(d => d.documentId !== doc.documentId);
-        this.toastr.success('Document archived');
+        this.toastr.success($localize`:@@documents.archived:Document archived.`);
       },
-      error: () => this.toastr.error('Failed to archive')
+      error: () => this.toastr.error($localize`:@@documents.archive_failed:The document wasn't archived. Try again.`)
     });
   }
 

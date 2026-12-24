@@ -12,6 +12,14 @@ namespace ShiftWork.Api.Services
     {
         Task<List<Permission>?> GetRolePermissionsAsync(string companyId, int roleId);
         Task<Dictionary<int, List<string>>> GetPermissionKeysByRoleIdsAsync(IEnumerable<int> roleIds);
+        /// <summary>
+        /// The keys to save: a sender that does not know "all sites" keeps it on a role that has it, and gives it to a
+        /// new one (no <paramref name="roleId"/>), as every role had before.
+        /// </summary>
+        Task<List<string>> KeepingAllSitesAsync(string companyId, int? roleId, IEnumerable<string> keys, bool knowsAllSites);
+
+        /// <summary>A new role may answer the shifts offered to whoever holds it, unless a sender that knows of it left it out.</summary>
+        Task<List<string>> AnsweringOffersAsync(List<string> keys, bool knowsShiftOffers);
         Task<List<Permission>?> UpdateRolePermissionsAsync(string companyId, int roleId, IEnumerable<string> permissionKeys, string? userId = null, string? userName = null);
     }
 
@@ -56,6 +64,26 @@ namespace ShiftWork.Api.Services
             return rows
                 .GroupBy(r => r.RoleId)
                 .ToDictionary(g => g.Key, g => g.Select(r => r.Key).OrderBy(k => k).ToList());
+        }
+
+        public async Task<List<string>> KeepingAllSitesAsync(string companyId, int? roleId, IEnumerable<string> keys, bool knowsAllSites)
+        {
+            var wanted = keys?.ToList() ?? new List<string>();
+            if (knowsAllSites || wanted.Contains(SiteScope.AllSites, StringComparer.OrdinalIgnoreCase)) return wanted;
+
+            var keep = roleId is { } id
+                ? await _context.RolePermissions.AnyAsync(r => r.RoleId == id && r.Role.CompanyId == companyId && r.Permission.Key == SiteScope.AllSites)
+                : await _context.Permissions.AnyAsync(p => p.Key == SiteScope.AllSites);
+            if (keep) wanted.Add(SiteScope.AllSites);
+            return wanted;
+        }
+
+        public async Task<List<string>> AnsweringOffersAsync(List<string> keys, bool knowsShiftOffers)
+        {
+            if (!knowsShiftOffers && !keys.Contains(PermissionSeedService.AnswerShiftOffers, StringComparer.OrdinalIgnoreCase)
+                && await _context.Permissions.AnyAsync(p => p.Key == PermissionSeedService.AnswerShiftOffers))
+                keys.Add(PermissionSeedService.AnswerShiftOffers);
+            return keys;
         }
 
         public async Task<List<Permission>?> UpdateRolePermissionsAsync(string companyId, int roleId, IEnumerable<string> permissionKeys, string? userId = null, string? userName = null)

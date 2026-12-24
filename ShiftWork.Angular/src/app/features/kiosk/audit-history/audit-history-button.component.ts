@@ -1,3 +1,4 @@
+import { EverySiteDirective } from 'src/app/core/directives/every-site.directive';
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -5,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { People } from 'src/app/core/models/people.model';
+import { auditEntityLabel } from './audit-labels';
 import { AuditHistoryDialogComponent, AuditHistoryDialogData } from './audit-history-dialog.component';
 
 /**
@@ -14,13 +16,14 @@ import { AuditHistoryDialogComponent, AuditHistoryDialogData } from './audit-his
 @Component({
   selector: 'app-audit-history-button',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule, EverySiteDirective],
   template: `
     <button
+      *appEverySite
       mat-icon-button
       (click)="openAuditHistory()"
-      matTooltip="View audit history for this {{ entityType }}"
-      [attr.aria-label]="'View history for ' + entityType"
+      [matTooltip]="historyLabel"
+      [attr.aria-label]="historyLabel"
       class="audit-button"
     >
       <mat-icon>history</mat-icon>
@@ -42,6 +45,10 @@ export class AuditHistoryButtonComponent {
   @Input() entityId!: string | number;
   @Input() entityDisplayName!: string;
   @Input() companyId!: string;
+
+  get historyLabel(): string {
+    return $localize`:@@audit.view_history_of:View change history: ${auditEntityLabel(this.entityType)}:entity:`;
+  }
 
   constructor(private dialog: MatDialog) {}
 

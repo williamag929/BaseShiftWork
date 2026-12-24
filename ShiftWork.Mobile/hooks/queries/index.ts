@@ -11,6 +11,7 @@
  *   ['dashboard', companyId, personId]   ← wide query used by useDashboardData
  */
 
+import { useMemo } from 'react';
 import { useQueries, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { shiftEventService, dbService } from '@/services';
@@ -18,10 +19,12 @@ import { scheduleService } from '@/services/schedule.service';
 import { locationService } from '@/services/location.service';
 import { timeOffRequestService } from '@/services/time-off-request.service';
 import { nfcPunchService } from '@/services/nfc-punch.service';
-import { uploadService } from '@/services/upload.service';
 import { companySettingsService } from '@/services/company-settings.service';
-import { getCurrentLocation, saveActiveClockInAt, clearActiveClockInAt } from '@/utils';
-import { rememberPunch } from '@/hooks/punchCache';
+import { getQuickLocation } from '@/utils';
+import { newestFirst, rememberPunch } from '@/hooks/punchCache';
+import { useWaitingPunches } from '@/hooks/useWaitingPunches';
+import { keepPhoto, punchNow, sentEvent } from '@/services/punch-outbox';
+import type { PunchAnswer } from '@/services/punch-outbox.service';
 import * as Device from 'expo-device';
 import type { ShiftEventDto, ScheduleShiftDto } from '@/types/api';
 import type { TimeOffRequest } from '@/services/time-off-request.service';
@@ -47,6 +50,8 @@ export const companyTimeZoneKey = (companyId: string) =>
 // ---------------------------------------------------------------------------
 // Shift events — supports offline fallback via SQLite
 // ---------------------------------------------------------------------------
+const DAYS_OFF = ['timeoff', 'sick'];
+
 export function useShiftEvents(companyId?: string | null, personId?: number | null) {
   const client = useQueryClient();
   const key = shiftEventsKey(companyId ?? '', personId ?? 0);
@@ -74,7 +79,22 @@ export function useShiftEvents(companyId?: string | null, personId?: number | nu
     staleTime: 30_000,
     retry: 1,
   });
-  return { ...query, fromPhone };
+  const kept = useWaitingPunches(companyId, personId);
+  // What waits on the phone happened too: it decides whether the person is on the clock.
+  const data = useMemo(() => {
+    const waiting = kept.filter((p) => p.status === 'pending');
+    // The server files an approved day off among the punches; taken for one, it would end the shift on this screen.
+    const punches = query.data?.filter((e) => !DAYS_OFF.includes(e.eventType?.toLowerCase() ?? ''));
+    if (!waiting.length) return punches;
+    return newestFirst([
+      ...waiting.map((p) => ({
+        eventLogId: p.eventLogId, eventDate: p.eventDate, eventType: p.eventType,
+        companyId: p.companyId, personId: p.personId, locationId: p.locationId, pending: true,
+      }) as unknown as ShiftEventDto),
+      ...(punches ?? []).filter((e) => !waiting.some((p) => p.eventLogId === e.eventLogId)),
+    ]);
+  }, [query.data, kept]);
+  return { ...query, data, fromPhone };
 }
 
 // ---------------------------------------------------------------------------
@@ -199,37 +219,31 @@ export interface ClockMutationPayload {
   photoUri?: string | null;
   /** Today's scheduled job site, if any — forwarded so the API can geofence-check this event. */
   locationId?: number;
+  answers?: PunchAnswer[];
 }
 
 export function useClockMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      companyId,
-      personId,
-      isClockedIn,
-      photoUri,
-      locationId,
-    }: ClockMutationPayload): Promise<ShiftEventDto> => {
-      const geoLocation = await getCurrentLocation();
-      const kioskDevice = Device.modelName || 'mobile-device';
-      let uploadedUrl: string | undefined;
-      if (photoUri) uploadedUrl = await uploadService.uploadPhoto(photoUri);
-
-      const result = isClockedIn
-        ? await shiftEventService.clockOut(companyId, personId, geoLocation ?? undefined, uploadedUrl, kioskDevice, locationId)
-        : await shiftEventService.clockIn(companyId, personId, geoLocation ?? undefined, uploadedUrl, kioskDevice, locationId);
-
-      if (result.eventType === 'clockin') {
-        await saveActiveClockInAt(new Date(result.eventDate).toISOString());
-      } else if (result.eventType === 'clockout') {
-        await clearActiveClockInAt();
-      }
-      return result;
+    // Without signal the punch is written down, so it must not wait for a connection to run.
+    networkMode: 'always',
+    mutationFn: async ({ companyId, personId, isClockedIn, photoUri, locationId, answers }: ClockMutationPayload) => {
+      // The time of the tap, taken before anything that can be slow.
+      const eventDate = new Date().toISOString();
+      const eventType = isClockedIn ? 'clockout' as const : 'clockin' as const;
+      const geoLocation = await getQuickLocation();
+      const { entry, outcome } = await punchNow({
+        companyId, personId, kind: 'button', eventType, eventDate, locationId, answers,
+        geoLocation: geoLocation ?? undefined,
+        photoUri: photoUri ? keepPhoto(photoUri) : undefined,
+        device: Device.modelName || 'mobile-device',
+      });
+      if (outcome.status === 'refused') throw outcome.error;
+      if (outcome.status === 'sent') await rememberPunch(queryClient, companyId, personId, sentEvent(entry, outcome.result));
+      return { status: outcome.status, eventType };
     },
-    onSuccess: async (result, vars) => {
-      await rememberPunch(queryClient, vars.companyId, vars.personId, result);
+    onSuccess: (_result, vars) => {
       // Also invalidate the wide dashboard query
       queryClient.invalidateQueries({ queryKey: ['dashboard', vars.companyId, vars.personId] });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

@@ -8,6 +8,8 @@ type TranslationDict = Record<string, unknown>;
 
 const translationMap: Record<string, TranslationDict> = { en, es };
 const LOCALE_STORAGE_KEY = '@app_locale';
+// What the company last asked for, kept apart from a person's own choice, so it never wins over it.
+const COMPANY_LOCALE_KEY = '@company_locale';
 const SUPPORTED_LOCALES = ['en', 'es'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
@@ -18,7 +20,7 @@ interface LocaleContextValue {
   /**
    * Applies a server-resolved language (Person.PreferredLanguage or
    * CompanySettings.DefaultLanguage). Ignored when the user has made an
-   * explicit in-app choice; not persisted, so the server stays authoritative.
+   * explicit in-app choice. Remembered only to open in it without signal.
    */
   applyServerLocale: (language: string | null | undefined) => void;
 }
@@ -56,6 +58,8 @@ function detectDeviceLocale(): SupportedLocale {
   }
 }
 
+const companyLocale = async () => normalizeLocale(await AsyncStorage.getItem(COMPANY_LOCALE_KEY).catch(() => null));
+
 const LocaleContext = createContext<LocaleContextValue>({
   t: (key) => key,
   locale: 'en',
@@ -67,13 +71,21 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<SupportedLocale>('en');
   // True once the user has picked a language in-app (stored choice wins over server values)
   const hasExplicitChoice = useRef(false);
+  const answered = useRef(false);
 
   useEffect(() => {
     (async () => {
       const stored = await AsyncStorage.getItem(LOCALE_STORAGE_KEY).catch(() => null);
       const storedLocale = normalizeLocale(stored);
-      if (storedLocale) hasExplicitChoice.current = true;
-      setLocaleState(storedLocale ?? detectDeviceLocale());
+      if (hasExplicitChoice.current) return;
+      if (storedLocale) {
+        hasExplicitChoice.current = true;
+        setLocaleState(storedLocale);
+        return;
+      }
+      const given = await companyLocale();
+      // The server or the person may have answered while this was being read.
+      if (!answered.current && !hasExplicitChoice.current) setLocaleState(given ?? detectDeviceLocale());
     })();
   }, []);
 
@@ -98,7 +110,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   function applyServerLocale(language: string | null | undefined): void {
     if (hasExplicitChoice.current) return;
     const normalized = normalizeLocale(language);
-    if (normalized) setLocaleState(normalized);
+    if (!normalized) return;
+    answered.current = true;
+    setLocaleState(normalized);
+    AsyncStorage.setItem(COMPANY_LOCALE_KEY, normalized).catch(() => {});
   }
 
   return (
@@ -109,3 +124,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const useTranslation = () => useContext(LocaleContext);
+
+/** For what speaks with no screen open, such as a notification. */
+export async function translate(key: string, vars?: Record<string, string | number>): Promise<string> {
+  const stored = await AsyncStorage.getItem(LOCALE_STORAGE_KEY).catch(() => null);
+  const dict = translationMap[normalizeLocale(stored) ?? await companyLocale() ?? detectDeviceLocale()] ?? en;
+  return interpolate(getNestedValue(dict, key) ?? getNestedValue(en as Record<string, unknown>, key) ?? key, vars);
+}

@@ -48,7 +48,7 @@
         <div class="input-wrapper">
           <i class="fa fa-user input-icon"></i>
           <input id="displayName" type="text" class="form-control"
-            formControlName="displayName" placeholder="Jane Doe" autocomplete="name"
+            formControlName="displayName" i18n-placeholder="@@registration.jane_doe" placeholder="Jane Doe" autocomplete="name"
             [class.is-invalid]="userForm.get('displayName')?.invalid && userForm.get('displayName')?.touched" />
         </div>
         <div *ngIf="userForm.get('displayName')?.invalid && userForm.get('displayName')?.touched" class="field-error">
@@ -62,7 +62,7 @@
         <div class="input-wrapper">
           <i class="fa fa-envelope input-icon"></i>
           <input id="email" type="email" class="form-control"
-            formControlName="email" placeholder="you@example.com" autocomplete="email"
+            formControlName="email" i18n-placeholder="@@registration.you_example_com" placeholder="you@example.com" autocomplete="email"
             [class.is-invalid]="userForm.get('email')?.invalid && userForm.get('email')?.touched" />
         </div>
         <div *ngIf="userForm.get('email')?.invalid && userForm.get('email')?.touched" class="field-error">
@@ -101,7 +101,7 @@
         <div class="input-wrapper">
           <i class="fa fa-envelope input-icon"></i>
           <input id="companyEmail" type="email" class="form-control"
-            formControlName="companyEmail" placeholder="contact@acme.com"
+            formControlName="companyEmail" i18n-placeholder="@@registration.contact_acme_com" placeholder="contact@acme.com"
             [class.is-invalid]="companyForm.get('companyEmail')?.invalid && companyForm.get('companyEmail')?.touched" />
         </div>
         <div *ngIf="companyForm.get('companyEmail')?.invalid && companyForm.get('companyEmail')?.touched" class="field-error">
@@ -126,13 +126,13 @@
           <select id="timeZone" class="form-control" formControlName="timeZone">
             <option *ngIf="showDetectedTimeZone" [value]="detectedTimeZone">{{ detectedTimeZone }}</option>
             <option value="UTC">UTC</option>
-            <option value="America/New_York">Eastern (US)</option>
-            <option value="America/Chicago">Central (US)</option>
-            <option value="America/Denver">Mountain (US)</option>
-            <option value="America/Los_Angeles">Pacific (US)</option>
-            <option value="Europe/London">London</option>
-            <option value="Europe/Paris">Paris / Madrid</option>
-            <option value="Asia/Tokyo">Tokyo</option>
+            <option i18n="@@registration.eastern_us" value="America/New_York">Eastern (US)</option>
+            <option i18n="@@registration.central_us" value="America/Chicago">Central (US)</option>
+            <option i18n="@@registration.mountain_us" value="America/Denver">Mountain (US)</option>
+            <option i18n="@@registration.pacific_us" value="America/Los_Angeles">Pacific (US)</option>
+            <option i18n="@@registration.london" value="Europe/London">London</option>
+            <option i18n="@@registration.paris_madrid" value="Europe/Paris">Paris / Madrid</option>
+            <option i18n="@@registration.tokyo" value="Asia/Tokyo">Tokyo</option>
           </select>
         </div>
       </div>

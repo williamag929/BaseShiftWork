@@ -21,6 +21,8 @@ export interface TimeOffRequest {
   hoursRequested?: number;
   ptoBalanceBefore?: number;
   ptoBalanceAfter?: number;
+  /** Today's balance, on pending requests, for who may decide them. */
+  ptoBalanceNow?: number | null;
 }
 
 export interface CreateTimeOffRequest {
@@ -48,6 +50,16 @@ class TimeOffRequestService {
 
   async decide(companyId: string, requestId: number, approved: boolean): Promise<void> {
     await apiClient.patch(`/api/companies/${companyId}/timeoff-requests/${requestId}/approve`, { approved });
+  }
+
+  /** Approved requests that have not ended, for who may undo them. */
+  async getApproved(companyId: string, since: string): Promise<TimeOffRequest[]> {
+    return apiClient.get<TimeOffRequest[]>(`/api/companies/${companyId}/timeoff-requests`, { params: { status: 'Approved', startDate: `${since}T00:00:00Z` } });
+  }
+
+  /** `confirm` is what the server asks for once the days are over. */
+  async undo(companyId: string, requestId: number, confirm = false): Promise<{ givenAway: { start: string; personName: string }[] }> {
+    return apiClient.post(`/api/companies/${companyId}/timeoff-requests/${requestId}/undo`, confirm ? { confirm } : {});
   }
 
   /**

@@ -19,7 +19,7 @@
         <ng-container *ngIf="!isBulk" i18n="@@conflict_modal.single_subtitle">Review the issues below before saving</ng-container>
       </p>
     </div>
-    <button class="close-btn" (click)="onDismiss()" aria-label="Close">&times;</button>
+    <button class="close-btn" (click)="onDismiss()" i18n-aria-label="@@schedule_conflict_modal.close" aria-label="Close">&times;</button>
   </div>
 
   <div class="conflict-body">
@@ -91,8 +91,8 @@
       <div class="info-section" *ngIf="info.violations.length > 0">
         <div class="section-label">
           <ng-container i18n="@@conflict_modal.policy_violations">Policy violations</ng-container>
-          <span class="tally" *ngIf="errorCount > 0">{{ errorCount }} error{{ errorCount > 1 ? 's' : '' }}</span>
-          <span class="tally tally-warn" *ngIf="warningCount > 0">{{ warningCount }} warning{{ warningCount > 1 ? 's' : '' }}</span>
+          <span class="tally" *ngIf="errorCount > 0"><ng-container i18n="@@conflict_modal.errors">{errorCount, plural, =1 {1 error} other {{{ errorCount }} errors}}</ng-container></span>
+          <span class="tally tally-warn" *ngIf="warningCount > 0"><ng-container i18n="@@conflict_modal.warnings">{warningCount, plural, =1 {1 warning} other {{{ warningCount }} warnings}}</ng-container></span>
         </div>
         <div class="violations-list">
           <div class="violation-item"

@@ -164,6 +164,23 @@ public class AccountRecoveryTests : IDisposable
         Assert.IsType<OkObjectResult>(await Auth().AcceptInvite(new AcceptInviteRequest(token, "A", Ana, "ana@x.com", "my-own-password")));
     }
 
+    [Theory]
+    [InlineData(Admin, new[] { Admin, Employee })] // never taken away by an invitation
+    [InlineData(Supervisor, new[] { Employee })]
+    public async Task Accept_GivesTheRolesOfTheInvitation_WithoutTakingAdminAway(int held, int[] after)
+    {
+        const string token = "invite_secret";
+        OlderInvitation(token);
+        _db.UserRoles.Add(new UserRole { CompanyUserId = "cu-ana", RoleId = held, CompanyId = "A" });
+        _db.CompanyUserProfiles.Add(new CompanyUserProfile { CompanyUserId = "cu-ana", CompanyId = "A", RoleId = Employee, PersonId = Ana, IsActive = true });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        Assert.IsType<OkObjectResult>(await Auth().AcceptInvite(new AcceptInviteRequest(token, "A", Ana, "ana@x.com", "my-own-password")));
+
+        Assert.Equal(after, _db.UserRoles.AsNoTracking().Where(r => r.CompanyUserId == "cu-ana").Select(r => r.RoleId).OrderBy(r => r).ToArray());
+    }
+
     [Fact]
     public async Task EditingOrCreatingAnEmployee_IgnoresThePassword()
     {
@@ -186,7 +203,7 @@ public class AccountRecoveryTests : IDisposable
     [Theory]
     [InlineData("uid-sam", Ana, "ana2@x.com")]
     [InlineData("uid-sam", Boss, "boss@x.com")]
-    [InlineData("uid-boss", Sam, "boss@x.com")]
+    [InlineData("uid-boss", Sam, "sam2@x.com")]
     public async Task OrdinaryEdits_StillWork(string asUid, int person, string email)
     {
         Assert.IsType<OkObjectResult>(await People(asUid).PutPerson("A", person, Dto(Row(person), email)));

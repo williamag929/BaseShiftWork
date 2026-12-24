@@ -62,7 +62,7 @@
                   {{ area.status | statusLabel }}
                 </span>
               </div>
-              <button class="edit-btn" (click)="editArea(area); $event.stopPropagation()">
+              <button *appEverySite class="edit-btn" (click)="editArea(area); $event.stopPropagation()">
                 <i class="fa fa-pencil"></i>
               </button>
             </div>
@@ -79,7 +79,7 @@
     </div>
 
     <!-- Right Panel - Form -->
-    <div class="form-panel">
+    <div class="form-panel" *appEverySite>
       <div class="panel-card">
         <div class="card-header">
           <h3 class="card-title">
@@ -155,15 +155,15 @@
               <div class="form-group">
                 <label for="costCodeId" class="form-label">
                   <i class="fa fa-barcode"></i>
-                  Cost Code
+                  <ng-container i18n="@@areas.cost_code">Cost Code</ng-container>
                 </label>
                 <select id="costCodeId" class="form-select" formControlName="costCodeId">
-                  <option value="">None</option>
+                  <option i18n="@@areas.none" value="">None</option>
                   <option *ngFor="let costCode of costCodes" [value]="costCode.costCodeId">
                     {{ costCode.code }} — {{ costCode.name }}
                   </option>
                 </select>
-                <small class="form-hint">Hours worked in this area are grouped under this cost code when syncing to Procore</small>
+                <small i18n="@@areas.hours_worked_in_this_area_are" class="form-hint">Hours worked in this area are grouped under this cost code when syncing to Procore</small>
               </div>
 
               <div class="form-group">
@@ -183,16 +183,16 @@
             <div class="form-section info-section">
               <h4 class="section-title">
                 <i class="fa fa-info-circle"></i>
-                About Areas
+                <ng-container i18n="@@areas.about_areas">About Areas</ng-container>
               </h4>
               <div class="info-box">
                 <p class="info-text">
                   <i class="fa fa-lightbulb-o"></i>
-                  <strong>Tip:</strong> Areas help you organize different sections within a location, such as departments, floors, or functional zones.
+                  <ng-container i18n="@@areas.tip"><strong>Tip:</strong> Areas split a location into parts, such as departments, floors or zones.</ng-container>
                 </p>
                 <p class="info-text">
                   <i class="fa fa-users"></i>
-                  <strong>Usage:</strong> Assign staff and tasks to specific areas for better organization and tracking.
+                  <ng-container i18n="@@areas.usage"><strong>Use:</strong> Assign people and tasks to an area to keep track of them.</ng-container>
                 </p>
               </div>
             </div>

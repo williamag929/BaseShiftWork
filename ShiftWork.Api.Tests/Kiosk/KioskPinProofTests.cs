@@ -97,6 +97,16 @@ public class KioskPinProofTests : IDisposable
     private Task<int> EventsAsync() => _context.ShiftEvents.CountAsync();
 
     [Fact]
+    public async Task Config_SaysWhetherTheSiteHasAnNfcTag()
+    {
+        (await _context.Locations.SingleAsync(l => l.LocationId == PinSite)).NfcTagKey = "tag-key";
+        await _context.SaveChangesAsync();
+
+        Assert.True((await _sut.GetKioskConfigAsync(CompanyId, PinSite))!.HasNfcTag);
+        Assert.False((await _sut.GetKioskConfigAsync(CompanyId, OpenSite))!.HasNfcTag);
+    }
+
+    [Fact]
     public async Task RightProof_IsAccepted()
     {
         await _sut.ClockFromKioskAsync(CompanyId, await SealedAsync(RightPin));

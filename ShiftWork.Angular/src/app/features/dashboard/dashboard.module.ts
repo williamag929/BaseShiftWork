@@ -1,3 +1,4 @@
+import { DayTimePipe, TimePipe } from 'src/app/shared/times';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
@@ -59,6 +60,7 @@ export const DASHBOARD_ROUTES: Routes = [
       { path: 'cost-codes', loadChildren: () => import('./cost-codes/cost-codes.module').then(m => m.CostCodesModule) },
       { path: 'procore', loadChildren: () => import('./procore/procore.module').then(m => m.ProcoreModule) },
       { path: 'safety', loadChildren: () => import('./safety/safety.module').then(m => m.SafetyModule) },
+      { path: 'site-access', loadComponent: () => import('./site-access/site-access.component').then(m => m.SiteAccessComponent) },
       { path: 'tablets', loadComponent: () => import('./tablets/tablets.component').then(m => m.TabletsComponent) },
     ]
   }
@@ -74,7 +76,7 @@ export const DASHBOARD_ROUTES: Routes = [
     CrewsComponent,
     DashboardOverviewComponent
   ],
-  imports: [
+  imports: [ DayTimePipe, TimePipe,
     CommonModule,
     FormsModule,
     SharedModule,

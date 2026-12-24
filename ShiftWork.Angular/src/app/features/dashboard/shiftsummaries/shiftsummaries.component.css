@@ -161,8 +161,13 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	flex-wrap: wrap;
 	gap: 1rem;
 }
+
+/* A group that clips its corners can otherwise be squeezed until a button is cut off. */
+.results-toolbar > * { flex-shrink: 0; max-width: 100%; }
+.results-toolbar .toggle-group { flex-wrap: wrap; }
 
 .toggle-group { display: inline-flex; background: var(--lz-paper); border: 2px solid var(--lz-line); border-radius: 10px; overflow: hidden; }
 .toggle-btn {
@@ -193,6 +198,7 @@
 	font-weight: 700;
 	box-shadow: var(--lz-shadow-card);
 }
+.payroll-btn { min-height: 48px; }
 .export-btn:hover { transform: translateY(-2px); box-shadow: var(--lz-shadow-card); }
 
 /* ==================== STATES ==================== */
@@ -330,6 +336,8 @@
 
 .card-body-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem; padding: 1.25rem 1.5rem; }
 .info-row { display: flex; align-items: center; gap: 0.75rem; }
+/* What a day waits for can be a sentence: it gets the whole width of the card. */
+.status-row { grid-column: 1 / -1; }
 .info-label { font-size: 0.875rem; font-weight: 600; color: var(--lz-ink-soft); display: inline-flex; align-items: center; gap: 0.5rem; min-width: 120px; }
 .info-label i { color: var(--lz-link); width: 16px; }
 .info-value { font-size: 0.95rem; color: var(--lz-ink); font-weight: 600; }

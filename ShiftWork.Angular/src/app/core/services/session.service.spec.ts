@@ -1,3 +1,4 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -165,6 +166,15 @@ describe('SessionService', () => {
     expect(page.open).toHaveBeenCalledOnceWith('/auth/sign-in?next=%2Fdashboard%2Fpeople');
   });
 
+  it('answers no to a question left open when the session ends', async () => {
+    const dismiss = spyOn(TestBed.inject(ConfirmService), 'dismiss');
+    await signedIn();
+    const result = session.renew();
+    (await renewal()).flush(null, { status: 401, statusText: 'x' });
+    await result;
+    expect(dismiss).toHaveBeenCalled();
+  });
+
   it('at an address that can not renew it asks to sign in, which says what to do', async () => {
     const result = session.restore();
     (await renewal()).flush(null, { status: 403, statusText: 'x' });
@@ -192,6 +202,17 @@ describe('SessionService', () => {
     expect(session.me).toBeNull();
     expect(store.dispatch).toHaveBeenCalledWith(forgetCompanies());
     expect(page.open).toHaveBeenCalledOnceWith('/auth/sign-in');
+  });
+
+  it('after the account is deleted it forgets everything, tells the other pages and says so', async () => {
+    await signedIn();
+    // The message of signing in may still be on its way.
+    const heard = new Promise((r) => (other.onmessage = ({ data }) => data.type === 'out' && r(data)));
+    session.deleted();
+    expect(await heard).toEqual({ type: 'out' });
+    expect(session.me).toBeNull();
+    expect(store.dispatch).toHaveBeenCalledWith(forgetCompanies());
+    expect(page.open).toHaveBeenCalledOnceWith('/delete-account?done=1');
   });
 
   it('without connection it does not pretend to have signed out', async () => {

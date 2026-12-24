@@ -68,7 +68,7 @@ namespace ShiftWork.Api.Controllers
         [HttpGet("{companyId}/questions")]
         [AllowAnonymous]
         [RequireKioskKey]
-        public async Task<ActionResult<IEnumerable<KioskQuestionDto>>> GetKioskQuestions(int companyId)
+        public async Task<ActionResult<IEnumerable<KioskQuestionDto>>> GetKioskQuestions(string companyId)
         {
             var questions = await _kioskService.GetActiveQuestionsAsync(companyId);
             return Ok(questions);
@@ -92,14 +92,17 @@ namespace ShiftWork.Api.Controllers
 
         /// <summary>Answers to clock-out questions, sent by the phone app after a punch.</summary>
         [HttpPost("answers")]
+        [LimitedKioskAnswers]
         public async Task<IActionResult> PostKioskAnswers(
-            [FromBody] List<KioskAnswer> answers, [FromServices] IKioskDeviceService devices)
+            [FromBody] List<SubmitKioskAnswerDto> submitted, [FromServices] IKioskDeviceService devices)
         {
-            if (answers == null || !answers.Any())
+            if (submitted == null || !submitted.Any())
             {
                 return BadRequest("Answers cannot be null or empty.");
             }
 
+            var answers = submitted.Select(a => new KioskAnswer
+            { ShiftEventId = a.ShiftEventId, KioskQuestionId = a.KioskQuestionId, AnswerText = a.AnswerText }).ToList();
             if (!await devices.AnswersBelongToCallerAsync(answers, User))
                 return NotFound(new { message = "Punch or question not found." });
 
@@ -179,6 +182,7 @@ namespace ShiftWork.Api.Controllers
         [KioskClockLimit]
         [AllowAnonymous]
         [RequireKioskKey]
+        [KioskClockCaller]
         public async Task<ActionResult<KioskClockResponse>> ClockFromKiosk(string companyId, [FromBody] KioskClockRequest request)
         {
             if (!ModelState.IsValid)

@@ -17,7 +17,7 @@ import { AnalyticsDrilldownRow } from '../../../../core/models/analytics.model';
             <mat-icon>download</mat-icon>
             <span i18n="@@analytics.export_csv">Export CSV</span>
           </button>
-          <button mat-icon-button (click)="close.emit()" aria-label="Close">
+          <button mat-icon-button (click)="close.emit()" i18n-aria-label="@@drilldown_table.close" aria-label="Close">
             <mat-icon>close</mat-icon>
           </button>
         </div>
@@ -39,16 +39,16 @@ import { AnalyticsDrilldownRow } from '../../../../core/models/analytics.model';
           </ng-container>
           <ng-container matColumnDef="scheduled">
             <th mat-header-cell *matHeaderCellDef class="num" i18n="@@analytics.col_scheduled">Scheduled</th>
-            <td mat-cell *matCellDef="let r" class="num">{{ r.scheduledHours | number: '1.0-1' }}</td>
+            <td mat-cell *matCellDef="let r" class="num">{{ r.scheduledHours | number: '1.0-2' }}</td>
           </ng-container>
           <ng-container matColumnDef="worked">
             <th mat-header-cell *matHeaderCellDef class="num" i18n="@@analytics.col_worked">Worked</th>
-            <td mat-cell *matCellDef="let r" class="num">{{ r.workedHours | number: '1.0-1' }}</td>
+            <td mat-cell *matCellDef="let r" class="num">{{ r.workedHours | number: '1.0-2' }}</td>
           </ng-container>
           <ng-container matColumnDef="variance">
             <th mat-header-cell *matHeaderCellDef class="num" i18n="@@analytics.col_variance">Variance</th>
             <td mat-cell *matCellDef="let r" class="num" [ngClass]="r.varianceHours < 0 ? 'neg' : 'pos'">
-              {{ r.varianceHours | number: '1.0-1' }}
+              {{ r.varianceHours | number: '1.0-2' }}
             </td>
           </ng-container>
           <ng-container matColumnDef="status">

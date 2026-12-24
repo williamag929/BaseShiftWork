@@ -1,5 +1,6 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import '@angular/localize/init';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { take } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
@@ -18,6 +19,7 @@ import { selectActiveCompany } from '../../store/company/company.selectors';
   styleUrls: ['./onboarding.component.css']
 })
 export class OnboardingComponent implements OnInit {
+  private readonly confirms = inject(ConfirmService);
   companyId = '';
   sandboxStatus: SandboxStatusResponse | null = null;
   isLoading = false;
@@ -127,9 +129,16 @@ export class OnboardingComponent implements OnInit {
 
   deleteSandboxData(): void {
     const confirmText = $localize`:@@auth.onboarding.remove_confirm:Permanently remove all demo data? This can't be undone.`;
-    if (!window.confirm(confirmText)) {
-      return;
-    }
+    this.confirms.ask({
+      message: confirmText,
+      confirm: $localize`:@@auth.onboarding.remove_yes:Remove demo data`,
+      danger: true,
+    }).subscribe((yes) => {
+      if (yes) this.removeSandboxData();
+    });
+  }
+
+  private removeSandboxData(): void {
     this.clearMessages();
     this.actionInProgress = 'delete';
     this.registrationService.deleteSandboxData(this.companyId).subscribe({
@@ -142,7 +151,7 @@ export class OnboardingComponent implements OnInit {
         // The API plan-gates permanent removal (403); Hide is always available.
         this.errorMessage = err?.status === 403
           ? $localize`:@@auth.onboarding.remove_plan_required:Permanently removing demo data needs a paid plan. You can hide it instead.`
-          : $localize`:@@auth.onboarding.sandbox_removed_fail:Failed to delete sandbox data.`;
+          : $localize`:@@auth.onboarding.sandbox_removed_fail:The demo data wasn't removed. Try again.`;
         this.actionInProgress = null;
       }
     });

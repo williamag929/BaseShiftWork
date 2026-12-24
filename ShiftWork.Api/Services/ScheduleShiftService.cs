@@ -17,6 +17,7 @@ namespace ShiftWork.Api.Services
         Task<IEnumerable<ScheduleShift>> GetAll(string companyId);
         Task<ScheduleShift> Get(string companyId, int shiftId);
         Task<(IEnumerable<ScheduleShift> Items, int TotalCount)> GetPaged(string companyId, int? personId, int? locationId, int? areaId, DateTime? startDate, DateTime? endDate, int page, int pageSize);
+        Task<(IEnumerable<ScheduleShift> Items, int TotalCount)> GetPagedFor(SiteScope scope, string companyId, int? personId, int? locationId, int? areaId, DateTime? startDate, DateTime? endDate, int page, int pageSize);
         Task<ScheduleShift> Add(ScheduleShift scheduleShift);
         Task<ScheduleShift> Update(ScheduleShift scheduleShift);
         Task<bool> Delete(string companyId, int shiftId);
@@ -32,15 +33,17 @@ namespace ShiftWork.Api.Services
         private readonly ShiftWorkContext _context;
         private readonly ILogger<ScheduleShiftService> _logger;
         private readonly ShiftNotices _notices;
+        private readonly IPlannedShiftService _planned;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ScheduleShiftService"/> class.
         /// </summary>
-        public ScheduleShiftService(ShiftWorkContext context, ILogger<ScheduleShiftService> logger, ShiftNotices notices)
+        public ScheduleShiftService(ShiftWorkContext context, ILogger<ScheduleShiftService> logger, ShiftNotices notices, IPlannedShiftService planned)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _notices = notices ?? throw new ArgumentNullException(nameof(notices));
+            _planned = planned ?? throw new ArgumentNullException(nameof(planned));
         }
 
         public async Task<IEnumerable<ScheduleShift>> GetAll(string companyId)
@@ -53,9 +56,19 @@ namespace ShiftWork.Api.Services
             return await _context.ScheduleShifts.FirstOrDefaultAsync(s => s.CompanyId == companyId && s.ScheduleShiftId == shiftId);
         }
 
-        public async Task<(IEnumerable<ScheduleShift> Items, int TotalCount)> GetPaged(string companyId, int? personId, int? locationId, int? areaId, DateTime? startDate, DateTime? endDate, int page, int pageSize)
+        public Task<(IEnumerable<ScheduleShift> Items, int TotalCount)> GetPaged(string companyId, int? personId, int? locationId, int? areaId, DateTime? startDate, DateTime? endDate, int page, int pageSize) =>
+            GetPagedFor(SiteScope.Everything, companyId, personId, locationId, areaId, startDate, endDate, page, pageSize);
+
+        public async Task<(IEnumerable<ScheduleShift> Items, int TotalCount)> GetPagedFor(SiteScope scope, string companyId, int? personId, int? locationId, int? areaId, DateTime? startDate, DateTime? endDate, int page, int pageSize)
         {
             var query = _context.ScheduleShifts.Where(s => s.CompanyId == companyId);
+
+            if (scope.Limited)
+            {
+                var own = scope.PersonId ?? -1;
+                var sites = scope.Sites.ToList();
+                query = query.Where(s => s.PersonId == own || sites.Contains(s.LocationId));
+            }
 
             if (personId.HasValue)
             {
@@ -159,18 +172,11 @@ namespace ShiftWork.Api.Services
                 .Distinct()
                 .ToListAsync();
 
-            // Exclude people with sick or timeoff events on the date
-            var offEventTypes = new[] { "sick", "timeoff" };
-            var dateOnly = startUtc.Date;
-            var offPersonIds = await _context.ShiftEvents
-                .Where(e => e.CompanyId == companyId && e.EventType != null && offEventTypes.Contains(e.EventType))
-                .Where(e => e.EventDate.Date == dateOnly)
-                .Select(e => e.PersonId)
-                .Distinct()
-                .ToListAsync();
+            // Days off are the approved requests and what a manager reported, not the day either was written down.
+            var away = await _planned.AwayAsync(companyId, startUtc, endUtc);
 
             var excluded = new HashSet<int>(overlappingPersonIds);
-            foreach (var pid in offPersonIds) excluded.Add(pid);
+            excluded.UnionWith(away.Where(person => person.Any(off => off.Overlaps(startUtc, endUtc))).Select(person => person.Key));
 
             var candidates = await peopleQuery
                 .Where(p => !excluded.Contains(p.PersonId))

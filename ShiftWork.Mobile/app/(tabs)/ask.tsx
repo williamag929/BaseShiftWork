@@ -5,7 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Draft, Fact, H2, Input, Page, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
-import { useShiftEvents } from '@/hooks/queries';
+import { numberText } from '@/components/planning';
+import { useMyHours } from '@/hooks/useMyHours';
 import { useAccess } from '@/hooks/useAccess';
 import { usePtoBalance } from '@/hooks/useContent';
 import { useToast } from '@/hooks/useToast';
@@ -16,14 +17,13 @@ import { colors } from '@/styles/tokens';
 import { apiError } from '@/utils/apiError';
 import { understand, type Asked } from '@/utils/ask';
 import { formatDay, localDay } from '@/utils/date.utils';
-import { addDays, startOfWeek, workedHours } from '@/utils/hours';
 import { labelOf } from '@/utils/labels';
 
 /** A person says what they need, the phone prepares it, and nothing leaves until they send it. */
 export default function AskScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { manages } = useAccess();
+  const { can, manages } = useAccess();
   const params = useLocalSearchParams<{ q?: string; at?: string; day?: string }>();
   const [asked, setAsked] = useState(params.q ?? '');
   const [text, setText] = useState('');
@@ -47,6 +47,12 @@ export default function AskScreen() {
       {answer?.kind === 'time_off_no_day' && <Panel><Text style={s.answer}>{t('ask.which_day')}</Text><Quiet>{t('ask.which_day_hint')}</Quiet></Panel>}
       {answer?.kind === 'hours' && <MyHours />}
       {answer?.kind === 'schedule' && <Panel><Text style={s.answer}>{t('ask.schedule')}</Text><Button label={t('ask.open_schedule')} onPress={() => router.navigate('/(tabs)/schedule' as any)} /></Panel>}
+      {answer?.kind === 'add_person' && (can('people.create')
+        ? <Prepared text={t('ask.person')} facts={[answer.name, answer.email, answer.phone]} missing={[!answer.name && t('staff.name'), !answer.email && t('staff.email')]} button={t('ask.check_add')} onPress={() => router.push({ pathname: '/people/new', params: { name: answer.name, email: answer.email, phone: answer.phone } } as any)} />
+        : <Panel><Text style={s.answer}>{t('ask.person_not_allowed')}</Text></Panel>)}
+      {answer?.kind === 'add_site' && (can('locations.create')
+        ? <Prepared text={t('ask.site')} facts={[answer.name, answer.address ?? '']} missing={[!answer.name && t('sites.name')]} button={t('ask.check_add')} onPress={() => router.push({ pathname: '/sites/new', params: { name: answer.name, ...(answer.address ? { address: answer.address } : {}) } } as any)} />
+        : <Panel><Text style={s.answer}>{t('ask.site_not_allowed')}</Text></Panel>)}
       {answer?.kind === 'unknown' && <Panel><Text style={s.answer}>{t('ask.unknown')}</Text><Quiet>{t('ask.can')}</Quiet></Panel>}
       <Input label={t(asked ? 'ask.again' : 'ask.yours')} placeholder={t('ask.example')} value={text} onChangeText={setText} onSubmitEditing={() => ask(text)} returnKeyType="send" />
       <Button variant={asked ? 'secondary' : 'primary'} label={t('ask.prepare')} onPress={() => ask(text)} disabled={!text.trim()} />
@@ -54,7 +60,7 @@ export default function AskScreen() {
         <>
           <H2>{t('ask.try')}</H2>
           <Rows>
-            {['ask.example', 'ask.example_sick', 'ask.example_hours'].map((k) => <Row key={k} title={t(k)} onPress={() => ask(t(k))} />)}
+            {['ask.example', 'ask.example_sick', 'ask.example_hours', ...(can('people.create') ? ['ask.example_person'] : []), ...(can('locations.create') ? ['ask.example_site'] : [])].map((k) => <Row key={k} title={t(k)} onPress={() => ask(t(k))} />)}
           </Rows>
         </>
       )}
@@ -98,8 +104,8 @@ function TimeOffDraft({ asked, onSent }: { asked: Extract<Asked, { kind: 'time_o
       <Draft>
         <Text style={s.answer}>{t('ask.draft', { type: labelOf(t, 'time_off_type', type), days })}</Text>
         {hours === 0 ? <Fact bad>{t('ask.weekend')}</Fact>
-          : usesBalance && left !== null ? <Fact bad={left < 0}>{left < 0 ? t('ask.not_enough', { hours, balance: balance ?? 0 }) : t('ask.left', { hours, left })}</Fact>
-          : <Fact>{t('decide.hours', { hours })}</Fact>}
+          : usesBalance && left !== null ? <Fact bad={left < 0}>{left < 0 ? t('ask.not_enough', { hours: numberText(hours), balance: numberText(balance ?? 0) }) : t('ask.left', { hours: numberText(hours), left: numberText(left) })}</Fact>
+          : <Fact>{t('decide.hours', { hours: numberText(hours) })}</Fact>}
         <Fact>{t('ask.manager_gets')}</Fact>
         <Button label={t('ask.send')} onPress={send} loading={sending} />
         <Button variant="ghost" label={t('ask.by_hand')} disabled={sending}
@@ -110,15 +116,35 @@ function TimeOffDraft({ asked, onSent }: { asked: Extract<Asked, { kind: 'time_o
   );
 }
 
+/** A form the assistant filled in. Nothing is saved until the manager reads it and adds it there. */
+function Prepared({ text, facts, missing, button, onPress }: {
+  text: string; facts: string[]; missing: (string | false)[]; button: string; onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const needed = missing.filter(Boolean).join(', ');
+  return (
+    <>
+      <Draft>
+        <Text style={s.answer}>{text}</Text>
+        {facts.filter(Boolean).map((fact) => <Fact key={fact}>{fact}</Fact>)}
+        {!!needed && <Fact bad>{t('ask.missing', { what: needed })}</Fact>}
+        <Button label={button} onPress={onPress} />
+      </Draft>
+      <Quiet>{t('ask.nothing_sent')}</Quiet>
+    </>
+  );
+}
+
 function MyHours() {
   const { t } = useTranslation();
-  const { companyId, personId } = useAuthStore();
-  const { data, isLoading } = useShiftEvents(companyId, personId);
-  const week = startOfWeek(new Date());
+  const router = useRouter();
+  const { week, savedAt, isLoading, lastKnownKey } = useMyHours();
   return (
     <Panel>
-      <Text style={s.answer}>{isLoading || !data ? t('common.loading') : t('ask.hours', { hours: workedHours(data, week, addDays(week, 7), new Date()) })}</Text>
-      <Quiet>{t('ask.hours_hint')}</Quiet>
+      <Text style={s.answer}>{week ? t('ask.hours', { hours: numberText(week.worked) }) : t(isLoading ? 'common.loading' : 'my_hours.not_read')}</Text>
+      {!!week && <Quiet>{t('ask.hours_hint', { approved: numberText(week.approved), waiting: numberText(week.waiting) })}</Quiet>}
+      {!!savedAt && <Quiet>{t(lastKnownKey, { when: formatDay(new Date(savedAt)) })}</Quiet>}
+      <Button variant="secondary" label={t('my_hours.see')} onPress={() => router.navigate('/(tabs)/my-hours' as any)} />
     </Panel>
   );
 }

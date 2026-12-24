@@ -373,3 +373,8 @@
   .page-container  { padding: 1rem; }
   .perm-checkboxes { flex-direction: column; }
 }
+
+.sites-rule { margin-bottom: 16px; }
+.sites-rule .all-sites { min-height: 48px; display: flex; align-items: center; font-weight: 600; }
+.sites-note, .sites-note p { margin: 4px 0; }
+.sites-note a { min-height: 48px; display: inline-flex; align-items: center; }

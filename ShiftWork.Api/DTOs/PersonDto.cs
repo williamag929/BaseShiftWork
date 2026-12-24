@@ -26,6 +26,8 @@ namespace ShiftWork.Api.DTOs
         public string? PhoneNumber { get; set; }
         public int? RoleId { get; set; } // Foreign key to Role
         public string? ExternalCode { get; set; }
+        /// <summary>On an update, left out keeps the stored one and empty clears it.</summary>
+        public string? EmployeeNumber { get; set; }
         
         /// <summary>
         /// UI language preference: "en" or "es". Null = inherit CompanySettings.DefaultLanguage.

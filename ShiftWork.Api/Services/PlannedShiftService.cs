@@ -18,12 +18,15 @@ namespace ShiftWork.Api.Services
     {
         /// <summary>Published shifts of active people that start between two local days, both included.</summary>
         Task<IReadOnlyList<PlannedShift>> GetAsync(string companyId, DateOnly fromDay, DateOnly toDay);
+
+        /// <summary>When each person cannot come, between two wall-clock moments.</summary>
+        Task<ILookup<int, TimeOffWindow>> AwayAsync(string companyId, DateTime from, DateTime to);
     }
 
     public class PlannedShiftService : IPlannedShiftService
     {
         // Long enough for a sick leave reported on its first day.
-        private const int LeaveLookbackDays = 60;
+        internal const int LeaveLookbackDays = 60;
 
         private readonly ShiftWorkContext _context;
         private readonly ICompanyTimeZoneService _companyZone;
@@ -87,6 +90,9 @@ namespace ShiftWork.Api.Services
             return from < to ? (from, to) : (null, end);
         }
 
+        public async Task<ILookup<int, TimeOffWindow>> AwayAsync(string companyId, DateTime from, DateTime to) =>
+            await LoadAwayAsync(companyId, await _companyZone.GetAsync(companyId), from, to);
+
         /// <summary>Approved time off, and the days a manager reported someone sick or off.</summary>
         private async Task<ILookup<int, TimeOffWindow>> LoadAwayAsync(string companyId, TimeZoneInfo zone, DateTime from, DateTime to)
         {
@@ -112,7 +118,8 @@ namespace ShiftWork.Api.Services
             return Enumerable.Range(0, days + 1).Select(d => new TimeOffWindow(whole.Start.Date.AddDays(d) + start, whole.Start.Date.AddDays(d) + end));
         }
 
-        private static TimeOffWindow ReportedDays(DateTime reportedAt, string? details, TimeZoneInfo zone)
+        /// <summary>The local days a report of sickness or time off covers; the end is excluded.</summary>
+        internal static TimeOffWindow ReportedDays(DateTime reportedAt, string? details, TimeZoneInfo zone)
         {
             var (first, last) = (reportedAt, reportedAt);
             try

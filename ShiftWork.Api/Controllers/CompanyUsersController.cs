@@ -218,6 +218,10 @@ namespace ShiftWork.Api.Controllers
 
                 return NoContent();
             }
+            catch (LastAdminException ex)
+            {
+                return Conflict(ex.ToResponseBody());
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting user with UID {Uid}", uid);
@@ -275,6 +279,10 @@ namespace ShiftWork.Api.Controllers
                 }
 
                 return Ok(_mapper.Map<IEnumerable<RoleDto>>(roles));
+            }
+            catch (LastAdminException ex)
+            {
+                return Conflict(ex.ToResponseBody());
             }
             catch (InvalidOperationException ex)
             {
@@ -339,6 +347,10 @@ namespace ShiftWork.Api.Controllers
                 }
                 var updated = await _companyUserService.SetActiveAsync(companyUserId, dto.IsActive);
                 return Ok(_mapper.Map<CompanyUserDto>(updated));
+            }
+            catch (LastAdminException ex)
+            {
+                return Conflict(ex.ToResponseBody());
             }
             catch (Exception ex)
             {

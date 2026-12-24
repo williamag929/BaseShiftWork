@@ -140,7 +140,8 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(RoleDto), 201)]
         [ProducesResponseType(400)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<RoleDto>> PostRole(string companyId, [FromBody] RoleDto roleDto)
+        public async Task<ActionResult<RoleDto>> PostRole(string companyId, [FromBody] RoleDto roleDto,
+            [FromServices] IAuthorizationService authorization)
         {
             if (!ModelState.IsValid)
             {
@@ -149,7 +150,13 @@ namespace ShiftWork.Api.Controllers
 
             try
             {
+                var asked = roleDto.Permissions ?? new List<string>();
+                // Setting what a role may do takes what it takes on a saved role.
+                if (asked.Count > 0 && !(await authorization.AuthorizeAsync(User, HttpContext, "roles.update")).Succeeded)
+                    return Forbid();
+
                 var role = _mapper.Map<Role>(roleDto);
+                role.CompanyId = companyId;
                 var createdRole = await _roleService.Add(role);
 
                 if (createdRole == null)
@@ -157,10 +164,32 @@ namespace ShiftWork.Api.Controllers
                     return BadRequest("Failed to create role.");
                 }
 
+                // A sender that does not know "all sites" makes a role that has it, as every role had before.
+                var keys = await _rolePermissionService.AnsweringOffersAsync(
+                    await _rolePermissionService.KeepingAllSitesAsync(companyId, null, asked, roleDto.KnowsAllSites), roleDto.KnowsShiftOffers);
+                if (keys.Count > 0)
+                {
+                    try
+                    {
+                        await _rolePermissionService.UpdateRolePermissionsAsync(companyId, createdRole.RoleId, keys,
+                            User.FindFirstValue(ClaimTypes.NameIdentifier), User.FindFirstValue(ClaimTypes.Name));
+                    }
+                    catch
+                    {
+                        await _roleService.Delete(companyId, createdRole.RoleId);
+                        throw;
+                    }
+                }
+
                 _memoryCache.Remove($"roles_{companyId}");
                 var createdRoleDto = _mapper.Map<RoleDto>(createdRole);
+                createdRoleDto.Permissions = keys.OrderBy(k => k).ToList();
 
                 return CreatedAtAction(nameof(GetRole), new { companyId, roleId = createdRole.RoleId }, createdRoleDto);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
             catch (Exception ex)
             {
@@ -209,7 +238,8 @@ namespace ShiftWork.Api.Controllers
                     return NotFound($"Role with ID {roleId} not found.");
                 }
 
-                var permissionKeys = roleDto.Permissions ?? new List<string>();
+                var permissionKeys = await _rolePermissionService.KeepingAllSitesAsync(companyId, roleId,
+                    roleDto.Permissions ?? new List<string>(), roleDto.KnowsAllSites);
                 await _rolePermissionService.UpdateRolePermissionsAsync(companyId, roleId, permissionKeys, requesterUid, requesterName);
 
                 _memoryCache.Remove($"roles_{companyId}");
@@ -218,6 +248,10 @@ namespace ShiftWork.Api.Controllers
                 var responseDto = _mapper.Map<RoleDto>(updatedRole);
                 responseDto.Permissions = permissionKeys.OrderBy(k => k).ToList();
                 return Ok(responseDto);
+            }
+            catch (LastAdminException ex)
+            {
+                return Conflict(ex.ToResponseBody());
             }
             catch (InvalidOperationException ex)
             {
@@ -313,7 +347,9 @@ namespace ShiftWork.Api.Controllers
 
             try
             {
-                var permissions = await _rolePermissionService.UpdateRolePermissionsAsync(companyId, roleId, updateDto.PermissionKeys, requesterUid, requesterName);
+                var permissions = await _rolePermissionService.UpdateRolePermissionsAsync(companyId, roleId,
+                    await _rolePermissionService.KeepingAllSitesAsync(companyId, roleId, updateDto.PermissionKeys, updateDto.KnowsAllSites),
+                    requesterUid, requesterName);
                 if (permissions == null)
                 {
                     return NotFound($"Role with ID {roleId} not found.");

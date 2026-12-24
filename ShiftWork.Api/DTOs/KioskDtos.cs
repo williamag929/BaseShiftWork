@@ -11,7 +11,7 @@ namespace ShiftWork.Api.DTOs
     public class KioskQuestionDto
     {
         public int QuestionId { get; set; }
-        public int CompanyId { get; set; }
+        public string CompanyId { get; set; } = string.Empty;
         public string QuestionText { get; set; } = string.Empty;
         /// <summary>"text" | "yes_no" | "multiple_choice"</summary>
         public string QuestionType { get; set; } = "yes_no";
@@ -91,6 +91,8 @@ namespace ShiftWork.Api.DTOs
         public bool QuestionsOnClockOutOnly { get; set; } = true;
         /// <summary>RSA public key (base64, SubjectPublicKeyInfo) the tablet seals PINs with.</summary>
         public string? PinPublicKey { get; set; }
+        /// <summary>The site has an NFC tag, so the tablet tells people they can tap it with their phone.</summary>
+        public bool HasNfcTag { get; set; }
     }
 
     /// <summary>
@@ -125,13 +127,21 @@ namespace ShiftWork.Api.DTOs
     /// <summary>
     /// A single kiosk question answer embedded in a KioskClockRequest.
     /// </summary>
+    /// <summary>One answer sent after a punch. A long text is cut to 500 characters, not refused.</summary>
+    public class SubmitKioskAnswerDto
+    {
+        public Guid ShiftEventId { get; set; }
+        public int KioskQuestionId { get; set; }
+        public string AnswerText { get; set; } = string.Empty;
+    }
+
     public class KioskAnswerRequest
     {
         public int KioskQuestionId { get; set; }
         public string AnswerText { get; set; } = string.Empty;
     }
 
-    public record AcceptRefusedPunchRequest(string Reason);
+    public record AcceptRefusedPunchRequest(string Reason, bool Confirmed = false);
 
     public record KioskRefusedPageDto(List<KioskRefusedPunchDto> Items, int Total);
 
@@ -147,8 +157,13 @@ namespace ShiftWork.Api.DTOs
         public string? LocalTime { get; set; }
         public string? LocationName { get; set; }
         public string? PhotoUrl { get; set; }
-        /// <summary>wrong_pin, no_pin, missing_pin, pin_changed, unverifiable, too_old, future or unknown_site.</summary>
+        /// <summary>wrong_pin, no_pin, missing_pin, pin_changed, unverifiable, too_old, future, unknown_site, unknown_tag,
+        /// nfc_required, no_permission, already_in or not_in.</summary>
         public string Reason { get; set; } = string.Empty;
+        /// <summary>"phone" or "tablet".</summary>
+        public string Source { get; set; } = string.Empty;
+        /// <summary>Whole hours between the tap and its arrival.</summary>
+        public int ArrivedLateHours { get; set; }
     }
 
     /// <summary>

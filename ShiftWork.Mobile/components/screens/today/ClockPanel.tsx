@@ -6,9 +6,12 @@ import PhotoCapture from '@/components/PhotoCapture';
 import { Chip, H1, Quiet } from '@/components/kit';
 import { NfcClockPanel } from '@/components/screens/clock/NfcClockPanel';
 import { SafetyQuestionnaire } from '@/components/screens/clock/SafetyQuestionnaire';
+import { WaitingPunches } from '@/components/screens/today/WaitingPunches';
+import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { useClockAction } from '@/hooks/useClockAction';
 import { useCompanyTimeZone } from '@/hooks/queries';
+import { useMyLeave } from '@/hooks/useMyLeave';
 import { useNfcAvailability } from '@/hooks/useNfcAvailability';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/i18n';
@@ -17,6 +20,7 @@ import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/styles/tokens';
 import { formatScheduleTime, formatTime, localDay } from '@/utils/date.utils';
 import { hasStarted } from '@/utils/shift.utils';
+import { leaveOn, offHours, offOf } from '@/utils/timeOff';
 
 /** The clock lives inside Today: one round button, and only what this site asks for around it. */
 export function ClockPanel() {
@@ -33,9 +37,16 @@ export function ClockPanel() {
   const last = c.events[0];
   const left = !c.isClockedIn && last?.eventType === 'clockout' && localDay(new Date(last.eventDate)) === localDay();
   const minutes = Math.floor(c.elapsedSeconds / 60);
+  const leaves = useMyLeave();
+  const off = shift ? offOf(shift, leaves) : null;
+  const leave = off ? off.leave : leaveOn(leaves, localDay())[0];
+  const dayOff = off ? off.full : !!leave && leave.from === undefined;
+  // Who came in anyway still needs to know where, and until when.
+  const resting = dayOff && !c.isClockedIn && !left;
 
   const title = c.isClockedIn ? t('today.so_far', { h: Math.floor(minutes / 60), m: minutes % 60 })
     : left ? t('today.left', { time: formatTime(last.eventDate) })
+    : dayOff ? t('today.day_off')
     : shift ? t(hasStarted(shift) ? 'today.started' : 'today.starts', { time: formatScheduleTime(shift.startDate, zone) })
     : c.shiftLoading ? t('common.loading')
     : t(c.shiftFailed ? 'today.shift_unknown' : 'today.no_shift');
@@ -59,10 +70,11 @@ export function ClockPanel() {
         <View style={s.text}>
           {c.isClockedIn && <Chip tone="good">{t('clock.status_in')}</Chip>}
           <H1>{title}</H1>
-          {!!site && <Quiet>{site}</Quiet>}
-          {!!shift && !left && <Quiet>{t('today.until', { time: formatScheduleTime(shift.endDate, zone) })}</Quiet>}
+          {!!site && !resting && <Quiet>{site}</Quiet>}
+          {!!leave && !dayOff && leave.from !== undefined && <Quiet>{offHours(t, leave)}</Quiet>}
+          {!!shift && !left && !resting && <Quiet>{t('today.until', { time: formatScheduleTime(shift.endDate, zone) })}</Quiet>}
         </View>
-        {!c.siteRequiresNfc && (
+        {!c.siteRequiresNfc && !c.safetyQuestions && (
           <Pressable
             style={({ pressed }) => [s.button, c.isClockedIn && s.out, (pressed || c.loading) && s.pressed]}
             onPress={c.handleClock}
@@ -82,8 +94,14 @@ export function ClockPanel() {
         )}
       </View>
       {(!!c.error || c.shiftFailed) && <Text style={s.error} accessibilityRole="alert">{t('today.offline')}</Text>}
-      {!!shift && !c.isClockedIn && !c.siteRequiresNfc && c.safetyQuestions.length > 0 && (
-        <SafetyQuestionnaire questions={c.safetyQuestions} answers={c.answers} onAnswersChange={c.setAnswers} />
+      <WaitingPunches />
+      {!!c.safetyQuestions && (
+        <>
+          <SafetyQuestionnaire questions={c.safetyQuestions} answers={c.answers} onAnswersChange={c.setAnswers} />
+          {!!c.missingQuestion && <Text style={s.missing} accessibilityRole="alert" accessibilityLiveRegion="polite">{t('clock.answer_missing', { question: c.missingQuestion })}</Text>}
+          <Button label={t('clock.clock_out')} onPress={c.handleClock} loading={c.loading} />
+          <Button variant="ghost" label={t('clock.cancel')} onPress={c.cancelClock} disabled={c.loading} />
+        </>
       )}
       {(c.siteRequiresNfc || c.siteHasNfcTag) && (
         <NfcClockPanel siteName={site ?? null} required={c.siteRequiresNfc} availability={nfc} scanning={scanning} onScan={scan} />
@@ -114,6 +132,7 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.85 },
   label: { fontSize: 17, lineHeight: 21, fontWeight: '600', color: colors.onPrimary, textAlign: 'center' },
   error: { fontSize: 15, color: colors.warningText },
+  missing: { fontSize: 15, color: colors.danger },
   photo: { flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: -6 },
   thumb: { width: 48, height: 48, borderRadius: 8 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },

@@ -109,7 +109,7 @@ export class SafetyComponent implements OnInit, OnDestroy {
         this.loading = false;
       },
       error: () => {
-        this.errorMessage = 'Failed to load safety content. Check your connection and try again.';
+        this.errorMessage = $localize`:@@safety.load_failed:The safety content couldn't be loaded. Check your connection and try again.`;
         this.loading = false;
       }
     });
@@ -131,9 +131,9 @@ export class SafetyComponent implements OnInit, OnDestroy {
       next: () => {
         content.isAcknowledgedByCurrentUser = true;
         this.pending = this.pending.filter(p => p.safetyContentId !== content.safetyContentId);
-        this.toastr.success('Acknowledged');
+        this.toastr.success($localize`:@@safety.acknowledged:Confirmed.`);
       },
-      error: () => this.toastr.error('Failed to acknowledge')
+      error: () => this.toastr.error($localize`:@@safety.ack_failed:It wasn't confirmed. Try again.`)
     });
   }
 
@@ -146,7 +146,7 @@ export class SafetyComponent implements OnInit, OnDestroy {
     if (!this.complianceMap.has(content.safetyContentId)) {
       this.safetyService.getAcknowledgmentStatus(this.activeCompany.companyId, content.safetyContentId).subscribe({
         next: status => this.complianceMap.set(content.safetyContentId, status),
-        error: () => this.toastr.error('Failed to load compliance data')
+        error: () => this.toastr.error($localize`:@@safety.compliance_failed:The list of who confirmed couldn't be loaded. Try again.`)
       });
     }
   }
@@ -161,9 +161,9 @@ export class SafetyComponent implements OnInit, OnDestroy {
           this.pending.unshift(created);
         this.form.reset({ type: 'ToolboxTalk', isAcknowledgmentRequired: true, status: 'Published' });
         this.showForm = false;
-        this.toastr.success('Safety content published');
+        this.toastr.success($localize`:@@safety.published:Safety content published.`);
       },
-      error: () => this.toastr.error('Failed to create safety content')
+      error: () => this.toastr.error($localize`:@@safety.create_failed:The content wasn't published. Try again.`)
     });
   }
 
@@ -173,9 +173,9 @@ export class SafetyComponent implements OnInit, OnDestroy {
       next: () => {
         this.contents = this.contents.filter(c => c.safetyContentId !== content.safetyContentId);
         this.pending = this.pending.filter(c => c.safetyContentId !== content.safetyContentId);
-        this.toastr.success('Archived');
+        this.toastr.success($localize`:@@safety.archived:Archived.`);
       },
-      error: () => this.toastr.error('Failed to archive')
+      error: () => this.toastr.error($localize`:@@safety.archive_failed:The content wasn't archived. Try again.`)
     });
   }
 
@@ -192,7 +192,7 @@ export class SafetyComponent implements OnInit, OnDestroy {
   }
 
   locationName(locationId?: number): string {
-    if (!locationId) return 'All locations';
+    if (!locationId) return $localize`:@@common.all_locations:All locations`;
     return this.locations.find(l => l.locationId === locationId)?.name ?? `Location #${locationId}`;
   }
 

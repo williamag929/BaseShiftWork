@@ -34,25 +34,25 @@
           [class.bg-transparent]="horizonRange !== 'week'" [class.text-ink]="horizonRange !== 'week'"
           [attr.aria-pressed]="horizonRange === 'week'"
           aria-label="1W, 1 week" i18n-aria-label="@@schedule_grid.horizon_1w"
-          (click)="onHorizonChange('week')">1W</button>
+          (click)="onHorizonChange('week')" i18n="@@schedule_grid.horizon_1w_short">1W</button>
         <button type="button" class="min-h-12 min-w-12 border-0 border-l border-line-strong px-3 font-[inherit] font-medium"
           [class.bg-ink]="horizonRange === '2-weeks'" [class.text-paper]="horizonRange === '2-weeks'"
           [class.bg-transparent]="horizonRange !== '2-weeks'" [class.text-ink]="horizonRange !== '2-weeks'"
           [attr.aria-pressed]="horizonRange === '2-weeks'"
           aria-label="2W, 2 weeks" i18n-aria-label="@@schedule_grid.horizon_2w"
-          (click)="onHorizonChange('2-weeks')">2W</button>
+          (click)="onHorizonChange('2-weeks')" i18n="@@schedule_grid.horizon_2w_short">2W</button>
         <button type="button" class="min-h-12 min-w-12 border-0 border-l border-line-strong px-3 font-[inherit] font-medium"
           [class.bg-ink]="horizonRange === '3-weeks'" [class.text-paper]="horizonRange === '3-weeks'"
           [class.bg-transparent]="horizonRange !== '3-weeks'" [class.text-ink]="horizonRange !== '3-weeks'"
           [attr.aria-pressed]="horizonRange === '3-weeks'"
           aria-label="3W, 3 weeks" i18n-aria-label="@@schedule_grid.horizon_3w"
-          (click)="onHorizonChange('3-weeks')">3W</button>
+          (click)="onHorizonChange('3-weeks')" i18n="@@schedule_grid.horizon_3w_short">3W</button>
         <button type="button" class="min-h-12 min-w-12 border-0 border-l border-line-strong px-3 font-[inherit] font-medium"
           [class.bg-ink]="horizonRange === '4-weeks'" [class.text-paper]="horizonRange === '4-weeks'"
           [class.bg-transparent]="horizonRange !== '4-weeks'" [class.text-ink]="horizonRange !== '4-weeks'"
           [attr.aria-pressed]="horizonRange === '4-weeks'"
           aria-label="4W, 4 weeks" i18n-aria-label="@@schedule_grid.horizon_4w"
-          (click)="onHorizonChange('4-weeks')">4W</button>
+          (click)="onHorizonChange('4-weeks')" i18n="@@schedule_grid.horizon_4w_short">4W</button>
       </div>
     </div>
 
@@ -166,8 +166,8 @@
               variant="quiet"
               iconOnly
               type="button"
-              [attr.aria-label]="'Paste ' + copiedShifts.length + ' copied shift(s)'"
-              [title]="'Paste ' + copiedShifts.length + ' copied shift(s)'"
+              [attr.aria-label]="pasteLabel"
+              [title]="pasteLabel"
               (click)="pasteShifts(day.date)"
             >
               <mat-icon aria-hidden="true">content_paste</mat-icon>
@@ -285,7 +285,7 @@
               <span class="text-ink-soft tabular-nums">({{ group.teamMembers.length }})</span>
             </div>
             <div *ngFor="let day of group.days" class="flex items-center border-b border-l border-line bg-paper-alt px-2 text-[12px] text-ink-soft tabular-nums" role="cell">
-              {{ day.shifts.length }} shift{{ day.shifts.length !== 1 ? 's' : '' }}
+              <ng-container i18n="@@schedule_grid.shift_count">{day.shifts.length, plural, =1 {1 shift} other {{{ day.shifts.length }} shifts}}</ng-container>
             </div>
           </div>
 
@@ -464,6 +464,7 @@
     [personId]="selectedPersonId"
     [companyId]="activeCompany?.companyId || ''"
     [existingSchedule]="editingSchedule"
+    [canReportSick]="canReportSick"
     (save)="onSaveSchedule($event)"
     (close)="closeAddScheduleModal()"
     (delete)="onDeleteSchedule($event)"
@@ -483,9 +484,12 @@
   <app-replacement-panel
     *ngIf="showReplacementPanel"
     [candidates]="replacementCandidates"
-    [loading]="replacementCandidates.length === 0 && showReplacementPanel"
+    [loading]="replacementLoading"
+    [answers]="offerAnswers"
+    [message]="offerMessage"
+    [busy]="offerBusy"
     (close)="closeReplacementPanel()"
-    (notify)="onNotifyCandidate($event)"
+    (offer)="onOfferCandidates($event)"
     (assign)="onAssignCandidate($event)"
   ></app-replacement-panel>
 
@@ -624,7 +628,7 @@
                 [class.bg-success]="crewAvailability[person.personId].available"
                 [class.bg-amber]="!crewAvailability[person.personId].available && crewAvailability[person.personId].reason === 'conflict'"
                 [class.bg-danger]="!crewAvailability[person.personId].available && crewAvailability[person.personId].reason === 'time-off'"
-                [title]="crewAvailability[person.personId].available ? 'Available' : (crewAvailability[person.personId].reason === 'time-off' ? 'Has time off' : 'Already scheduled')"
+                [title]="availabilityLabel(crewAvailability[person.personId])"
               ></span>
             </label>
             <span class="text-[13px] text-ink-soft" *ngIf="filteredBulkPeopleList.length === 0" i18n="@@schedule_grid.bulk_no_results">No people match your search.</span>
@@ -635,14 +639,14 @@
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-[13px] font-medium" i18n="@@schedule_grid.bulk_crew">Crew</span>
             <span class="inline-flex items-center gap-1 text-[12px] text-ink-soft" *ngIf="bulkSelectedCrewId">
-              <span class="inline-block size-[9px] rounded-full bg-success" title="Available"></span>
+              <span class="inline-block size-[9px] rounded-full bg-success" i18n-title="@@schedule_grid.available" title="Available"></span>
               <ng-container i18n="@@schedule_grid.avail_ok">Available</ng-container>
-              <span class="ml-1.5 inline-block size-[9px] rounded-full bg-amber" title="Scheduled conflict"></span>
+              <span class="ml-1.5 inline-block size-[9px] rounded-full bg-amber" i18n-title="@@schedule_grid.scheduled_conflict" title="Scheduled conflict"></span>
               <ng-container i18n="@@schedule_grid.avail_conflict">Conflict</ng-container>
-              <span class="ml-1.5 inline-block size-[9px] rounded-full bg-danger" title="Time off"></span>
+              <span class="ml-1.5 inline-block size-[9px] rounded-full bg-danger" i18n-title="@@schedule_grid.time_off" title="Time off"></span>
               <ng-container i18n="@@schedule_grid.avail_timeoff">Time off</ng-container>
             </span>
-            <button lzButton variant="quiet" class="ml-auto" type="button" (click)="toggleNewCrewForm()" title="Create a new crew">
+            <button *appEverySite lzButton variant="quiet" class="ml-auto" type="button" (click)="toggleNewCrewForm()" i18n-title="@@schedule_grid.create_a_new_crew" title="Create a new crew">
               <ng-container *ngIf="showNewCrewForm" i18n="@@schedule_grid.bulk_cancel_crew">✕ Cancel</ng-container>
               <ng-container *ngIf="!showNewCrewForm" i18n="@@schedule_grid.bulk_new_crew">+ New crew</ng-container>
             </button>
@@ -663,7 +667,7 @@
               color="primary"
               [disabled]="!newCrewName.trim() || creatingCrew"
               (click)="createCrewInline()"
-            >{{ creatingCrew ? '...' : 'Create' }}</button>
+            ><ng-container *ngIf="creatingCrew">...</ng-container><ng-container *ngIf="!creatingCrew" i18n="@@schedule_grid.crew_create">Create</ng-container></button>
           </div>
 
           <select

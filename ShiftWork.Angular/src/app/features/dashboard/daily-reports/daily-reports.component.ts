@@ -65,7 +65,7 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
           this.loadReport();
         }
       },
-      error: () => this.toastr.error('Failed to load locations')
+      error: () => this.toastr.error($localize`:@@common.locations_load_failed:The locations couldn't be loaded. Try again.`)
     });
   }
 
@@ -84,7 +84,7 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
         if (err?.status === 403) {
           this.accessDenied = true;
         } else {
-          this.errorMessage = 'Failed to load report. Check your connection and try again.';
+          this.errorMessage = $localize`:@@reports.load_failed:The report couldn't be loaded. Check your connection and try again.`;
         }
         this.loading = false;
       }
@@ -123,11 +123,11 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
       next: updated => {
         this.report = updated;
         this.saving = false;
-        this.toastr.success('Draft saved');
+        this.toastr.success($localize`:@@reports.draft_saved:Draft saved.`);
       },
       error: () => {
         this.saving = false;
-        this.toastr.error('Failed to save');
+        this.toastr.error($localize`:@@reports.save_failed:The report wasn't saved. Try again.`);
       }
     });
   }
@@ -144,11 +144,11 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
       next: updated => {
         this.report = updated;
         this.saving = false;
-        this.toastr.success('Report submitted');
+        this.toastr.success($localize`:@@reports.submitted:Report sent.`);
       },
       error: () => {
         this.saving = false;
-        this.toastr.error('Failed to submit');
+        this.toastr.error($localize`:@@reports.submit_failed:The report wasn't sent. Try again.`);
       }
     });
   }
@@ -169,11 +169,11 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
       next: updated => {
         this.report = updated;
         this.saving = false;
-        this.toastr.success('Report approved');
+        this.toastr.success($localize`:@@reports.approved:Report approved.`);
       },
       error: () => {
         this.saving = false;
-        this.toastr.error('Failed to approve');
+        this.toastr.error($localize`:@@reports.approve_failed:The report wasn't approved. Try again.`);
       }
     });
   }
@@ -204,8 +204,8 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
 
   weatherDesc(): string {
     const w = this.report?.weatherData as any;
-    if (!w) return 'No data';
-    return w.description ?? 'No data';
+    if (!w) return $localize`:@@reports.no_data:No data`;
+    return w.description ?? $localize`:@@reports.no_data:No data`;
   }
 
   weatherTemp(): string {

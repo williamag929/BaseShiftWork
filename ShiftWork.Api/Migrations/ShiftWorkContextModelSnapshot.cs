@@ -440,6 +440,39 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("AuditHistories", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.BreakRuleVersion", b =>
+                {
+                    b.Property<int>("BreakRuleVersionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("BreakRuleVersionId"));
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("MinHours")
+                        .HasColumnType("numeric(4,2)");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("OnceADay")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("BreakRuleVersionId");
+
+                    b.HasIndex("CompanyId", "EffectiveFrom")
+                        .IsUnique();
+
+                    b.ToTable("BreakRuleVersions");
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.Bulletin", b =>
                 {
                     b.Property<Guid>("BulletinId")
@@ -584,6 +617,9 @@ namespace ShiftWork.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Currency")
                         .HasColumnType("text")
@@ -839,6 +875,11 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<bool>("NotifyOnTimeOffApproval")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("PaidTimeOffTypes")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("loqzen_ignore_case");
 
                     b.Property<int>("PasswordExpirationDays")
                         .HasColumnType("integer");
@@ -1342,6 +1383,77 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("DocumentReadLogs", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.ErrorReport", b =>
+                {
+                    b.Property<long>("ErrorReportId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("ErrorReportId"));
+                    b.Property<string>("App")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("AppVersion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("CompanyId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+                    b.Property<string>("DeviceModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<bool>("Fatal")
+                        .HasColumnType("boolean");
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime>("FirstSeen")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<DateTime>("LastSeen")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("OsVersion")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("Screen")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<string>("Stack")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.HasKey("ErrorReportId");
+
+                    b.HasIndex("FirstSeen");
+
+                    b.HasIndex("LastSeen");
+
+                    b.HasIndex("Fingerprint", "AppVersion")
+                        .IsUnique();
+
+                    b.ToTable("ErrorReports", (string)null);
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.Invitation", b =>
                 {
                     b.Property<Guid>("InvitationId")
@@ -1419,10 +1531,16 @@ namespace ShiftWork.Api.Migrations
                     b.Property<int>("KioskQuestionId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("QuestionText")
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
                     b.Property<Guid>("ShiftEventId")
                         .HasColumnType("uuid");
 
                     b.HasKey("KioskAnswerId");
+
+                    b.HasIndex("ShiftEventId");
 
                     b.ToTable("KioskAnswers", (string)null);
                 });
@@ -1519,8 +1637,10 @@ namespace ShiftWork.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("KioskQuestionId"));
 
-                    b.Property<int>("CompanyId")
-                        .HasColumnType("integer");
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("integer");
@@ -1831,6 +1951,65 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("LocationDailyReports", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.PendingDepartureNotice", b =>
+                {
+                    b.Property<long>("PendingDepartureNoticeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("PendingDepartureNoticeId"));
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("PendingDepartureNoticeId");
+
+                    b.ToTable("PendingDepartureNotices", (string)null);
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.PendingFileDeletion", b =>
+                {
+                    b.Property<long>("PendingFileDeletionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("PendingFileDeletionId"));
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+                    b.Property<string>("Bucket")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp without time zone");
+                    b.HasKey("PendingFileDeletionId");
+
+                    b.HasIndex("NextAttemptAt");
+
+                    b.ToTable("PendingFileDeletions", (string)null);
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.PTOLedger", b =>
                 {
                     b.Property<int>("PTOLedgerId")
@@ -1939,6 +2118,14 @@ namespace ShiftWork.Api.Migrations
                         .HasColumnType("text")
                         .UseCollation("loqzen_ignore_case");
 
+                    b.Property<string>("EmployeeNumber")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime?>("ErasedAt")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<string>("ExternalCode")
                         .HasColumnType("text")
                         .UseCollation("loqzen_ignore_case");
@@ -2008,6 +2195,9 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<int?>("RoleId")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ReturnedAt")
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("State")
                         .HasColumnType("text")
@@ -2535,6 +2725,10 @@ namespace ShiftWork.Api.Migrations
 
                     b.HasIndex("LocationId");
 
+                    b.HasIndex("CompanyId", "LocationId", "EndDate");
+
+                    b.HasIndex("CompanyId", "PersonId");
+
                     b.ToTable("Schedules", (string)null);
                 });
 
@@ -2624,6 +2818,8 @@ namespace ShiftWork.Api.Migrations
 
                     b.HasIndex("CompanyId", "StartDate");
 
+                    b.HasIndex("CompanyId", "LocationId", "EndDate");
+
                     b.ToTable("ScheduleShifts", (string)null);
                 });
 
@@ -2698,7 +2894,56 @@ namespace ShiftWork.Api.Migrations
 
                     b.HasIndex("CompanyId", "EventDate");
 
+                    b.HasIndex("CompanyId", "LocationId", "EventDate");
+
                     b.ToTable("ShiftEvents", (string)null);
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.ShiftOffer", b =>
+                {
+                    b.Property<int>("ShiftOfferId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("ShiftOfferId"));
+
+                    b.Property<string>("Answer")
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("Holder")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("integer");
+                    b.Property<DateTime>("OfferedAt")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("OfferedByCompanyUserId")
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<int?>("OfferedByPersonId")
+                        .HasColumnType("integer");
+                    b.Property<int>("PersonId")
+                        .HasColumnType("integer");
+                    b.Property<int>("RequestId")
+                        .HasColumnType("integer");
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("timestamp without time zone");
+                    b.HasKey("ShiftOfferId");
+
+                    b.HasIndex("CompanyId", "PersonId");
+
+                    b.HasIndex("RequestId", "PersonId")
+                        .IsUnique();
+
+                    b.ToTable("ShiftOffers", (string)null);
                 });
 
             modelBuilder.Entity("ShiftWork.Api.Models.ShiftSummaryApproval", b =>
@@ -2972,6 +3217,39 @@ namespace ShiftWork.Api.Migrations
                     b.HasIndex("PersonId");
 
                     b.ToTable("TimeOffRequests", (string)null);
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.UserLocationScope", b =>
+                {
+                    b.Property<int>("UserLocationScopeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("UserLocationScopeId"));
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<string>("CompanyUserId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<int>("LocationId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserLocationScopeId");
+
+                    b.HasIndex("CompanyUserId");
+
+                    b.HasIndex("LocationId");
+
+                    b.HasIndex("CompanyId", "CompanyUserId", "LocationId")
+                        .IsUnique();
+
+                    b.ToTable("UserLocationScopes", (string)null);
                 });
 
             modelBuilder.Entity("ShiftWork.Api.Models.UserRole", b =>
@@ -3553,6 +3831,15 @@ namespace ShiftWork.Api.Migrations
                     b.Navigation("Person");
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.ShiftOffer", b =>
+                {
+                    b.HasOne("ShiftWork.Api.Models.ReplacementRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.TaskShift", b =>
                 {
                     b.HasOne("ShiftWork.Api.Models.Company", "Company")
@@ -3586,6 +3873,21 @@ namespace ShiftWork.Api.Migrations
                     b.Navigation("Company");
 
                     b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("ShiftWork.Api.Models.UserLocationScope", b =>
+                {
+                    b.HasOne("ShiftWork.Api.Models.CompanyUser", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ShiftWork.Api.Models.Location", null)
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ShiftWork.Api.Models.UserRole", b =>

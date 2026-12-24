@@ -1,3 +1,4 @@
+import { namesProblem } from 'src/app/shared/server-problem';
 import { Injectable } from '@angular/core';
 import { Schedule } from '../models/schedule.model';
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
@@ -126,9 +127,9 @@ export class ScheduleService {
     return result as Observable<any>;
   }
 
-  voidSchedule(companyId: string, scheduleId: number, voidedBy: string): Observable<Schedule> {
+  voidSchedule(companyId: string, scheduleId: number): Observable<Schedule> {
     return this.http.post<Schedule>(
-      `${this.apiUrl}/companies/${companyId}/schedules/${scheduleId}/void?voidedBy=${encodeURIComponent(voidedBy)}`,
+      `${this.apiUrl}/companies/${companyId}/schedules/${scheduleId}/void`,
       {},
       this.getHttpOptions()
     ).pipe(
@@ -146,6 +147,8 @@ export class ScheduleService {
       errorMessage = `Error Code: ${error.status}\nMessage: ${error.message}`;
     }
     console.error(errorMessage);
+    // A refusal with a reason the screen can say keeps it.
+    if (namesProblem(error) || error.error?.code || error.error?.errors?.length || error.error?.warnings?.length) return throwError(() => error);
     return throwError(() => new Error(errorMessage));
   }
 }

@@ -14,6 +14,8 @@ export interface People {
     building?: string;
     floor?: string;
     externalCode?: string;
+    /** The number payroll knows the person by. Leading zeros count. */
+    employeeNumber?: string;
     status?: string;
     statusShiftWork?: string;
     photoUrl?: string;

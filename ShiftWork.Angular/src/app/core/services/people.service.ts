@@ -5,6 +5,24 @@ import { Observable, throwError, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { PlanLimitError } from '../errors/plan-limit.error';
+import { LastAdminError } from '../errors/last-admin.error';
+
+/** The server found somebody of this company with the same email or phone. */
+export class DuplicatePersonError extends Error {
+  static readonly fields: Record<string, 'email' | 'phone'> = { person_email_taken: 'email', person_phone_taken: 'phone' };
+
+  constructor(readonly field: 'email' | 'phone', readonly inactive = false) {
+    super(`person_${field}_taken`);
+  }
+}
+
+export class InvalidEmailError extends Error {}
+
+export class EmployeeNumberError extends Error {
+  constructor(readonly reason: 'taken' | 'invalid', readonly inactive = false) {
+    super(`person_employee_number_${reason}`);
+  }
+}
 
 @Injectable({
   providedIn: 'root'
@@ -44,8 +62,9 @@ export class PeopleService {
       );
   }
 
-  createPerson(companyId: string, person: People): Observable<People> {
-    return this.http.post<People>(`${this.apiUrl}/companies/${companyId}/People`, person, this.getHttpOptions())
+  createPerson(companyId: string, person: People, allowSharedPhone = false): Observable<People> {
+    const query = allowSharedPhone ? '?allowSharedPhone=true' : '';
+    return this.http.post<People>(`${this.apiUrl}/companies/${companyId}/People${query}`, person, this.getHttpOptions())
       .pipe(
         catchError(this.handleError)
       );
@@ -118,8 +137,14 @@ export class PeopleService {
   }
 
   private handleError(error: HttpErrorResponse) {
-    const planLimit = PlanLimitError.from(error);
-    if (planLimit) return throwError(() => planLimit);
+    const known = PlanLimitError.from(error) ?? LastAdminError.from(error);
+    if (known) return throwError(() => known);
+    const taken = error.status === 409 ? DuplicatePersonError.fields[error.error?.code] : undefined;
+    if (taken) return throwError(() => new DuplicatePersonError(taken, !!error.error?.inactive));
+    const code = error.error?.code;
+    if (code === 'person_employee_number_taken') return throwError(() => new EmployeeNumberError('taken', !!error.error?.inactive));
+    if (code === 'person_employee_number_invalid') return throwError(() => new EmployeeNumberError('invalid'));
+    if (error.error?.code === 'person_email_invalid') return throwError(() => new InvalidEmailError());
 
     let errorMessage = 'Unknown error!';
     if (error.error instanceof ErrorEvent) {

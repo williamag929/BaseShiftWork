@@ -1,4 +1,4 @@
-import { nextEventType, nextStep, needsPhoto, shouldShowInterstitial, shouldShowLoadError, STRICT_DEFAULT_CONFIG } from '../punchFlow';
+import { nextEventType, nextStep, needsPhoto, shouldShowInterstitial, shouldShowLoadError, STRICT_DEFAULT_CONFIG, missingAnswer } from '../punchFlow';
 import type { KioskConfig, KioskEmployee } from '@/types';
 
 const emp = (over: Partial<KioskEmployee> = {}): KioskEmployee => ({ personId: 1, name: 'Maria', ...over });
@@ -93,5 +93,24 @@ describe('shouldShowLoadError', () => {
   });
   it('no error, no screen', () => {
     expect(shouldShowLoadError({ error: null, data: undefined })).toBe(false);
+  });
+});
+
+describe('missingAnswer', () => {
+  const q = (questionId: number, questionType: 'text' | 'yes_no' | 'multiple_choice', isRequired = true, options?: string[]) =>
+    ({ questionId, companyId: 'c', questionText: `Q${questionId}`, questionType, isRequired, options, isActive: true, displayOrder: 0 });
+
+  it('names the first required question left empty, spaces included', () => {
+    expect(missingAnswer([q(1, 'yes_no', false), q(2, 'text'), q(3, 'yes_no')], { 2: '   ' })?.questionId).toBe(2);
+    expect(missingAnswer([q(2, 'text')], { 2: 'ok' })).toBeUndefined();
+  });
+
+  it('never waits for a stored question of a type the screen cannot ask', () => {
+    expect(missingAnswer([q(1, 'rating' as 'text')], {})).toBeUndefined();
+  });
+
+  it('never waits for a choice question that offers nothing to choose', () => {
+    expect(missingAnswer([q(1, 'multiple_choice'), q(2, 'multiple_choice', true, [])], {})).toBeUndefined();
+    expect(missingAnswer([q(3, 'multiple_choice', true, ['A', 'B'])], {})?.questionId).toBe(3);
   });
 });

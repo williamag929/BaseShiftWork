@@ -1,7 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { serverProblem } from 'src/app/shared/server-problem';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
+import '@angular/localize/init';
+import { Component, OnInit, inject } from '@angular/core';
+import { LastAdminError } from 'src/app/core/errors/last-admin.error';
 import { FormGroup, FormBuilder, Validators } from '@angular/forms';
 import { People } from 'src/app/core/models/people.model';
-import { PeopleService } from 'src/app/core/services/people.service';
+import { DuplicatePersonError, EmployeeNumberError, InvalidEmailError, PeopleService } from 'src/app/core/services/people.service';
 import { InviteService } from 'src/app/core/services/invite.service';
 import { ToastrService } from 'ngx-toastr';
 import { EMPTY, Observable, from } from 'rxjs';
@@ -12,6 +16,8 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { Role } from 'src/app/core/models/role.model';
 import { RoleService } from 'src/app/core/services/role.service';
 import { InviteStatusResponse } from 'src/app/core/models/invite.model';
+import { PermissionService } from 'src/app/core/services/permission.service';
+import { filter, take } from 'rxjs/operators';
 import { PlanLimitPromptService } from 'src/app/core/services/plan-limit-prompt.service';
 
 const INVITE_STATUS_CONCURRENCY = 6;
@@ -23,6 +29,7 @@ const INVITE_STATUS_CONCURRENCY = 6;
   standalone: false
 })
 export class PeopleComponent implements OnInit {
+  private readonly confirms = inject(ConfirmService);
   people: People[] = [];
   personForm!: FormGroup;
   selectedPerson: People | null = null;
@@ -40,6 +47,10 @@ export class PeopleComponent implements OnInit {
   inviteStatuses: Map<number, InviteStatusResponse> = new Map();
   sendingInvite = false;
 
+  get limited(): boolean {
+    return this.permissions.limited;
+  }
+
   constructor(
     private peopleService: PeopleService,
     private inviteService: InviteService,
@@ -47,7 +58,8 @@ export class PeopleComponent implements OnInit {
     private fb: FormBuilder,
     private toastr: ToastrService,
     private store: Store<AppState>,
-    private planLimitPrompt: PlanLimitPromptService
+    private planLimitPrompt: PlanLimitPromptService,
+    private permissions: PermissionService
   ) {
     this.activeCompany$ = this.store.select(selectActiveCompany);
 
@@ -78,17 +90,11 @@ export class PeopleComponent implements OnInit {
             this.loading = false;
           }
         );
-        this.loading = true;
-        this.roleService.getRoles(company.companyId).subscribe(
-          roles => {
-            this.roles = roles;
-            this.loading = false;
-          },
-          error => {
-            this.error = error;
-            this.loading = false;
-          }
-        );
+        // Roles are only for inviting; wait for the claims before asking for them.
+        this.permissions.permissions$.pipe(filter(Boolean), take(1), filter(() => !this.permissions.limited)).subscribe(() =>
+          this.roleService.getRoles(company.companyId).subscribe(
+            roles => this.roles = roles,
+            error => this.error = error));
       }
     });
 
@@ -101,6 +107,7 @@ export class PeopleComponent implements OnInit {
       city: ['', Validators.required],
       state: ['', Validators.required],
       externalCode: [''],
+      employeeNumber: ['', Validators.maxLength(32)],
       status: ['Active', Validators.required],
       photoUrl: [''],
       photoExempt: [false]
@@ -116,6 +123,11 @@ export class PeopleComponent implements OnInit {
 
   editLabel(person: People): string {
     return $localize`:@@people.edit_person:Edit ${person.name}:name:`;
+  }
+
+  startNew(): void {
+    this.cancelEdit();
+    document.getElementById('name')?.focus();
   }
 
   editPerson(person: People): void {
@@ -138,6 +150,7 @@ export class PeopleComponent implements OnInit {
       city: '',
       state: '',
       externalCode: '',
+      employeeNumber: '',
       status: 'Active',
       photoUrl: '',
       photoExempt: false,
@@ -161,10 +174,10 @@ export class PeopleComponent implements OnInit {
           if (index > -1) {
             this.people[index] = result;
           }
-          this.toastr.success('Person updated successfully.');
+          this.toastr.success($localize`:@@people.saved:Person saved.`);
           this.cancelEdit();
         },
-        (err) => { if (!this.planLimitPrompt.handle(err)) this.toastr.error('Failed to update person.'); }
+        (err) => { if (!this.explain(err) && !this.planLimitPrompt.handle(err)) this.toastr.error(err instanceof LastAdminError ? err.message : $localize`:@@people.save_failed:The person wasn't saved. Try again.`); }
       );
     } else {
       const newPerson: People = {
@@ -172,15 +185,62 @@ export class PeopleComponent implements OnInit {
         companyId: this.activeCompany.companyId
         // roleIds removed: permissions now managed via CompanyUserProfiles
       };
-      this.peopleService.createPerson(newPerson.companyId, newPerson).subscribe({
-        next: person => {
-          this.people.push(person);
-          this.cancelEdit();
-          this.toastr.success('Person created successfully');
-        },
-        error: err => { if (!this.planLimitPrompt.handle(err)) this.toastr.error('Failed to create person.'); }
-      });
+      this.createPerson(newPerson);
     }
+  }
+
+  private createPerson(newPerson: People, allowSharedPhone = false): void {
+    this.peopleService.createPerson(newPerson.companyId, newPerson, allowSharedPhone).subscribe({
+      next: person => {
+        this.people.push(person);
+        this.cancelEdit();
+        this.toastr.success($localize`:@@people.created:Person added.`);
+      },
+      error: err => {
+        if (err instanceof DuplicatePersonError && err.field === 'phone') {
+          this.confirms.ask({
+            message: this.sharedPhoneQuestion(newPerson.phoneNumber),
+            confirm: $localize`:@@people.add_anyway:Add person`,
+          }).subscribe((yes) => {
+            if (yes) this.createPerson(newPerson, true);
+          });
+        } else if (!this.explain(err) && !this.planLimitPrompt.handle(err)) {
+          this.toastr.error($localize`:@@people.create_failed:The person wasn't added. Try again.`);
+        }
+      }
+    });
+  }
+
+  /** Says why the email was refused; false when the error is something else. */
+  private explain(err: unknown): boolean {
+    let message = '';
+    if (err instanceof InvalidEmailError) {
+      message = $localize`:@@people.email_invalid:That email address is not valid.`;
+    } else if (err instanceof DuplicatePersonError && err.field === 'email') {
+      message = err.inactive
+        ? $localize`:@@people.email_inactive:An inactive person has that email. Reactivate them instead.`
+        : $localize`:@@people.email_taken:There is already a person with that email.`;
+    } else if (err instanceof EmployeeNumberError) {
+      message = err.reason === 'taken' && err.inactive
+        ? $localize`:@@people.employee_number_inactive:An inactive person has that employee number. Reactivate them, or use another number.`
+        : err.reason === 'taken'
+        ? $localize`:@@people.employee_number_taken:Somebody else in the company has that employee number.`
+        : $localize`:@@people.employee_number_invalid:An employee number has up to 32 characters and cannot start with =, +, - or @.`;
+    }
+    if (message) this.toastr.error(message);
+    return !!message;
+  }
+
+  private sharedPhoneQuestion(phone?: string): string {
+    // The same rule as the server: no extension, and no 1 in front of a United States number.
+    const key = (value?: string) => {
+      const digits = (value ?? '').replace(/\s*(?:ext\.?|extensi[oó]n|x|#)\s*\d+\s*$/i, '').replace(/\D/g, '');
+      return digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+    };
+    const owner = this.people.find(p => key(p.phoneNumber) === key(phone));
+    return owner
+      ? $localize`:@@people.phone_shared_named:${owner.name}:name: already has that phone. Add this person anyway?`
+      : $localize`:@@people.phone_shared:Another person already has that phone. Add this person anyway?`;
   }
 
   getInitials(name: string): string {
@@ -224,7 +284,7 @@ export class PeopleComponent implements OnInit {
    */
   openInviteDialog(person: People): void {
     if (!person.email) {
-      this.toastr.error('Employee must have an email address to receive app invite.');
+      this.toastr.error($localize`:@@people.invite_needs_email:Add an email first: the invitation goes there.`);
       return;
     }
 
@@ -273,7 +333,7 @@ export class PeopleComponent implements OnInit {
     const isPasswordReset = status?.status === 'Active';
 
     if (!isPasswordReset && this.selectedRolesForInvite.length === 0) {
-      this.toastr.warning('Please select at least one role for the employee.');
+      this.toastr.warning($localize`:@@people.invite_needs_role:Choose at least one role.`);
       return;
     }
 
@@ -288,15 +348,15 @@ export class PeopleComponent implements OnInit {
       response => {
         this.sendingInvite = false;
         const msg = isPasswordReset
-          ? `Password reset link sent to ${this.selectedPerson?.email}`
-          : `Invite sent to ${this.selectedPerson?.email}`;
+          ? $localize`:@@people.reset_sent:Password link sent to ${this.selectedPerson?.email}:email:`
+          : $localize`:@@people.invite_sent:Invitation sent to ${this.selectedPerson?.email}:email:`;
         this.toastr.success(msg);
         this.closeInviteDialog();
         this.loadInviteStatuses();
       },
       error => {
         this.sendingInvite = false;
-        this.toastr.error(error.message || 'Failed to send invite.');
+        this.toastr.error(serverProblem(error, $localize`:@@people.invite_failed:The invitation wasn't sent. Try again.`));
       }
     );
   }
@@ -310,12 +370,12 @@ export class PeopleComponent implements OnInit {
     
     switch (status.status) {
       case 'Active':
-        return 'Has app access';
+        return $localize`:@@people.badge_access:Has app access`;
       case 'Pending':
-        return 'Invite pending';
+        return $localize`:@@people.badge_pending:Invite pending`;
       case 'None':
       default:
-        return 'Kiosk only';
+        return $localize`:@@people.badge_kiosk:Kiosk only`;
     }
   }
 
@@ -345,9 +405,9 @@ export class PeopleComponent implements OnInit {
   getInviteActionLabel(personId: number): string {
     const status = this.getInviteStatus(personId);
     switch (status?.status) {
-      case 'Active':  return 'Reset app password';
-      case 'Pending': return 'Resend app invite';
-      default:        return 'Send app invite';
+      case 'Active':  return $localize`:@@people.reset_password:Reset app password`;
+      case 'Pending': return $localize`:@@people.resend_invite:Resend app invite`;
+      default:        return $localize`:@@people.send_invite:Send app invite`;
     }
   }
 
@@ -355,12 +415,12 @@ export class PeopleComponent implements OnInit {
    * Get dialog title based on current person's invite status
    */
   getDialogTitle(): string {
-    if (!this.selectedPerson) return 'Send app invite';
+    if (!this.selectedPerson) return $localize`:@@people.send_invite:Send app invite`;
     const status = this.getInviteStatus(this.selectedPerson.personId);
     switch (status?.status) {
-      case 'Active':  return 'Reset app password';
-      case 'Pending': return 'Resend app invite';
-      default:        return 'Send app invite';
+      case 'Active':  return $localize`:@@people.reset_password:Reset app password`;
+      case 'Pending': return $localize`:@@people.resend_invite:Resend app invite`;
+      default:        return $localize`:@@people.send_invite:Send app invite`;
     }
   }
 
@@ -371,21 +431,21 @@ export class PeopleComponent implements OnInit {
     if (!this.selectedPerson) return '';
     const status = this.getInviteStatus(this.selectedPerson.personId);
     if (status?.status === 'Active') {
-      return 'This employee already has app access. Sending a reset link will invalidate their current password. They will receive an email to set a new password.';
+      return $localize`:@@people.reset_explain:This employee already has access. The link ends their current password; they get an email to choose a new one.`;
     }
-    return 'Select the roles to assign to this employee. They will receive an email invitation to create their account and access the app.';
+    return $localize`:@@people.invite_explain:Choose the roles. The employee gets an email to create their account and use the app.`;
   }
 
   /**
    * Get the submit button label inside the dialog
    */
   getDialogSendLabel(): string {
-    if (!this.selectedPerson) return 'Send invite';
+    if (!this.selectedPerson) return $localize`:@@people.send_short:Send invite`;
     const status = this.getInviteStatus(this.selectedPerson.personId);
     switch (status?.status) {
-      case 'Active':  return 'Send reset link';
-      case 'Pending': return 'Resend invite';
-      default:        return 'Send invite';
+      case 'Active':  return $localize`:@@people.send_reset:Send reset link`;
+      case 'Pending': return $localize`:@@people.resend_short:Resend invite`;
+      default:        return $localize`:@@people.send_short:Send invite`;
     }
   }
 
@@ -395,9 +455,9 @@ export class PeopleComponent implements OnInit {
   getInviteIconTooltip(personId: number): string {
     const status = this.getInviteStatus(personId);
     switch (status?.status) {
-      case 'Active':  return 'Reset app password';
-      case 'Pending': return 'Resend invite';
-      default:        return 'Send app invite';
+      case 'Active':  return $localize`:@@people.reset_password:Reset app password`;
+      case 'Pending': return $localize`:@@people.resend_short:Resend invite`;
+      default:        return $localize`:@@people.send_invite:Send app invite`;
     }
   }
 

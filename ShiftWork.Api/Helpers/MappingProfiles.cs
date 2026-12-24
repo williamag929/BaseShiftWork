@@ -19,7 +19,8 @@ namespace ShiftWork.Api.Helpers
             CreateMap<CostCode, CostCodeDto>();
             CreateMap<CostCodeDto, CostCode>();
             CreateMap<ProcoreConnection, ProcoreConnectionDto>()
-                .ForMember(dest => dest.HasClientSecret, opt => opt.MapFrom(src => !string.IsNullOrEmpty(src.ClientSecret)));
+                .ForMember(dest => dest.HasClientSecret, opt => opt.MapFrom(src => !string.IsNullOrEmpty(src.ClientSecret)))
+                .ForMember(dest => dest.NeedsReconnect, opt => opt.Ignore());
             CreateMap<Company, CompanyDto>();
             CreateMap<CompanyDto, Company>();
             CreateMap<CompanyUser, CompanyUserDto>()
@@ -34,7 +35,7 @@ namespace ShiftWork.Api.Helpers
                     ToDto(GeoUtils.ParseCoordinates(src.GeoCoordinates))));
              CreateMap<LocationDto, Location>()
                 .ForMember(dest => dest.GeoCoordinates, opt => opt.MapFrom(src =>
-                    src.GeoCoordinates != null ? JsonSerializer.Serialize(src.GeoCoordinates, (JsonSerializerOptions)null) : null))
+                    src.GeoCoordinates != null ? JsonSerializer.Serialize(src.GeoCoordinates, (JsonSerializerOptions)null) : string.Empty))
                 // Server-owned: clients send the whole location back on save, but may never set these.
                 .ForMember(dest => dest.NfcTagKey, opt => opt.Ignore())
                 .ForMember(dest => dest.NfcLastTappedAt, opt => opt.Ignore());
@@ -52,7 +53,9 @@ namespace ShiftWork.Api.Helpers
                 .ForMember(dest => dest.PersonId, opt => opt.MapFrom(src =>
                     src.PersonId == null ? 0 : int.Parse(src.PersonId)));
             CreateMap<ScheduleDto, Schedule>()
-                .ForMember(dest => dest.PersonId, opt => opt.MapFrom(src => src.PersonId.ToString()));
+                .ForMember(dest => dest.PersonId, opt => opt.MapFrom(src => src.PersonId.ToString()))
+                // A shift with no area: there is no area 0 to point at.
+                .ForMember(dest => dest.AreaId, opt => opt.MapFrom(src => src.AreaId == 0 ? (int?)null : src.AreaId));
             CreateMap<ScheduleShift, ScheduleShiftDto>();
              CreateMap<ScheduleShiftDto, ScheduleShift>();
             CreateMap<TaskShift, TaskShiftDto>();
@@ -63,8 +66,22 @@ namespace ShiftWork.Api.Helpers
             CreateMap<ShiftEventDto, ShiftEvent>();
             CreateMap<ReplacementRequest, ReplacementRequestDto>();
             CreateMap<Schedule, ScheduleDetailDto>();
-            CreateMap<CompanySettings, CompanySettingsDto>();
+            CreateMap<CompanySettings, CompanySettingsDto>()
+                .ForMember(dest => dest.PaidTimeOffTypes, opt => opt.MapFrom(src => ShiftWork.Api.Services.PaidTimeOff.Of(src.PaidTimeOffTypes)))
+                // The break rule's versions fill these in.
+                .ForMember(dest => dest.AutoDeductBreakOnceADay, opt => opt.Ignore())
+                .ForMember(dest => dest.AutoDeductBreakMinHours, opt => opt.Ignore())
+                .ForMember(dest => dest.AutoDeductBreakFrom, opt => opt.Ignore())
+                .ForMember(dest => dest.BreakRule, opt => opt.Ignore());
             CreateMap<CompanySettingsDto, CompanySettings>()
+                // Which row, and whose, is what was loaded: never what the request says.
+                .ForMember(dest => dest.SettingsId, opt => opt.Ignore())
+                .ForMember(dest => dest.CompanyId, opt => opt.Ignore())
+                .ForMember(dest => dest.PaidTimeOffTypes, opt =>
+                {
+                    opt.PreCondition(src => src.PaidTimeOffTypes != null);
+                    opt.MapFrom(src => ShiftWork.Api.Services.PaidTimeOff.Store(src.PaidTimeOffTypes!));
+                })
                 .ForMember(dest => dest.AutoDeductBreakMinutes, opt =>
                 {
                     opt.PreCondition(src => src.AutoDeductBreakMinutes.HasValue);

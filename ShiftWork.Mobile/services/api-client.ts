@@ -1,6 +1,8 @@
 import axios, { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 import { router } from 'expo-router';
 import { API_BASE_URL } from './api-base';
+import { CLIENT_HEADERS } from './client-info';
+import { deletionSent } from './deletion-sent';
 import { currentToken, getAccessToken, isAccountSession, renew } from './session';
 import { askSecondStep } from './second-step-gate';
 import { logger } from '@/utils/logger';
@@ -8,7 +10,7 @@ import { useAuthStore } from '@/store/authStore';
 
 const API_TIMEOUT = 30000;
 /** Asked before there is a session. A 401 here is about what the person typed. */
-const WITHOUT_SESSION = new Set(['/api/auth/sign-in', '/api/auth/sign-in/code', '/api/auth/password/forgot', '/api/auth/email/resend']);
+const WITHOUT_SESSION = new Set(['/api/auth/sign-in', '/api/auth/sign-in/code', '/api/auth/password/forgot', '/api/auth/email/resend', '/api/auth/sign-up']);
 type Request = InternalAxiosRequestConfig & { repeated?: boolean };
 
 class ApiClient {
@@ -22,6 +24,7 @@ class ApiClient {
       timeout: API_TIMEOUT,
       headers: {
         'Content-Type': 'application/json',
+        ...CLIENT_HEADERS,
       },
     });
 
@@ -95,7 +98,9 @@ class ApiClient {
               : error.response.data?.message || 'An error occurred',
             statusCode: error.response.status,
             code: error.response.data?.code,
+            data: error.response.data,
             errors: error.response.data?.errors,
+            problems: error.response.headers?.['x-problem-codes'],
           });
         } else if (error.request) {
           // Request made but no response
@@ -191,7 +196,10 @@ class ApiClient {
 
   private sessionEnded(): Promise<void> {
     this.ending ??= (async () => {
-      await useAuthStore.getState().forget();
+      const deleted = await deletionSent();
+      // Loaded here: the wipe reaches services that are built on this client.
+      if (deleted) await (require('./wipe') as typeof import('./wipe')).wipeDevice(deleted, { keepPending: true });
+      else await useAuthStore.getState().forget();
       router.replace('/(auth)/login' as any);
     })().finally(() => { this.ending = null; });
     return this.ending;

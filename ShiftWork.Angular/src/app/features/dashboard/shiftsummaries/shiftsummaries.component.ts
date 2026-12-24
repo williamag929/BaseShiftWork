@@ -1,3 +1,4 @@
+import { TimePipe } from 'src/app/shared/times';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +17,7 @@ import { AppState } from 'src/app/store/app.state';
 import { PermissionService } from 'src/app/core/services/permission.service';
 import { DayCorrectionComponent } from './day-correction.component';
 import { RefusedPunchesComponent } from './refused-punches.component';
+import { PayrollChoice, PayrollDay, PayrollExportComponent } from './payroll-export.component';
 
 export interface PersonTotals { personId: number; personName: string; regular: number; overtime: number; total: number; toReview: number; }
 
@@ -24,9 +26,11 @@ export interface PersonTotals { personId: number; personName: string; regular: n
   templateUrl: './shiftsummaries.component.html',
   styleUrls: ['./shiftsummaries.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent, RefusedPunchesComponent]
+  imports: [TimePipe, ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent, RefusedPunchesComponent, PayrollExportComponent]
 })
 export class ShiftsummariesComponent implements OnInit {
+
+  readonly unknownName = $localize`:@@shiftsummaries.unknown:Unknown`;
 
   filterForm: FormGroup = this.fb.group({
     startDate: [new Date().toISOString().substring(0, 10)],
@@ -42,13 +46,17 @@ export class ShiftsummariesComponent implements OnInit {
   loading = false;
 
   // UI state
-  actionError: 'unfinished' | 'failed' | null = null;
+  actionError: 'unfinished' | 'own' | 'failed' | null = null;
+  /** Days of your own that a bulk approval passed over. */
+  ownLeftOut = 0;
   viewMode: 'cards' | 'table' = 'cards';
   shiftsList: SummaryShift[] = [];
   exportApprovedOnly = true;
   bulkStatus: 'not_shifted'|'shifted'|'approved'|'avoid' = 'approved';
   payPeriods: PayPeriods | null = null;
   correcting: { personId: number | null; day: string } | null = null;
+  payroll: PayrollChoice | null = null;
+  payrollOpen = false;
   private selectedKeys = new Set<string>();
   private saving = 0;
   /** The days the rows on screen belong to; the form may already say something else. */
@@ -101,6 +109,11 @@ export class ShiftsummariesComponent implements OnInit {
 
 
   getShifts(): void {
+    this.ownLeftOut = 0;
+    this.load();
+  }
+
+  private load(): void {
     if (this.filterForm.valid && this.activeCompany) {
       const { startDate, endDate, locationId, personId } = this.filterForm.value;
       this.shifts$ = this.summaryShiftService.getSummaryShifts(
@@ -137,6 +150,27 @@ export class ShiftsummariesComponent implements OnInit {
   corrected(saved: boolean): void {
     this.correcting = null;
     if (saved) this.getShifts();
+  }
+
+  openPayroll(): void {
+    const { startDate, endDate, locationId } = this.filterForm.value;
+    this.payroll = {
+      period: 'previous', shape: 'day', from: startDate, to: endDate, ...this.payroll,
+      locationId: locationId ? Number(locationId) : null,
+    };
+    this.payrollOpen = true;
+  }
+
+  /** Clock times are fixed in the day itself; a day to approve is shown in the list, where its status is. */
+  openPayrollDay({ personId, day, punches }: PayrollDay): void {
+    if (punches && this.canCorrect) {
+      // The export comes back when the day is closed.
+      this.correcting = { personId, day };
+      return;
+    }
+    this.payrollOpen = false;
+    this.filterForm.patchValue({ startDate: day, endDate: day, locationId: null, personId });
+    this.getShifts();
   }
 
   usePeriod(period: PayPeriod): void {
@@ -202,18 +236,6 @@ export class ShiftsummariesComponent implements OnInit {
     this.downloadCsv(`shift-summaries_${this.shown.startDate}_${this.shown.endDate}.csv`, csvContent);
   }
 
-  /** One line per person for payroll. The days still to review say whose total is not final. */
-  exportTotals() {
-    const { startDate, endDate } = this.shown;
-    const paid = this.totalsOf(this.shiftsList.filter(r => !this.exportApprovedOnly || r.status === 'approved'));
-    const review = new Map(this.totalsOf(this.shiftsList).map(t => [t.personId, t.toReview]));
-    if (!paid.length) return;
-    const lines = ['Person,From,To,Regular Hours,Overtime Hours,Total Hours,Days Not Approved', ...paid.map(t => [
-      this.escapeCsv(t.personName), startDate, endDate, this.round(Number(this.round(t.total, 2)) - Number(this.round(t.overtime, 2)), 2), this.round(t.overtime, 2), this.round(t.total, 2), review.get(t.personId) ?? 0
-    ].join(','))];
-    this.downloadCsv(`hours-by-person_${startDate}_${endDate}.csv`, '\uFEFF' + lines.join('\n'));
-  }
-
   private round(hours: number, decimals: number): string {
     return String(Number((hours ?? 0).toFixed(decimals)));
   }
@@ -243,7 +265,7 @@ export class ShiftsummariesComponent implements OnInit {
     if (!value) return '';
     try {
       const d = new Date(value);
-      return isNaN(d.getTime()) ? String(value ?? '') : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return isNaN(d.getTime()) ? String(value ?? '') : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); // clock:csv
     } catch { return String(value ?? ''); }
   }
 
@@ -257,7 +279,7 @@ export class ShiftsummariesComponent implements OnInit {
   /** Approval covers the whole day, so one unfinished row blocks every row of that person and day. */
   canApprove(shift: SummaryShift): boolean {
     const key = this.selectionKey(shift);
-    return !this.shiftsList.some(s => this.selectionKey(s) === key && !!s.issue && s.issue !== 'auto-clock-out');
+    return !shift.needsBothSites && shift.ownApproval !== 'another' && !this.shiftsList.some(s => this.selectionKey(s) === key && !!s.issue && s.issue !== 'auto-clock-out');
   }
 
   /** The clock-out time was invented, so someone has to look at the day before approving it. */
@@ -269,6 +291,7 @@ export class ShiftsummariesComponent implements OnInit {
   onStatusChange(shift: SummaryShift, status: 'not_shifted'|'shifted'|'approved'|'avoid') {
     if (!this.activeCompany) return;
     this.actionError = null;
+    this.ownLeftOut = 0;
     const payload = {
       personId: shift.personId,
       day: shift.day.substring(0, 10),
@@ -281,7 +304,7 @@ export class ShiftsummariesComponent implements OnInit {
       .pipe(finalize(() => {
         if (--this.saving > 0 || !this.hoursChanged) return;
         this.hoursChanged = false;
-        this.getShifts();
+        this.load();
       }))
       .subscribe({
         next: _ => {
@@ -293,7 +316,7 @@ export class ShiftsummariesComponent implements OnInit {
           });
         },
         error: err => {
-          this.actionError = err?.status === 409 ? 'unfinished' : 'failed';
+          this.actionError = err?.error?.code === 'own_hours' ? 'own' : err?.status === 409 ? 'unfinished' : 'failed';
           // A new object makes the status menu go back to the saved value.
           this.shiftsList = this.shiftsList.map(s => s === shift ? { ...s } : s);
           this.shifts$ = of(this.shiftsList);
@@ -337,10 +360,14 @@ export class ShiftsummariesComponent implements OnInit {
     const status = this.bulkStatus;
     const map = new Map(this.shiftsList.map(s => [this.selectionKey(s), s] as const));
     const keys = Array.from(this.selectedKeys);
+    const leftOut = status !== 'approved' ? 0 : new Set(this.shiftsList
+      .filter(s => s.ownApproval === 'another' && (s.status !== 'approved' || s.changedAfterApproval))
+      .map(s => this.selectionKey(s)).filter(k => this.selectedKeys.has(k))).size;
     keys.forEach(k => {
       const s = map.get(k);
-      if (s && (status !== 'approved' || (this.canApprove(s) && !this.hasAutoClockOut(s)))) this.onStatusChange(s, status);
+      if (s && !s.needsBothSites && (status !== 'approved' || (this.canApprove(s) && !this.hasAutoClockOut(s)))) this.onStatusChange(s, status);
     });
+    this.ownLeftOut = leftOut;
   }
 
   statusLabel(status?: string): string {

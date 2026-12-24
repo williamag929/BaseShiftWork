@@ -1,11 +1,13 @@
+import { clockTime } from '@/utils/time';
 import { Redirect, Stack, useRouter } from 'expo-router';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Image, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import { useDeviceStore } from '@/store/deviceStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { kioskService } from '@/services/kiosk.service';
 import { colors, spacing, typography, zIndex } from '@/styles/tokens';
+import { CONTROL_BORDER, MAX_FONT_SCALE } from '@/services/look';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from '@/i18n';
@@ -27,7 +29,7 @@ function LanguageToggle() {
           accessibilityRole="button"
           accessibilityState={{ selected: locale === code }}
         >
-          <Text style={[styles.langText, locale === code && styles.langTextActive]}>
+          <Text style={[styles.langText, locale === code && styles.langTextActive]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
             {code.toUpperCase()}
           </Text>
         </Pressable>
@@ -41,32 +43,38 @@ function KioskHeader() {
   const { t, locale } = useTranslation();
   const locationName = useDeviceStore((s) => s.locationName);
   const [time, setTime] = useState(new Date());
+  // A narrow tablet has no room for the site name between the clock and the buttons.
+  const narrow = useWindowDimensions().width < 700;
 
   useEffect(() => {
     const t = setInterval(() => setTime(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
 
-  const formattedTime = time.toLocaleTimeString(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const formattedTime = clockTime(time, locale);
   const formattedDate = time.toLocaleDateString(locale, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
   });
 
+  const site = (
+    <Text style={[styles.location, narrow && styles.locationNarrow]} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+      {locationName}
+    </Text>
+  );
+
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, narrow && styles.headerNarrow]}>
       <View style={styles.headerLeft}>
-        <Text style={styles.clock}>{formattedTime}</Text>
-        <Text style={styles.date}>{formattedDate}</Text>
+        <Image source={require('@/assets/mark-on-dark.png')} style={styles.mark} />
+        <View style={styles.when}>
+          <Text style={styles.clock} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{formattedTime}</Text>
+          <Text style={styles.date} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{formattedDate}</Text>
+        </View>
       </View>
 
-      <Text style={styles.location} numberOfLines={1}>
-        {locationName}
-      </Text>
+      {!narrow && site}
 
       <View style={styles.headerRight}>
         <LanguageToggle />
@@ -80,9 +88,10 @@ function KioskHeader() {
           accessibilityRole="button"
           accessibilityLabel={t('kiosk_app.admin_aria')}
         >
-          <Ionicons name="settings-outline" size={22} color={colors.textSecondary} />
+          <Ionicons name="settings-outline" size={28} color={colors.textSecondary} />
         </Pressable>
       </View>
+      {narrow && site}
     </View>
   );
 }
@@ -115,7 +124,10 @@ export default function KioskLayout() {
 
   return (
     <View style={styles.root}>
-      <KioskHeader />
+      {/* Android draws behind the status bar. */}
+      <SafeAreaView edges={['top', 'left', 'right']}>
+        <KioskHeader />
+      </SafeAreaView>
       {needsActivation && (
         <Pressable
           style={styles.notActivated}
@@ -128,7 +140,7 @@ export default function KioskLayout() {
       <View style={styles.content}>
         <Stack
           screenOptions={{
-            headerShown: false,
+            headerShown: false, contentStyle: { backgroundColor: colors.background },
             animation: 'slide_from_right',
           }}
         />
@@ -139,63 +151,22 @@ export default function KioskLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    backgroundColor: colors.background,
-    zIndex: zIndex.header,
-    borderBottomWidth: 0.5,
-    borderBottomColor: colors.separator,
-  },
-  headerLeft: { flex: 1 },
-  clock: {
-    fontSize: 26,
-    fontWeight: '600' as const,
-    letterSpacing: -0.5,
-    color: colors.text,
-  },
-  date: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
-  location: {
-    flex: 2,
-    fontSize: 15,
-    fontWeight: '500' as const,
-    letterSpacing: -0.24,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-  headerRight: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: spacing.md,
-  },
-  langToggle: {
-    flexDirection: 'row',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.separator,
-    overflow: 'hidden',
-  },
-  langBtn: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    minWidth: 44,
-    alignItems: 'center',
-  },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: colors.background, zIndex: zIndex.header, borderBottomWidth: 1, borderBottomColor: colors.separator },
+  mark: { width: 36, height: 36 },
+  headerNarrow: { flexWrap: 'wrap', justifyContent: 'space-between' },
+  locationNarrow: { flex: 0, flexBasis: '100%' },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexShrink: 1, minWidth: 0, maxWidth: 260 },
+  when: { flexShrink: 1 },
+  clock: { fontSize: 30, lineHeight: 36, fontWeight: '700' as const, color: colors.text },
+  date: { ...typography.caption, lineHeight: 20, color: colors.textSecondary },
+  location: { flex: 1, ...typography.label, color: colors.textSecondary, textAlign: 'center' },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  langToggle: { flexDirection: 'row', borderRadius: 8, borderWidth: 1, borderColor: CONTROL_BORDER, overflow: 'hidden' },
+  langBtn: { minWidth: 52, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   langBtnActive: { backgroundColor: colors.primary },
-  langText: { ...typography.label, color: colors.textMuted },
+  langText: { ...typography.label, color: colors.textSecondary },
   langTextActive: { color: colors.textOnPrimary },
-  adminBtn: {
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  adminBtn: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   adminBtnPressed: { opacity: 0.4 },
   content: { flex: 1 },
   notActivated: {

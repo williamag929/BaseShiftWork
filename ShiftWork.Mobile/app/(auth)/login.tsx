@@ -1,4 +1,4 @@
-import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Linking } from 'react-native';
+import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, ScrollView } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { useState } from 'react';
 import { Controller } from 'react-hook-form';
@@ -25,7 +25,7 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
     >
       <StatusBar style="dark" />
 
@@ -111,9 +111,8 @@ export default function LoginScreen() {
 
           <Pressable
             style={({ pressed }) => [styles.linkRow, pressed && { opacity: 0.65 }]}
-            accessibilityRole="link"
-            // A company signs up on the web, where its first Admin goes on working.
-            onPress={() => Linking.openURL(`${(process.env.EXPO_PUBLIC_APP_URL || 'https://app.loqzen.com').replace(/\/$/, '')}/register`)}
+            accessibilityRole="button"
+            onPress={() => router.push('/(auth)/create-company' as any)}
           >
             <Text style={styles.linkText}>
               {t('auth.login.no_account')}{' '}

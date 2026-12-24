@@ -35,7 +35,7 @@ export class TodoListComponent implements OnInit {
           error => {
             this.error = error;
             this.loading = false;
-            this.toastr.error('Error loading tasks');
+            this.toastr.error($localize`:@@kiosk_web.tasks_failed:The tasks couldn't be loaded. Try again.`);
           }
         );
       }

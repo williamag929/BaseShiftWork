@@ -11,6 +11,10 @@ import { PeopleService } from 'src/app/core/services/people.service';
 import { People } from 'src/app/core/models/people.model';
 import { CompanyUserProfileService } from 'src/app/core/services/company-user-profile.service';
 import { AssignRoleToPersonRequest } from 'src/app/core/models/company-user-profile.model';
+import { Router } from '@angular/router';
+import { ALL_SITES } from 'src/app/core/services/site-access.service';
+
+const ANSWER_OFFERS = 'shift-offers.respond';
 
 @Component({
   selector: 'app-profiles',
@@ -48,6 +52,7 @@ export class ProfilesComponent implements OnInit {
     'Time Off':             ['timeoff-requests.read', 'timeoff-requests.create', 'timeoff-requests.approve', 'timeoff-requests.delete'],
     'PTO':                  ['pto.read', 'pto.update'],
     'Replacement Requests': ['replacement-requests.read', 'replacement-requests.create', 'replacement-requests.update', 'replacement-requests.delete'],
+    'Shift Offers':         ['shift-offers.respond'],
     'Shift Summaries':      ['schedule-shift-summaries.read', 'shift-summary-approvals.update'],
     'Company Settings':     ['company-settings.read', 'company-settings.update'],
     'Audit History':        ['audit-history.read'],
@@ -58,6 +63,8 @@ export class ProfilesComponent implements OnInit {
     'Credentials':          ['credentials.read', 'credentials.create', 'credentials.update', 'credentials.delete', 'credentials.track'],
     'Safety':               ['safety.read', 'safety.create', 'safety.delete', 'safety.acknowledge', 'safety.track'],
   };
+  /** Shown on its own, with what turning it off does, not among the actions. */
+  readonly allSites = ALL_SITES;
   // Helper for iterating over object keys in the template
   objectKeys = Object.keys;
 
@@ -67,7 +74,8 @@ export class ProfilesComponent implements OnInit {
     private profileService: CompanyUserProfileService,
     private fb: FormBuilder,
     private toastr: ToastrService,
-    private store: Store<AppState>
+    private store: Store<AppState>,
+    private router: Router
   ) {
     this.activeCompany$ = this.store.select(selectActiveCompany);
   }
@@ -92,7 +100,7 @@ export class ProfilesComponent implements OnInit {
           .map(p => p.personId!);
         this.assignPanelOpen = true;
       },
-      error: () => this.toastr.error('Failed to load assignment data')
+      error: () => this.toastr.error($localize`:@@roles.assign_load_failed:The assignments couldn't be loaded. Try again.`)
     });
   }
 
@@ -105,7 +113,7 @@ export class ProfilesComponent implements OnInit {
 
   saveAssignments(userIds: number[]) {
     if (!this.assignPanelRole || !this.activeCompany?.companyId) {
-      this.toastr.error('Unable to save assignments');
+      this.toastr.error($localize`:@@roles.assign_failed:The roles weren't saved. Try again.`);
       return;
     }
 
@@ -142,7 +150,7 @@ export class ProfilesComponent implements OnInit {
         },
         (error) => {
           console.error('Error loading profiles for removal:', error);
-          this.toastr.error('Error removing role assignments');
+          this.toastr.error($localize`:@@roles.assign_failed:The roles weren't saved. Try again.`);
         }
       );
     } else {
@@ -153,19 +161,19 @@ export class ProfilesComponent implements OnInit {
 
   private executeAssignmentRequests(requests: Observable<any>[]) {
     if (requests.length === 0) {
-      this.toastr.info('No changes to save');
+      this.toastr.info($localize`:@@roles.no_changes:There are no changes to save.`);
       this.closeAssignPanel();
       return;
     }
 
     forkJoin(requests).subscribe(
       () => {
-        this.toastr.success('Role assignments updated successfully');
+        this.toastr.success($localize`:@@roles.assigned:Roles saved.`);
         this.closeAssignPanel();
       },
       (error) => {
         console.error('Error saving assignments:', error);
-        this.toastr.error('Error updating role assignments');
+        this.toastr.error($localize`:@@roles.assign_failed:The roles weren't saved. Try again.`);
         this.closeAssignPanel();
       }
     );
@@ -205,6 +213,10 @@ export class ProfilesComponent implements OnInit {
           permissionsGroup.addControl(permKey, new FormControl(false));
         }
       }
+      // A new role works with every site until somebody says otherwise.
+      permissionsGroup.addControl(ALL_SITES, new FormControl(true));
+      // Nor does it keep people from answering a shift offered to them.
+      permissionsGroup.setControl(ANSWER_OFFERS, new FormControl(true));
 
       this.roleForm = this.fb.group({
         name: ['', Validators.required],
@@ -243,7 +255,12 @@ export class ProfilesComponent implements OnInit {
       name: '',
       description: '',
       status: 'Active',
+      permissions: { [ALL_SITES]: true, [ANSWER_OFFERS]: true },
     });
+  }
+
+  get limitsSites(): boolean {
+    return !(this.roleForm.get('permissions') as FormGroup).controls[ALL_SITES].value;
   }
 
   saveRole(): void {
@@ -255,11 +272,19 @@ export class ProfilesComponent implements OnInit {
     const selectedPermissions = Object.keys(formValue.permissions)
       .filter(p => formValue.permissions[p]);
 
+    // Turning the limit on is only half of it: the sites are asked for next.
+    const newlyLimited = !selectedPermissions.includes(ALL_SITES)
+      && (!this.selectedRole || !!this.selectedRole.permissions?.includes(ALL_SITES));
+    const askForSites = () => {
+      if (newlyLimited) this.router.navigate(['/dashboard/site-access']);
+    };
+
     if (this.selectedRole) {
       const updatedRole: Role = {
         ...this.selectedRole,
         ...formValue,
         permissions: selectedPermissions,
+        knowsAllSites: true,
       };
       this.roleService.updateRole(this.activeCompany.companyId, updatedRole.roleId, updatedRole).subscribe(
         (result) => {
@@ -267,10 +292,11 @@ export class ProfilesComponent implements OnInit {
           if (index > -1) {
             this.roles[index] = result;
           }
-          this.toastr.success('Role updated successfully.');
+          this.toastr.success($localize`:@@roles.saved:Role saved.`);
           this.cancelEdit();
+          askForSites();
         },
-        () => this.toastr.error('Failed to update role.')
+        () => this.toastr.error($localize`:@@roles.save_failed:The role wasn't saved. Try again.`)
       );
     } else {
       const newRole: Role = {
@@ -280,12 +306,17 @@ export class ProfilesComponent implements OnInit {
         permissions: selectedPermissions,
         companyId: this.activeCompany.companyId,
         roleId: 0,
+        knowsAllSites: true,
+        knowsShiftOffers: true,
       };
-      console.log('newRole',newRole);
-      this.roleService.createRole(this.activeCompany.companyId, newRole).subscribe((role: Role) => {
-        this.roles.push(role);
-        this.cancelEdit();
-        this.toastr.success('Role created successfully');
+      this.roleService.createRole(this.activeCompany.companyId, newRole).subscribe({
+        next: (role: Role) => {
+          this.roles.push(role);
+          this.cancelEdit();
+          this.toastr.success($localize`:@@roles.created:Role created.`);
+          askForSites();
+        },
+        error: () => this.toastr.error($localize`:@@roles.create_failed:The role wasn't created. Try again.`),
       });
     }
   }
@@ -300,9 +331,66 @@ export class ProfilesComponent implements OnInit {
   }
 
   /** Convert an API permission key like 'crews.assign' → 'Assign' */
+  private readonly actionLabels: Record<string, string> = {
+    'track': $localize`:@@perm.action_track:Follow up`,
+    'read': $localize`:@@perm.action_read:View`,
+    'create': $localize`:@@perm.action_create:Create`,
+    'update': $localize`:@@perm.action_update:Change`,
+    'delete': $localize`:@@perm.action_delete:Delete`,
+    'approve': $localize`:@@perm.action_approve:Approve`,
+    'assign': $localize`:@@perm.action_assign:Assign`,
+    'respond': $localize`:@@perm.action_respond:Respond`,
+    'admin': $localize`:@@perm.action_admin:Manage`,
+    'manage': $localize`:@@perm.action_manage:Manage`,
+    'track-reads': $localize`:@@perm.action_track_reads:See who read`,
+    'acknowledge': $localize`:@@perm.action_acknowledge:Confirm reading`,
+    'upload': $localize`:@@perm.action_upload:Upload`,
+    'export': $localize`:@@perm.action_export:Export`,
+    'submit': $localize`:@@perm.action_submit:Submit`,
+  };
+
+  /** The keys of availablePermissions stay in English: they are looked up by name. */
+  private readonly groupLabels: Record<string, string> = {
+    'People': $localize`:@@perm.group_people:People`,
+    'Schedules': $localize`:@@perm.group_schedules:Schedules`,
+    'Schedule Shifts': $localize`:@@perm.group_schedule_shifts:Schedule Shifts`,
+    'Shift Events': $localize`:@@perm.group_shift_events:Shift Events`,
+    'Crews': $localize`:@@perm.group_crews:Crews`,
+    'Locations': $localize`:@@perm.group_locations:Locations`,
+    'Areas': $localize`:@@perm.group_areas:Areas`,
+    'Tasks': $localize`:@@perm.group_tasks:Tasks`,
+    'Roles': $localize`:@@perm.group_roles:Roles`,
+    'Permissions': $localize`:@@perm.group_permissions:Permissions`,
+    'Company Users': $localize`:@@perm.group_company_users:Company Users`,
+    'Time Off': $localize`:@@perm.group_time_off:Time Off`,
+    'PTO': $localize`:@@perm.group_pto:PTO`,
+    'Replacement Requests': $localize`:@@perm.group_replacement_requests:Replacement Requests`,
+    'Shift Offers': $localize`:@@perm.group_shift_offers:Shift Offers`,
+    'Shift Summaries': $localize`:@@perm.group_shift_summaries:Shift Summaries`,
+    'Company Settings': $localize`:@@perm.group_company_settings:Company Settings`,
+    'Audit History': $localize`:@@perm.group_audit_history:Audit History`,
+    'Kiosk': $localize`:@@perm.group_kiosk:Kiosk`,
+    'Bulletins': $localize`:@@perm.group_bulletins:Bulletins`,
+    'Daily Reports': $localize`:@@perm.group_daily_reports:Daily Reports`,
+    'Documents': $localize`:@@perm.group_documents:Documents`,
+    'Credentials': $localize`:@@perm.group_credentials:Credentials`,
+    'Safety': $localize`:@@perm.group_safety:Safety`,
+  };
+
+  getGroupLabel(group: string): string {
+    return this.groupLabels[group] ?? group;
+  }
+
+  /** Two keys that would otherwise read the same. */
+  private readonly keyLabels: Record<string, string> = {
+    'kiosk.admin': $localize`:@@perm.kiosk_admin:Manage kiosk`,
+    'kiosk.devices.manage': $localize`:@@perm.kiosk_devices_manage:Manage tablets`,
+  };
+
   getPermissionLabel(key: string): string {
+    if (this.keyLabels[key]) return this.keyLabels[key];
     const action = key.split('.').pop() ?? key;
-    return action.charAt(0).toUpperCase() + action.slice(1);
+    return this.actionLabels[action] ?? action.charAt(0).toUpperCase() + action.slice(1);
   }
 
   /** Semantic icon class for a permission action */

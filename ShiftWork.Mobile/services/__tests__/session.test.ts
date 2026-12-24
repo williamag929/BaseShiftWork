@@ -1,6 +1,6 @@
 const store: Record<string, string> = {};
 jest.mock('expo-secure-store', () => ({
-  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 1,
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
   getItemAsync: jest.fn(async (k: string) => store[k] ?? null),
   setItemAsync: jest.fn(async (k: string, v: string) => { store[k] = v; }),
   deleteItemAsync: jest.fn(async (k: string) => { delete store[k]; }),
@@ -72,7 +72,7 @@ describe('session', () => {
   });
 
   it('keeps the tokens on this phone only, never in a backup', () => {
-    expect((SecureStore.setItemAsync as jest.Mock).mock.calls[0][2]).toEqual({ keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+    expect((SecureStore.setItemAsync as jest.Mock).mock.calls[0][2]).toEqual({ keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY });
   });
 
   it('says it ended only when the server refuses it', async () => {

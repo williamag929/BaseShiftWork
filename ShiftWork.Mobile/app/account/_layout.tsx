@@ -11,6 +11,7 @@ export default function AccountLayout() {
       <Stack.Screen name="password" />
       <Stack.Screen name="second-step" />
       <Stack.Screen name="devices" />
+      <Stack.Screen name="delete" />
     </Stack>
   );
 }

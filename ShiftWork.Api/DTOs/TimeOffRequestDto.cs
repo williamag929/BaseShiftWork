@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 
 namespace ShiftWork.Api.DTOs
@@ -24,6 +25,8 @@ namespace ShiftWork.Api.DTOs
         public decimal? HoursRequested { get; set; }
         public decimal? PtoBalanceBefore { get; set; }
         public decimal? PtoBalanceAfter { get; set; }
+        /// <summary>Today's balance, on pending PTO and vacation requests, for who may decide them.</summary>
+        public decimal? PtoBalanceNow { get; set; }
     }
 
     public class CreateTimeOffRequestDto
@@ -42,5 +45,24 @@ namespace ShiftWork.Api.DTOs
     {
         public bool Approved { get; set; }
         public string? Notes { get; set; }
+    }
+    public class UndoTimeOffRequestDto
+    {
+        public string? Reason { get; set; }
+        /// <summary>Undo it even though the days are over.</summary>
+        public bool Confirm { get; set; }
+    }
+
+    public class GivenAwayShiftDto
+    {
+        public DateTime Start { get; set; }
+        public string PersonName { get; set; } = string.Empty;
+    }
+
+    public class UndoTimeOffResultDto
+    {
+        public int TimeOffRequestId { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public List<GivenAwayShiftDto> GivenAway { get; set; } = new();
     }
 }

@@ -28,6 +28,11 @@ export interface SummaryShift {
   status?: 'not_shifted' | 'shifted' | 'approved' | 'avoid';
   approvedBy?: number | null;
   approvedAt?: string | null;
+  approvedByThemselves?: boolean;
+  /** Set on your own days: another person must approve them, or you may because nobody else can. */
+  ownApproval?: 'another' | 'self' | null;
+  /** Worked at a site the viewer does not see, too: only somebody who sees both approves or corrects the day. */
+  needsBothSites?: boolean;
 }
 
 /** Days as yyyy-MM-dd, both included. */

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { numberText } from '@/utils/numbers';
 import { View, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Alert, Image, Modal } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import * as ImagePicker from 'expo-image-picker';
@@ -267,7 +268,7 @@ export default function DailyReportScreen() {
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statBox}>
-                <Text style={styles.statValue}>{report.totalHours.toFixed(1)}</Text>
+                <Text style={styles.statValue}>{numberText(report.totalHours)}</Text>
                 <Text style={styles.statLabel}>{t('daily_report.hours')}</Text>
               </View>
             </View>

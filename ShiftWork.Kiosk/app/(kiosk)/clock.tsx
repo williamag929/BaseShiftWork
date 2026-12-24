@@ -17,6 +17,7 @@ import { useSessionStore } from '@/store/sessionStore';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
+import { CONTROL_BORDER } from '@/services/look';
 
 const TIMEOUT_MS = 60_000;
 const COUNTDOWN_SECONDS = 1;
@@ -129,11 +130,11 @@ export default function PhotoScreen() {
             : t('kiosk_app.camera_blocked')}
         </Text>
         {permission.canAskAgain && (
-          <Pressable style={styles.btn} onPress={requestPermission}>
+          <Pressable style={styles.btn} onPress={requestPermission} accessibilityRole="button">
             <Text style={styles.btnText}>{t('kiosk_app.grant_camera')}</Text>
           </Pressable>
         )}
-        <Pressable onPress={cancel}>
+        <Pressable style={styles.cancelBtn} onPress={cancel} accessibilityRole="button">
           <Text style={styles.cancel}>{t('kiosk_app.cancel')}</Text>
         </Pressable>
       </View>
@@ -162,8 +163,10 @@ export default function PhotoScreen() {
               style={({ pressed }) => [styles.captureBtn, pressed && { opacity: 0.8 }]}
               onPress={capture}
               disabled={capturing}
+              accessibilityRole="button"
+              accessibilityLabel={t('kiosk_app.photo_retry')}
             >
-              <Ionicons name="camera" size={40} color="#fff" />
+              <Ionicons name="camera" size={40} color={colors.textOnPrimary} />
             </Pressable>
           ) : (
             <Text style={styles.countdown}>
@@ -172,8 +175,8 @@ export default function PhotoScreen() {
                 : t('kiosk_app.photo_countdown', { count })}
             </Text>
           )}
-          {failed && <Text style={styles.cancel}>{t('kiosk_app.photo_retry')}</Text>}
-          <Pressable onPress={cancel}>
+          {failed && <Text style={styles.cameraLabel}>{t('kiosk_app.photo_retry')}</Text>}
+          <Pressable style={styles.cancelBtn} onPress={cancel} accessibilityRole="button">
             <Text style={styles.cancel}>{t('kiosk_app.cancel')}</Text>
           </Pressable>
         </View>
@@ -184,7 +187,7 @@ export default function PhotoScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg, padding: spacing.xxl },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg, padding: spacing.xxl, backgroundColor: colors.background },
   cameraContainer: { flex: 1, position: 'relative' },
   camera: { flex: 1 },
   viewfinder: {
@@ -197,19 +200,9 @@ const styles = StyleSheet.create({
     borderWidth: 2.5,
     borderColor: 'rgba(255,255,255,0.55)',
   },
-  cameraOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingBottom: spacing.xxxl,
-    alignItems: 'center',
-    gap: spacing.lg,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    paddingTop: spacing.xl,
-  },
-  cameraLabel: { ...typography.title, color: '#fff' },
-  countdown: { ...typography.h3, color: '#fff' },
+  cameraOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingVertical: spacing.lg, alignItems: 'center', gap: spacing.md, backgroundColor: colors.overlay },
+  cameraLabel: { ...typography.title, color: colors.text, textAlign: 'center', paddingHorizontal: spacing.md },
+  countdown: { ...typography.h2, color: colors.text, textAlign: 'center' },
   captureBtn: {
     width: 88,
     height: 88,
@@ -222,12 +215,8 @@ const styles = StyleSheet.create({
     ...shadow.raised,
   },
   permText: { ...typography.body, color: colors.textSecondary, textAlign: 'center' },
-  btn: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.xl,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-  },
+  btn: { minHeight: 56, justifyContent: 'center', backgroundColor: colors.primary, borderRadius: radius.xl, paddingHorizontal: spacing.xl },
   btnText: { ...typography.title, color: colors.textOnPrimary },
-  cancel: { ...typography.label, color: colors.textMuted, marginTop: spacing.sm },
+  cancelBtn: { minHeight: 56, minWidth: 200, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: CONTROL_BORDER },
+  cancel: { ...typography.title, color: colors.textSecondary },
 });

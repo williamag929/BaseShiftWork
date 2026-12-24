@@ -9,8 +9,8 @@
   <div *ngIf="employeeSchedule" class="schedule-info text-center mb-3">
     <h4 i18n="@@kiosk_photo.todays_schedule">Today's Schedule</h4>
     <p><strong i18n="@@kiosk_photo.location_label">Location:</strong> {{ employeeSchedule.location.name }}</p>
-    <p><strong i18n="@@kiosk_photo.start_time_label">Start Time:</strong> {{ employeeSchedule.startDate | date: 'shortTime' : 'UTC' }}</p>
-    <p><strong i18n="@@kiosk_photo.end_time_label">End Time:</strong> {{ employeeSchedule.endDate | date: 'shortTime' : 'UTC' }}</p>
+    <p><strong i18n="@@kiosk_photo.start_time_label">Start Time:</strong> {{ employeeSchedule.startDate | lzTime:'UTC' }}</p>
+    <p><strong i18n="@@kiosk_photo.end_time_label">End Time:</strong> {{ employeeSchedule.endDate | lzTime:'UTC' }}</p>
   </div>
 
   <!-- Webcam View -->

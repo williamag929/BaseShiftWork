@@ -9,6 +9,8 @@ export interface NavItem {
   exact?: boolean;
   permission?: string;
   badge?: 'pendingTimeOff';
+  /** Not for a member limited to some sites. */
+  everySite?: boolean;
   tourId?: string;
 }
 
@@ -30,7 +32,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { id: 'timesheets', label: $localize`:@@nav.item.timesheets:Timesheets`, i18nId: 'nav.item.timesheets', icon: 'assignment', route: '/dashboard/shiftsummaries' },
       { id: 'analytics', label: $localize`:@@nav.item.analytics:Analytics`, i18nId: 'nav.item.analytics', icon: 'insights', route: '/dashboard/analytics', permission: 'analytics.view' },
       { id: 'timeOff', label: $localize`:@@nav.item.time_off:Time off`, i18nId: 'nav.item.time_off', icon: 'event_busy', route: '/dashboard/time-off-approvals' },
-      { id: 'timeOffSettings', label: $localize`:@@nav.item.time_off_settings:Time off settings`, i18nId: 'nav.item.time_off_settings', icon: 'event_available', route: '/dashboard/people-management' },
+      { id: 'timeOffSettings', everySite: true, label: $localize`:@@nav.item.time_off_settings:Time off settings`, i18nId: 'nav.item.time_off_settings', icon: 'event_available', route: '/dashboard/people-management' },
     ],
   },
   {
@@ -39,6 +41,7 @@ export const NAV_SECTIONS: NavSection[] = [
     i18nId: 'nav.section.workforce',
     items: [
       { id: 'people', label: $localize`:@@nav.item.people:People`, i18nId: 'nav.item.people', icon: 'people', route: '/dashboard/people', tourId: 'tour-nav-people' },
+      { id: 'siteAccess', label: $localize`:@@nav.item.site_access:Sites per person`, i18nId: 'nav.item.site_access', icon: 'pin_drop', route: '/dashboard/site-access', permission: 'company-users.roles.update' },
       { id: 'crews', label: $localize`:@@nav.item.crews:Crews`, i18nId: 'nav.item.crews', icon: 'group_work', route: '/dashboard/crews' },
       { id: 'credentials', label: $localize`:@@nav.item.credentials:Credentials`, i18nId: 'nav.item.credentials', icon: 'badge', route: '/dashboard/credentials', permission: 'credentials.read' },
     ],
@@ -71,16 +74,16 @@ export const NAV_SECTIONS: NavSection[] = [
     label: $localize`:@@nav.section.integrations:Integrations`,
     i18nId: 'nav.section.integrations',
     items: [
-      { id: 'procore', label: $localize`:@@nav.item.procore:Procore`, i18nId: 'nav.item.procore', icon: 'cloud_upload', route: '/dashboard/procore' },
+      { id: 'procore', everySite: true, label: $localize`:@@nav.item.procore:Procore`, i18nId: 'nav.item.procore', icon: 'cloud_upload', route: '/dashboard/procore' },
       { id: 'kiosks', label: $localize`:@@nav.item.kiosks:Kiosks`, i18nId: 'nav.item.kiosks', icon: 'tablet', route: '/kiosk', tourId: 'tour-nav-kiosk' },
       { id: 'tablets', label: $localize`:@@nav.item.tablets:Tablets`, i18nId: 'nav.item.tablets', icon: 'tablet_android', route: '/dashboard/tablets', permission: 'kiosk.devices.manage' },
     ],
   },
 ];
 
-export function visibleSections(sections: NavSection[], can: (key: string) => boolean): NavSection[] {
+export function visibleSections(sections: NavSection[], can: (key: string) => boolean, limited = false): NavSection[] {
   return sections
-    .map(s => ({ ...s, items: s.items.filter(i => !i.permission || can(i.permission)) }))
+    .map(s => ({ ...s, items: s.items.filter(i => (!i.permission || can(i.permission)) && !(limited && i.everySite)) }))
     .filter(s => s.items.length > 0);
 }
 

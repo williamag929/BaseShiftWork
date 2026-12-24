@@ -30,7 +30,7 @@ namespace ShiftWork.Api.Controllers
             if (!actor.IsKnown) return StatusCode(403, "Your account is not linked to this company.");
 
             var result = await _approvals.SetAsync(companyId, request, actor);
-            if (!result.Ok) return StatusCode(result.StatusCode, new { message = result.Error });
+            if (!result.Ok) return StatusCode(result.StatusCode, new { message = result.Error, code = result.Code });
 
             return Ok(new { message = "Saved", request.PersonId, Day = request.Day.Date, request.Status });
         }

@@ -1,5 +1,6 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { HttpBackend, HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
@@ -38,6 +39,8 @@ export class SessionService implements OnDestroy {
   private access: { token: string; endsAt: number } | null = null;
   private restoring?: Promise<'in' | 'out' | 'offline'>;
   private renewing?: Promise<'renewed' | 'ended' | 'offline'>;
+
+  private readonly confirms = inject(ConfirmService);
 
   constructor(backend: HttpBackend, private store: Store<AppState>, private permissions: PermissionService, private router: Router, private page: PageService) {
     this.http = new HttpClient(backend);
@@ -143,6 +146,13 @@ export class SessionService implements OnDestroy {
     this.leave(false);
   }
 
+  /** The server has already ended every session and cleared the cookie. */
+  deleted(): void {
+    this.channel?.postMessage({ type: 'out' });
+    this.forget();
+    this.page.open('/delete-account?done=1');
+  }
+
   /** The Admin role needs a second step, in the companies where the person has it. */
   needsSecondStep(companyId: string | undefined): boolean {
     const me = this.me;
@@ -158,12 +168,17 @@ export class SessionService implements OnDestroy {
     if (this.me && (message.type === 'out' || message.accountId !== this.me.accountId)) this.leave();
   }
 
-  private leave(comeBack = true): void {
+  private forget(): void {
     this.access = null;
     this.restoring = undefined;
     this.subject.next(null);
     this.permissions.clearClaims();
     this.store.dispatch(forgetCompanies());
+    this.confirms.dismiss();
+  }
+
+  private leave(comeBack = true): void {
+    this.forget();
     const next = comeBack ? ownPath(this.router.url) : null;
     this.page.open('/auth/sign-in' + (next ? `?next=${encodeURIComponent(next)}` : ''));
   }

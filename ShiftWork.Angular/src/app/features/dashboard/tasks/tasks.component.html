@@ -69,7 +69,7 @@
                   {{ (task.status || 'Active') | statusLabel }}
                 </span>
               </div>
-              <button class="edit-btn" (click)="editTask(task); $event.stopPropagation()">
+              <button *appEverySite class="edit-btn" (click)="editTask(task); $event.stopPropagation()">
                 <i class="fa fa-pencil"></i>
               </button>
             </div>
@@ -86,7 +86,7 @@
     </div>
 
     <!-- Right Panel - Form -->
-    <div class="form-panel">
+    <div class="form-panel" *appEverySite>
       <div class="panel-card">
         <div class="card-header">
           <h3 class="card-title">
@@ -233,20 +233,20 @@
             <div class="form-section info-section">
               <h4 class="section-title">
                 <i class="fa fa-info-circle"></i>
-                About Tasks
+                <ng-container i18n="@@tasks.about_tasks">About Tasks</ng-container>
               </h4>
               <div class="info-box">
                 <p class="info-text">
                   <i class="fa fa-lightbulb-o"></i>
-                  <strong>Tip:</strong> Tasks define recurring or regular duties that need to be performed at your locations.
+                  <ng-container i18n="@@tasks.tip"><strong>Tip:</strong> Tasks define recurring or regular duties that need to be performed at your locations.</ng-container>
                 </p>
                 <p class="info-text">
                   <i class="fa fa-clock-o"></i>
-                  <strong>Scheduling:</strong> Once created, tasks can be assigned to shifts and tracked through the schedule system.
+                  <ng-container i18n="@@tasks.scheduling"><strong>Scheduling:</strong> Once created, tasks can be assigned to shifts and tracked through the schedule system.</ng-container>
                 </p>
                 <p class="info-text">
                   <i class="fa fa-check-circle"></i>
-                  <strong>Best Practice:</strong> Use clear, action-oriented titles and detailed descriptions for better clarity.
+                  <ng-container i18n="@@tasks.best_practice"><strong>Best Practice:</strong> Use clear, action-oriented titles and detailed descriptions for better clarity.</ng-container>
                 </p>
               </div>
             </div>

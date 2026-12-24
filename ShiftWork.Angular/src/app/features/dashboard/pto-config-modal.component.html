@@ -8,7 +8,7 @@
     <div class="modal-body">
       <div class="info-section" *ngIf="currentBalance !== null">
         <div class="info-label" i18n="@@pto_config.balance_label">Current PTO Balance:</div>
-        <div class="info-value">{{ currentBalance }} hours</div>
+        <div class="info-value" i18n="@@pto_config.balance_hours">{{ currentBalance | number:'1.0-2' // i18n(ph="hours") }} hours</div>
       </div>
 
       <form>
@@ -56,10 +56,10 @@
         <div class="form-info">
           <strong i18n="@@pto_config.how_it_works">How it works:</strong>
           <ul>
-            <li>Employee starts with the <strong>starting balance</strong> hours.</li>
-            <li>Each month, <strong>accrual rate</strong> hours are added automatically.</li>
-            <li>When time-off is approved, hours are deducted from the balance.</li>
-            <li>Set all to zero or leave blank to disable PTO tracking for this employee.</li>
+            <li i18n="@@pto_config.rule_start">The employee starts with the hours in <strong>starting balance</strong>.</li>
+            <li i18n="@@pto_config.rule_month">Each month, the hours in <strong>accrual rate</strong> are added.</li>
+            <li i18n="@@pto_config.rule_approved">Approved time off is taken from the balance.</li>
+            <li i18n="@@pto_config.rule_off">To stop tracking PTO for this employee, set everything to zero or leave it blank.</li>
           </ul>
         </div>
       </form>

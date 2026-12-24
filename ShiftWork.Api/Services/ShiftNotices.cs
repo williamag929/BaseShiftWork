@@ -19,7 +19,7 @@ namespace ShiftWork.Api.Services
         public static ShiftSnapshot? Of(ScheduleShift? s) =>
             s != null && IsVisible(s.Status) && s.PersonId > 0 ? new(s.PersonId, s.StartDate, s.EndDate, s.LocationId) : null;
 
-        private static bool IsVisible(string? status) =>
+        public static bool IsVisible(string? status) =>
             string.Equals(status, "published", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "locked", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -57,6 +57,21 @@ namespace ShiftWork.Api.Services
                 var original = batch.Changes.TryGetValue(key, out var earlier) ? earlier.Before : before;
                 if (original == after) batch.Changes.Remove(key);
                 else batch.Changes[key] = new ShiftChange(original, after);
+            }
+        }
+
+        /// <summary>
+        /// For a change that is not to be told: a notice already waiting for this shift says how it is now,
+        /// and nothing is added where none was waiting.
+        /// </summary>
+        public void Amend(string? companyId, string key, ShiftSnapshot? after)
+        {
+            if (string.IsNullOrEmpty(companyId)) return;
+            lock (_batches)
+            {
+                if (!_batches.TryGetValue(companyId, out var batch) || !batch.Changes.TryGetValue(key, out var pending)) return;
+                if (pending.Before == after) batch.Changes.Remove(key);
+                else batch.Changes[key] = pending with { After = after };
             }
         }
 

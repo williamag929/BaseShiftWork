@@ -23,6 +23,10 @@
     "title": "Time Off Not Approved",
     "body": "Your time off from {{start}} to {{end}} was not approved"
   },
+  "time_off_undone": {
+    "title": "Your time off is no longer approved",
+    "body": "The approval of your time off from {{start}} to {{end}} was undone"
+  },
   "bulletin_posted": {
     "title": "{{title}}",
     "body": "New {{type}} bulletin posted"
@@ -65,6 +69,26 @@
   },
   "shift_open": {
     "title": "Open Shift",
-    "body": "There is a shift to cover on {{date}}. If you can take it, tell your manager"
+    "body": "A shift is open on {{date}}. Open Loqzen to accept it, or tell your manager"
+  },
+  "shift_offer_email": {
+    "title": "Open shift {{date}}",
+    "body": "A shift is open on {{date}}, until {{end}}. Open the Loqzen app to accept it."
+  },
+  "shift_offer_accepted": {
+    "title": "Shift accepted",
+    "body": "{{name}} took the shift of {{date}}"
+  },
+  "shift_offer_needs_manager": {
+    "title": "A yes needs your OK",
+    "body": "{{name}} wants the shift of {{date}}. Confirm it in Loqzen"
+  },
+  "shift_offer_all_declined": {
+    "title": "Nobody can take the shift",
+    "body": "Everyone you asked said no to the shift of {{date}}"
+  },
+  "person_left": {
+    "title": "Somebody left",
+    "body": "{{name}} deleted their account and is now inactive. Check their upcoming shifts."
   }
 }

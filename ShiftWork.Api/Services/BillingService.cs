@@ -13,6 +13,9 @@ namespace ShiftWork.Api.Services
         Task<BillingSummaryDto?> GetSummaryAsync(string companyId, bool canManageBilling);
         Task<BillingRedirectResult> CreateCheckoutSessionAsync(string companyId, string tier);
         Task<BillingRedirectResult> CreatePortalSessionAsync(string companyId);
+
+        /// <summary>Ends the subscription of a company that is closing. False when it may still be charged.</summary>
+        Task<bool> CancelForClosureAsync(string companyId);
     }
 
     public class BillingService : IBillingService
@@ -118,6 +121,27 @@ namespace ShiftWork.Api.Services
 
             var url = await _stripe.CreatePortalSessionAsync(company.StripeCustomerId, _settings.AppUrl(BillingPath));
             return new(BillingOutcome.Ok, url);
+        }
+
+        public async Task<bool> CancelForClosureAsync(string companyId)
+        {
+            var company = await _context.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.CompanyId == companyId);
+            if (company == null || !HasLiveSubscription(company.StripeSubscriptionId, company.SubscriptionStatus)) return true;
+            // In development the subscription may only be simulated.
+            if (!_settings.IsConfigured) return _env.IsDevelopment();
+
+            try
+            {
+                var found = await _stripe.GetSubscriptionAsync(company.StripeSubscriptionId!);
+                if (found != null && !EndedStatuses.Contains(found.Status))
+                    await _stripe.CancelSubscriptionAsync(found.Id);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not cancel the subscription of {CompanyId}.", companyId);
+                return false;
+            }
         }
 
         private static bool HasLiveSubscription(string? subscriptionId, string? status) =>

@@ -26,7 +26,11 @@ namespace ShiftWork.Api.Models
         // Real-time shift status (e.g., OnShift, OffShift). Updated via ShiftEvents/PeopleService.
         public string? StatusShiftWork { get; set; }
         public string? PhotoUrl { get; set; }
+        /// <summary>Procore's worker id.</summary>
         public string? ExternalCode { get; set; }
+        /// <summary>The number payroll knows the person by. Text, so leading zeros stay.</summary>
+        [System.ComponentModel.DataAnnotations.MaxLength(32)]
+        public string? EmployeeNumber { get; set; }
         /// <summary>Tablet punches made before this were typed with another PIN.</summary>
         public DateTime? PinChangedAt { get; set; }
         public DateTime? LastUpdatedAt { get; set; } = DateTime.UtcNow; // Default to current time
@@ -64,6 +68,10 @@ namespace ShiftWork.Api.Models
 
         [JsonIgnore]
         public System.Guid? AccountId { get; set; }
+        /// <summary>When the person deleted their account. Punches that arrive later keep their time and nothing that says more.</summary>
+        public System.DateTime? ErasedAt { get; set; }
+        /// <summary>When somebody erased was made active again: what is punched from then on is stored whole.</summary>
+        public System.DateTime? ReturnedAt { get; set; }
 
         /// <summary>
         /// UI language preference: "en" or "es". Null = inherit CompanySettings.DefaultLanguage.

@@ -1,3 +1,5 @@
+jest.mock('../wipe', () => ({ wipeDevice: jest.fn(async () => {}) }));
+jest.mock('../deletion-sent', () => ({ deletionSent: jest.fn(async () => null) }));
 jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
 jest.mock('@/store/authStore', () => { const forget = jest.fn().mockResolvedValue(undefined); return { useAuthStore: { getState: () => ({ forget }) } }; });
 jest.mock('../session', () => ({ currentToken: jest.fn(), getAccessToken: jest.fn(), isAccountSession: jest.fn(), renew: jest.fn() }));
@@ -7,18 +9,20 @@ import { useAuthStore } from '@/store/authStore';
 import { apiClient } from '../api-client';
 import { secondStepClosed } from '../second-step-gate';
 import * as session from '../session';
+import { deletionSent } from '../deletion-sent';
+import { wipeDevice } from '../wipe';
 
 const { currentToken, getAccessToken, isAccountSession, renew } = session as jest.Mocked<typeof session>;
 const forget = useAuthStore.getState().forget as jest.Mock;
 const sent: { url: string; auth: string | undefined }[] = [];
-let answer: (url: string, auth?: string) => { status: number; data?: unknown } | 'no-signal';
+let answer: (url: string, auth?: string) => { status: number; data?: unknown; headers?: Record<string, string> } | 'no-signal';
 
 (apiClient as any).client.defaults.adapter = async (config: any) => {
   const auth = config.headers.Authorization as string | undefined;
   sent.push({ url: config.url, auth });
   const a = answer(config.url, auth);
   if (a === 'no-signal') throw Object.assign(new Error('Network Error'), { config, request: {} });
-  const response = { status: a.status, data: a.data ?? {}, headers: {}, config, statusText: '' };
+  const response = { status: a.status, data: a.data ?? {}, headers: a.headers ?? {}, config, statusText: '' };
   if (a.status >= 400) throw Object.assign(new Error('x'), { config, response, request: {} });
   return response;
 };
@@ -49,6 +53,11 @@ describe('apiClient', () => {
     answer = () => ({ status: 403 });
     await apiClient.get('/api/a').catch(() => {});
     expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('hands on the codes the server names its reasons with', async () => {
+    answer = () => ({ status: 400, headers: { 'x-problem-codes': 'min_rest:8' } });
+    await expect(apiClient.get('/api/a')).rejects.toMatchObject({ problems: 'min_rest:8' });
   });
 
   it('renews and repeats a refused request once', async () => {
@@ -94,5 +103,14 @@ describe('apiClient', () => {
     await expect(apiClient.get('/api/x')).rejects.toMatchObject({ statusCode: 401 });
     expect(renew).not.toHaveBeenCalled();
     expect(forget).toHaveBeenCalledTimes(1);
+  });
+
+  it('wipes the phone when the session ends after a deletion whose answer was lost', async () => {
+    (deletionSent as jest.Mock).mockResolvedValueOnce([{ companyId: 'A', personId: 3 }]);
+    renew.mockResolvedValue('ended');
+    answer = () => ({ status: 401 });
+    await apiClient.get('/api/gone').catch(() => {});
+    expect(wipeDevice).toHaveBeenCalledWith([{ companyId: 'A', personId: 3 }], { keepPending: true });
+    expect(router.replace).toHaveBeenCalledWith('/(auth)/login');
   });
 });

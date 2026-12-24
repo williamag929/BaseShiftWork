@@ -115,6 +115,18 @@ public class KioskServiceClockTests : IDisposable
         Assert.NotEqual(Guid.Empty, result.EventLogId);
     }
 
+    [Theory]
+    [InlineData("https://evil.example/x.jpg", null)]
+    [InlineData("https://shiftwork-photos.s3.us-east-1.amazonaws.com/x.jpg", "https://shiftwork-photos.s3.us-east-1.amazonaws.com/x.jpg")]
+    public async Task APhotoThatIsNotOneUploadedHere_IsDroppedAndThePunchKept(string sent, string? kept)
+    {
+        var id = Guid.NewGuid();
+        var request = Request(id: id);
+        request.PhotoUrl = sent;
+        await Sut(false).ClockFromKioskAsync(CompanyId, request);
+        Assert.Equal(kept, (await _context.ShiftEvents.SingleAsync(e => e.EventLogId == id)).PhotoUrl);
+    }
+
     // ── event date window ────────────────────────────────────────────────────
 
     [Fact]

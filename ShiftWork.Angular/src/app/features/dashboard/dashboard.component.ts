@@ -81,26 +81,25 @@ export class DashboardComponent implements OnDestroy, AfterViewInit {
     this.activeCompany$ = this.store.select(selectActiveCompany);
     this.user$ = this.authService.user$;
 
-    this.permissionsSub = this.activeCompany$.pipe(
+    // Emits once the permissions of each company are in, or could not be read.
+    const claimsFor$ = this.activeCompany$.pipe(
       map((c: any) => c?.companyId as string | undefined),
       filter((companyId): companyId is string => !!companyId),
       distinctUntilChanged(),
       switchMap(companyId => {
         // Until the new company answers, nothing from the previous one may stay allowed.
         this.permissionService.clearClaims();
-        return this.permissionService.loadUserClaims(companyId).pipe(catchError(() => of(null)));
-      })
-    ).subscribe();
+        return this.permissionService.loadUserClaims(companyId).pipe(catchError(() => of(null)), map(() => companyId));
+      }),
+      shareReplay({ bufferSize: 1, refCount: false })
+    );
+    this.permissionsSub = claimsFor$.subscribe();
+    const everySite$ = claimsFor$.pipe(filter(() => !this.permissionService.limited));
 
-    this.billingRefreshSub = this.activeCompany$
-      .pipe(filter((c: any) => !!c?.companyId))
-      .subscribe((c: any) => this.billingService.refresh(c.companyId));
+    this.billingRefreshSub = everySite$.subscribe(companyId => this.billingService.refresh(companyId));
     this.billingBanner$ = this.billingService.summary$.pipe(map(billingBannerFor));
 
-    this.procoreChip$ = this.activeCompany$.pipe(
-      filter((c: any) => !!c?.companyId),
-      map((c: any) => c.companyId as string),
-      distinctUntilChanged(),
+    this.procoreChip$ = everySite$.pipe(
       switchMap((companyId: string) => this.procoreService.getConnection(companyId).pipe(catchError(() => of(null)))),
       map(conn => procoreSyncLabel(conn, new Date())),
       startWith(null as ReturnType<typeof procoreSyncLabel>)
@@ -179,7 +178,11 @@ export class DashboardComponent implements OnDestroy, AfterViewInit {
   }
 
   get sections(): NavSection[] {
-    return visibleSections(NAV_SECTIONS, key => this.hasPermission(key));
+    return visibleSections(NAV_SECTIONS, key => this.hasPermission(key), this.limited);
+  }
+
+  get limited(): boolean {
+    return !!this.permissionService.limited;
   }
 
   trackById(_: number, entry: { id: string }): string {

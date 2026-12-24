@@ -5,7 +5,7 @@
       <p i18n="@@overview.what">What is waiting for you, and what is happening now</p>
     </div>
     <div class="overview-actions">
-      <span *ngIf="updatedAt" i18n="@@overview.updated">Updated {{ updatedAt | date:'shortTime' }}</span>
+      <span *ngIf="updatedAt" i18n="@@overview.updated">Updated {{ updatedAt | lzTime }}</span>
       <button type="button" class="refresh" (click)="refresh()" [disabled]="loading" i18n="@@overview.refresh">Refresh</button>
     </div>
   </header>
@@ -18,7 +18,21 @@
 
     <section aria-labelledby="overview-waiting">
       <h2 id="overview-waiting" i18n="@@overview.waiting">Waiting for you</h2>
-      <p class="note" *ngIf="!tasks.length && !failed" i18n="@@overview.nothing">Nothing is waiting for you.</p>
+      <p class="problem" role="alert" *ngIf="problem">{{ problem }}</p>
+      <p class="note" *ngIf="!tasks.length && !yeses.length && !failed" i18n="@@overview.nothing">Nothing is waiting for you.</p>
+      <ul class="tasks yeses" *ngIf="yeses.length">
+        <li *ngFor="let w of yeses">
+          <strong i18n="@@overview.said_yes">{{ w.name }} said yes: {{ w.start.slice(0, 19) | date:'EEE, MMM d' }}</strong>
+          <span>{{ w.start.slice(0, 19) | lzTime }} – {{ w.end.slice(0, 19) | lzTime }}<ng-container *ngIf="w.locationName">, {{ w.locationName }}</ng-container></span>
+          <span *ngIf="w.holderName; else nobodys" i18n="@@overview.holder">It is {{ w.holderName }}'s shift</span>
+          <ng-template #nobodys><span i18n="@@overview.open_shift">Nobody has this shift</span></ng-template>
+          <span class="problem" *ngFor="let c of w.why">{{ why(c) }}</span>
+          <div class="yes-actions">
+            <button type="button" class="refresh" *ngIf="!blocked(w)" [disabled]="giving" (click)="give(w)" i18n="@@replacement.give_it_to">Give it to {{ w.name }}</button>
+            <a class="link" routerLink="/dashboard/schedule-grid" i18n="@@overview.see_schedule">View schedule</a>
+          </div>
+        </li>
+      </ul>
       <ul class="tasks" *ngIf="tasks.length">
         <li *ngFor="let task of tasks">
           <a [routerLink]="task.route"><span>{{ task.label }}</span><strong>{{ task.count }}</strong></a>
@@ -43,8 +57,8 @@
     <section *ngIf="outlook" aria-labelledby="overview-overtime">
       <h2 id="overview-overtime" i18n="@@overview.overtime">Overtime this week</h2>
       <p class="note">
-        <ng-container *ngIf="outlook.weeklyLimitHours" i18n="@@overview.weekly_limit">After {{ outlook.weeklyLimitHours }} h a week.</ng-container>
-        <ng-container *ngIf="outlook.dailyLimitHours" i18n="@@overview.daily_limit"> After {{ outlook.dailyLimitHours }} h a day.</ng-container>
+        <ng-container *ngIf="outlook.weeklyLimitHours" i18n="@@overview.weekly_limit">After {{ outlook.weeklyLimitHours | number:'1.0-2' }} h a week.</ng-container>
+        <ng-container *ngIf="outlook.dailyLimitHours" i18n="@@overview.daily_limit"> After {{ outlook.dailyLimitHours | number:'1.0-2' }} h a day.</ng-container>
         <ng-container *ngIf="!outlook.weeklyLimitHours && !outlook.dailyLimitHours" i18n="@@overview.no_limit">No limit is set in Settings, so nothing counts as overtime.</ng-container>
         <ng-container *ngIf="!outlook.people.length && (outlook.weeklyLimitHours || outlook.dailyLimitHours)" i18n="@@overview.no_overtime"> With the shifts planned, nobody goes over.</ng-container>
       </p>
@@ -62,10 +76,10 @@
           <tbody>
             <tr *ngFor="let p of outlook.people">
               <th scope="row">{{ p.name }}</th>
-              <td>{{ p.workedHours | number:'1.0-1' }} h</td>
-              <td>{{ p.plannedHours | number:'1.0-1' }} h</td>
-              <td>{{ p.overtimeHours | number:'1.0-1' }} h</td>
-              <td><strong>{{ p.expectedOvertimeHours | number:'1.0-1' }} h</strong></td>
+              <td>{{ p.workedHours | number:'1.0-2' }} h</td>
+              <td>{{ p.plannedHours | number:'1.0-2' }} h</td>
+              <td>{{ p.overtimeHours | number:'1.0-2' }} h</td>
+              <td><strong>{{ p.expectedOvertimeHours | number:'1.0-2' }} h</strong></td>
             </tr>
           </tbody>
         </table>

@@ -1,7 +1,7 @@
 import type { useTranslation } from '@/i18n';
 
 type Translate = ReturnType<typeof useTranslation>['t'];
-const KNOWN = ['wrong_password', 'wrong_code', 'ticket_expired', 'too_short', 'too_common', 'same_as_email', 'email_not_verified'];
+const KNOWN = ['wrong_password', 'wrong_code', 'ticket_expired', 'too_short', 'too_common', 'same_as_email', 'email_not_verified', 'invalid_time_zone', 'code_required', 'clocked_in', 'only_admin', 'subscription_not_cancelled', 'try_again'];
 
 /** What went wrong with an account request, in words the person can act on. */
 export const accountError = (t: Translate, error: any): string => {

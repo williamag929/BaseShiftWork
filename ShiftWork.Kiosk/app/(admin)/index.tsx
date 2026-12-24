@@ -18,7 +18,9 @@ import { kioskService } from '@/services/kiosk.service';
 import { useDeviceStore } from '@/store/deviceStore';
 import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
+import { CONTROL_BORDER, PLACEHOLDER } from '@/services/look';
 import { OutboxStatusCard } from '@/components/OutboxStatusCard';
+import { VersionNotice } from '@/components/VersionNotice';
 import { outbox } from '@/services/outbox';
 import { startOver } from '@/services/startOver';
 import { openAdmin, tabletRefusal } from '@/services/adminAccess';
@@ -131,7 +133,7 @@ export default function AdminScreen() {
   return (
     <SafeAreaView style={styles.safe} onTouchStart={() => idle.current?.touched()}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.closeBtn}>
+        <Pressable onPress={() => router.back()} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel={t('kiosk_app.back_plain')}>
           <Ionicons name="close" size={28} color={colors.text} />
         </Pressable>
         <Text style={styles.title}>{t('kiosk_app.admin_settings')}</Text>
@@ -152,7 +154,7 @@ export default function AdminScreen() {
             <TextInput
               style={styles.input}
               placeholder={t('kiosk_app.admin_password_ph')}
-              placeholderTextColor={colors.textMuted}
+              placeholderTextColor={PLACEHOLDER}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -160,14 +162,15 @@ export default function AdminScreen() {
               onSubmitEditing={handleVerifyPassword}
               returnKeyType="done"
             />
-            {authError !== '' && <Text style={styles.error}>{authError}</Text>}
+            {authError !== '' && <Text style={styles.error} accessibilityLiveRegion="polite">{authError}</Text>}
             <Pressable
               style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.85 }]}
               onPress={handleVerifyPassword}
               disabled={verifying}
+              accessibilityRole="button"
             >
               {verifying ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.textOnPrimary} />
               ) : (
                 <Text style={styles.primaryBtnText}>{t('kiosk_app.verify')}</Text>
               )}
@@ -180,11 +183,13 @@ export default function AdminScreen() {
           <View style={styles.menuContainer}>
             <Text style={styles.cardTitle}>{t('kiosk_app.admin_menu_title')}</Text>
             <Text style={styles.subtitle}>{t('kiosk_app.current_location', { location: locationName })}</Text>
+            <VersionNotice place="admin" />
             <OutboxStatusCard />
 
             <Pressable
               style={({ pressed }) => [styles.menuCard, pressed && { opacity: 0.85 }]}
               onPress={() => setStep('changeLocation')}
+              accessibilityRole="button"
             >
               <Ionicons name="location-outline" size={32} color={colors.primary} />
               <View style={styles.menuCardText}>
@@ -197,6 +202,7 @@ export default function AdminScreen() {
             <Pressable
               style={({ pressed }) => [styles.menuCard, styles.dangerCard, pressed && { opacity: 0.85 }]}
               onPress={handleResetDevice}
+              accessibilityRole="button"
             >
               <Ionicons name="trash-outline" size={32} color={colors.danger} />
               <View style={styles.menuCardText}>
@@ -211,7 +217,7 @@ export default function AdminScreen() {
         {/* ── Step 3: Change Location ── */}
         {step === 'changeLocation' && (
           <View style={styles.menuContainer}>
-            <Pressable style={styles.backLink} onPress={() => setStep('menu')}>
+            <Pressable style={styles.backLink} onPress={() => setStep('menu')} accessibilityRole="button">
               <Ionicons name="arrow-back" size={18} color={colors.primary} />
               <Text style={styles.backText}>{t('kiosk_app.back_plain')}</Text>
             </Pressable>
@@ -221,7 +227,7 @@ export default function AdminScreen() {
               <ActivityIndicator color={colors.primary} size="large" style={{ marginTop: spacing.xl }} />
             ) : locationsProblem ? (
               <>
-                <Text style={styles.error}>{locationsProblem}</Text>
+                <Text style={styles.error} accessibilityLiveRegion="polite">{locationsProblem}</Text>
                 <Pressable style={styles.primaryBtn} onPress={() => void refetch()} accessibilityRole="button">
                   <Text style={styles.primaryBtnText}>{t('kiosk_app.retry')}</Text>
                 </Pressable>
@@ -237,6 +243,8 @@ export default function AdminScreen() {
                       pressed && { opacity: 0.8 },
                     ]}
                     onPress={() => setSelectedLocation(loc)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selectedLocation?.locationId === loc.locationId }}
                   >
                     <Text
                       style={[
@@ -252,7 +260,7 @@ export default function AdminScreen() {
                   </Pressable>
                 ))}
 
-                {saveFailed && <Text style={styles.error}>{t('kiosk_app.site_save_failed')}</Text>}
+                {saveFailed && <Text style={styles.error} accessibilityLiveRegion="polite">{t('kiosk_app.site_save_failed')}</Text>}
 
                 <Pressable
                   style={({ pressed }) => [
@@ -263,9 +271,10 @@ export default function AdminScreen() {
                   ]}
                   onPress={handleChangeLocation}
                   disabled={!selectedLocation || saving}
+                  accessibilityRole="button"
                 >
                   {saving ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={colors.textOnPrimary} />
                   ) : (
                     <Text style={styles.primaryBtnText}>{t('kiosk_app.save_location')}</Text>
                   )}
@@ -313,21 +322,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.surfaceBorder,
+    borderColor: CONTROL_BORDER,
     padding: spacing.md,
     color: colors.text,
     ...typography.body,
   },
-  error: { ...typography.caption, color: colors.danger },
-  primaryBtn: {
-    width: '100%',
-    minHeight: 48,
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-  },
-  primaryBtnText: { ...typography.title, color: '#fff' },
+  error: { ...typography.label, color: colors.danger, textAlign: 'center' },
+  primaryBtn: { width: '100%', minHeight: 56, justifyContent: 'center', backgroundColor: colors.primary, borderRadius: radius.md, paddingVertical: spacing.md, alignItems: 'center' },
+  primaryBtnText: { ...typography.title, color: colors.textOnPrimary },
   menuContainer: { gap: spacing.md },
   menuCard: {
     flexDirection: 'row',
@@ -353,7 +355,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     padding: spacing.md,
     borderWidth: 1.5,
-    borderColor: colors.surfaceBorder,
+    borderColor: CONTROL_BORDER,
   },
   locationRowSelected: { borderColor: colors.primary, backgroundColor: colors.primary + '1A' },
   locationText: { ...typography.body, color: colors.textSecondary },

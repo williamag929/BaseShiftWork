@@ -11,7 +11,7 @@
         <p class="page-subtitle" i18n="@@roles.page_subtitle">Manage user roles and configure access permissions</p>
       </div>
       <span class="badge badge-blue" *ngIf="!loading && roles.length > 0">
-        {{ roles.length }} role(s)
+        <ng-container i18n="@@roles.count">{roles.length, plural, =1 {1 role} other {{{ roles.length }} roles}}</ng-container>
       </span>
     </div>
     <button mat-flat-button color="primary" class="cta-btn" (click)="cancelEdit()">
@@ -63,10 +63,19 @@
             <ng-container i18n="@@roles.perms_title">Permissions</ng-container>
           </h4>
           <div formGroupName="permissions" class="perms-list">
+            <div class="sites-rule">
+              <mat-checkbox [formControlName]="allSites" class="perm-check all-sites" i18n="@@roles.all_sites">Every site</mat-checkbox>
+              <p class="sites-note" *ngIf="!limitsSites" i18n="@@roles.all_sites_on">People with this role work with all the sites of the company.</p>
+              <div class="sites-note" *ngIf="limitsSites" role="status">
+                <p i18n="@@roles.all_sites_off">People with this role will only see and change the sites given to each of them: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always keep. Until they have a site they see nobody else.</p>
+                <p i18n="@@roles.all_sites_next">Save the role, then choose their sites.</p>
+                <a mat-stroked-button routerLink="/dashboard/site-access" i18n="@@roles.assign_sites">Choose sites</a>
+              </div>
+            </div>
             <div *ngFor="let group of objectKeys(availablePermissions)" class="perm-group">
               <div class="perm-group-label">
                 <mat-icon>category</mat-icon>
-                {{ group }}
+                {{ getGroupLabel(group) }}
               </div>
               <div class="perm-checkboxes">
                 <mat-checkbox

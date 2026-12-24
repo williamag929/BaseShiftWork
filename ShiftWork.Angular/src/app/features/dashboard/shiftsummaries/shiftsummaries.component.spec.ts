@@ -11,6 +11,7 @@ import { ShiftsummariesComponent } from './shiftsummaries.component';
 import { SummaryShift, SummaryShiftService } from 'src/app/core/services/summary-shift.service';
 import { LocationService } from 'src/app/core/services/location.service';
 import { PeopleService } from 'src/app/core/services/people.service';
+import { PayrollExportService } from 'src/app/core/services/payroll-export.service';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 
 describe('ShiftsummariesComponent', () => {
@@ -36,6 +37,7 @@ describe('ShiftsummariesComponent', () => {
         { provide: TimesheetDayService, useValue: { get: () => NEVER } },
         { provide: KioskDeviceService, useValue: { refusedPunches: () => of({ items: [], total: 0 }) } },
         { provide: ToastrService, useValue: {} },
+        { provide: PayrollExportService, useValue: { preview: () => NEVER, file: () => NEVER } },
         provideMockStore({ initialState: {}, selectors: [{ selector: selectActiveCompany, value: { companyId: 'test' } }] })
       ],
       schemas: [NO_ERRORS_SCHEMA]
@@ -78,34 +80,29 @@ describe('ShiftsummariesComponent', () => {
   it('adds up regular and overtime hours by person, without the days not paid', () => {
     show(week());
     const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.totals tbody tr')).map(r => Array.from(r.querySelectorAll('td')).map(c => c.textContent));
-    expect(cells).toEqual([['=Zoe', '7.50', '0.00', '7.50', '0'], ['Ana', '9.50', '6.50', '16.00', '1']]);
+    expect(cells).toEqual([['=Zoe', '7.5', '0', '7.5', '0'], ['Ana', '9.5', '6.5', '16', '1']]);
   });
 
-  it('exports the same totals, and says which days are missing', async () => {
-    show(week());
-    component.exportApprovedOnly = false;
-    const all = await saved(() => component.exportTotals());
-    expect(all).toContain('Ana,');
-    expect(all).toMatch(/Ana,.*,9\.5,6\.5,16,1/);
-    expect(all).toContain("'=Zoe");
+  it('opens the payroll export on the previous pay period, keeping the site being looked at', () => {
+    show([row({})]);
+    component.filterForm.patchValue({ locationId: 3 });
+    component.openPayroll();
+    expect(component.payroll).toEqual(jasmine.objectContaining({ period: 'previous', shape: 'day', locationId: 3 }));
+    expect(component.payrollOpen).toBeTrue();
   });
 
-  it('exports only approved hours when asked, and still counts the days left out', async () => {
-    show(week());
-    expect(await saved(() => component.exportTotals())).toMatch(/Ana,.*,7\.5,0,7\.5,1/);
-  });
+  it('goes from a day left out of the file to that day', () => {
+    show([row({})]);
+    component.openPayroll();
+    component.openPayrollDay({ personId: 5, day: '2027-01-05', punches: true });
+    expect(component.correcting).toEqual({ personId: 5, day: '2027-01-05' });
+    component.corrected(false);
+    expect(component.payrollOpen).toBeTrue();
 
-  it('puts the days the hours belong to in the file, not the ones being typed', async () => {
-    spyOn(TestBed.inject(SummaryShiftService), 'getSummaryShifts').and.returnValue(of(week()));
-    component.usePeriod({ start: '2027-01-04', end: '2027-01-17' });
-    fixture.detectChanges();
-    component.filterForm.patchValue({ startDate: '2027-02-01', endDate: '2027-02-14' });
-    expect(await saved(() => component.exportTotals())).toContain('Ana,2027-01-04,2027-01-17,');
-  });
-
-  it('exports rounded hours that still add up', async () => {
-    show([row({ status: 'approved', regularHours: 1 / 6, overtimeHours: 1 / 6, totalHours: 1 / 3 })]);
-    expect(await saved(() => component.exportTotals())).toMatch(/,0\.16,0\.17,0\.33,0/);
+    const get = spyOn(TestBed.inject(SummaryShiftService), 'getSummaryShifts').and.returnValue(of([]));
+    component.openPayrollDay({ personId: 5, day: '2027-01-05', punches: false });
+    expect(component.payrollOpen).toBeFalse();
+    expect(get.calls.mostRecent().args.slice(1) as unknown[]).toEqual(['2027-01-05', '2027-01-05', null, 5]);
   });
 
   it('splits the hours of each row in the detailed export', async () => {
@@ -163,6 +160,16 @@ describe('ShiftsummariesComponent', () => {
     expect(component.canApprove(component.shiftsList[2])).toBeTrue();
   });
 
+  it('says who approves a day worked at two sites instead of offering it', () => {
+    show([row({ needsBothSites: true })]);
+
+    expect(component.canApprove(component.shiftsList[0])).toBeFalse();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Worked at two sites: somebody who sees both approves it');
+    expect(el.querySelector('.correct-btn')).toBeNull();
+    expect(el.querySelector('.summary-table tbody select')).toBeNull();
+  });
+
   it('lets an automatic clock-out be approved', () => {
     show([row({ issue: 'auto-clock-out' })]);
     expect(component.canApprove(component.shiftsList[0])).toBeTrue();
@@ -189,6 +196,58 @@ describe('ShiftsummariesComponent', () => {
 
     expect(upsert.calls.count()).toBe(1);
     expect(upsert.calls.first().args[1].personId).toBe(6);
+  });
+
+  const text = () => (fixture.nativeElement as HTMLElement).textContent;
+
+  it('leaves your own days out of a bulk approval when somebody else can, and counts them', () => {
+    const upsert = spyOn(TestBed.inject(SummaryShiftService), 'upsertApproval').and.callThrough();
+    show([row({ ownApproval: 'another' }), row({ ownApproval: 'another', locationId: 2 }), row({ personId: 6 })]);
+    component.toggleSelectAll(true);
+    component.applyBulk();
+    fixture.detectChanges();
+
+    expect(upsert.calls.allArgs().map(a => a[1].personId)).toEqual([6]);
+    expect(component.canApprove(component.shiftsList[0])).toBeFalse();
+    expect(text()).toContain('Your own days left out: 1');
+    expect(text()).toContain('Yours: someone else approves it');
+  });
+
+  it('counts only your own days that still needed approval, until the next action', () => {
+    show([row({ ownApproval: 'another', status: 'approved' }), row({ ownApproval: 'another', day: '2027-01-06T00:00:00Z' }), row({ personId: 6 })]);
+    component.toggleSelectAll(true);
+    component.applyBulk();
+    expect(component.ownLeftOut).toBe(1);
+
+    component.onStatusChange(component.shiftsList[2], 'shifted');
+    expect(component.ownLeftOut).toBe(0);
+
+    component.applyBulk();
+    component.getShifts();
+    expect(component.ownLeftOut).toBe(0);
+  });
+
+  it('keeps the count when the bulk approval itself reloads the hours', () => {
+    show([row({ ownApproval: 'another' }), row({ personId: 6, status: 'avoid' })]);
+    component.toggleSelectAll(true);
+    component.applyBulk();
+    expect(component.ownLeftOut).toBe(1);
+  });
+
+  it('says when your own day is approved by you, before and after', () => {
+    show([row({ ownApproval: 'self' })]);
+    expect(component.canApprove(component.shiftsList[0])).toBeTrue();
+    expect(text()).toContain('Yours: nobody else can approve it');
+    show([row({ status: 'approved', approvedByThemselves: true })]);
+    expect(text()).toContain('Approved by the same person');
+  });
+
+  it('says why the server refused your own day', () => {
+    spyOn(TestBed.inject(SummaryShiftService), 'upsertApproval').and.returnValue(throwError(() => ({ status: 403, error: { code: 'own_hours' } })));
+    show([row({})]);
+    component.onStatusChange(component.shiftsList[0], 'approved');
+    fixture.detectChanges();
+    expect(text()).toContain('Someone else has to approve your own hours');
   });
 
   it('sends the calendar day as it is and updates every site of that day', () => {

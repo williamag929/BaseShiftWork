@@ -1,0 +1,54 @@
+<div class="page">
+  <lz-page-header [title]="title" [subtitle]="subtitle"></lz-page-header>
+
+  <p class="explain" i18n="@@siteAccess.explain">People whose role does not have "Every site" only see and change what is at the sites given to them here: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always see.</p>
+
+  <p class="explain" i18n="@@siteAccess.lately">People stay visible for 90 days after their last shift at one of these sites.</p>
+
+  <p *ngIf="loading" i18n="@@common.loading">Loading…</p>
+  <div *ngIf="failed" role="alert">
+    <p i18n="@@siteAccess.loadFailed">The list could not be loaded.</p>
+    <button lzButton="secondary" type="button" class="tall" (click)="load()" i18n="@@common.retry">Retry</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !failed">
+    <div class="card" *ngIf="limited.length === 0">
+      <p i18n="@@siteAccess.nobody">Nobody is limited to some sites. To limit somebody, turn off "Every site" on their role.</p>
+      <a lzButton="secondary" class="tall" routerLink="/dashboard/profiles" i18n="@@siteAccess.toRoles">Open roles</a>
+    </div>
+
+    <ng-container *ngIf="limited.length > 0">
+      <mat-button-toggle-group class="modes" [value]="mode" (change)="mode = $event.value">
+        <mat-button-toggle value="assistant" i18n="@@siteAccess.assistant">Assistant</mat-button-toggle>
+        <mat-button-toggle value="manual" i18n="@@siteAccess.manual">By hand</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      <section class="card" *ngFor="let person of limited" [attr.data-uid]="person.uid">
+        <h2>{{ person.name }}</h2>
+        <p class="muted">{{ person.roles.join(', ') }}</p>
+        <p *ngIf="person.siteIds.length; else none"><span i18n="@@siteAccess.has">Sites:</span> {{ names(person.siteIds) }}</p>
+        <ng-template #none><p class="warn" i18n="@@siteAccess.none">No sites yet: they see nobody else.</p></ng-template>
+
+        <ng-container *ngIf="mode === 'assistant'">
+          <ng-container *ngIf="missing(person).length; else nothing">
+            <p><span i18n="@@siteAccess.suggest">They have shifts or punches at:</span>&ngsp;<strong>{{ names(missing(person)) }}</strong></p>
+            <button lzButton="primary" type="button" class="tall" [disabled]="saving === person.uid" (click)="accept(person)" i18n="@@siteAccess.accept">Give these sites</button>
+          </ng-container>
+          <ng-template #nothing><p class="muted" i18n="@@siteAccess.noSuggestion">Nothing to propose. Choose by hand if something is missing.</p></ng-template>
+        </ng-container>
+
+        <ng-container *ngIf="mode === 'manual'">
+          <div class="choices">
+            <mat-checkbox *ngFor="let site of sites" [checked]="picked[person.uid].has(site.id)" (change)="toggle(person, site.id, $event.checked)">{{ site.name }}</mat-checkbox>
+          </div>
+          <button lzButton="primary" type="button" class="tall" [disabled]="saving === person.uid || !changed(person)" (click)="savePicked(person)" i18n="@@common.save">Save</button>
+        </ng-container>
+      </section>
+    </ng-container>
+
+    <p class="muted" *ngIf="whole.length">
+      <span i18n="@@siteAccess.whole">See every site:</span>&ngsp;
+      <ng-container *ngFor="let person of whole; let last = last">{{ person.name }}{{ last ? '' : ', ' }}</ng-container>
+    </p>
+  </ng-container>
+</div>

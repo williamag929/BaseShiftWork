@@ -43,6 +43,9 @@ namespace ShiftWork.Api.Controllers
                 var personId = GetPersonId();
                 var contents = await _safety.GetContentsAsync(companyId, locationId, type, status);
                 var totalCount = contents.Count;
+                // Before paging, so the page and the total are of what may be seen.
+                var sites = HttpContext.SiteScope();
+                contents = contents.Where(c => sites.ReadsContent(c.LocationId)).ToList();
                 var paged = contents.Skip((page - 1) * pageSize).Take(pageSize);
 
                 return Ok(new PagedResultDto<SafetyContentDto>

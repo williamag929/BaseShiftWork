@@ -107,14 +107,14 @@ export class CostCodesComponent implements OnInit, OnDestroy {
 
   getLocationName(locationId: string | number | undefined | null): string {
     if (locationId === null || locationId === undefined || locationId === '') {
-      return 'All locations';
+      return $localize`:@@common.all_locations:All locations`;
     }
     const numericLocationId = typeof locationId === 'string' ? parseInt(locationId, 10) : locationId;
     if (isNaN(numericLocationId)) {
-      return 'All locations';
+      return $localize`:@@common.all_locations:All locations`;
     }
     const location = this.locations.find(l => l.locationId === numericLocationId);
-    return location?.name || 'All locations';
+    return location?.name || $localize`:@@common.all_locations:All locations`;
   }
 
   cancelEdit(): void {
@@ -152,10 +152,10 @@ export class CostCodesComponent implements OnInit, OnDestroy {
           if (index > -1) {
             this.costCodes[index] = result;
           }
-          this.toastr.success('Cost code updated successfully.');
+          this.toastr.success($localize`:@@cost_codes.saved:Cost code saved.`);
           this.cancelEdit();
         },
-        () => this.toastr.error('Failed to update cost code.')
+        () => this.toastr.error($localize`:@@cost_codes.save_failed:The cost code wasn't saved. Try again.`)
       );
     } else {
       const newCostCode = this.normalize({
@@ -166,9 +166,9 @@ export class CostCodesComponent implements OnInit, OnDestroy {
         (costCode) => {
           this.costCodes.push(costCode);
           this.cancelEdit();
-          this.toastr.success('Cost code created successfully.');
+          this.toastr.success($localize`:@@cost_codes.created:Cost code created.`);
         },
-        () => this.toastr.error('Failed to create cost code.')
+        () => this.toastr.error($localize`:@@cost_codes.create_failed:The cost code wasn't created. Try again.`)
       );
     }
   }

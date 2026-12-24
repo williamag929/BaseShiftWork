@@ -23,6 +23,7 @@ namespace ShiftWork.Api.Data
             "Hash", "SecurityStamp", "ConcurrencyStamp",
             "Uid", // a pending invitation keeps its token here
             "KeyHash", "CodeHash", "PrivateKey", "KioskAdminPasswordHash",
+            "ClientSecret", "AccessToken",
             "LastSeenAt", // a tablet touches it all day
         };
 
@@ -64,8 +65,8 @@ namespace ShiftWork.Api.Data
 
             foreach (var entry in entries)
             {
-                // AuditHistory itself would recurse; reminders are the system's own notes, not something a person did.
-                if (entry.Entity is AuditHistory or ClockReminder)
+                // AuditHistory itself would recurse; reminders and error reports are the system's own notes, not something a person did.
+                if (entry.Entity is AuditHistory or ClockReminder or ErrorReport or PendingDepartureNotice)
                     continue;
 
                 // Update LastUpdatedAt/LastUpdatedBy for specific entities (existing functionality)

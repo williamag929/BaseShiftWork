@@ -1,8 +1,10 @@
+import { TimePipe } from 'src/app/shared/times';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { AuthService } from 'src/app/core/services/auth.service';
 import { Company } from 'src/app/core/models/company.model';
-import { Subscription, timer } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { EMPTY, of, Subscription, timer } from 'rxjs';
+import { catchError, filter, map, switchMap, tap } from 'rxjs/operators';
+import { PermissionService } from 'src/app/core/services/permission.service';
 import { KioskService } from './core/services/kiosk.service';
 import { LocationService } from 'src/app/core/services/location.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -24,7 +26,7 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
   templateUrl: './kiosk.component.html',
   styleUrls: ['./kiosk.component.css'],
   standalone: true,
-  imports: [RouterOutlet, DatePipe, AnalogClockComponent, MatButtonModule, CommonModule]
+  imports: [TimePipe, RouterOutlet, DatePipe, AnalogClockComponent, MatButtonModule, CommonModule]
 })
 export class KioskComponent implements OnInit, OnDestroy {
   timeSubscription!: Subscription;
@@ -32,6 +34,9 @@ export class KioskComponent implements OnInit, OnDestroy {
   selectedLocation: Location | null = null;
   activeCompany$: Observable<any>;
   activeCompany: any;
+  /** This account cannot record other people's times, which is all this page does. */
+  blocked = false;
+  private entrance?: Subscription;
 
   constructor(
     private authService: AuthService,
@@ -39,7 +44,8 @@ export class KioskComponent implements OnInit, OnDestroy {
     private locationService: LocationService,
     private dialog: MatDialog,
     private readonly store: Store<AppState>,
-    private readonly theme: ThemeService
+    private readonly theme: ThemeService,
+    private readonly permissions: PermissionService
   ) {
     this.theme.showDefault();
     this.timeSubscription = new Subscription();
@@ -48,13 +54,18 @@ export class KioskComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-      this.activeCompany$.subscribe((company: { companyId: string }) => {
-        if (company) {
-          this.activeCompany = company;
-        }
-    });
-
-    this.kioskService.selectedLocation$.subscribe(location => {
+    this.entrance = this.activeCompany$.pipe(
+      filter(company => !!company),
+      tap(company => this.activeCompany = company),
+      // Permissions that cannot be read do not close the page: the server still decides at each punch.
+      switchMap(company => this.permissions.loadUserClaims(company.companyId).pipe(
+        map(claims => !claims.permissions.includes('shift-events.update')),
+        catchError(() => of(false)))),
+      switchMap(blocked => {
+        this.blocked = blocked;
+        return blocked ? EMPTY : this.kioskService.selectedLocation$;
+      })
+    ).subscribe(location => {
       this.selectedLocation = location;
       // Only show location dialog if no device location is assigned
       if (!location && this.activeCompany && !this.kioskService.hasDeviceLocation()) {
@@ -111,6 +122,7 @@ export class KioskComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.theme.showChosen();
+    this.entrance?.unsubscribe();
     if (this.timeSubscription) {
       this.timeSubscription.unsubscribe();
     }

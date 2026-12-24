@@ -62,7 +62,7 @@ public class ScheduleUpdateTrackingTests
         context.ScheduleShifts.Add(NewShift(5, "Before"));
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
-        var service = new ScheduleShiftService(context, NullLogger<ScheduleShiftService>.Instance, new ShiftNotices(TimeProvider.System));
+        var service = new ScheduleShiftService(context, NullLogger<ScheduleShiftService>.Instance, new ShiftNotices(TimeProvider.System), new PlannedShiftService(context, new CompanyTimeZoneService(context)));
 
         await service.Get(CompanyId, 5);
         var updated = await service.Update(NewShift(5, "After"));

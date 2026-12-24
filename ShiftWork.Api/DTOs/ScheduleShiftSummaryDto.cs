@@ -21,6 +21,8 @@ namespace ShiftWork.Api.DTOs
         public double OvertimeHours { get; set; }
         public bool BreakAutoDeducted { get; set; }
         public int ShiftCount { get; set; }
+        /// <summary>The day was also worked at a site the reader is not assigned to: they cannot approve or correct it.</summary>
+        public bool NeedsBothSites { get; set; }
 
         /// <summary>null, open, missing-clock-out, missing-clock-in or auto-clock-out.</summary>
         public string? Issue { get; set; }
@@ -30,6 +32,10 @@ namespace ShiftWork.Api.DTOs
         public string Status { get; set; } = "shifted";
         public int? ApprovedBy { get; set; }
         public DateTime? ApprovedAt { get; set; }
+        /// <summary>Approved by the person who worked it, because nobody else could.</summary>
+        public bool ApprovedByThemselves { get; set; }
+        /// <summary>Set on the viewer's own days: "another" must approve it, or "self" may.</summary>
+        public string? OwnApproval { get; set; }
 
         /// <summary>The day was approved, but its punches changed since, so it needs approval again.</summary>
         public bool ChangedAfterApproval { get; set; }

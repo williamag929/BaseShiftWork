@@ -1,3 +1,4 @@
+using ShiftWork.Api.Services;
 using System;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -43,13 +44,30 @@ namespace ShiftWork.Api.Data
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
             StampPinRules();
-            return base.SaveChanges(acceptAllChangesOnSuccess);
+            StampReturns();
+            ErasedPeople.ForgetAsync(this, sync: true).GetAwaiter().GetResult();
+            var access = SiteScopeCache.Touches(ChangeTracker);
+            var written = base.SaveChanges(acceptAllChangesOnSuccess);
+            if (access) SiteScopeCache.Changed();
+            return written;
         }
 
-        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {
             StampPinRules();
-            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            StampReturns();
+            await ErasedPeople.ForgetAsync(this, sync: false, cancellationToken);
+            var access = SiteScopeCache.Touches(ChangeTracker);
+            var written = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            if (access) SiteScopeCache.Changed();
+            return written;
+        }
+
+        private void StampReturns()
+        {
+            foreach (var person in ChangeTracker.Entries<Person>().Where(e => e.State == EntityState.Modified && e.Entity.ErasedAt != null))
+                if (person.Property(p => p.Status).OriginalValue == "Inactive" && person.Entity.Status != "Inactive")
+                    person.Entity.ReturnedAt ??= DateTime.UtcNow;
         }
 
         // Saved here, whoever changes them, because a tablet punch is judged by the rules at its tap.
@@ -61,9 +79,11 @@ namespace ShiftWork.Api.Data
                 if (!site.Property(l => l.RequirePin).OriginalValue && site.Entity.RequirePin) site.Entity.RequirePinSince = DateTime.UtcNow;
         }
         public DbSet<ReplacementRequest> ReplacementRequests { get; set; }
+        public DbSet<ShiftOffer> ShiftOffers { get; set; }
         public DbSet<TimeOffRequest> TimeOffRequests { get; set; }
         public DbSet<PTOLedger> PTOLedgers { get; set; }
         public DbSet<CompanySettings> CompanySettings { get; set; }
+        public DbSet<BreakRuleVersion> BreakRuleVersions { get; set; }
         public DbSet<DeviceToken> DeviceTokens { get; set; }
         public DbSet<ShiftSummaryApproval> ShiftSummaryApprovals { get; set; }
         public DbSet<ClockReminder> ClockReminders { get; set; }
@@ -72,6 +92,7 @@ namespace ShiftWork.Api.Data
         public DbSet<Permission> Permissions { get; set; }
         public DbSet<RolePermission> RolePermissions { get; set; }
         public DbSet<UserRole> UserRoles { get; set; }
+        public DbSet<UserLocationScope> UserLocationScopes { get; set; }
 
         // v2 Content & Communication
         public DbSet<Bulletin> Bulletins { get; set; }
@@ -84,6 +105,9 @@ namespace ShiftWork.Api.Data
         public DbSet<SafetyAcknowledgment> SafetyAcknowledgments { get; set; }
         public DbSet<Credential> Credentials { get; set; }
         public DbSet<StripeProcessedEvent> StripeProcessedEvents { get; set; }
+        public DbSet<ErrorReport> ErrorReports { get; set; }
+        public DbSet<PendingFileDeletion> PendingFileDeletions { get; set; }
+        public DbSet<PendingDepartureNotice> PendingDepartureNotices { get; set; }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
@@ -126,12 +150,15 @@ namespace ShiftWork.Api.Data
             modelBuilder.Entity<ScheduleShift>().ToTable("ScheduleShifts");
             // The sentinel keeps an explicit 0 ("take nothing off") from being replaced by the database default.
             modelBuilder.Entity<CompanySettings>().Property(s => s.AutoDeductBreakMinutes).HasDefaultValue(30).HasSentinel(30);
+            modelBuilder.Entity<BreakRuleVersion>().HasIndex(v => new { v.CompanyId, v.EffectiveFrom }).IsUnique();
+            modelBuilder.Entity<BreakRuleVersion>().Property(v => v.MinHours).HasColumnType("numeric(4,2)");
             modelBuilder.Entity<CompanySettings>().Property(s => s.ClockReminderMinutes).HasDefaultValue(10).HasSentinel(10);
             modelBuilder.Entity<TaskShift>().ToTable("TaskShifts");
             modelBuilder.Entity<Crew>().ToTable("Crews");
             modelBuilder.Entity<CompanyUser>().ToTable("CompanyUsers");
             modelBuilder.Entity<KioskQuestion>().ToTable("KioskQuestions");
             modelBuilder.Entity<KioskAnswer>().ToTable("KioskAnswers");
+            modelBuilder.Entity<KioskAnswer>().HasIndex(a => a.ShiftEventId);
             modelBuilder.Entity<KioskDevice>(e =>
             {
                 e.ToTable("KioskDevices");
@@ -191,6 +218,22 @@ namespace ShiftWork.Api.Data
 
             modelBuilder.Entity<UserRole>()
                 .HasIndex(ur => new { ur.CompanyId, ur.CompanyUserId });
+
+            // Who is seen at a site-limited member's sites, and where they have worked.
+            // Declared so that the composites below do not replace it.
+            modelBuilder.Entity<Schedule>().HasIndex(s => s.CompanyId);
+            modelBuilder.Entity<Schedule>().HasIndex(s => new { s.CompanyId, s.LocationId, s.EndDate });
+            modelBuilder.Entity<Schedule>().HasIndex(s => new { s.CompanyId, s.PersonId });
+            modelBuilder.Entity<ScheduleShift>().HasIndex(s => new { s.CompanyId, s.LocationId, s.EndDate });
+            modelBuilder.Entity<ShiftEvent>().HasIndex(e => new { e.CompanyId, e.LocationId, e.EventDate });
+
+            modelBuilder.Entity<UserLocationScope>(e =>
+            {
+                e.ToTable("UserLocationScopes");
+                e.HasIndex(s => new { s.CompanyId, s.CompanyUserId, s.LocationId }).IsUnique();
+                e.HasOne<CompanyUser>().WithMany().HasForeignKey(s => s.CompanyUserId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne<Location>().WithMany().HasForeignKey(s => s.LocationId).OnDelete(DeleteBehavior.Cascade);
+            });
 
             // Analytics read paths scan by company + date; these indexes keep aggregation fast.
             modelBuilder.Entity<ShiftEvent>()
@@ -296,6 +339,29 @@ namespace ShiftWork.Api.Data
 
             modelBuilder.Entity<ReplacementRequest>()
                 .ToTable("ReplacementRequests");
+
+            modelBuilder.Entity<ErrorReport>(e =>
+            {
+                e.ToTable("ErrorReports");
+                e.HasIndex(r => new { r.Fingerprint, r.AppVersion }).IsUnique();
+                e.HasIndex(r => r.FirstSeen);
+                e.HasIndex(r => r.LastSeen);
+            });
+            modelBuilder.Entity<PendingFileDeletion>(e =>
+            {
+                e.ToTable("PendingFileDeletions");
+                e.HasIndex(f => f.NextAttemptAt);
+            });
+
+            modelBuilder.Entity<PendingDepartureNotice>(e => e.ToTable("PendingDepartureNotices"));
+
+            modelBuilder.Entity<ShiftOffer>(e =>
+            {
+                e.ToTable("ShiftOffers");
+                e.HasIndex(o => new { o.RequestId, o.PersonId }).IsUnique();
+                e.HasIndex(o => new { o.CompanyId, o.PersonId });
+                e.HasOne<ReplacementRequest>().WithMany().HasForeignKey(o => o.RequestId).OnDelete(DeleteBehavior.Cascade);
+            });
 
             modelBuilder.Entity<TimeOffRequest>()
                 .ToTable("TimeOffRequests")

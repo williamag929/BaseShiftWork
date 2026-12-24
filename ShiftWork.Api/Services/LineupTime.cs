@@ -1,21 +1,34 @@
 using System;
+using System.Collections.Generic;
 
 namespace ShiftWork.Api.Services
 {
     public static class LineupTime
     {
-        public static TimeZoneInfo Resolve(string? id)
+        // Old names that phones still give. A server without the old zone data (tzdata-legacy) has only the new ones.
+        private static readonly Dictionary<string, string> Renamed = new()
         {
-            if (string.IsNullOrWhiteSpace(id)) return TimeZoneInfo.Utc;
-            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
-            catch (TimeZoneNotFoundException) { return TimeZoneInfo.Utc; }
-            catch (InvalidTimeZoneException) { return TimeZoneInfo.Utc; }
-        }
+            ["Africa/Asmera"] = "Africa/Asmara", ["America/Buenos_Aires"] = "America/Argentina/Buenos_Aires",
+            ["America/Catamarca"] = "America/Argentina/Catamarca", ["America/Cordoba"] = "America/Argentina/Cordoba",
+            ["America/Godthab"] = "America/Nuuk", ["America/Indianapolis"] = "America/Indiana/Indianapolis",
+            ["America/Jujuy"] = "America/Argentina/Jujuy", ["America/Louisville"] = "America/Kentucky/Louisville",
+            ["America/Mendoza"] = "America/Argentina/Mendoza", ["Asia/Calcutta"] = "Asia/Kolkata", ["Asia/Katmandu"] = "Asia/Kathmandu",
+            ["Asia/Rangoon"] = "Asia/Yangon", ["Asia/Saigon"] = "Asia/Ho_Chi_Minh", ["Atlantic/Faeroe"] = "Atlantic/Faroe",
+            ["Europe/Kiev"] = "Europe/Kyiv", ["Pacific/Enderbury"] = "Pacific/Kanton", ["Pacific/Ponape"] = "Pacific/Pohnpei",
+            ["Pacific/Truk"] = "Pacific/Chuuk",
+        };
+
+        public static TimeZoneInfo Resolve(string? id) => TryResolve(id, out var tz) ? tz : TimeZoneInfo.Utc;
 
         public static bool TryResolve(string? id, out TimeZoneInfo tz)
         {
             tz = TimeZoneInfo.Utc;
             if (string.IsNullOrWhiteSpace(id)) return false;
+            return Find(id, ref tz) || (Renamed.TryGetValue(id, out var current) && Find(current, ref tz));
+        }
+
+        private static bool Find(string id, ref TimeZoneInfo tz)
+        {
             try { tz = TimeZoneInfo.FindSystemTimeZoneById(id); return true; }
             catch (TimeZoneNotFoundException) { return false; }
             catch (InvalidTimeZoneException) { return false; }

@@ -98,7 +98,10 @@ public class ClockInOutIntegrationTests : IDisposable
     private ShiftEventsController MobileController(int? callerPersonId = null)
     {
         var claims = callerPersonId.HasValue ? new[] { new Claim("personId", callerPersonId.Value.ToString()) } : Array.Empty<Claim>();
-        return new ShiftEventsController(_shiftEvents, NullLogger<ShiftEventsController>.Instance, _mapper)
+        var admin = new Mock<IPunchCallerService>();
+        admin.Setup(c => c.ResolveAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<string>())).ReturnsAsync(new PunchCaller(null, MayCorrect: true));
+        return new ShiftEventsController(_shiftEvents, NullLogger<ShiftEventsController>.Instance, _mapper,
+            callerPersonId.HasValue ? new PunchCallerService(_context) : admin.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -145,7 +148,7 @@ public class ClockInOutIntegrationTests : IDisposable
     [Fact]
     public async Task Mobile_ClockInThenClockOut_StoresBothEvents_AndTogglesStatus()
     {
-        var shiftStart = DateTime.UtcNow.Date.AddHours(9); // fixed time of day: never crosses midnight
+        var shiftStart = DateTime.UtcNow.Date.AddDays(-1).AddHours(9); // a fixed time of day, already past: the app can't punch ahead
         AddTodayShift(AnaId, CoA, OpenSiteA, shiftStart);
         await _context.SaveChangesAsync();
         var api = MobileController(callerPersonId: AnaId);

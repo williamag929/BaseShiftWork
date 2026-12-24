@@ -23,7 +23,7 @@
         </h3>
         <div class="result-count" *ngIf="!loading">
           <i class="fa fa-users"></i>
-          {{ filteredPeople.length }} employee(s) found
+          <ng-container i18n="@@people_management.found">{filteredPeople.length, plural, =1 {1 employee found} other {{{ filteredPeople.length }} employees found}}</ng-container>
         </div>
       </div>
       <div class="card-body">
@@ -73,7 +73,7 @@
               <h4 class="person-name">{{ person.name }}</h4>
               <p class="person-id">
                 <i class="fa fa-id-badge"></i>
-                ID: {{ person.personId }}
+                <ng-container i18n="@@people_management.id">ID: {{ person.personId // i18n(ph="id") }}</ng-container>
               </p>
             </div>
           </div>
@@ -103,7 +103,7 @@
           <div class="info-row" *ngIf="!person.email && !person.phoneNumber">
             <span class="info-label">
               <i class="fa fa-info-circle"></i>
-              Contact Info
+              <ng-container i18n="@@people_management.contact_info">Contact Info</ng-container>
             </span>
             <span class="info-value no-data" i18n="@@people_mgmt.no_contact">No contact information available</span>
           </div>
@@ -121,7 +121,7 @@
         <span class="page-number">{{ page }}</span>
         <span class="page-divider">/</span>
         <span class="page-total">{{ totalPages }}</span>
-        <span class="total-count">({{ filteredPeople.length }} total)</span>
+        <span class="total-count"><ng-container i18n="@@people_management.total">({{ filteredPeople.length // i18n(ph="count") }} total)</ng-container></span>
       </div>
       <button class="pagination-btn" (click)="nextPage()" [disabled]="page === totalPages">
         <ng-container i18n="@@people_mgmt.next_btn">Next</ng-container>

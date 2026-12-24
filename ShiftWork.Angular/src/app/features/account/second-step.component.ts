@@ -1,5 +1,7 @@
+import { Observable } from 'rxjs';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { HttpClient } from '@angular/common/http';
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import qrcode from 'qrcode-generator';
@@ -21,6 +23,7 @@ import { SignOutComponent } from './sign-out.component';
   styleUrls: ['./account.css'],
 })
 export class SecondStepComponent implements OnInit {
+  private readonly confirms = inject(ConfirmService);
   /** They came from a page that needs it, and go back there. */
   next: string | null = null;
   password = '';
@@ -96,8 +99,13 @@ export class SecondStepComponent implements OnInit {
   }
 
   /** The codes are shown once. */
-  canLeave(): boolean {
-    return !this.codes || window.confirm($localize`:@@account.codes.leave:You won't see these codes again. Leave without saving them?`);
+  canLeave(): boolean | Observable<boolean> {
+    return !this.codes || this.confirms.ask({
+      message: $localize`:@@account.codes.leave:You won't see these codes again. Leave without saving them?`,
+      confirm: $localize`:@@account.codes.leave_yes:Leave without saving`,
+      cancel: $localize`:@@account.codes.stay:Stay`,
+      danger: true,
+    });
   }
 
   @HostListener('window:beforeunload', ['$event'])

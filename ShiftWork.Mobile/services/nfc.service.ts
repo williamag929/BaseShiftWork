@@ -1,4 +1,4 @@
-import NfcManager, { Ndef, NfcTech } from 'react-native-nfc-manager';
+import NfcManager, { Ndef, NfcTech, NfcError } from 'react-native-nfc-manager';
 import { parseTagKey } from '@/utils/nfcTag';
 
 export type NfcAvailability = 'ready' | 'disabled' | 'unsupported';
@@ -51,6 +51,11 @@ export const nfcService = {
     } finally {
       await endSession();
     }
+  },
+
+  /** Whether a write ended because the person closed it, which is not a failure. */
+  cancelled(error: unknown): boolean {
+    return !!NfcError?.UserCancel && error instanceof NfcError.UserCancel;
   },
 
   cancel(): Promise<void> {

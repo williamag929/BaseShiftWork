@@ -1,7 +1,7 @@
 export interface KioskQuestion {
-    kioskQuestionId: number;
+    questionId: number;
     questionText: string;
-    companyId: number;
+    companyId: string;
     isActive: boolean;
     questionType: 'text' | 'yes_no' | 'multiple_choice';
     options?: string[];

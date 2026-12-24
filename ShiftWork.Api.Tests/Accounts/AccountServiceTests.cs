@@ -45,13 +45,52 @@ public class AccountServiceTests : IDisposable
         Assert.Equal("password_required", Code(await _w.Accounts.VerifyEmailAsync(token, null)));
         Assert.Equal("too_common", Code(await _w.Accounts.VerifyEmailAsync(token, "password123")));
         Assert.Equal(204, (await _w.Accounts.VerifyEmailAsync(token, Password)).Status);
-        Assert.Equal(404, (await _w.Accounts.VerifyEmailAsync(token, Password)).Status);
+        // The reply to the first time can be lost: whoever holds the link is told to sign in.
+        Assert.Equal("already_confirmed", Code(await _w.Accounts.VerifyEmailAsync(token, Password)));
+        Assert.Equal("already_confirmed", Code(await _w.Accounts.VerifyEmailAsync(token, null)));
+        Assert.Equal(404, (await _w.Accounts.VerifyEmailAsync("not-the-token", null)).Status);
 
         await _w.SignIn("olga@x.com");
         var me = (MeDto)(await _w.Accounts.MeAsync(Row("olga@x.com").Id)).Body!;
         Assert.Equal(("Acme", "Admin"), (me.Companies.Single().Name, me.Companies.Single().Roles.Single()));
         Assert.True(me.EmailVerified);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreatedFromThePhone_TheOwnerCanClockIn_AndTheCompanyStartsStrict(bool fromPhone)
+    {
+        await _w.Accounts.SignUpAsync(SignUp("olga@x.com") with { OwnerIsEmployee = fromPhone });
+        Assert.Equal(204, (await _w.Accounts.VerifyEmailAsync(_w.Mail.Last("verify").Token, Password)).Status);
+
+        var me = (MeDto)(await _w.Accounts.MeAsync(Row("olga@x.com").Id)).Body!;
+        var company = me.Companies.Single().CompanyId;
+        // The web stays as it was: no employee record unless the phone asked.
+        Assert.Equal(fromPhone, me.Companies.Single().PersonId != null);
+        if (fromPhone)
+        {
+            var person = _w.Db.Persons.AsNoTracking().Single(p => p.CompanyId == company);
+            Assert.Equal(("Olga", "olga@x.com", "Active", false), (person.Name, person.Email, person.Status, person.IsSandbox));
+            Assert.Equal(person.PersonId, _w.Db.CompanyUserProfiles.AsNoTracking().Single(p => p.CompanyId == company).PersonId);
+        }
+        Assert.True(me.SecondStepRequired);
+        Assert.True(_w.Db.CompanySettings.AsNoTracking().Single(c => c.CompanyId == company).KioskRequireDeviceKey);
+    }
+
+    [Fact]
+    public async Task SignUp_AnOldZoneName_IsKeptAsOneTheServerHas()
+    {
+        Assert.Equal(202, (await _w.Accounts.SignUpAsync(SignUp("olga@x.com") with { TimeZone = "Asia/Calcutta" })).Status);
+        Assert.Equal(204, (await _w.Accounts.VerifyEmailAsync(_w.Mail.Last("verify").Token, Password)).Status);
+
+        var kept = _w.Db.Companies.Single(c => c.Email == "hello@acme.test").TimeZone;
+        Assert.Equal(TimeSpan.FromMinutes(330), TimeZoneInfo.FindSystemTimeZoneById(kept!).BaseUtcOffset);
+    }
+
+    [Fact]
+    public async Task SignUp_ATimeZoneNobodyKnows_IsRefused() =>
+        Assert.Equal("invalid_time_zone", Code(await _w.Accounts.SignUpAsync(SignUp("olga@x.com") with { TimeZone = "Mars/Olympus" })));
 
     [Theory]
     [InlineData("not-an-email", "hello@acme.test", 400)]

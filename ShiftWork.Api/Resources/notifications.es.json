@@ -23,6 +23,10 @@
     "title": "Ausencia no aprobada",
     "body": "Tu ausencia del {{start}} al {{end}} no fue aprobada"
   },
+  "time_off_undone": {
+    "title": "Tu ausencia ya no está aprobada",
+    "body": "Se deshizo la aprobación de tu ausencia del {{start}} al {{end}}"
+  },
   "bulletin_posted": {
     "title": "{{title}}",
     "body": "Nuevo boletín de {{type}} publicado"
@@ -65,6 +69,26 @@
   },
   "shift_open": {
     "title": "Turno disponible",
-    "body": "Hay un turno por cubrir el {{date}}. Si puedes tomarlo, avisa a tu encargado"
+    "body": "Hay un turno por cubrir el {{date}}. Abre Loqzen para aceptarlo o avisa a tu encargado"
+  },
+  "shift_offer_email": {
+    "title": "Turno disponible {{date}}",
+    "body": "Hay un turno por cubrir el {{date}}, hasta las {{end}}. Abre la app de Loqzen para aceptarlo."
+  },
+  "shift_offer_accepted": {
+    "title": "Turno aceptado",
+    "body": "{{name}} tomó el turno del {{date}}"
+  },
+  "shift_offer_needs_manager": {
+    "title": "Un sí necesita tu confirmación",
+    "body": "{{name}} quiere el turno del {{date}}. Confírmalo en Loqzen"
+  },
+  "shift_offer_all_declined": {
+    "title": "Nadie puede tomar el turno",
+    "body": "Todos a quienes preguntaste dijeron que no al turno del {{date}}"
+  },
+  "person_left": {
+    "title": "Alguien se fue",
+    "body": "{{name}} borró su cuenta y ahora está inactivo. Revisa sus próximos turnos."
   }
 }

@@ -33,15 +33,15 @@ describe('DashboardComponent shell', () => {
   let procore: jasmine.SpyObj<ProcoreService>;
   let perm: jasmine.SpyObj<PermissionService>;
 
-  async function setup(opts: { can?: (k: string) => boolean; connection?: any; shiftStatus?: string; claims?: any } = {}) {
+  async function setup(opts: { limited?: boolean; refresh?: jasmine.Spy; can?: (k: string) => boolean; connection?: any; shiftStatus?: string; claims?: any } = {}) {
     localStorage.removeItem('lz.nav.collapsed');
     procore = jasmine.createSpyObj('ProcoreService', ['getConnection']);
     procore.getConnection.and.returnValue(of(opts.connection ?? null));
     const claims$ = new BehaviorSubject<any>(null);
-    perm = jasmine.createSpyObj('PermissionService', ['hasPermission', 'loadUserClaims', 'clearClaims'], { permissions$: claims$ });
+    perm = jasmine.createSpyObj('PermissionService', ['hasPermission', 'loadUserClaims', 'clearClaims'], { permissions$: claims$, limited: !!opts.limited });
     perm.hasPermission.and.callFake(opts.can ?? (() => true));
     perm.loadUserClaims.and.callFake(() => { claims$.next({ permissions: [] }); return opts.claims ?? of({} as any); });
-    const billing = { refresh: () => {}, summary$: new BehaviorSubject(null) };
+    const billing = { refresh: opts.refresh ?? (() => {}), summary$: new BehaviorSubject(null) };
     const tour = jasmine.createSpyObj('TourService', ['startTour', 'shouldAutoStart'], { active$: of(false), stepIndex$: of(0), currentStep: null });
     tour.shouldAutoStart.and.returnValue(false);
     await TestBed.configureTestingModule({
@@ -88,6 +88,22 @@ describe('DashboardComponent shell', () => {
     TestBed.inject(MockStore).refreshState();
     expect(perm.clearClaims).toHaveBeenCalled();
     expect(perm.loadUserClaims.calls.mostRecent().args).toEqual(['co-2']);
+  });
+
+  it('neither offers nor asks for what a member limited to some sites is refused', async () => {
+    const refresh = jasmine.createSpy('refresh');
+    await setup({ limited: true, refresh });
+
+    expect(refresh).not.toHaveBeenCalled();
+    expect(procore.getConnection).not.toHaveBeenCalled();
+    const links = Array.from(el().querySelectorAll('mat-sidenav a')).map(a => a.getAttribute('href'));
+    ['/dashboard/procore', '/dashboard/people-management'].forEach(path => expect(links).not.toContain(path));
+    expect(links).toContain('/dashboard/crews');
+    (el().querySelector('button[aria-label="Account menu"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const menu = Array.from(document.querySelectorAll('.mat-mdc-menu-panel a')).map(a => a.getAttribute('href'));
+    expect(menu).toContain('/account');
+    ['/dashboard/company-settings', '/dashboard/billing'].forEach(path => expect(menu).not.toContain(path));
   });
 
   it('keeps working when the permissions fail to load', async () => {

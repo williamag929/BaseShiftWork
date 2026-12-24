@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ShiftWork.Api.Controllers;
+using ShiftWork.Api.DTOs;
 using Xunit;
 
 namespace ShiftWork.Api.Tests.Authorization;
@@ -24,10 +25,13 @@ public class EndpointExposureTests
         "AccountController.SignInCode",
         "AccountController.SignUp",
         "AccountController.VerifyEmail",
+        "AppVersionsController.Get",
         "AuthController.AcceptInvite",
         "AuthController.GetUser",
         "AuthController.Login",
         "AuthController.VerifyPin",
+        // A crash can happen before anybody has signed in.
+        "ErrorReportsController.Report",
         "KioskController.AcknowledgeSafety",
         "KioskController.Activate",
         "KioskController.ClockFromKiosk",
@@ -82,6 +86,15 @@ public class EndpointExposureTests
     [InlineData(typeof(PeopleController), "LinkUserToPerson", "people.create")]
     [InlineData(typeof(PeopleController), "RegisterUser", "people.create")]
     [InlineData(typeof(ScheduleShiftsController), "GetReplacementCandidatesByWindow", "schedule-shifts.read")]
+    [InlineData(typeof(TimeOffRequestsController), "UndoTimeOffRequest", "timeoff-requests.approve")]
+    [InlineData(typeof(TimeOffRequestsController), "CancelTimeOffRequest", "timeoff-requests.cancel")]
+    [InlineData(typeof(ShiftOffersController), "Mine", "shift-offers.respond")]
+    [InlineData(typeof(ShiftOffersController), "Accept", "shift-offers.respond")]
+    [InlineData(typeof(ShiftOffersController), "Decline", "shift-offers.respond")]
+    [InlineData(typeof(ReplacementRequestsController), "GetShiftOffers", "replacement-requests.answers")]
+    [InlineData(typeof(ReplacementRequestsController), "GetWaitingOffers", "replacement-requests.answers")]
+    [InlineData(typeof(PayrollExportController), "Preview", "schedule-shift-summaries.read")]
+    [InlineData(typeof(PayrollExportController), "Download", "schedule-shift-summaries.read")]
     public void FormerlyOpenEndpoints_RequireTheirPermission(Type controller, string action, string policy)
     {
         var method = controller.GetMethods().Single(m => m.Name == action);
@@ -93,11 +106,29 @@ public class EndpointExposureTests
     [InlineData(typeof(CompanyController), "GetMyCompanies")]
     [InlineData(typeof(AuthController), "GetCurrentUser")]
     [InlineData(typeof(PeopleController), "CompleteInvite")]
+    [InlineData(typeof(MyHoursController), "Get")]
+    [InlineData(typeof(MyProfileController), "Get")]
+    [InlineData(typeof(MyProfileController), "Patch")]
     public void FormerlyOpenEndpoints_RequireASession(Type controller, string action)
     {
         var method = controller.GetMethods().Single(m => m.Name == action);
         Assert.True(method.IsDefined(typeof(AuthorizeAttribute), true));
         Assert.False(method.IsDefined(typeof(AllowAnonymousAttribute), true));
+    }
+
+    [Fact]
+    public void OnesOwnHours_NeverTakeAPersonFromTheCaller()
+    {
+        var action = typeof(MyHoursController).GetMethod("Get")!;
+        Assert.Equal(new[] { "companyId" }, action.GetParameters().Select(p => p.Name).ToArray());
+    }
+
+    [Fact]
+    public void OnesOwnRecord_NeverTakesAPersonOrAnEmailFromTheCaller()
+    {
+        var patch = typeof(MyProfileController).GetMethod("Patch")!;
+        Assert.Equal(new[] { "companyId", "changes" }, patch.GetParameters().Select(p => p.Name).ToArray());
+        Assert.Equal(new[] { "Name", "PhoneNumber", "PreferredLanguage", "PhotoUrl" }, typeof(MyProfileChangesDto).GetProperties().Select(p => p.Name).ToArray());
     }
 
     [Fact]

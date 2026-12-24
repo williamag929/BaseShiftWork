@@ -1,12 +1,13 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideMockStore } from '@ngrx/store/testing';
 import { ToastrService } from 'ngx-toastr';
-import { Observable, Subject, of } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { People } from 'src/app/core/models/people.model';
-import { PeopleService } from 'src/app/core/services/people.service';
+import { DuplicatePersonError, EmployeeNumberError, PeopleService } from 'src/app/core/services/people.service';
 import { InviteService } from 'src/app/core/services/invite.service';
 import { RoleService } from 'src/app/core/services/role.service';
 import { PlanLimitPromptService } from 'src/app/core/services/plan-limit-prompt.service';
@@ -14,6 +15,7 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { MatIconModule } from '@angular/material/icon';
 import { LzButtonDirective, LzPageHeaderComponent, LzStatusChipComponent } from 'src/app/shared/ui';
 import { PeopleComponent } from './people.component';
+import { PermissionService } from 'src/app/core/services/permission.service';
 
 describe('PeopleComponent (Loqzen design system)', () => {
   let fixture: ComponentFixture<PeopleComponent>;
@@ -30,8 +32,10 @@ describe('PeopleComponent (Loqzen design system)', () => {
   });
 
   let peopleService: { getPeople: jasmine.Spy };
+  let getRoles: jasmine.Spy;
 
-  async function setup(people: People[], invite: { getInviteStatus: (...a: any[]) => any } = { getInviteStatus: () => of({ status: 'None' }) }) {
+  async function setup(people: People[], invite: { getInviteStatus: (...a: any[]) => any } = { getInviteStatus: () => of({ status: 'None' }) }, limited = false) {
+    getRoles = jasmine.createSpy('getRoles').and.returnValue(of([]));
     peopleService = { getPeople: jasmine.createSpy('getPeople').and.returnValue(of(people)) };
     await TestBed.configureTestingModule({
       declarations: [PeopleComponent],
@@ -41,7 +45,8 @@ describe('PeopleComponent (Loqzen design system)', () => {
         provideNoopAnimations(),
         provideMockStore({ selectors: [{ selector: selectActiveCompany, value: company }] }),
         { provide: PeopleService, useValue: peopleService },
-        { provide: RoleService, useValue: { getRoles: () => of([]) } },
+        { provide: RoleService, useValue: { getRoles } },
+        { provide: PermissionService, useValue: { limited, permissions$: of({}), hasPermission: () => true } },
         { provide: InviteService, useValue: invite },
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'error', 'warning']) },
         { provide: PlanLimitPromptService, useValue: { handle: () => false } },
@@ -54,6 +59,26 @@ describe('PeopleComponent (Loqzen design system)', () => {
   }
 
   const el = () => fixture.nativeElement as HTMLElement;
+
+  it('offers a member limited to some sites only the list', async () => {
+    await setup([person()], undefined, true);
+
+    expect(el().querySelectorAll('tbody tr').length).toBe(1);
+    expect(el().querySelectorAll('tbody button').length).toBe(0);
+    expect(el().querySelector('form')).toBeNull();
+    expect(el().querySelectorAll('[variant="primary"]').length).toBe(0);
+    expect(getRoles).not.toHaveBeenCalled();
+  });
+
+  it('tells a member limited to some sites what to do about somebody new', async () => {
+    await setup([person()], undefined, true);
+    expect(el().textContent).toContain('Somebody new? Ask the office to give them their first shift here.');
+  });
+
+  it('says nothing about somebody new to who sees every site', async () => {
+    await setup([person()]);
+    expect(el().textContent).not.toContain('Somebody new?');
+  });
 
   it('uses lz-page-header titled People with one primary action', async () => {
     await setup([person()]);
@@ -167,5 +192,69 @@ describe('PeopleComponent (Loqzen design system)', () => {
     expect(maxInFlight).toBe(6);
     expect(getInviteStatus).toHaveBeenCalledTimes(10);
     expect(fixture.componentInstance.getInviteStatus(10)?.status).toBe('Pending');
+  });
+
+  describe('adding somebody who is already there', () => {
+    const add = async (field: 'email' | 'phone') => {
+      await setup([person({ name: 'Rosa', phoneNumber: '+1 (305) 555-0100' })]);
+      const component = fixture.componentInstance;
+      const create = jasmine.createSpy('createPerson').and.returnValues(throwError(() => new DuplicatePersonError(field)), of(person({ personId: 2 })));
+      (peopleService as any).createPerson = create;
+      component.selectedPerson = null;
+      component.personForm.patchValue({ name: 'Luis', email: 'luis@example.com', phoneNumber: '305 555 0100', address: '1 Main', city: 'Miami', state: 'FL' });
+      component.savePerson();
+      return create;
+    };
+    const toastr = () => TestBed.inject(ToastrService) as jasmine.SpyObj<ToastrService>;
+
+    it('refuses a taken email with its own message', async () => {
+      const create = await add('email');
+      expect(toastr().error).toHaveBeenCalledWith('There is already a person with that email.');
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it('says when the person with that email is inactive', async () => {
+      await setup([]);
+      const component = fixture.componentInstance;
+      (peopleService as any).createPerson = () => throwError(() => new DuplicatePersonError('email', true));
+      component.selectedPerson = null;
+      component.personForm.patchValue({ name: 'Luis', email: 'luis@example.com', address: '1 Main', city: 'Miami', state: 'FL' });
+      component.savePerson();
+      expect(toastr().error).toHaveBeenCalledWith('An inactive person has that email. Reactivate them instead.');
+    });
+
+    it('asks about a shared phone, naming who has it, and adds anyway when accepted', async () => {
+      const ask = spyOn(ConfirmService.prototype, 'ask').and.returnValue(of(true));
+      const create = await add('phone');
+      expect(ask).toHaveBeenCalledWith(jasmine.objectContaining({ message: 'Rosa already has that phone. Add this person anyway?' }));
+      expect(create.calls.mostRecent().args[2]).toBeTrue();
+    });
+
+    it('adds nothing when the question is refused', async () => {
+      spyOn(ConfirmService.prototype, 'ask').and.returnValue(of(false));
+      const create = await add('phone');
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('has a field for the number payroll knows the person by', async () => {
+    await setup([person()]);
+    expect(el().querySelector('input[formControlName="employeeNumber"]')).not.toBeNull();
+  });
+
+  it('says why an employee number was refused', async () => {
+    await setup([person()]);
+    const toastr = TestBed.inject(ToastrService) as jasmine.SpyObj<ToastrService>;
+    const component = fixture.componentInstance as any;
+
+    component.explain(new EmployeeNumberError('taken'));
+    component.explain(new EmployeeNumberError('invalid'));
+    component.explain(new EmployeeNumberError('taken', true));
+
+    expect(toastr.error.calls.allArgs().map(a => a[0])).toEqual([
+      'Somebody else in the company has that employee number.',
+      'An employee number has up to 32 characters and cannot start with =, +, - or @.',
+      'An inactive person has that employee number. Reactivate them, or use another number.',
+    ]);
   });
 });

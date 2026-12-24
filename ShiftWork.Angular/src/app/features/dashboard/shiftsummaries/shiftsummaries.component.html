@@ -117,7 +117,11 @@
         <i class="fa fa-plus"></i>
         <ng-container i18n="@@shift_summaries.add_hours">Add hours</ng-container>
       </button>
-      <div class="toggle-group" style="margin-left:auto; gap: 0.5rem; align-items:center; display:flex;">
+      <button type="button" class="export-btn payroll-btn" style="margin-left:auto;" (click)="openPayroll()">
+        <i class="fa fa-money" aria-hidden="true"></i>
+        <ng-container i18n="@@payroll.title">Export for payroll</ng-container>
+      </button>
+      <div class="toggle-group" style="gap: 0.5rem; align-items:center; display:flex;">
         <label style="display:flex; align-items:center; gap:0.5rem; padding:0 0.5rem;">
           <input type="checkbox" [(ngModel)]="exportApprovedOnly" [ngModelOptions]="{standalone: true}">
           <ng-container i18n="@@shift_summaries.export_approved">Export approved only</ng-container>
@@ -131,21 +135,20 @@
 
     <div *ngIf="actionError" class="action-error" role="alert" [ngSwitch]="actionError">
       <ng-container *ngSwitchCase="'unfinished'" i18n="@@shift_summaries.error_unfinished">Finish the clock-in and clock-out first.</ng-container>
+      <ng-container *ngSwitchCase="'own'" i18n="@@own_hours.refused">Someone else has to approve your own hours.</ng-container>
       <ng-container *ngSwitchDefault i18n="@@shift_summaries.error_save">The status wasn't saved. Try again.</ng-container>
     </div>
+
+    <p *ngIf="ownLeftOut" class="action-error" role="status" i18n="@@own_hours.left_out">Your own days left out: {{ ownLeftOut }}. Someone else has to approve them.</p>
 
     <div *ngIf="shiftsList.length > 0" class="summary-table-wrapper totals">
       <div class="totals-head">
         <h3 class="card-title" i18n="@@shift_summaries.totals_title">Hours by person</h3>
         <p class="rule" *ngIf="payPeriods as p">
-          <ng-container *ngIf="p.weeklyLimitHours > 0" i18n="@@shift_summaries.rule_week">Overtime after {{ p.weeklyLimitHours }} h a week.</ng-container>
-          <ng-container *ngIf="p.dailyLimitHours > 0" i18n="@@shift_summaries.rule_day"> Overtime after {{ p.dailyLimitHours }} h a day.</ng-container>
+          <ng-container *ngIf="p.weeklyLimitHours > 0" i18n="@@shift_summaries.rule_week">Overtime after {{ p.weeklyLimitHours | number:'1.0-2' }} h a week.</ng-container>
+          <ng-container *ngIf="p.dailyLimitHours > 0" i18n="@@shift_summaries.rule_day"> Overtime after {{ p.dailyLimitHours | number:'1.0-2' }} h a day.</ng-container>
           <ng-container *ngIf="!(p.weeklyLimitHours > 0) && !(p.dailyLimitHours > 0)" i18n="@@shift_summaries.rule_none">No overtime limit is set.</ng-container>
         </p>
-        <button type="button" class="export-btn" (click)="exportTotals()">
-          <i class="fa fa-download"></i>
-          <ng-container i18n="@@shift_summaries.export_totals">Export totals</ng-container>
-        </button>
       </div>
       <table class="summary-table">
         <thead>
@@ -160,9 +163,9 @@
         <tbody>
           <tr *ngFor="let t of totalsOf(shiftsList)">
             <td>{{ t.personName }}</td>
-            <td class="num">{{ t.regular | number:'1.2-2' }}</td>
-            <td class="num" [class.overtime]="t.overtime > 0">{{ t.overtime | number:'1.2-2' }}</td>
-            <td class="num">{{ t.total | number:'1.2-2' }}</td>
+            <td class="num">{{ t.regular | number:'1.0-2' }}</td>
+            <td class="num" [class.overtime]="t.overtime > 0">{{ t.overtime | number:'1.0-2' }}</td>
+            <td class="num">{{ t.total | number:'1.0-2' }}</td>
             <td class="num">{{ t.toReview }}</td>
           </tr>
         </tbody>
@@ -196,7 +199,7 @@
           <div class="person-section">
             <div class="person-avatar">{{ (shift.personName || '?') | slice:0:2 }}</div>
             <div class="person-info">
-              <h4 class="person-name">{{ shift.personName || 'Unknown' }}</h4>
+              <h4 class="person-name">{{ shift.personName || unknownName }}</h4>
               <p class="shift-day">
                 <i class="fa fa-calendar-o"></i>
                 {{ shift.day | date:'fullDate':'UTC' }}
@@ -207,9 +210,9 @@
           <div class="time-range">
             <i class="fa fa-clock"></i>
             <span>
-              <ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | date:'shortTime' }}</ng-container>
+              <ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | lzTime }}</ng-container>
               –
-              <ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | date:'shortTime' }}</ng-container>
+              <ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | lzTime }}</ng-container>
             </span>
           </div>
         </div>
@@ -246,16 +249,16 @@
               <i class="fa fa-hourglass-half"></i>
               <ng-container i18n="@@shift_summaries.hours_label">Total Hours</ng-container>
             </span>
-            <span class="info-value total-hours">{{ shift.totalHours | number:'1.2-2' }}</span>
+            <span class="info-value total-hours">{{ shift.totalHours | number:'1.0-2' }}</span>
           </div>
           <div class="info-row" *ngIf="shift.overtimeHours > 0">
             <span class="info-label">
               <i class="fa fa-clock-o"></i>
               <ng-container i18n="@@shift_summaries.col_overtime">Overtime</ng-container>
             </span>
-            <span class="info-value overtime">{{ shift.overtimeHours | number:'1.2-2' }}</span>
+            <span class="info-value overtime">{{ shift.overtimeHours | number:'1.0-2' }}</span>
           </div>
-          <div class="info-row">
+          <div class="info-row status-row">
             <span class="info-label">
               <i class="fa fa-check-circle"></i>
               <ng-container i18n="@@shift_summaries.status_label">Status</ng-container>
@@ -270,11 +273,15 @@
               <span class="issue-chip" *ngIf="shift.changedAfterApproval" i18n="@@shift_summaries.changed_after_approval">Changed after approval</span>
               <span class="issue-chip" *ngIf="shift.approvedWithoutHours" i18n="@@shift_summaries.approved_without_hours">Approved before hours were kept</span>
               <span class="issue-chip" *ngIf="shift.corrected" i18n="@@shift_summaries.corrected">Corrected</span>
+              <span class="issue-chip" *ngIf="shift.ownApproval === 'another' && shift.status !== 'approved'" i18n="@@own_hours.another">Yours: someone else approves it</span>
+              <span class="issue-chip" *ngIf="shift.ownApproval === 'self' && shift.status !== 'approved'" i18n="@@own_hours.self">Yours: nobody else can approve it</span>
+              <span class="issue-chip" *ngIf="shift.needsBothSites" i18n="@@shift_summaries.two_sites">Worked at two sites: somebody who sees both approves it</span>
+              <span class="issue-chip" *ngIf="shift.approvedByThemselves" i18n="@@own_hours.by_themselves">Approved by the same person</span>
               <span [class]="statusClass(shift.status)" class="status-badge">{{ statusLabel(shift.status) }}</span>
-              <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
+              <select *ngIf="!shift.needsBothSites" [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
                 <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>
               </select>
-              <button type="button" class="export-btn correct-btn" *ngIf="canCorrect" (click)="correct(shift)">
+              <button type="button" class="export-btn correct-btn" *ngIf="canCorrect && !shift.needsBothSites" (click)="correct(shift)">
                 <i class="fa fa-pencil"></i>
                 <ng-container i18n="@@shift_summaries.correct">Correct</ng-container>
               </button>
@@ -313,11 +320,11 @@
             <td>{{ shift.personName }}</td>
             <td>{{ shift.locationName }}</td>
             <td>{{ shift.areaName }}</td>
-            <td><ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | date:'shortTime' }}</ng-container></td>
-            <td><ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | date:'shortTime' }}</ng-container></td>
+            <td><ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | lzTime }}</ng-container></td>
+            <td><ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | lzTime }}</ng-container></td>
             <td>{{ shift.breakTime || 0 }}</td>
-            <td [class.overtime]="shift.overtimeHours > 0">{{ shift.overtimeHours | number:'1.2-2' }}</td>
-            <td>{{ shift.totalHours | number:'1.2-2' }}</td>
+            <td [class.overtime]="shift.overtimeHours > 0">{{ shift.overtimeHours | number:'1.0-2' }}</td>
+            <td>{{ shift.totalHours | number:'1.0-2' }}</td>
             <td>
               <ng-container *ngIf="shift.issue" [ngSwitch]="shift.issue">
                 <span class="issue-chip" *ngSwitchCase="'open'" i18n="@@shift_summaries.issue_open">Still working</span>
@@ -328,11 +335,15 @@
               <span class="issue-chip" *ngIf="shift.changedAfterApproval" i18n="@@shift_summaries.changed_after_approval">Changed after approval</span>
               <span class="issue-chip" *ngIf="shift.approvedWithoutHours" i18n="@@shift_summaries.approved_without_hours">Approved before hours were kept</span>
               <span class="issue-chip" *ngIf="shift.corrected" i18n="@@shift_summaries.corrected">Corrected</span>
+              <span class="issue-chip" *ngIf="shift.ownApproval === 'another' && shift.status !== 'approved'" i18n="@@own_hours.another">Yours: someone else approves it</span>
+              <span class="issue-chip" *ngIf="shift.ownApproval === 'self' && shift.status !== 'approved'" i18n="@@own_hours.self">Yours: nobody else can approve it</span>
+              <span class="issue-chip" *ngIf="shift.needsBothSites" i18n="@@shift_summaries.two_sites">Worked at two sites: somebody who sees both approves it</span>
+              <span class="issue-chip" *ngIf="shift.approvedByThemselves" i18n="@@own_hours.by_themselves">Approved by the same person</span>
               <span [class]="statusClass(shift.status)" class="status-badge" style="margin-right: 0.5rem;">{{ statusLabel(shift.status) }}</span>
-              <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
+              <select *ngIf="!shift.needsBothSites" [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
                 <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>
               </select>
-              <button type="button" class="export-btn correct-btn" *ngIf="canCorrect" (click)="correct(shift)">
+              <button type="button" class="export-btn correct-btn" *ngIf="canCorrect && !shift.needsBothSites" (click)="correct(shift)">
                 <i class="fa fa-pencil"></i>
                 <ng-container i18n="@@shift_summaries.correct">Correct</ng-container>
               </button>
@@ -345,3 +356,6 @@
 </div>
 
 <app-day-correction *ngIf="correcting as c" [companyId]="activeCompany.companyId" [personId]="c.personId" [day]="c.day" (closed)="corrected($event)"></app-day-correction>
+
+<app-payroll-export *ngIf="payrollOpen && payroll && !correcting && activeCompany" [companyId]="activeCompany.companyId" [periods]="payPeriods"
+  [sites]="(locations$ | async) || []" [choice]="payroll" (closed)="payrollOpen = false" (openDay)="openPayrollDay($event)"></app-payroll-export>

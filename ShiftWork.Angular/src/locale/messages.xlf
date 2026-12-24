@@ -1133,6 +1133,30 @@
       <trans-unit id="people.page_subtitle" datatype="html">
         <source>Everyone who can be scheduled or clock in at your job sites.</source>
       </trans-unit>
+      <trans-unit id="people.email_invalid" datatype="html">
+        <source>That email address is not valid.</source>
+      </trans-unit>
+      <trans-unit id="people.email_inactive" datatype="html">
+        <source>An inactive person has that email. Reactivate them instead.</source>
+      </trans-unit>
+      <trans-unit id="locations.name_taken" datatype="html">
+        <source>There is already an active site with that name.</source>
+      </trans-unit>
+      <trans-unit id="locations.radius_invalid" datatype="html">
+        <source>The radius must be between 30 and 5000 meters.</source>
+      </trans-unit>
+      <trans-unit id="locations.timezone_invalid" datatype="html">
+        <source>That time zone is not known.</source>
+      </trans-unit>
+      <trans-unit id="people.email_taken" datatype="html">
+        <source>There is already a person with that email.</source>
+      </trans-unit>
+      <trans-unit id="people.phone_shared_named" datatype="html">
+        <source><x id="name" equiv-text="owner.name"/> already has that phone. Add this person anyway?</source>
+      </trans-unit>
+      <trans-unit id="people.phone_shared" datatype="html">
+        <source>Another person already has that phone. Add this person anyway?</source>
+      </trans-unit>
       <trans-unit id="people.add_person" datatype="html">
         <source>Add person</source>
       </trans-unit>
@@ -1416,7 +1440,7 @@
         <source>Break taken off automatically (minutes)</source>
       </trans-unit>
       <trans-unit id="settings.auto_deduct_break_hint" datatype="html">
-        <source>Used when nobody records a break. Changing it also changes past days, and approved ones will need approval again.</source>
+        <source>Used when nobody records a break. 0 = never.</source>
       </trans-unit>
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
@@ -1954,9 +1978,6 @@
       </trans-unit>
       <trans-unit id="replacement.match_score" datatype="html">
         <source>Match: <x id="INTERPOLATION" equiv-text="{{ score }}"/>%</source>
-      </trans-unit>
-      <trans-unit id="replacement.notify" datatype="html">
-        <source>Notify</source>
       </trans-unit>
       <trans-unit id="replacement.assign" datatype="html">
         <source>Assign</source>
@@ -2786,9 +2807,6 @@
       <trans-unit id="shift_summaries.totals_title" datatype="html">
         <source>Hours by person</source>
       </trans-unit>
-      <trans-unit id="shift_summaries.export_totals" datatype="html">
-        <source>Export totals</source>
-      </trans-unit>
       <trans-unit id="shift_summaries.col_regular" datatype="html">
         <source>Regular</source>
       </trans-unit>
@@ -2809,6 +2827,15 @@
       </trans-unit>
       <trans-unit id="settings.pay_period_start_hint" datatype="html">
         <source>For example, the first day of your last payroll. The other periods follow from it.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_long" datatype="html">
+        <source>A shift is longer than 16 hours. Check the times before saving.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_overnight" datatype="html">
+        <source>A shift runs past midnight and the schedule did not plan that. Check the times before saving.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.confirm_yes" datatype="html">
+        <source>Yes, the times are right</source>
       </trans-unit>
       <trans-unit id="day_correction.title_add" datatype="html">
         <source>Add hours</source>
@@ -2869,6 +2896,45 @@
       <trans-unit id="day_correction.next_day" datatype="html">
         <source>This shift runs past midnight.</source>
         <target state="translated">Este turno pasa de la medianoche.</target>
+      </trans-unit>
+      <trans-unit id="own_hours.refused" datatype="html">
+        <source>Someone else has to approve your own hours.</source>
+      </trans-unit>
+      <trans-unit id="own_hours.left_out" datatype="html">
+        <source>Your own days left out: <x id="INTERPOLATION" equiv-text="{{ ownLeftOut }}"/>. Someone else has to approve them.</source>
+      </trans-unit>
+      <trans-unit id="own_hours.another" datatype="html">
+        <source>Yours: someone else approves it</source>
+      </trans-unit>
+      <trans-unit id="own_hours.self" datatype="html">
+        <source>Yours: nobody else can approve it</source>
+      </trans-unit>
+      <trans-unit id="own_hours.by_themselves" datatype="html">
+        <source>Approved by the same person</source>
+      </trans-unit>
+      <trans-unit id="day_correction.photo_in" datatype="html">
+        <source>Photo at clock-in, <x id="name" equiv-text="name"/></source>
+      </trans-unit>
+      <trans-unit id="day_correction.photo_out" datatype="html">
+        <source>Photo at clock-out, <x id="name" equiv-text="name"/></source>
+      </trans-unit>
+      <trans-unit id="day_correction.photo_taken" datatype="html">
+        <source>Photo taken at <x id="INTERPOLATION" equiv-text="{{ p.takenAt }}"/></source>
+      </trans-unit>
+      <trans-unit id="day_correction.no_photo" datatype="html">
+        <source>No photo</source>
+      </trans-unit>
+      <trans-unit id="day_correction.photo_failed" datatype="html">
+        <source>The photo couldn&apos;t be loaded</source>
+      </trans-unit>
+      <trans-unit id="day_correction.own_another" datatype="html">
+        <source>These are your own hours: someone else has to approve them. You can still correct them.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.own_self" datatype="html">
+        <source>Nobody else can approve your hours. The record will say you approved them yourself.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.close_photo" datatype="html">
+        <source>Close photo</source>
       </trans-unit>
       <trans-unit id="day_correction.add" datatype="html">
         <source>Add a shift</source>
@@ -4909,6 +4975,9 @@ What would you like to do?</source>
       <trans-unit id="account.problem.email_not_verified" datatype="html">
         <source>Confirm your email first.</source>
       </trans-unit>
+      <trans-unit id="account.problem.last_admin" datatype="html">
+        <source>This is the only administrator who can sign in. Give somebody else the Admin role first.</source>
+      </trans-unit>
       <trans-unit id="account.problem.unknown" datatype="html">
         <source>Something went wrong. Try again.</source>
       </trans-unit>
@@ -5394,6 +5463,716 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="schedule.offer_not_sent" datatype="html">
         <source>It didn't reach them. They may not have the app, or notifications are off in Settings. Call them instead.</source>
+      </trans-unit>
+      <trans-unit id="punch.other_person" datatype="html">
+        <source>You can only record your own times.</source>
+      </trans-unit>
+      <trans-unit id="punch.refused" datatype="html">
+        <source>It was not accepted. The office has it.</source>
+      </trans-unit>
+      <trans-unit id="punch.nfc_required" datatype="html">
+        <source>This site requires tapping its NFC tag to clock in or out.</source>
+      </trans-unit>
+      <trans-unit id="punch.time_invalid" datatype="html">
+        <source>Its time is not accepted. The office has it.</source>
+      </trans-unit>
+      <trans-unit id="punch.try_later" datatype="html">
+        <source>Too many at once. Wait a minute and try again.</source>
+      </trans-unit>
+      <trans-unit id="punch.conflict" datatype="html">
+        <source>That is already recorded, or does not match the current status.</source>
+      </trans-unit>
+      <trans-unit id="punch.save_failed" datatype="html">
+        <source>The time could not be recorded.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.seat_must_be_filled" datatype="html">
+        <source>This seat must be filled. Give the shift to somebody else.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_ended" datatype="html">
+        <source>This shift has ended. It can be voided or given to whoever worked it, not moved or deleted.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.empty_shift" datatype="html">
+        <source>The shift starts and ends at the same time.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_has_parts" datatype="html">
+        <source>Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_worked" datatype="html">
+        <source>Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_refused" datatype="html">
+        <source><x id="count" equiv-text="refused.length"/> shift(s) were not published:</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.delete_failed" datatype="html">
+        <source>Failed to delete schedule</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.sick_failed" datatype="html">
+        <source>Failed to report sick. Please try again.</source>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_start" datatype="html">
+        <source>Break starts</source>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_end" datatype="html">
+        <source>Break ends</source>
+      </trans-unit>
+      <trans-unit id="refused_punches.break_late" datatype="html">
+        <source>Break sent after it was taken</source>
+      </trans-unit>
+      <trans-unit id="kiosk.no_permission" datatype="html">
+        <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.cancel" datatype="html">
+        <source>Cancel</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_loaded" datatype="html">
+        <source>The questions couldn't be loaded. Clocking out without them.</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_allowed" datatype="html">
+        <source>The answers weren't saved. Only the employee, or a role that can correct punches, can save them.</source>
+      </trans-unit>
+      <trans-unit id="kiosk_questions.not_saved" datatype="html">
+        <source>The answers weren't saved. Please tell your supervisor.</source>
+      </trans-unit>
+      <trans-unit id="settings.options_ph" datatype="html">
+        <source>Option A
+Option B
+Option C</source>
+      </trans-unit>
+      <trans-unit id="settings.edit_question_named" datatype="html">
+        <source>Edit question: <x id="question" equiv-text="q.questionText"/></source>
+      </trans-unit>
+      <trans-unit id="settings.delete_question_named" datatype="html">
+        <source>Delete question: <x id="question" equiv-text="q.questionText"/></source>
+      </trans-unit>
+      <trans-unit id="settings.question_needs_options" datatype="html">
+        <source>Multiple choice needs at least two different options, one per line.</source>
+      </trans-unit>
+      <trans-unit id="settings.question_needs_type" datatype="html">
+        <source>Choose a question type.</source>
+      </trans-unit>
+      <trans-unit id="day_correction.answers" datatype="html">
+        <source>Answers to the questions</source>
+      </trans-unit>
+      <trans-unit id="day_correction.deleted_question" datatype="html">
+        <source>Deleted question</source>
+      </trans-unit>
+      <trans-unit id="nav.item.site_access" datatype="html">
+        <source>Sites per person</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.title" datatype="html">
+        <source>Sites per person</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.subtitle" datatype="html">
+        <source>Who works with which sites</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.saved" datatype="html">
+        <source>Sites saved.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.notSaved" datatype="html">
+        <source>The sites could not be saved. Try again.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.explain" datatype="html">
+        <source>People whose role does not have "Every site" only see and change what is at the sites given to them here: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always see.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.loadFailed" datatype="html">
+        <source>The list could not be loaded.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.nobody" datatype="html">
+        <source>Nobody is limited to some sites. To limit somebody, turn off "Every site" on their role.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.toRoles" datatype="html">
+        <source>Open roles</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.assistant" datatype="html">
+        <source>Assistant</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.manual" datatype="html">
+        <source>By hand</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.has" datatype="html">
+        <source>Sites:</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.none" datatype="html">
+        <source>No sites yet: they see nobody else.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.suggest" datatype="html">
+        <source>They have shifts or punches at:</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.accept" datatype="html">
+        <source>Give these sites</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.noSuggestion" datatype="html">
+        <source>Nothing to propose. Choose by hand if something is missing.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.whole" datatype="html">
+        <source>See every site:</source>
+      </trans-unit>
+      <trans-unit id="roles.all_sites" datatype="html">
+        <source>Every site</source>
+      </trans-unit>
+      <trans-unit id="roles.all_sites_on" datatype="html">
+        <source>People with this role work with all the sites of the company.</source>
+      </trans-unit>
+      <trans-unit id="roles.all_sites_off" datatype="html">
+        <source>People with this role will only see and change the sites given to each of them: shifts, people, hours, time off and reports. Their own shifts, hours and punches they always keep. Until they have a site they see nobody else.</source>
+      </trans-unit>
+      <trans-unit id="roles.all_sites_next" datatype="html">
+        <source>Save the role, then choose their sites.</source>
+      </trans-unit>
+      <trans-unit id="roles.assign_sites" datatype="html">
+        <source>Choose sites</source>
+      </trans-unit>
+      <trans-unit id="errors.site_limited" datatype="html">
+        <source>Your role works with some sites only. Somebody with access to every site has to do this.</source>
+      </trans-unit>
+      <trans-unit id="shift_summaries.two_sites" datatype="html">
+        <source>Worked at two sites: somebody who sees both approves it</source>
+      </trans-unit>
+      <trans-unit id="people.new_person_limited" datatype="html">
+        <source>Somebody new? Ask the office to give them their first shift here.</source>
+      </trans-unit>
+      <trans-unit id="siteAccess.lately" datatype="html">
+        <source>People stay visible for 90 days after their last shift at one of these sites.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.clear_title" datatype="html">
+        <source>Clear all filters</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.per_page_10" datatype="html">
+        <source>10 / page</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.per_page_20" datatype="html">
+        <source>20 / page</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.per_page_50" datatype="html">
+        <source>50 / page</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.hours_value" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ r.hoursRequested }}"/> hrs</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.balance_value" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ getPtoBalance(r.personId) }}"/> hrs</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_btn" datatype="html">
+        <source>Undo approval</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.page_number" datatype="html">
+        <source>Page <x id="INTERPOLATION" equiv-text="{{ page }}"/></source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.load_failed" datatype="html">
+        <source>Failed to load time-off requests</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.approved_for" datatype="html">
+        <source>Approved time off for <x id="name" equiv-text="request.personName || request.personId"/>.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.approve_failed" datatype="html">
+        <source>Failed to approve request.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.deny_no_notes" datatype="html">
+        <source>Deny without notes?</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.denied_for" datatype="html">
+        <source>Denied time off for <x id="name" equiv-text="request.personName || request.personId"/>.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.deny_failed" datatype="html">
+        <source>Failed to deny request.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_confirm" datatype="html">
+        <source>Undo the approval for <x id="name" equiv-text="name"/>? The hours go back to their balance and they are told. What is written in the notes is kept as the reason.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.given_away" datatype="html">
+        <source>Their shift on <x id="day" equiv-text="day"/> is already <x id="name" equiv-text="s.personName"/>&apos;s.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undone" datatype="html">
+        <source>Approval undone.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_failed" datatype="html">
+        <source>Failed to undo the approval.</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.close" datatype="html">
+        <source>Close</source>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_over" datatype="html">
+        <source>Those days are over. Undo it only if the person did work.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_own_only" datatype="html">
+        <source>You can ask for time off only for yourself. Somebody who approves time off can ask for others.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_failed" datatype="html">
+        <source>Failed to submit time off request. Please try again.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_sent" datatype="html">
+        <source>Time off request submitted successfully</source>
+      </trans-unit>
+      <trans-unit id="replacement.asked" datatype="html">
+        <source>Who was asked</source>
+      </trans-unit>
+      <trans-unit id="replacement.give_it_to" datatype="html">
+        <source>Give it to <x id="INTERPOLATION" equiv-text="{{ a.name }}"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.send_to" datatype="html">
+        <source>Send to <x id="INTERPOLATION" equiv-text="{{ picked.size }}"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_waiting" datatype="html">
+        <source>No answer yet</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_accepted" datatype="html">
+        <source>Took it</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_declined" datatype="html">
+        <source>Said no</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_asked" datatype="html">
+        <source>Said yes, waiting for you</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_changed" datatype="html">
+        <source>The shift changed: ask again</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_closed" datatype="html">
+        <source>No longer open</source>
+      </trans-unit>
+      <trans-unit id="replacement.save_first" datatype="html">
+        <source>Save and publish the shift first, then offer it.</source>
+      </trans-unit>
+      <trans-unit id="replacement.nobody_asked" datatype="html">
+        <source>Nobody could be asked.</source>
+      </trans-unit>
+      <trans-unit id="replacement.sent_to" datatype="html">
+        <source>Sent to <x id="COUNT" equiv-text="sent.succeeded"/>.</source>
+      </trans-unit>
+      <trans-unit id="replacement.sent_some" datatype="html">
+        <source>Sent. <x id="COUNT" equiv-text="sent.failed"/> didn&apos;t get the notice; they may not have the app or notifications are off. Call them.</source>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_give" datatype="html">
+        <source>Give this shift to <x id="NAME" equiv-text="name"/>?</source>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_warnings" datatype="html">
+        <source>Give it anyway?</source>
+      </trans-unit>
+      <trans-unit id="replacement.publish_first" datatype="html">
+        <source>Publish the shift before offering it.</source>
+      </trans-unit>
+      <trans-unit id="replacement.already_covered" datatype="html">
+        <source>Somebody else already has this shift.</source>
+      </trans-unit>
+      <trans-unit id="replacement.not_allowed" datatype="html">
+        <source>You don&apos;t have permission to do this.</source>
+      </trans-unit>
+      <trans-unit id="replacement.failed" datatype="html">
+        <source>That didn&apos;t work. Try again.</source>
+      </trans-unit>
+      <trans-unit id="replacement.answer_cannot" datatype="html">
+        <source>Their role cannot answer</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_overlap" datatype="html">
+        <source>Has another shift at those hours</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_rest" datatype="html">
+        <source>Less than <x id="LIMIT" equiv-text="limit"/> h of rest since the shift before</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_daily_max" datatype="html">
+        <source>Over <x id="LIMIT" equiv-text="limit"/> h in one day</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_away" datatype="html">
+        <source>Has time off or is out sick that day</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_credential" datatype="html">
+        <source><x id="NAME" equiv-text="name"/> expired on <x id="DATE" equiv-text="date"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.why_inactive" datatype="html">
+        <source>Is no longer active</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_overtime" datatype="html">
+        <source><x id="HOURS" equiv-text="hours"/> h that week: overtime starts at <x id="LIMIT" equiv-text="limit"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.why_weekly_max" datatype="html">
+        <source><x id="HOURS" equiv-text="hours"/> h that week: the company&apos;s most is <x id="LIMIT" equiv-text="limit"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.why_consecutive" datatype="html">
+        <source>Over <x id="LIMIT" equiv-text="limit"/> days in a row</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_unknown_person" datatype="html">
+        <source>Isn&apos;t in this company any more</source>
+      </trans-unit>
+      <trans-unit id="replacement.cannot_answer" datatype="html">
+        <source>Their role cannot answer from the phone: <x id="NAMES" equiv-text="barred"/>.</source>
+      </trans-unit>
+      <trans-unit id="replacement.not_reached" datatype="html">
+        <source>The notice did not reach their phone: <x id="NAMES" equiv-text="unreached"/>. Call them.</source>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_give_rest" datatype="html">
+        <source>This shift has started: <x id="NAME" equiv-text="name"/> gets only what is left of it. Give it?</source>
+      </trans-unit>
+      <trans-unit id="replacement.changed_offer_again" datatype="html">
+        <source>The shift changed. Offer it again.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_changed" datatype="html">
+        <source>The shift changed while you were editing it. Nothing was saved: look at it again.</source>
+      </trans-unit>
+      <trans-unit id="overview.said_yes" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ w.name }}"/> said yes: <x id="INTERPOLATION_1" equiv-text="{{ w.start.slice(0, 19) | date:&apos;EEE, MMM d&apos; }}"/></source>
+      </trans-unit>
+      <trans-unit id="overview.holder" datatype="html">
+        <source>It is <x id="INTERPOLATION" equiv-text="{{ w.holderName }}"/>&apos;s shift</source>
+      </trans-unit>
+      <trans-unit id="overview.open_shift" datatype="html">
+        <source>Nobody has this shift</source>
+      </trans-unit>
+      <trans-unit id="overview.see_schedule" datatype="html">
+        <source>View schedule</source>
+      </trans-unit>
+      <trans-unit id="overview.yes_changed" datatype="html">
+        <source>The shift changed. Nothing was saved: look at it again.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.title" datatype="html">
+        <source>Delete account</source>
+      </trans-unit>
+      <trans-unit id="account.delete.entry" datatype="html">
+        <source>Delete my account…</source>
+      </trans-unit>
+      <trans-unit id="account.delete.intro" datatype="html">
+        <source>This erases your account and the details of the employee records linked to it. It cannot be undone.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased_title" datatype="html">
+        <source>What is erased</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.account" datatype="html">
+        <source>Your account, password and signed-in devices</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.contact" datatype="html">
+        <source>Your email, phone, address and PIN</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.photos" datatype="html">
+        <source>Your profile photo and the photos of your punches</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.places" datatype="html">
+        <source>Where your punches were made and from which device</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.documents" datatype="html">
+        <source>Your certifications and their files</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.reasons" datatype="html">
+        <source>The reasons written in your time off requests</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.typed" datatype="html">
+        <source>What you typed in your own words in clock-in questions</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept_title" datatype="html">
+        <source>What stays with your company</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.name" datatype="html">
+        <source>Your name and employee number</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.hours" datatype="html">
+        <source>The hours you worked, with their site, approvals and corrections: they are its payroll record</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.shifts" datatype="html">
+        <source>Your shifts and the time off you were paid</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.signatures" datatype="html">
+        <source>Your signatures on safety talks</source>
+      </trans-unit>
+      <trans-unit id="account.delete.blocked.clocked_in" datatype="html">
+        <source>You are clocked in at <x id="COMPANY"/>. Clock out first.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.blocked.only_admin" datatype="html">
+        <source>You are the only administrator of <x id="COMPANY"/> and other people use it. Make somebody else an administrator first.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.closes" datatype="html">
+        <source>You are the only person in <x id="COMPANY"/>. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.records_title" datatype="html">
+        <source>Records that will be erased</source>
+      </trans-unit>
+      <trans-unit id="account.delete.check_again" datatype="html">
+        <source>Check again</source>
+      </trans-unit>
+      <trans-unit id="account.delete.password" datatype="html">
+        <source>Your password</source>
+      </trans-unit>
+      <trans-unit id="account.delete.code" datatype="html">
+        <source>Verification code</source>
+      </trans-unit>
+      <trans-unit id="account.delete.code_hint" datatype="html">
+        <source>From your authenticator app, or a recovery code.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.submit" datatype="html">
+        <source>Delete my account</source>
+      </trans-unit>
+      <trans-unit id="account.delete.sure" datatype="html">
+        <source>Delete your account for good?</source>
+      </trans-unit>
+      <trans-unit id="account.delete.confirm" datatype="html">
+        <source>Yes, delete it</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.title" datatype="html">
+        <source>Delete your Loqzen account</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.done" datatype="html">
+        <source>Your account was deleted.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.how" datatype="html">
+        <source>How to delete your account</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.phone" datatype="html">
+        <source>In the Loqzen app on your phone: Profile, then Account and security, then Delete account.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.web" datatype="html">
+        <source>On the web: sign in, open Account and security, then Delete account. If you forgot your password, use “Forgot password” on the sign-in page first.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.blocked" datatype="html">
+        <source>Before deleting, you must be clocked out. If you are the only administrator of a company that other people use, make somebody else an administrator first.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.alone" datatype="html">
+        <source>If you are the only person in your company, deleting your account also closes the company and cancels its subscription.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.sign_in" datatype="html">
+        <source>Sign in to delete my account</source>
+      </trans-unit>
+      <trans-unit id="account.problem.code_required" datatype="html">
+        <source>Type the verification code.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.clocked_in" datatype="html">
+        <source>You are clocked in. Clock out first.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.only_admin" datatype="html">
+        <source>Make somebody else an administrator first.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.subscription_not_cancelled" datatype="html">
+        <source>The subscription could not be cancelled, so nothing was deleted. Try again in a few minutes.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.answers" datatype="html">
+        <source>Your yes or no and multiple choice answers to clock-in questions, and the daily reports you took part in</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number" datatype="html">
+        <source>Employee number</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number_hint" datatype="html">
+        <source>The number payroll knows the person by. Optional.</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number_inactive" datatype="html">
+        <source>An inactive person has that employee number. Reactivate them, or use another number.</source>
+        <target state="translated">Una persona inactiva tiene ese número de empleado. Reactívala o usa otro número.</target>
+      </trans-unit>
+      <trans-unit id="people.employee_number_taken" datatype="html">
+        <source>Somebody else in the company has that employee number.</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number_invalid" datatype="html">
+        <source>An employee number has up to 32 characters and cannot start with =, +, - or @.</source>
+      </trans-unit>
+      <trans-unit id="payroll.title" datatype="html">
+        <source>Export for payroll</source>
+      </trans-unit>
+      <trans-unit id="payroll.subtitle" datatype="html">
+        <source>Approved hours only, for your payroll system. No pay rates and no money.</source>
+      </trans-unit>
+      <trans-unit id="payroll.period" datatype="html">
+        <source>Period</source>
+      </trans-unit>
+      <trans-unit id="payroll.custom" datatype="html">
+        <source>Other dates</source>
+      </trans-unit>
+      <trans-unit id="payroll.first_day" datatype="html">
+        <source>First day</source>
+      </trans-unit>
+      <trans-unit id="payroll.last_day" datatype="html">
+        <source>Last day (included)</source>
+      </trans-unit>
+      <trans-unit id="payroll.shape" datatype="html">
+        <source>One line for each</source>
+      </trans-unit>
+      <trans-unit id="payroll.by_day" datatype="html">
+        <source>Person and day</source>
+      </trans-unit>
+      <trans-unit id="payroll.totals" datatype="html">
+        <source>Person (totals)</source>
+      </trans-unit>
+      <trans-unit id="payroll.loading" datatype="html">
+        <source>Adding up the hours…</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_range" datatype="html">
+        <source>Choose 93 days or fewer, with the first day before the last.</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_load" datatype="html">
+        <source>The hours couldn&apos;t be added up. Try again.</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_download" datatype="html">
+        <source>The file wasn&apos;t downloaded. Try again.</source>
+      </trans-unit>
+      <trans-unit id="payroll.people" datatype="html">
+        <source>People</source>
+      </trans-unit>
+      <trans-unit id="payroll.regular" datatype="html">
+        <source>Regular hours</source>
+      </trans-unit>
+      <trans-unit id="payroll.overtime" datatype="html">
+        <source>Overtime hours</source>
+      </trans-unit>
+      <trans-unit id="payroll.time_off" datatype="html">
+        <source>Paid time off hours</source>
+      </trans-unit>
+      <trans-unit id="payroll.nothing" datatype="html">
+        <source>No approved hours or paid time off in this period.</source>
+      </trans-unit>
+      <trans-unit id="payroll.left_out" datatype="html">
+        <source>Days left out: <x id="COUNT" equiv-text="{{ p.leftOut.length // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.fix" datatype="html">
+        <source>Fix</source>
+      </trans-unit>
+      <trans-unit id="payroll.review" datatype="html">
+        <source>Review</source>
+      </trans-unit>
+      <trans-unit id="payroll.not_over" datatype="html">
+        <source>This period has not ended: more hours may still come.</source>
+      </trans-unit>
+      <trans-unit id="payroll.overtime_may_change" datatype="html">
+        <source>Overtime may change: a day left out comes earlier in the same week as hours in this file.</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_changed" datatype="html">
+        <source>The hours changed since you saw them. These are the new ones: check them and download again.</source>
+        <target state="translated">Las horas cambiaron desde que las viste. Estas son las nuevas: revísalas y descarga de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="payroll.reason_break_took_all" datatype="html">
+        <source>The automatic break took all of it</source>
+        <target state="translated">El descanso automático se llevó todo</target>
+      </trans-unit>
+      <trans-unit id="payroll.reason_no_hours" datatype="html">
+        <source>No hours</source>
+        <target state="translated">Sin horas</target>
+      </trans-unit>
+      <trans-unit id="payroll.auto_break" datatype="html">
+        <source>Automatic break taken off: <x id="SHIFTS" equiv-text="{{ p.autoBreakShifts // i18n(ph=&quot;shifts&quot;) }}"/> shifts, <x id="HOURS" equiv-text="{{ p.autoBreakHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h in all.</source>
+        <target state="translated">Descanso automático descontado: <x id="SHIFTS" equiv-text="{{ p.autoBreakShifts // i18n(ph=&quot;shifts&quot;) }}"/> turnos, <x id="HOURS" equiv-text="{{ p.autoBreakHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h en total.</target>
+      </trans-unit>
+      <trans-unit id="payroll.avoided" datatype="html">
+        <source>Days marked not to be paid: <x id="DAYS" equiv-text="{{ p.avoidedDays // i18n(ph=&quot;days&quot;) }}"/> (<x id="HOURS" equiv-text="{{ p.avoidedHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h). They are not in the file.</source>
+      </trans-unit>
+      <trans-unit id="payroll.no_number" datatype="html">
+        <source>Without employee number: <x id="COUNT" equiv-text="{{ p.withoutEmployeeNumber.length // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.no_cost_code" datatype="html">
+        <source>Hours without cost code: <x id="HOURS" equiv-text="{{ p.hoursWithoutCostCode | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.off_left_out" datatype="html">
+        <source>Time off not in the file:</source>
+      </trans-unit>
+      <trans-unit id="payroll.worked_on_time_off" datatype="html">
+        <source>Days with both work and paid time off, approved or not: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Check them.</source>
+        <target state="translated">Días con trabajo y tiempo libre pagado a la vez, aprobado o no: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Revísalos.</target>
+      </trans-unit>
+      <trans-unit id="payroll.approved_without_hours" datatype="html">
+        <source>Days approved before hours were kept, so a later change can&apos;t be seen: <x id="COUNT" equiv-text="{{ p.approvedWithoutHours // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.partial" datatype="html">
+        <source>This file does not hold the whole company: only the site chosen, or the sites you can see. A file for one site has no time off.</source>
+      </trans-unit>
+      <trans-unit id="payroll.time_off_hidden" datatype="html">
+        <source>Other people&apos;s time off is not in the file: you do not have permission to see it.</source>
+      </trans-unit>
+      <trans-unit id="payroll.sample" datatype="html">
+        <source>Sample people left out: <x id="COUNT" equiv-text="{{ p.samplePeopleLeftOut // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.download" datatype="html">
+        <source>Download file</source>
+      </trans-unit>
+      <trans-unit id="payroll.reason_waiting" datatype="html">
+        <source>Waiting for approval</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_vacation" datatype="html">
+        <source>Vacation</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_sick" datatype="html">
+        <source>Sick</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_pto" datatype="html">
+        <source>Paid time off</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_unpaid" datatype="html">
+        <source>Unpaid</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_personal" datatype="html">
+        <source>Personal</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_unpaid" datatype="html">
+        <source>not paid</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_hours_unknown" datatype="html">
+        <source>the data does not say how many hours fall in this period</source>
+      </trans-unit>
+      <trans-unit id="settings.break_heading" datatype="html">
+        <source>Automatic break</source>
+      </trans-unit>
+      <trans-unit id="settings.break_once" datatype="html">
+        <source>Only once a day</source>
+      </trans-unit>
+      <trans-unit id="settings.break_once_hint" datatype="html">
+        <source>All the day&apos;s shifts are added up, at every site, and the break comes off the longest one. A break recorded on any of them means none is taken off that day.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_min_hours" datatype="html">
+        <source>Only when there are more than (hours)</source>
+      </trans-unit>
+      <trans-unit id="settings.break_min_hours_hint" datatype="html">
+        <source>The break never leaves less than this: hours of the day with &quot;once a day&quot;, otherwise of the shift. 0 = no limit.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_from" datatype="html">
+        <source>First day of a change</source>
+      </trans-unit>
+      <trans-unit id="settings.break_applies_from" datatype="html">
+        <source>Applies to days from <x id="DATE" equiv-text="{{ breakFrom | date:&apos;mediumDate&apos; // i18n(ph=&quot;date&quot;) }}"/>. Days before that keep the rule they had.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_applies_all" datatype="html">
+        <source>Applies to all days.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_today" datatype="html">
+        <source>Until then:</source>
+      </trans-unit>
+      <trans-unit id="settings.break_too_early" datatype="html">
+        <source>Days already worked or approved keep their break rule. Choose <x id="date" equiv-text="formatDate(error.error.earliest, &apos;mediumDate&apos;, this.locale)"/> or later.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_example_day" datatype="html">
+        <source>A day of <x id="long" equiv-text="hours(long)"/> h counts <x id="longCounted" equiv-text="counted(long)"/> h; one of <x id="short" equiv-text="hours(short)"/> h counts <x id="shortCounted" equiv-text="counted(short)"/> h.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_example_shift" datatype="html">
+        <source>A shift of <x id="long" equiv-text="hours(long)"/> h counts <x id="longCounted" equiv-text="counted(long)"/> h; one of <x id="short" equiv-text="hours(short)"/> h counts <x id="shortCounted" equiv-text="counted(short)"/> h.</source>
+      </trans-unit>
+      <trans-unit id="settings.paid_types" datatype="html">
+        <source>Paid time off that goes in the payroll file</source>
+      </trans-unit>
+      <trans-unit id="settings.paid_types_hint" datatype="html">
+        <source>Unpaid time off never goes in. This changes the file from now on, also for past periods. Balances and approvals stay as they are.</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_not_paid_setting" datatype="html">
+        <source>not paid by your company&apos;s settings</source>
+      </trans-unit>
+      <trans-unit id="payroll.paid_types" datatype="html">
+        <source>Time off paid by your company&apos;s settings: <x id="TYPES" equiv-text="{{ typeNames(p.paidTimeOffTypes) // i18n(ph=&quot;types&quot;) }}"/>.</source>
+      </trans-unit>
+      <trans-unit id="payroll.no_paid_types" datatype="html">
+        <source>Your company&apos;s settings mark no time off as paid.</source>
+      </trans-unit>
+      <trans-unit id="payroll.change_paid_types" datatype="html">
+        <source>Change in settings</source>
+      </trans-unit>
+      <trans-unit id="day_correction.rule_on_save" datatype="html">
+        <source>The company&apos;s rule decides the break when you save. The hours shown are before it.</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_sick_no_request" datatype="html">
+        <source>reported sick, no approved request</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_off_no_request" datatype="html">
+        <source>reported off, no approved request</source>
+      </trans-unit>
+      <trans-unit id="payroll.make_request" datatype="html">
+        <source>Make the request on the schedule</source>
+      </trans-unit>
+      <trans-unit id="payroll.approve_request" datatype="html">
+        <source>Approve requests</source>
+      </trans-unit>
+      <trans-unit id="settings.break_example_day_limit" datatype="html">
+        <source>A day of <x id="long" equiv-text="longHours"/> h counts <x id="longCounted" equiv-text="longCounted"/> h; one of <x id="middle" equiv-text="middle"/> counts <x id="middleCounted" equiv-text="middleCounted"/>; one of <x id="short" equiv-text="shortHours"/> h counts <x id="shortCounted" equiv-text="shortCounted"/> h.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_example_shift_limit" datatype="html">
+        <source>A shift of <x id="long" equiv-text="longHours"/> h counts <x id="longCounted" equiv-text="longCounted"/> h; one of <x id="middle" equiv-text="middle"/> counts <x id="middleCounted" equiv-text="middleCounted"/>; one of <x id="short" equiv-text="shortHours"/> h counts <x id="shortCounted" equiv-text="shortCounted"/> h.</source>
       </trans-unit>
     </body>
   </file>

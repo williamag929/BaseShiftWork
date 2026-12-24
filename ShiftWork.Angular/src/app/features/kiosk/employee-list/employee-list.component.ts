@@ -119,7 +119,7 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
           (error: any) => {
             this.error = error;
             this.loading = false;
-            this.toastr.error('Error loading employees');
+            this.toastr.error($localize`:@@kiosk_web.people_failed:The employees couldn't be loaded. Try again.`);
           }
         );
       }
@@ -299,12 +299,12 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
 
   selectEmployee(employee: Person): void {
     if (!employee || !employee.personId) {
-      this.toastr.error('Invalid employee selected');
+      this.toastr.error($localize`:@@kiosk_web.pick_person:Choose an employee first.`);
       return;
     }
 
     if (!this.activeCompany) {
-      this.toastr.error('No active company selected');
+      this.toastr.error($localize`:@@kiosk_web.pick_company:Choose a company first.`);
       return;
     }
 
@@ -341,7 +341,7 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
         });
       },
       (error: any) => {
-        this.toastr.error('Error loading schedules');
+        this.toastr.error($localize`:@@kiosk_web.schedules_failed:The schedules couldn't be loaded. Try again.`);
       }
     );
   }

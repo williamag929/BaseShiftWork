@@ -125,6 +125,7 @@
 .form-group input[type="text"],
 .form-group input[type="number"],
 .form-group input[type="time"],
+.form-group input[type="date"],
 .form-group select {
   width: 100%;
   padding: 10px 12px;
@@ -137,6 +138,7 @@
 .form-group input[type="text"]:focus,
 .form-group input[type="number"]:focus,
 .form-group input[type="time"]:focus,
+.form-group input[type="date"]:focus,
 .form-group select:focus {
   outline: none;
   border-color: var(--lz-navy-800);
@@ -162,6 +164,16 @@
   height: 20px;
   cursor: pointer;
   accent-color: var(--lz-navy-800);
+}
+
+/* An explanation goes under its checkbox, not beside it. */
+.form-group.checkbox {
+  flex-wrap: wrap;
+}
+
+.form-group.checkbox small {
+  flex-basis: 100%;
+  margin-top: 0;
 }
 
 .form-group.checkbox label {
@@ -357,4 +369,32 @@
 .section-note {
   margin: 0 0 20px;
   color: var(--lz-ink-muted);
+}
+
+.question-error {
+  color: var(--lz-danger-ink);
+}
+
+.paid-types {
+  border: 0;
+  padding: 0;
+  margin-inline: 0;
+}
+
+.paid-types legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--lz-ink-muted);
+}
+
+.form-group input[type="date"],
+.form-group.checkbox:has(#autoDeductBreakOnceADay) {
+  min-height: 48px;
+}
+
+.paid-types .checkbox {
+  min-height: 48px;
+  margin-bottom: 0;
 }

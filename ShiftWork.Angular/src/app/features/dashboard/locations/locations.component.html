@@ -51,11 +51,12 @@
                   <i class="fa fa-location-arrow"></i>
                   {{ location.address }}
                 </p>
+                <p class="form-hint no-point" *ngIf="!location.geoCoordinates" i18n="@@locations.no_point">No location on the map: punches are not checked by place</p>
                 <span class="status-badge" [class.active]="location.status === 'Active'">
                   {{ location.status | statusLabel }}
                 </span>
               </div>
-              <button class="edit-btn" (click)="editLocation(location); $event.stopPropagation()">
+              <button *appEverySite class="edit-btn" (click)="editLocation(location); $event.stopPropagation()">
                 <i class="fa fa-pencil"></i>
               </button>
             </div>
@@ -72,7 +73,7 @@
     </div>
 
     <!-- Right Panel - Map & Form -->
-    <div class="form-panel">
+    <div class="form-panel" *ngIf="selectedLocation || !permissions.limited">
       <div class="panel-card">
         <div class="card-header">
           <h3 class="card-title">
@@ -102,11 +103,10 @@
               <i class="fa fa-map-marker"></i>
               <div class="map-trigger-text">
                 <span class="trigger-title" i18n="@@locations.map_btn_title">Set Location on Map</span>
-                <span class="trigger-subtitle" *ngIf="markerPosition">
-                  Lat: {{ locationForm.get('latitude')?.value | number:'1.4-4' }},
-                  Long: {{ locationForm.get('longitude')?.value | number:'1.4-4' }}
+                <span class="trigger-subtitle" *ngIf="hasPoint">
+                  <ng-container i18n="@@locations.marker_position">Lat: {{ locationForm.get('latitude')?.value | number:'1.4-4' // i18n(ph="lat") }}, Long: {{ locationForm.get('longitude')?.value | number:'1.4-4' // i18n(ph="long") }}</ng-container>
                 </span>
-                <span class="trigger-subtitle" *ngIf="!markerPosition" i18n="@@locations.map_hint">
+                <span class="trigger-subtitle" *ngIf="!hasPoint" i18n="@@locations.map_hint">
                   Click to select location on map
                 </span>
               </div>
@@ -204,7 +204,7 @@
                       <ng-container i18n="@@locations.lat_label">Latitude</ng-container>
                     </label>
                     <input type="number" id="latitude" class="form-input" formControlName="latitude"
-                      placeholder="40.7128" step="any">
+                      step="any">
                   </div>
 
                   <div class="form-group">
@@ -213,9 +213,12 @@
                       <ng-container i18n="@@locations.lng_label">Longitude</ng-container>
                     </label>
                     <input type="number" id="longitude" class="form-input" formControlName="longitude"
-                      placeholder="-74.0060" step="any">
+                      step="any">
                   </div>
                 </div>
+
+                <p class="form-hint half-point" role="alert" *ngIf="locationForm.hasError('halfPoint')" i18n="@@locations.half_point">Write both latitude and longitude, or leave both empty.</p>
+                <p class="form-hint no-point" *ngIf="!locationForm.hasError('halfPoint') && !hasPoint" i18n="@@locations.no_point">No location on the map: punches are not checked by place</p>
 
                 <div class="form-group">
                   <label for="ratioMax" class="form-label">
@@ -263,7 +266,7 @@
                       </div>
                       <small class="form-hint">
                         <ng-container i18n="@@locations.nfc_last_tapped">Last tapped:</ng-container>
-                        {{ selectedLocation.nfcLastTappedAt ? (selectedLocation.nfcLastTappedAt | date:'medium') : '—' }}
+                        {{ selectedLocation.nfcLastTappedAt ? (selectedLocation.nfcLastTappedAt | lzDayTime) : '—' }}
                       </small>
                     </div>
                     <ng-template #noNfcTag>
@@ -328,7 +331,7 @@
                   <i class="fa fa-times"></i>
                   <ng-container i18n="@@common.cancel">Cancel</ng-container>
                 </button>
-                <button type="submit" class="btn-submit" [disabled]="!locationForm.valid">
+                <button *appEverySite type="submit" class="btn-submit" [disabled]="!locationForm.valid">
                   <i class="fa" [class.fa-save]="selectedLocation" [class.fa-plus]="!selectedLocation"></i>
                   <ng-container *ngIf="selectedLocation" i18n="@@locations.update_btn">Update Location</ng-container>
                   <ng-container *ngIf="!selectedLocation" i18n="@@locations.create_btn">Create Location</ng-container>
@@ -401,7 +404,7 @@
         </div>
         <div class="coord-item">
           <span class="coord-label" i18n="@@locations.coord_radius">Radius:</span>
-          <span class="coord-value">{{ locationForm.get('ratioMax')?.value }} meters</span>
+          <span class="coord-value" i18n="@@locations.radius_meters">{{ locationForm.get('ratioMax')?.value // i18n(ph="meters") }} meters</span>
         </div>
       </div>
     </div>

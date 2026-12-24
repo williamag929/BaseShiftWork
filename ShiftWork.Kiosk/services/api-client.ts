@@ -1,8 +1,7 @@
 import axios from 'axios';
 import { logger } from '@/utils/logger';
 import { useDeviceStore } from '@/store/deviceStore';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5182';
+import { API_BASE_URL, CLIENT_HEADERS } from './client-info';
 
 // The kiosk app has no user session: an activated tablet identifies itself with its own key.
 export const KEY_HEADER = 'X-Kiosk-Key';
@@ -10,7 +9,7 @@ export const KEY_HEADER = 'X-Kiosk-Key';
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15_000,
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json', ...CLIENT_HEADERS },
 });
 
 apiClient.interceptors.request.use((config) => {

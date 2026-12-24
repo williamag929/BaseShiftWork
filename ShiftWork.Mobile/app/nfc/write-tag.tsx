@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { apiError } from '@/utils/apiError';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { Stack } from 'expo-router';
@@ -26,6 +27,8 @@ export default function WriteTagScreen() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [lock, setLock] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Android reports a cancelled write as a plain failure.
+  const gaveUp = useRef(false);
 
   // Leaving the screen must disarm a pending write, or the next tag touched gets this site's link.
   useEffect(() => () => { nfcService.cancel(); }, []);
@@ -40,7 +43,7 @@ export default function WriteTagScreen() {
       await nfcPunchService.createTagLink(companyId, selected.locationId);
       await queryClient.invalidateQueries({ queryKey: nfcTagLinksKey(companyId) });
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.error'));
+      toast.error(apiError(t, e, 'common.error'));
     } finally {
       setBusy(false);
     }
@@ -48,13 +51,14 @@ export default function WriteTagScreen() {
 
   const writeTag = async () => {
     if (!selected?.tagUrl) return;
+    gaveUp.current = false;
     setBusy(true);
     try {
       await nfcService.writeTagUrl(selected.tagUrl, t('nfc.write_prompt'), lock);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.success(t('nfc.write_success', { site: selected.name }));
-    } catch {
-      toast.error(t('nfc.write_failed'));
+    } catch (e) {
+      if (!gaveUp.current && !nfcService.cancelled?.(e)) toast.error(t('nfc.write_failed'));
     } finally {
       setBusy(false);
     }
@@ -106,7 +110,7 @@ export default function WriteTagScreen() {
               style={styles.action}
             />
             {busy && (
-              <Button label={t('common.cancel')} onPress={() => { nfcService.cancel(); }} variant="ghost" fullWidth style={styles.action} />
+              <Button label={t('common.cancel')} onPress={() => { gaveUp.current = true; nfcService.cancel(); }} variant="ghost" fullWidth style={styles.action} />
             )}
           </>
         )}

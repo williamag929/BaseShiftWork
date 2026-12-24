@@ -118,8 +118,8 @@ export class ScheduleComponent implements OnInit {
   }
 
   private mapScheduleToEvent(schedule: Schedule): EventInput {
-    const personName = this.people.find(p => p.personId === Number(schedule.personId))?.name || 'Unknown Person';
-    const locationName = this.locations.find(l => l.locationId === schedule.locationId)?.name || 'Unknown Location';
+    const personName = this.people.find(p => p.personId === Number(schedule.personId))?.name || $localize`:@@common.unknown_person:Unknown person`;
+    const locationName = this.locations.find(l => l.locationId === schedule.locationId)?.name || $localize`:@@common.unknown_location:Unknown location`;
 
     const event: EventInput = {
       title: `${personName} - ${locationName}`,
@@ -153,7 +153,7 @@ export class ScheduleComponent implements OnInit {
           this.schedules.push(schedule);
           this.events = [...this.events, this.mapScheduleToEvent(schedule)];
           this.calendarOptions.events = this.events;
-          this.toastr.success('Schedule created successfully');
+          this.toastr.success($localize`:@@schedule.created:Schedule created.`);
         });
       }
     });
@@ -175,7 +175,7 @@ export class ScheduleComponent implements OnInit {
           }
           this.events = this.schedules.map(s => this.mapScheduleToEvent(s));
           this.calendarOptions.events = this.events;
-          this.toastr.success('Schedule updated successfully');
+          this.toastr.success($localize`:@@schedule.saved:Schedule saved.`);
         });
       }
     });
@@ -186,7 +186,7 @@ export class ScheduleComponent implements OnInit {
     const schedule = event.extendedProps.schedule as Schedule;
 
     if (!event.start || !event.end) {
-      this.toastr.error('Failed to update schedule: Invalid date.');
+      this.toastr.error($localize`:@@schedule.bad_date:The schedule wasn't saved: the date is not valid.`);
       dropInfo.revert();
       return;
     }
@@ -207,9 +207,9 @@ export class ScheduleComponent implements OnInit {
 
       //this.filterByLocation({ target: { value: this.selectedLocationId || 0 } });
 
-      this.toastr.success('Schedule updated successfully');
+      this.toastr.success($localize`:@@schedule.saved:Schedule saved.`);
     }, () => {
-      this.toastr.error('Failed to update schedule');
+      this.toastr.error($localize`:@@schedule.save_failed:The schedule wasn't saved. Try again.`);
       dropInfo.revert();
     });
   }
@@ -219,7 +219,7 @@ export class ScheduleComponent implements OnInit {
     const schedule = event.extendedProps.schedule as Schedule;
 
     if (!event.start || !event.end) {
-      this.toastr.error('Failed to update schedule: Invalid date.');
+      this.toastr.error($localize`:@@schedule.bad_date:The schedule wasn't saved: the date is not valid.`);
       resizeInfo.revert();
       return;
     }
@@ -241,9 +241,9 @@ export class ScheduleComponent implements OnInit {
 
       //
       
-      this.toastr.success('Schedule updated successfully');
+      this.toastr.success($localize`:@@schedule.saved:Schedule saved.`);
     }, () => {
-      this.toastr.error('Failed to update schedule');
+      this.toastr.error($localize`:@@schedule.save_failed:The schedule wasn't saved. Try again.`);
       resizeInfo.revert();
     });
   }
@@ -268,13 +268,13 @@ export class ScheduleComponent implements OnInit {
     if (isNaN(selectedValue) || selectedValue === 0) {
       this.selectedLocationId = null;
       this.events = this.schedules.map(s => this.mapScheduleToEvent(s));
-      this.toastr.info('Showing all schedules');
+      this.toastr.info($localize`:@@schedule.showing_all:Showing all schedules.`);
     } else {
       this.selectedLocationId = selectedValue;
       this.events = this.schedules
         .filter((s: Schedule) => s.locationId === selectedValue)
         .map(s => this.mapScheduleToEvent(s));
-      this.toastr.info('Filtered schedules by location');
+      this.toastr.info($localize`:@@schedule.filtered:Showing one location.`);
     }
     this.calendarOptions.events = this.events;
   }

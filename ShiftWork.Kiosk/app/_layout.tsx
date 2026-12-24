@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useSegments } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -11,6 +11,11 @@ import { LocaleProvider } from '@/i18n';
 import { startOutboxWorker } from '@/services/outbox';
 import { startGeoRefresh } from '@/services/geo.service';
 import { useConfigStore } from '@/store/configStore';
+import { flushReports, installErrorReporting, setReportScreen } from '@/services/error-reporter';
+
+// Before any screen: an error while the app starts counts too.
+installErrorReporting();
+const REPORTS_EVERY_MS = 5 * 60_000;
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -29,6 +34,19 @@ export default function RootLayout() {
   useEffect(() => {
     loadFromStorage();
   }, [loadFromStorage]);
+
+  // The name of the route, never its values.
+  const segments = useSegments();
+  useEffect(() => { setReportScreen(`/${segments.join('/')}`); }, [segments]);
+
+  // Once the tablet's key is read, and again now and then: a report kept without signal still arrives.
+  const isLoaded = useDeviceStore((s) => s.isLoaded);
+  useEffect(() => {
+    if (!isLoaded) return undefined;
+    void flushReports();
+    const timer = setInterval(() => void flushReports(), REPORTS_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [isLoaded]);
 
   // Keep the tablet screen awake at all times
   useEffect(() => {
@@ -55,7 +73,7 @@ export default function RootLayout() {
         <LocaleProvider>
           <QueryClientProvider client={queryClient}>
             <StatusBar style="light" backgroundColor={colors.background} />
-            <Stack screenOptions={{ headerShown: false }} />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
           </QueryClientProvider>
         </LocaleProvider>
       </ErrorBoundary>

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject, LOCALE_ID } from '@angular/core';
 import { AnalyticsKpi } from '../../../../core/models/analytics.model';
 
 interface KpiView {
@@ -12,10 +12,10 @@ interface KpiView {
 }
 
 const META: Record<string, { labelKey: string; label: string; icon: string; higherIsBetter: boolean }> = {
-  worked: { labelKey: 'analytics.kpi_worked', label: 'Worked hours', icon: 'schedule', higherIsBetter: true },
-  scheduled: { labelKey: 'analytics.kpi_scheduled', label: 'Scheduled hours', icon: 'event', higherIsBetter: true },
-  onTimePct: { labelKey: 'analytics.kpi_on_time', label: 'On-time %', icon: 'check_circle', higherIsBetter: true },
-  openShifts: { labelKey: 'analytics.kpi_open_shifts', label: 'Open shifts', icon: 'event_busy', higherIsBetter: false },
+  worked: { labelKey: 'analytics.kpi_worked', label: $localize`:@@analytics.kpi_worked:Worked hours`, icon: 'schedule', higherIsBetter: true },
+  scheduled: { labelKey: 'analytics.kpi_scheduled', label: $localize`:@@analytics.kpi_scheduled:Scheduled hours`, icon: 'event', higherIsBetter: true },
+  onTimePct: { labelKey: 'analytics.kpi_on_time', label: $localize`:@@analytics.kpi_on_time:On-time %`, icon: 'check_circle', higherIsBetter: true },
+  openShifts: { labelKey: 'analytics.kpi_open_shifts', label: $localize`:@@analytics.kpi_open_shifts:Open shifts`, icon: 'event_busy', higherIsBetter: false },
 };
 
 @Component({
@@ -59,6 +59,7 @@ const META: Record<string, { labelKey: string; label: string; icon: string; high
   `],
 })
 export class KpiCardsComponent {
+  private readonly locale = inject(LOCALE_ID);
   views: KpiView[] = [];
 
   @Input() set kpis(value: AnalyticsKpi[] | null) {
@@ -83,12 +84,12 @@ export class KpiCardsComponent {
 
   private format(value: number, format: string): string {
     if (format === 'percent') return `${Math.round(value)}%`;
-    if (format === 'hours') return `${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} h`;
-    return value.toLocaleString(undefined, { maximumFractionDigits: 0 });
+    if (format === 'hours') return `${value.toLocaleString(this.locale, { maximumFractionDigits: 0 })} h`;
+    return value.toLocaleString(this.locale, { maximumFractionDigits: 0 });
   }
 
   absPct(v: number): string {
-    return Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 1 });
+    return Math.abs(v).toLocaleString(this.locale, { maximumFractionDigits: 1 });
   }
 
   trackByKey(_: number, k: KpiView) {
