@@ -104,6 +104,14 @@ it('lists the people and says when the company has none', async () => {
   expect(mockRouter.push).toHaveBeenCalledWith('/people/new');
 });
 
+it('shows the employee number of a person, to read', async () => {
+  mockParams = { id: '7' };
+  answers['/people/7'] = { personId: 7, name: 'Rosa Díaz', email: 'rosa@obra.com', employeeNumber: '00042', status: 'Active' };
+  await show(<PersonScreen />);
+  screen.getByText('Número de empleado');
+  screen.getByText('00042');
+});
+
 it('adds a person and sends the invitation with the chosen role', async () => {
   await show(<NewPersonScreen />);
   type('Nombre', 'María López');

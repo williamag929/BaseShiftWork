@@ -57,6 +57,11 @@ const show = async (el: ReactElement) => {
 };
 const press = async (label: string | RegExp) => { await act(async () => { fireEvent.press(screen.getByText(label)); }); await settle(); };
 
+const myWeek = (worked: number) => {
+  const period = { start: localDay(addDays(new Date(), -3)), end: localDay(addDays(new Date(), 3)), worked, approved: 8.5, waiting: worked - 8.5, regular: worked, overtime: 0, days: [] };
+  return { employeeNumber: null, week: period, current: period, previous: period };
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
   setDateLocale('es');
@@ -272,6 +277,16 @@ describe('ask', () => {
     expect(useToastStore.getState().toasts[0]).toMatchObject({ type: 'error', message: 'El pedido no se envió. Intenta otra vez.' });
   });
 
+  it('answers hours with the number the server counted, after breaks', async () => {
+    answers['my-hours'] = myWeek(17.5);
+    mockParams = { q: '¿Cuántas horas llevo?' };
+    await show(<AskScreen />);
+    expect(screen.getByText('17,5 horas esta semana')).toBeTruthy();
+    expect(screen.getByText('Sin las pausas. Aprobadas: 8,5. Esperando: 9.')).toBeTruthy();
+    await press('Ver mis horas');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/my-hours');
+  });
+
   it('asks which day instead of choosing one', async () => {
     mockParams = { q: 'quiero un día libre' };
     await show(<AskScreen />);
@@ -281,6 +296,13 @@ describe('ask', () => {
 });
 
 describe('schedule', () => {
+  it('says next to the planned hours the hours worked this week, the same as everywhere', async () => {
+    answers['my-hours'] = myWeek(17.5);
+    await show(<ScheduleScreen />);
+    await press('Trabajadas esta semana: 17,5 h');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/my-hours');
+  });
+
   const at = (days: number) => `${localDay(addDays(startOfWeek(new Date()), days))}`;
   it('says where each shift is, hides drafts, and never shows a number nobody knows', async () => {
     mockShifts = [
