@@ -3500,7 +3500,7 @@
       </trans-unit>
       <trans-unit id="time_off_approvals.pto_balance" datatype="html">
         <source>PTO Balance</source>
-        <target state="translated">Saldo de PTO</target>
+        <target state="translated">Saldo de tiempo libre</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.insufficient" datatype="html">
         <source>Insufficient</source>
@@ -7886,7 +7886,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="type.pto" datatype="html">
         <source>PTO</source>
-        <target state="translated">PTO</target>
+        <target state="translated">Tiempo libre</target>
       </trans-unit>
       <trans-unit id="type.personal" datatype="html">
         <source>Personal day</source>
@@ -8503,6 +8503,22 @@ Opción C</target>
       <trans-unit id="time_off_approvals.close" datatype="html">
         <source>Close</source>
         <target state="translated">Cerrar</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_over" datatype="html">
+        <source>Those days are over. Undo it only if the person did work.</source>
+        <target state="translated">Esos días ya pasaron. Deshazlo solo si la persona sí trabajó.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_own_only" datatype="html">
+        <source>You can ask for time off only for yourself. Somebody who approves time off can ask for others.</source>
+        <target state="translated">Solo puedes pedir tiempo libre para ti. Quien aprueba los permisos puede pedirlo por otros.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_failed" datatype="html">
+        <source>Failed to submit time off request. Please try again.</source>
+        <target state="translated">No se pudo enviar el pedido de tiempo libre. Intenta otra vez.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_sent" datatype="html">
+        <source>Time off request submitted successfully</source>
+        <target state="translated">Pedido de tiempo libre enviado</target>
       </trans-unit>
     </body>
   </file>

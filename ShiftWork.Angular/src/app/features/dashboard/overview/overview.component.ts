@@ -86,7 +86,8 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
       sites: read('active-sites.view', () => this.sites.getActiveSiteStatus(companyId)),
       daysToApprove: read('schedule-shift-summaries.read', () => this.countDaysToApprove(companyId)),
       outlook: read('schedule-shift-summaries.read', () => this.summaries.getOvertimeOutlook(companyId)),
-      requests: read('timeoff-requests.read', () => this.timeOff.getTimeOffRequests(companyId, undefined, 'Pending')),
+      // Without the permission to answer, the list holds only one's own.
+      requests: read('timeoff-requests.approve', () => this.timeOff.getTimeOffRequests(companyId, undefined, 'Pending')),
     }).pipe(map(({ attendance, sites, daysToApprove, outlook, requests }) => {
       this.tasks = [
         { id: 'notArrived', label: $localize`:@@overview.not_arrived:People who haven't clocked in`, count: attendance?.notArrived.length ?? 0, route: '/dashboard/active-sites' },

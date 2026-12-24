@@ -204,7 +204,7 @@
               </span>
               <span class="info-value">
                 <strong i18n="@@time_off_approvals.balance_value">{{ getPtoBalance(r.personId) }} hrs</strong>
-                <span class="insufficient-badge" *ngIf="r.hoursRequested && getPtoBalance(r.personId)! < r.hoursRequested">
+                <span class="insufficient-badge" *ngIf="r.status==='Pending' && r.hoursRequested && getPtoBalance(r.personId)! < r.hoursRequested">
                   <i class="fa fa-exclamation-triangle"></i>
                   <ng-container i18n="@@time_off_approvals.insufficient">Insufficient</ng-container>
                 </span>
@@ -238,6 +238,7 @@
             <div class="action-buttons">
               <button
                 class="btn btn-approve"
+                *ngIf="r.status!=='Approved'"
                 (click)="approve(r)"
                 [disabled]="r.status!=='Pending'">
                 <i class="fa fa-check"></i>
@@ -245,6 +246,7 @@
               </button>
               <button
                 class="btn btn-deny"
+                *ngIf="r.status!=='Approved'"
                 (click)="deny(r)"
                 [disabled]="r.status!=='Pending'">
                 <i class="fa fa-times"></i>

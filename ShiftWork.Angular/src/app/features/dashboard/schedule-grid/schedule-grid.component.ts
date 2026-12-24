@@ -215,13 +215,15 @@ export class ScheduleGridComponent implements OnInit {
     
     this.timeOffRequestService.createTimeOffRequest(this.activeCompany.companyId, request).subscribe({
       next: (response) => {
-        alert('Time off request submitted successfully');
+        alert($localize`:@@schedule_grid.time_off_sent:Time off request submitted successfully`);
         this.closeTimeOffModal();
         this.loadScheduleData(); // Refresh grid to show changes
       },
       error: (err) => {
         console.error('Failed to submit time off request', err);
-        alert(err.error?.message || 'Failed to submit time off request. Please try again.');
+        alert(err.status === 403
+          ? $localize`:@@schedule_grid.time_off_own_only:You can ask for time off only for yourself. Somebody who approves time off can ask for others.`
+          : err.error?.message || $localize`:@@schedule_grid.time_off_failed:Failed to submit time off request. Please try again.`);
       }
     });
   }

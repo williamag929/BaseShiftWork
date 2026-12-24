@@ -169,9 +169,18 @@ export class TimeOffApprovalsComponent implements OnInit {
   undo(request: TimeOffRequest): void {
     if (!this.activeCompany?.companyId) return;
     const name = request.personName || request.personId;
-    if (!window.confirm($localize`:@@time_off_approvals.undo_confirm:Undo the approval for ${name}:name:? The hours go back to their balance and they are told. What is written in the notes is kept as the reason.`)) return;
+    const today = new Date();
+    const over = requestDay(request.endDate) < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const question = over
+      ? $localize`:@@time_off_approvals.undo_over:Those days are over. Undo it only if the person did work.`
+      : $localize`:@@time_off_approvals.undo_confirm:Undo the approval for ${name}:name:? The hours go back to their balance and they are told. What is written in the notes is kept as the reason.`;
+    if (!window.confirm(question)) return;
+    this.sendUndo(request, over);
+  }
+
+  private sendUndo(request: TimeOffRequest, over: boolean): void {
     this.timeOffService
-      .undoTimeOffRequest(this.activeCompany.companyId, request.timeOffRequestId, this.noteText[request.timeOffRequestId] || undefined)
+      .undoTimeOffRequest(this.activeCompany.companyId, request.timeOffRequestId, this.noteText[request.timeOffRequestId] || undefined, over)
       .subscribe({
         next: (res) => {
           const given = res.givenAway.map((s) => {
@@ -183,6 +192,11 @@ export class TimeOffApprovalsComponent implements OnInit {
           this.loadRequests();
         },
         error: (err) => {
+          // The company's day may already be the next one.
+          if (err?.error?.code === 'days_over' && !over) {
+            if (window.confirm($localize`:@@time_off_approvals.undo_over:Those days are over. Undo it only if the person did work.`)) this.sendUndo(request, true);
+            return;
+          }
           console.error('Undo failed', err);
           this.say($localize`:@@time_off_approvals.undo_failed:Failed to undo the approval.`);
           this.loadRequests();

@@ -58,7 +58,7 @@ export class TimeOffRequestService {
       `${this.apiUrl}/companies/${companyId}/timeoff-requests`,
       request,
       this.getHttpOptions()
-    ).pipe(catchError(this.handleError));
+    );
   }
 
   approveTimeOffRequest(

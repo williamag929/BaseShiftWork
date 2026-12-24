@@ -5697,6 +5697,18 @@ Option C</source>
       <trans-unit id="time_off_approvals.close" datatype="html">
         <source>Close</source>
       </trans-unit>
+      <trans-unit id="time_off_approvals.undo_over" datatype="html">
+        <source>Those days are over. Undo it only if the person did work.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_own_only" datatype="html">
+        <source>You can ask for time off only for yourself. Somebody who approves time off can ask for others.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_failed" datatype="html">
+        <source>Failed to submit time off request. Please try again.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off_sent" datatype="html">
+        <source>Time off request submitted successfully</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>
