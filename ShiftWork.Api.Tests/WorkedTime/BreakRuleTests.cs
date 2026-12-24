@@ -185,6 +185,26 @@ public class BreakRuleTests : IDisposable
         Assert.Equal(new[] { (DateOnly.MinValue, 30, false, 0m) }, Versions());
     }
 
+    [Theory]
+    // Where the company is, it is still 31 January; at the other site the February rule is already in force.
+    [InlineData("Asia/Tokyo", 31, 18)]
+    // The rule started today.
+    [InlineData(null, 32, 18)]
+    public async Task AVersionAlreadyInForceAnywhere_IsNeverReplaced(string? siteZone, int january, int hour)
+    {
+        if (siteZone != null) _w.Db.Locations.Local.Single(l => l.LocationId == SiteB).TimeZone = siteZone;
+        Rule(DateOnly.MinValue, 30, false, 0);
+        Rule(Day(2, 1), 60, false, 0);
+        await _w.Db.SaveChangesAsync();
+        _w.NowIs(new DateTime(2027, 1, 1, hour, 0, 0, DateTimeKind.Utc).AddDays(january - 1));
+
+        Assert.Equal(Day(2, 2), await Change(minutes: 45, from: Day(2, 1)));
+        Assert.Null(await Change(minutes: 30));
+
+        Assert.Equal(new[] { (DateOnly.MinValue, 30, false, 0m), (Day(2, 1), 60, false, 0m) }, Versions().Take(2));
+        Assert.All(Versions().Skip(2), v => Assert.True(v.Item1 > Day(2, 1)));
+    }
+
     [Fact]
     public async Task SavingTheSameValues_AddsNothing()
     {

@@ -128,7 +128,7 @@ public class EndpointExposureTests
     {
         var patch = typeof(MyProfileController).GetMethod("Patch")!;
         Assert.Equal(new[] { "companyId", "changes" }, patch.GetParameters().Select(p => p.Name).ToArray());
-        Assert.Equal(new[] { "Name", "PhoneNumber", "PreferredLanguage" }, typeof(MyProfileChangesDto).GetProperties().Select(p => p.Name).ToArray());
+        Assert.Equal(new[] { "Name", "PhoneNumber", "PreferredLanguage", "PhotoUrl" }, typeof(MyProfileChangesDto).GetProperties().Select(p => p.Name).ToArray());
     }
 
     [Fact]

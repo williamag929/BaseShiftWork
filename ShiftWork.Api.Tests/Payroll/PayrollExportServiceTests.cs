@@ -456,4 +456,48 @@ public class PayrollExportServiceTests : IDisposable
 
         await Assert.ThrowsAsync<ArgumentException>(() => _w.Payroll().BuildAsync(CompanyId, query));
     }
+
+    private void Reported(string type, DateTime at, DateTime? start = null, DateTime? end = null, int person = Ana, string? details = null) =>
+        _w.Db.ShiftEvents.Add(new ShiftEvent
+        {
+            EventLogId = Guid.NewGuid(), CompanyId = CompanyId, PersonId = person, EventType = type, EventDate = at,
+            EventObject = details ?? (start == null ? null : $"{{\"start\":\"{start:yyyy-MM-ddTHH:mm:ss}Z\",\"end\":\"{end:yyyy-MM-ddTHH:mm:ss}Z\"}}"),
+        });
+
+    [Theory]
+    [InlineData("Vacation,PTO")]
+    [InlineData("Vacation,Sick,PTO,Personal")]
+    public async Task DaysReportedWithoutAnApprovedRequest_AreListed_WhateverIsPaid(string paid)
+    {
+        _w.Db.CompanySettings.Single().PaidTimeOffTypes = paid;
+        Reported("sick", Utc(1, 6, 12), Utc(1, 6, 12), Utc(1, 8, 12));
+        Off(1, "Sick", Day(1, 7), Day(1, 7), "Approved", 8);
+        Reported("timeoff", Utc(1, 12, 12));
+        // Told after the period was over, about its last day and the next one.
+        Reported("sick", Utc(2, 3, 12), Utc(1, 17, 12), Utc(1, 18, 12));
+        // The event an approved request leaves behind is the request, not a report.
+        Reported("timeoff", Utc(1, 13, 12), details: "{\"timeOffRequestId\":99}");
+
+        var file = await Build();
+
+        Assert.Equal(new[]
+            {
+                ("sick-no-request", "Sick", Day(1, 6), Day(1, 6)),
+                ("sick-no-request", "Sick", Day(1, 8), Day(1, 8)),
+                ("off-no-request", "TimeOff", Day(1, 12), Day(1, 12)),
+                ("sick-no-request", "Sick", Day(1, 17), Day(1, 17)),
+            },
+            file.TimeOffNotIncluded.Where(t => t.Reason.EndsWith("-no-request")).OrderBy(t => t.From).Select(t => (t.Reason, t.Type, t.From, t.To)));
+        Assert.All(file.TimeOffNotIncluded, t => Assert.Equal((Ana, "Ana"), (t.PersonId, t.PersonName)));
+    }
+
+    [Fact]
+    public async Task ReportedDays_AreSeenByThoseWhoSeeTimeOff()
+    {
+        Reported("sick", Utc(1, 6, 12));
+
+        Assert.Empty((await Build(seesTimeOff: false)).TimeOffNotIncluded);
+        Assert.Empty((await Build(site: SiteA)).TimeOffNotIncluded);
+        Assert.Single((await Build(seesTimeOff: false, own: Ana)).TimeOffNotIncluded);
+    }
 }

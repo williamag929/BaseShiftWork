@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
+using Moq;
 using ShiftWork.Api.Controllers;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Services;
@@ -28,20 +30,26 @@ public class MyProfileTests : IDisposable
 
     public void Dispose() => _w.Dispose();
 
-    private MyProfileController Signed(string email) => new(new MyProfileService(_w.Db), new ActingPersonService(_w.Db), new MemoryCache(new MemoryCacheOptions()))
+    private MyProfileController Signed(string email, bool mayEditPeople = false)
     {
+        var authorization = new Mock<IAuthorizationService>();
+        authorization.Setup(a => a.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object?>(), "people.update"))
+            .ReturnsAsync(mayEditPeople ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+        return new MyProfileController(new MyProfileService(_w.Db), new ActingPersonService(_w.Db), new MemoryCache(new MemoryCacheOptions()), authorization.Object)
+        {
         ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Email, email), new Claim("email_verified", "true") }, "test")) },
-        },
-    };
+            },
+        };
+    }
 
     private static MyProfileDto Read(IActionResult result) => (MyProfileDto)Assert.IsType<OkObjectResult>(result).Value!;
 
     [Fact]
     public async Task ChangesOnlyWhatWasSent_OfOnesOwnRecord()
     {
-        var saved = Read(await Signed("ana@x.com").Patch(CompanyId, new MyProfileChangesDto { Name = " Ana Ruiz ", PhoneNumber = "555 0100 999" }));
+        var saved = Read(await Signed("ana@x.com", mayEditPeople: true).Patch(CompanyId, new MyProfileChangesDto { Name = " Ana Ruiz ", PhoneNumber = "555 0100 999" }));
 
         Assert.Equal(("Ana Ruiz", "555 0100 999", "ana@x.com", "00042"), (saved.Name, saved.PhoneNumber, saved.Email, saved.EmployeeNumber));
         await using var db = _w.NewContext();
@@ -62,11 +70,51 @@ public class MyProfileTests : IDisposable
     [Fact]
     public async Task ANameCannotBeEmptied_AndAPhoneCan()
     {
-        var refused = await Signed("ana@x.com").Patch(CompanyId, new MyProfileChangesDto { Name = "  " });
+        var refused = await Signed("ana@x.com", mayEditPeople: true).Patch(CompanyId, new MyProfileChangesDto { Name = "  " });
         var cleared = Read(await Signed("ana@x.com").Patch(CompanyId, new MyProfileChangesDto { PhoneNumber = "" }));
 
         Assert.IsType<BadRequestObjectResult>(refused);
         Assert.Equal(("Ana", null), (cleared.Name, cleared.PhoneNumber));
+    }
+
+    [Fact]
+    public async Task TheName_IsThePayrollRecords_UnlessOneMayEditPeople()
+    {
+        var refused = await Signed("ana@x.com").Patch(CompanyId, new MyProfileChangesDto { Name = "Anna", PhoneNumber = "555 0100 999" });
+
+        Assert.Equal(403, Assert.IsAssignableFrom<ObjectResult>(refused).StatusCode);
+        await using var db = _w.NewContext();
+        Assert.Equal(("Ana", "555 0100 200"), (db.Persons.Single(p => p.PersonId == Ana).Name, db.Persons.Single(p => p.PersonId == Ana).PhoneNumber));
+        // Phones already installed send the name back with the phone number.
+        var saved = Read(await Signed("ana@x.com").Patch(CompanyId, new MyProfileChangesDto { Name = "Ana", PhoneNumber = "555 0100 999" }));
+        Assert.Equal(("555 0100 999", false), (saved.PhoneNumber, saved.CanEditName));
+        Assert.True(Read(await Signed("ana@x.com", mayEditPeople: true).Get(CompanyId)).CanEditName);
+    }
+
+    [Theory]
+    [InlineData(101, null)]
+    [InlineData(null, 31)]
+    public async Task NameAndPhone_HaveALimit(int? name, int? phone)
+    {
+        var changes = new MyProfileChangesDto
+        {
+            Name = name is { } n ? new string('a', n) : null,
+            PhoneNumber = phone is { } p ? new string('5', p) : null,
+        };
+
+        Assert.IsType<BadRequestObjectResult>(await Signed("ana@x.com", mayEditPeople: true).Patch(CompanyId, changes));
+    }
+
+    [Fact]
+    public async Task ApersonChangesTheirOwnPhoto_ButOnlyForOneUploadedHere()
+    {
+        const string ours = "https://shiftwork-photos.s3.amazonaws.com/me.jpg";
+
+        Assert.Equal(ours, Read(await Signed("ana@x.com").Patch(CompanyId, new MyProfileChangesDto { PhotoUrl = ours })).PhotoUrl);
+        Assert.IsType<BadRequestObjectResult>(await Signed("ana@x.com").Patch(CompanyId, new MyProfileChangesDto { PhotoUrl = "https://elsewhere.test/me.jpg" }));
+
+        await using var db = _w.NewContext();
+        Assert.Equal(ours, db.Persons.Single(p => p.PersonId == Ana).PhotoUrl);
     }
 
     [Fact]
