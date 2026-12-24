@@ -49,6 +49,8 @@ namespace ShiftWork.Api.DTOs
     public class UndoTimeOffRequestDto
     {
         public string? Reason { get; set; }
+        /// <summary>Undo it even though the days are over.</summary>
+        public bool Confirm { get; set; }
     }
 
     public class GivenAwayShiftDto

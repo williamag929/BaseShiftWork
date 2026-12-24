@@ -37,6 +37,12 @@ namespace ShiftWork.Api.Controllers
             _actingPerson = actingPerson;
         }
 
+        private async Task<bool> MayDecideAsync(IAuthorizationService authorization) =>
+            (await authorization.AuthorizeAsync(User, "timeoff-requests.approve")).Succeeded;
+
+        private async Task<bool> IsOwnOrMayDecideAsync(string companyId, int personId, IAuthorizationService authorization) =>
+            (await _actingPerson.ResolveAsync(User, companyId)).PersonId == personId || await MayDecideAsync(authorization);
+
         /// <summary>
         /// Get all time off requests for a company with optional filters
         /// </summary>
@@ -58,6 +64,14 @@ namespace ShiftWork.Api.Controllers
                     .Include(t => t.Person)
                     .Include(t => t.Approver)
                     .Where(t => t.CompanyId == companyId);
+
+                var mayDecide = authorization != null && await MayDecideAsync(authorization);
+                if (!mayDecide)
+                {
+                    // Nobody's id is 0: a caller who is no person and may not decide sees nothing.
+                    var own = (await _actingPerson.ResolveAsync(User, companyId)).PersonId ?? 0;
+                    query = query.Where(t => t.PersonId == own);
+                }
 
                 if (personId.HasValue)
                 {
@@ -81,7 +95,7 @@ namespace ShiftWork.Api.Controllers
 
                 var requests = await query.OrderByDescending(t => t.CreatedAt).ToListAsync();
 
-                var balances = authorization != null && (await authorization.AuthorizeAsync(User, "timeoff-requests.approve")).Succeeded
+                var balances = mayDecide
                     ? await _decisions.PendingBalancesAsync(companyId, requests)
                     : null;
 
@@ -127,7 +141,7 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(TimeOffRequestDto), 200)]
         [ProducesResponseType(404)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<TimeOffRequestDto>> GetTimeOffRequest(string companyId, int requestId)
+        public async Task<ActionResult<TimeOffRequestDto>> GetTimeOffRequest(string companyId, int requestId, [FromServices] IAuthorizationService authorization)
         {
             try
             {
@@ -136,7 +150,7 @@ namespace ShiftWork.Api.Controllers
                     .Include(t => t.Approver)
                     .FirstOrDefaultAsync(t => t.CompanyId == companyId && t.TimeOffRequestId == requestId);
 
-                if (request == null)
+                if (request == null || !await IsOwnOrMayDecideAsync(companyId, request.PersonId, authorization))
                 {
                     return NotFound();
                 }
@@ -182,11 +196,16 @@ namespace ShiftWork.Api.Controllers
         [ProducesResponseType(typeof(TimeOffRequestDto), 201)]
         [ProducesResponseType(400)]
         [ProducesResponseType(500)]
-        public async Task<ActionResult<TimeOffRequestDto>> CreateTimeOffRequest(string companyId, [FromBody] CreateTimeOffRequestDto dto)
+        public async Task<ActionResult<TimeOffRequestDto>> CreateTimeOffRequest(string companyId, [FromBody] CreateTimeOffRequestDto dto, [FromServices] IAuthorizationService authorization)
         {
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
+            }
+
+            if (!await IsOwnOrMayDecideAsync(companyId, dto.PersonId, authorization))
+            {
+                return StatusCode(403, "Only who decides time off can ask for somebody else.");
             }
 
             try
@@ -366,10 +385,11 @@ namespace ShiftWork.Api.Controllers
             var actor = await _actingPerson.ResolveAsync(User, companyId);
             if (!actor.IsKnown) return StatusCode(403, "Your account is not linked to this company.");
 
-            var undo = await _decisions.UndoAsync(companyId, requestId, dto.Reason, actor, HttpContext.SiteScope());
+            var undo = await _decisions.UndoAsync(companyId, requestId, dto.Reason, dto.Confirm, actor, HttpContext.SiteScope());
             if (undo.Request == null)
             {
-                return undo.StatusCode == 404 ? NotFound() : StatusCode(undo.StatusCode, undo.Error);
+                if (undo.StatusCode == 404) return NotFound();
+                return StatusCode(undo.StatusCode, undo.Code == null ? undo.Error : new { code = undo.Code, message = undo.Error });
             }
 
             // The change is saved, so a notification that fails must not look like a failure.

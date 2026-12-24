@@ -15,7 +15,7 @@ namespace ShiftWork.Api.Services
     /// <summary>A shift the person had on those days that is now somebody else's.</summary>
     public record GivenAwayShift(DateTime Start, string PersonName);
 
-    public record TimeOffUndo(TimeOffRequest? Request, int StatusCode, string? Error, IReadOnlyList<GivenAwayShift> GivenAway);
+    public record TimeOffUndo(TimeOffRequest? Request, int StatusCode, string? Error, IReadOnlyList<GivenAwayShift> GivenAway, string? Code = null);
 
     public readonly record struct TimeOffWindow(DateTime Start, DateTime End)
     {
@@ -42,7 +42,8 @@ namespace ShiftWork.Api.Services
         Task<TimeOffDecision> CancelAsync(string companyId, int requestId, ActingPerson actor, bool mayDecide);
 
         /// <summary>Takes back an approval: the request is cancelled and its hours returned. Shifts are not moved.</summary>
-        Task<TimeOffUndo> UndoAsync(string companyId, int requestId, string? reason, ActingPerson actor, SiteScope sites);
+        /// <param name="confirm">Needed once the days are over: the person may really have stayed away.</param>
+        Task<TimeOffUndo> UndoAsync(string companyId, int requestId, string? reason, bool confirm, ActingPerson actor, SiteScope sites);
 
         /// <summary>Today's PTO balance of the people whose pending request would use it.</summary>
         Task<IReadOnlyDictionary<int, decimal>> PendingBalancesAsync(string companyId, IEnumerable<TimeOffRequest> requests);
@@ -196,7 +197,7 @@ namespace ShiftWork.Api.Services
             return new TimeOffDecision(request, 204, null);
         }
 
-        public async Task<TimeOffUndo> UndoAsync(string companyId, int requestId, string? reason, ActingPerson actor, SiteScope sites)
+        public async Task<TimeOffUndo> UndoAsync(string companyId, int requestId, string? reason, bool confirm, ActingPerson actor, SiteScope sites)
         {
             TimeOffUndo Refused(int status, string error) => new(null, status, error, Array.Empty<GivenAwayShift>());
 
@@ -204,6 +205,10 @@ namespace ShiftWork.Api.Services
                 .FirstOrDefaultAsync(t => t.CompanyId == companyId && t.TimeOffRequestId == requestId);
             if (request == null) return Refused(404, "Time off request not found.");
             if (request.Status != "Approved") return Refused(409, $"Request is {request.Status}, not Approved.");
+
+            var zone = await _companyZone.GetAsync(companyId);
+            if (!confirm && CalendarDay(request.EndDate, zone) < TimeZoneInfo.ConvertTimeFromUtc(_time.GetUtcNow().UtcDateTime, zone).Date)
+                return Refused(409, "Those days are over. Confirm to undo it anyway.") with { Code = "days_over" };
 
             try
             {
@@ -283,7 +288,7 @@ namespace ShiftWork.Api.Services
         {
             var balances = new Dictionary<int, decimal>();
             foreach (var personId in requests.Where(r => r.Status == "Pending" && UsesPto(r.Type)).Select(r => r.PersonId).Distinct())
-                balances[personId] = await _pto.GetBalance(companyId, personId);
+                balances[personId] = await _pto.PeekBalance(companyId, personId);
             return balances;
         }
 
