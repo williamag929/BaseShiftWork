@@ -1,4 +1,4 @@
-import { emailOwner, isEmail, parsePosition, phoneOwner, siteNameTaken } from '../peopleSites';
+import { emailOwner, isEmail, phoneOwner, siteNameTaken } from '../peopleSites';
 
 const people = [{ name: 'Ana', email: 'Ana@Obra.com ', phoneNumber: '+1 (305) 555-0101' }, { name: 'Bo', email: '', phoneNumber: null }];
 
@@ -12,11 +12,6 @@ it('finds the same email or the same phone, however they were typed', () => {
   expect(phoneOwner([{ phoneNumber: '+57 300 123 4567' }], '300 123 4567')).toBeUndefined();
 });
 
-it('reads a typed position and refuses one that is not on the map', () => {
-  expect(parsePosition(' 25.7617, -80.1918 ')).toEqual({ latitude: 25.7617, longitude: -80.1918 });
-  expect(parsePosition('25.7617 -80.1918')).toEqual({ latitude: 25.7617, longitude: -80.1918 });
-  for (const bad of ['', '25.7', 'north, west', '95, 10', '10, 200', '0, 0']) expect(parsePosition(bad)).toBeNull();
-});
 
 it('knows an email and a site name that is already used', () => {
   expect(isEmail('a@b.co')).toBe(true);

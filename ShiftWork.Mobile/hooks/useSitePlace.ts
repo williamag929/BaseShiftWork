@@ -1,8 +1,7 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import * as Location from 'expo-location';
 import { useTranslation } from '@/i18n';
-import { metersBetween, phoneTimeZone, sameClock, zoneOf } from '@/utils/place';
-import { parsePosition } from '@/utils/peopleSites';
+import { phoneTimeZone, sameClock, zoneOf } from '@/utils/place';
 
 const EMPTY = { address: '', city: '', state: '', zipCode: '', country: '' };
 export type Address = typeof EMPTY;
@@ -18,25 +17,40 @@ const inTime = <T,>(work: Promise<T>) => {
     .finally(() => clearTimeout(timer));
 };
 
-/** Where a new site is: from the phone, from one line that is looked up, or typed when neither works. */
+const allowed = async () => (await Location.requestForegroundPermissionsAsync()).status === 'granted';
+
+export type Fix =
+  | { coords: Point; metersOff: number | null }
+  | { problem: 'no_permission' | 'no_position' }
+  | { problem: 'coarse'; meters: number };
+
+/** Where this phone is, when that is good enough to be a site's point. */
+export async function phoneFix(): Promise<Fix> {
+  try {
+    if (!(await allowed())) return { problem: 'no_permission' };
+    const { coords } = await inTime(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }));
+    const off = coords.accuracy == null ? null : Math.round(coords.accuracy);
+    if (off !== null && off > GOOD_ENOUGH_METERS) return { problem: 'coarse', meters: off };
+    return { coords: { latitude: +coords.latitude.toFixed(6), longitude: +coords.longitude.toFixed(6) }, metersOff: off };
+  } catch {
+    return { problem: 'no_position' };
+  }
+}
+
+/** Where a new site is: from the phone, or from one line that is looked up. Without either it is saved with no point. */
 export function useSitePlace() {
   const { t } = useTranslation();
   const [address, setAddress] = useState<Address>(EMPTY);
-  const [position, setPositionText] = useState('');
+  const [point, setPoint] = useState<Point | null>(null);
   const [chosenZone, setZone] = useState<string | null>(null);
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState<'here' | 'line' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
-  const [typedPlace, setTypedPlace] = useState<{ text: string; mismatch: boolean; noNumber?: boolean } | null>(null);
+  const [typedPlace, setTypedPlace] = useState<{ text: string; noNumber?: boolean } | null>(null);
   // The zone of the point, when the phone's was kept instead and the person should look.
   const [zoneDoubt, setZoneDoubt] = useState<string | null>(null);
-  const checking = useRef<Promise<void> | null>(null);
-  // The typed position that still has to be shown as a place before it is saved.
-  const unchecked = useRef<string | null>(null);
-  const point = parsePosition(position);
 
-  const allowed = async () => (await Location.requestForegroundPermissionsAsync()).status === 'granted';
   /** The street is a convenience: without signal the position is still good. */
   const read = async (coords: Point) => {
     const [found] = await Location.reverseGeocodeAsync(coords).catch(() => []);
@@ -47,46 +61,35 @@ export function useSitePlace() {
     };
   };
   const forget = () => {
-    unchecked.current = null;
-    checking.current = null;
     setTypedPlace(null);
     setAccuracy(null);
     setZoneDoubt(null);
+    setZone(null);
   };
   const take = (coords: Point, found: Address, metersOff: number | null) => {
     forget();
-    setPositionText(`${+coords.latitude.toFixed(6)}, ${+coords.longitude.toFixed(6)}`);
+    setPoint({ latitude: +coords.latitude.toFixed(6), longitude: +coords.longitude.toFixed(6) });
     setAddress(found);
     setAccuracy(metersOff);
-    setZone(null);
     setShown(true);
   };
 
   const here = async () => {
     setBusy('here');
     setProblem(null);
-    try {
-      if (!(await allowed())) {
-        setProblem(t('sites.no_permission'));
-      } else {
-        const { coords } = await inTime(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }));
-        const off = coords.accuracy == null ? null : Math.round(coords.accuracy);
-        if (off !== null && off > GOOD_ENOUGH_METERS) {
-          setProblem(t('sites.coarse', { meters: off }));
-        } else {
-          const { street, numbered: _, ...rest } = await read(coords);
-          take(coords, { address: street, ...rest }, off);
-          // Next to a border the lookup can give the other side's zone, and the phone is standing right there.
-          const found = zoneOf(coords);
-          const phone = phoneTimeZone();
-          if (!sameClock(found, phone)) {
-            setZone(phone);
-            setZoneDoubt(found);
-          }
-        }
+    const fix = await phoneFix();
+    if ('problem' in fix) {
+      setProblem(fix.problem === 'coarse' ? t('sites.coarse', { meters: fix.meters }) : t(`sites.${fix.problem}`));
+    } else {
+      const { street, numbered: _, ...rest } = await read(fix.coords);
+      take(fix.coords, { address: street, ...rest }, fix.metersOff);
+      // Next to a border the lookup can give the other side's zone, and the phone is standing right there.
+      const found = zoneOf(fix.coords);
+      const phone = phoneTimeZone();
+      if (!sameClock(found, phone)) {
+        setZone(phone);
+        setZoneDoubt(found);
       }
-    } catch {
-      setProblem(t('sites.no_position'));
     }
     setBusy(null);
   };
@@ -106,7 +109,7 @@ export function useSitePlace() {
         const { street, numbered, ...rest } = await read(coords);
         take(coords, { address: line.split(',')[0].trim(), ...rest }, null);
         const text = [street, rest.city, rest.state].filter(Boolean).join(', ');
-        setTypedPlace({ text, mismatch: false, noNumber: !!text && !numbered });
+        setTypedPlace({ text, noNumber: !!text && !numbered });
       }
     } catch {
       setProblem(t('sites.search_failed'));
@@ -114,46 +117,12 @@ export function useSitePlace() {
     setBusy(null);
   };
 
-  /** Says where a typed position is, and whether that is far from the written address. */
-  const check = (meters: number): Promise<void> => {
-    const typed = unchecked.current;
-    const at = typed === null ? null : parsePosition(typed);
-    if (!at) return checking.current ?? Promise.resolve();
-    unchecked.current = null;
-    const work: Promise<void> = inTime((async () => {
-      const found = await read(at);
-      const written = [address.address, address.city, address.state].filter(Boolean).join(', ');
-      const [there] = written ? await Location.geocodeAsync(written).catch(() => []) : [];
-      return { found, there };
-    })()).then(({ found, there }) => {
-      // Typed again while it was looking: this answer is about the old point.
-      if (checking.current !== work) return;
-      setTypedPlace({
-        text: [found.street, found.city, found.state].filter(Boolean).join(', '),
-        mismatch: !!there && metersBetween(at, there) > Math.max(300, meters || 0),
-      });
-    }).catch(() => {
-      if (checking.current === work) setTypedPlace({ text: '', mismatch: false });
-    }).finally(() => {
-      if (checking.current === work) checking.current = null;
-    });
-    checking.current = work;
-    return work;
-  };
-
   return {
-    address, setAddress, position, point, shown, busy, problem, here, lookUp, accuracy, typedPlace, check,
-    setPosition: (text: string) => {
-      if (zoneDoubt) setZone(null);
-      forget();
-      unchecked.current = text;
-      setPositionText(text);
-    },
-    needsCheck: () => !!checking.current || (unchecked.current !== null && !!parsePosition(unchecked.current)),
+    address, setAddress, point, shown, busy, problem, here, lookUp, accuracy, typedPlace,
     zone: chosenZone ?? (point ? zoneOf(point) : phoneTimeZone()),
     setZone: (zone: string) => { setZoneDoubt(null); setZone(zone); },
     zoneDoubt,
-    byHand: (line: string) => { forget(); setAddress({ ...EMPTY, address: line.trim() }); setPositionText(''); setZone(null); setProblem(null); setShown(true); },
-    startOver: () => { forget(); setAddress(EMPTY); setPositionText(''); setZone(null); setProblem(null); setShown(false); },
+    withoutPoint: (line: string) => { forget(); setAddress({ ...EMPTY, address: line.trim() }); setPoint(null); setProblem(null); setShown(true); },
+    startOver: () => { forget(); setAddress(EMPTY); setPoint(null); setProblem(null); setShown(false); },
   };
 }

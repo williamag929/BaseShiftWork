@@ -403,6 +403,8 @@ export class LocationsComponent implements OnInit {
       if (this.map) {
         this.map.panTo(this.markerPosition);
       }
+    } else {
+      this.markerPosition = undefined;
     }
   }
 

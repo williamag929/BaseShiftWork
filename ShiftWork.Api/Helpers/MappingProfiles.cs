@@ -35,7 +35,7 @@ namespace ShiftWork.Api.Helpers
                     ToDto(GeoUtils.ParseCoordinates(src.GeoCoordinates))));
              CreateMap<LocationDto, Location>()
                 .ForMember(dest => dest.GeoCoordinates, opt => opt.MapFrom(src =>
-                    src.GeoCoordinates != null ? JsonSerializer.Serialize(src.GeoCoordinates, (JsonSerializerOptions)null) : null))
+                    src.GeoCoordinates != null ? JsonSerializer.Serialize(src.GeoCoordinates, (JsonSerializerOptions)null) : string.Empty))
                 // Server-owned: clients send the whole location back on save, but may never set these.
                 .ForMember(dest => dest.NfcTagKey, opt => opt.Ignore())
                 .ForMember(dest => dest.NfcLastTappedAt, opt => opt.Ignore());

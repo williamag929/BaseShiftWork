@@ -21,13 +21,3 @@ export const phoneOwner = <T extends { phoneNumber?: string | null }>(people: T[
   phoneKey(phone) ? people.find((p) => phoneKey(p.phoneNumber) === phoneKey(phone)) : undefined;
 
 export const siteNameTaken = (sites: { name: string }[], name: string) => sites.some((s) => lower(s.name) === lower(name));
-
-export function parsePosition(text: string): { latitude: number; longitude: number } | null {
-  const found = /^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(text);
-  if (!found) return null;
-  const latitude = Number(found[1]);
-  const longitude = Number(found[2]);
-  // 0, 0 is what an empty form sends; no job site is there.
-  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || (!latitude && !longitude)) return null;
-  return { latitude, longitude };
-}

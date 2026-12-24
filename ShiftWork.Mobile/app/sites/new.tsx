@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Platform, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fact, Input, Panel, Quiet, Row, Rows, Title } from '@/components/kit';
@@ -25,7 +25,7 @@ import { placeName, sameZone, searchZones, timeThere } from '@/utils/place';
 
 const DISTANCES = { building: 50, block: 100, yard: 250 } as const;
 type Distance = keyof typeof DISTANCES | 'other';
-type Errors = { name?: string; address?: string; position?: string; radius?: string; time?: string; form?: string };
+type Errors = { name?: string; address?: string; radius?: string; time?: string; form?: string };
 
 export default function NewSiteScreen() {
   const { t, locale } = useTranslation();
@@ -84,27 +84,17 @@ export default function NewSiteScreen() {
     const found: Errors = {
       name: !name.trim() ? t('sites.name_needed') : siteNameTaken(inUse(sites), name) ? t('sites.name_taken') : undefined,
       address: place.address.address.trim() ? undefined : t('sites.address_needed'),
-      position: place.point ? undefined : t('sites.position_needed'),
       radius: Number.isInteger(meters) && meters >= 30 && meters <= 5000 ? undefined : t('sites.radius_needed'),
     };
     setErrors(found);
-    if (found.address || found.position) setOpen((o) => ({ ...o, address: true }));
+    if (found.address) setOpen((o) => ({ ...o, address: true }));
     if (found.radius) setOpen((o) => ({ ...o, distance: true }));
     if (Object.values(found).some(Boolean)) return;
-    // A typed point is shown as a place first, and saved on the next press.
-    if (place.needsCheck()) {
-      sending.current = true;
-      setBusy(true);
-      await place.check(meters);
-      sending.current = false;
-      setBusy(false);
-      return;
-    }
     sending.current = true;
     setBusy(true);
     try {
       const site = await locationService.createLocation(companyId, {
-        name: name.trim(), ...place.address, geoCoordinates: place.point!, ratioMax: meters, timeZone: place.zone, requireNfc,
+        name: name.trim(), ...place.address, geoCoordinates: place.point, ratioMax: meters, timeZone: place.zone, requireNfc,
       });
       openSite(site.locationId, t('sites.added', { name: name.trim() }));
     } catch (e: any) {
@@ -134,7 +124,7 @@ export default function NewSiteScreen() {
   );
   const problem = !!place.problem && <Text style={s.error} accessibilityRole="alert">{place.problem}</Text>;
   // By the button too, where the eyes are when it does nothing.
-  const marked = [errors.name && t('sites.name'), errors.address && t('sites.address'), errors.position && t('sites.position_name'), errors.radius && t('sites.distance_label'), errors.time && t('sites.time_label')]
+  const marked = [errors.name && t('sites.name'), errors.address && t('sites.address'), errors.radius && t('sites.distance_label'), errors.time && t('sites.time_label')]
     .filter(Boolean).join(', ');
   const above = !!marked && <Text style={s.error} accessibilityRole="alert">{t('staff.check_above', { what: marked })}</Text>;
 
@@ -150,7 +140,7 @@ export default function NewSiteScreen() {
           <Button variant="secondary" label={t('sites.search')} onPress={() => place.lookUp(line)} loading={place.busy === 'line'} disabled={!line.trim()} />
           {problem}
           {above}
-          {!!place.problem && <Button variant="ghost" label={t('sites.details')} onPress={() => { place.byHand(line); setOpen({ address: true }); }} />}
+          {!!place.problem && <Button variant="ghost" label={t('sites.save_without')} onPress={() => { place.withoutPoint(line); setOpen({ address: true }); }} />}
         </>
       ) : (
         <>
@@ -162,6 +152,13 @@ export default function NewSiteScreen() {
               { key: 'time', name: t('sites.time_label'), value: t('sites.time_there', { place: placeName(place.zone, locale), time: timeThere(place.zone, locale) }) },
             ]}
           />
+          {!place.point && (
+            <Panel>
+              <Fact bad>{t('sites.without_text')}</Fact>
+              <Fact>{t('sites.set_later')}</Fact>
+              <Button variant="ghost" label={t('sites.again')} onPress={() => { place.startOver(); setOpen({}); }} />
+            </Panel>
+          )}
           {place.accuracy !== null && <Quiet>{t('sites.accuracy', { meters: place.accuracy })}</Quiet>}
           {!!place.zoneDoubt && (
             <Panel><Fact bad>{t('sites.check_time', { place: placeName(place.zoneDoubt, locale) })}</Fact></Panel>
@@ -169,7 +166,6 @@ export default function NewSiteScreen() {
           {!!place.typedPlace && (
             <Panel>
               <Fact bad={!place.typedPlace.text}>{place.typedPlace.text ? t('sites.point_at', { place: place.typedPlace.text }) : t('sites.point_unknown')}</Fact>
-              {place.typedPlace.mismatch && <Fact bad>{t('sites.point_elsewhere')}</Fact>}
               {place.typedPlace.noNumber && <Fact bad>{t('sites.no_number')}</Fact>}
             </Panel>
           )}
@@ -180,9 +176,7 @@ export default function NewSiteScreen() {
               {field('state', t('sites.state'))}
               {field('zipCode', t('sites.zip'))}
               {field('country', t('sites.country'))}
-              <Input label={t('sites.position')} value={place.position} onChangeText={place.setPosition} onBlur={() => place.check(meters)} error={errors.position}
-                keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'phone-pad'} />
-              <Button variant="ghost" label={t('sites.again')} onPress={() => { place.startOver(); setOpen({}); }} />
+              {!!place.point && <Button variant="ghost" label={t('sites.again')} onPress={() => { place.startOver(); setOpen({}); }} />}
             </>
           )}
           {open.distance && (
