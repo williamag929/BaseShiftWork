@@ -11,5 +11,6 @@ export const newestFirst = (events: ShiftEventDto[]) =>
 export async function rememberPunch(client: QueryClient, companyId: string, personId: number, event: ShiftEventDto) {
   client.setQueryData<ShiftEventDto[]>(shiftEventsKey(companyId, personId), (prev) =>
     newestFirst([event, ...(prev ?? []).filter((e) => e.eventLogId !== event.eventLogId)]));
+  client.invalidateQueries({ queryKey: ['my-hours'] });
   await dbService.upsertShiftEvents([{ ...event, companyId, personId }]).catch(() => { /* the next reading keeps it */ });
 }

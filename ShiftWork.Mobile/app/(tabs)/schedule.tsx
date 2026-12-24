@@ -2,7 +2,9 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { H2, Page, Quiet, Title } from '@/components/kit';
+import { H2, Page, Quiet, Row, Rows, Title } from '@/components/kit';
+import { numberText } from '@/components/planning';
+import { useMyHours } from '@/hooks/useMyHours';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { useAccess } from '@/hooks/useAccess';
@@ -45,6 +47,7 @@ export default function ScheduleScreen() {
   const mine = shifts.filter((s) => !isDraft(s));
   const names = useLocationNames(companyId, mine.filter((s) => !s.locationName).map((s) => s.locationId));
   const leaves = useMyLeave();
+  const done = useMyHours().week;
   /** The shifts of those days, and the days off that have none, in order of date. */
   const between = (from: Date, to: Date) => {
     const found: { at: number; shift?: ScheduleShiftDto; leave?: Leave }[] = mine
@@ -107,6 +110,7 @@ export default function ScheduleScreen() {
   return (
     <Page back={manages ? '/(tabs)/dashboard' : undefined} refreshing={false} onRefresh={refresh}>
       <Title title={t('schedule.mine')} text={loading ? t('common.loading') : t('schedule.confirmed', { hours: Math.round(worked * 10) / 10 })} />
+      {!!done && <Rows><Row icon="time-outline" title={t('my_hours.this_week', { hours: numberText(done.worked) })} onPress={() => router.navigate('/(tabs)/my-hours' as any)} /></Rows>}
       {!isOnline && <Quiet>{t('schedule.offline_cached')}</Quiet>}
       {!!error && <Quiet>{t('schedule.error')}</Quiet>}
       {loading && !mine.length && !now.length ? <ActivityIndicator color={colors.primary} /> : (

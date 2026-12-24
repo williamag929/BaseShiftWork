@@ -60,6 +60,7 @@ export default function PersonScreen() {
           <Panel>
             <Pair name={t('staff.email')} value={p.email || '–'} />
             <Pair name={t('staff.phone_name')} value={p.phoneNumber || '–'} />
+            {!!p.employeeNumber && <Pair name={t('profile.employee_number')} value={p.employeeNumber} />}
             {!!state && <Pair name={t('staff.app')} value={t(`staff.app_${state.toLowerCase()}`)} />}
           </Panel>
           {inactive && <Quiet>{t('staff.inactive_person')}</Quiet>}

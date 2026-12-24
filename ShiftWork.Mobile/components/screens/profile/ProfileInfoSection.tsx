@@ -10,7 +10,7 @@ import { useTranslation } from '@/i18n';
 import type { UseProfileReturn } from '@/hooks/useProfile';
 
 interface Props {
-  profile: Pick<UseProfileReturn, 'editMode' | 'setEditMode' | 'saving' | 'form' | 'saveProfile' | 'cancelEdit'>;
+  profile: Pick<UseProfileReturn, 'person' | 'editMode' | 'setEditMode' | 'saving' | 'form' | 'saveProfile' | 'cancelEdit'>;
 }
 
 export function ProfileInfoSection({ profile }: Props) {
@@ -33,6 +33,12 @@ export function ProfileInfoSection({ profile }: Props) {
         ) : null}
       />
       <View style={styles.card}>
+        {!!profile.person?.employeeNumber && (
+          <View style={styles.fieldGroup} accessible accessibilityLabel={`${t('profile.employee_number')}: ${profile.person.employeeNumber}`}>
+            <Text style={styles.label}>{t('profile.employee_number')}</Text>
+            <Text style={[styles.input, styles.inputDisabled]}>{profile.person.employeeNumber}</Text>
+          </View>
+        )}
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>{t('common.name')}</Text>
           <Controller

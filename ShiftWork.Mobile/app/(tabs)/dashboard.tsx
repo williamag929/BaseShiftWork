@@ -11,7 +11,9 @@ import { ShiftOffers } from '@/components/screens/today/ShiftOffers';
 import { DecisionCard } from '@/components/screens/today/DecisionCard';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
+import { numberText } from '@/components/planning';
 import { useShiftEvents } from '@/hooks/queries';
+import { useMyHours } from '@/hooks/useMyHours';
 import { useAccess } from '@/hooks/useAccess';
 import { useKeepFresh, usePendingSafety, usePtoBalance, useUnreadBulletins } from '@/hooks/useContent';
 import { useDecisions } from '@/hooks/useDecisions';
@@ -70,9 +72,18 @@ function EmployeeToday() {
         </Rows>
       )}
       <MyDay />
+      <Rows><HoursRow /></Rows>
       <AskBox />
     </>
   );
+}
+
+/** The same number of hours as on every other screen; the days and what is approved are one tap away. */
+function HoursRow() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { week } = useMyHours();
+  return <Row icon="time-outline" title={t('my_hours.title')} text={week ? t('my_hours.this_week', { hours: numberText(week.worked) }) : null} onPress={() => router.navigate(go('my-hours'))} />;
 }
 
 /** The punches of today. Nothing is listed that hasn't happened. */
@@ -126,6 +137,7 @@ function ManagerToday() {
       <MyDay />
       <Rows>
         <Row icon="calendar-outline" title={t('schedule.mine')} onPress={() => router.navigate(go('schedule'))} />
+        <HoursRow />
         <Row icon="person-outline" title={t('tabs.profile')} onPress={() => router.navigate(go('profile'))} />
       </Rows>
     </>
@@ -176,6 +188,7 @@ function ByHand() {
       <Rows>
         <Row icon="shield-checkmark-outline" title={t('tabs.safety')} text={say(talks, 'hand.talks', 'hand.talks_none')} chip={count(talks.data?.length)} onPress={() => router.navigate(go('safety'))} />
         <Row icon="megaphone-outline" title={t('tabs.bulletins')} text={say(bulletins, 'hand.unread', 'hand.unread_none')} chip={count(bulletins.data?.length)} onPress={() => router.navigate(go('bulletins'))} />
+        <HoursRow />
         <Row icon="sunny-outline" title={t('hand.time_off_mine')} text={balance.data === undefined ? null : t('hand.balance', { hours: Math.round(balance.data * 100) / 100 })} onPress={() => router.navigate(go('time-off-request'))} />
         <Row icon="document-text-outline" title={t('documents.title')} text={t('hand.documents')} onPress={() => router.navigate(go('documents'))} />
         {(can('reports.submit') || can('reports.approve')) && <Row icon="clipboard-outline" title={t('daily_report.title')} text={t('hand.report')} onPress={() => router.navigate(go('daily-report'))} />}
