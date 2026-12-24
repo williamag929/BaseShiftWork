@@ -160,7 +160,7 @@ español. Haz cada paso en los dos navegadores y marca las dos casillas.
 | 40 | **Hojas de horas**: mira horas y totales | Decimales con coma, como en el teléfono. Los mismos números | [ ] | [ ] |
 | 41 | **Hojas de horas**: descarga el archivo CSV y ábrelo como texto | Fechas tipo 2026-12-24 y decimales con punto | [ ] | [ ] |
 | 42 | **Ubicaciones**: abre el sitio sin ubicación (o crea uno), pon el punto en el mapa y guarda | El mapa carga y el punto queda guardado | [ ] | [ ] |
-| 43 | **Personas**: cambia la foto de una persona de prueba | La foto nueva se ve | [ ] | [ ] |
+| 43 | **Documentos**: sube un PDF de prueba y ábrelo | El documento se sube y se abre | [ ] | [ ] |
 | 44 | Cambia el tema (claro y oscuro) y abre una ventana de confirmación | Se lee bien en todos | [ ] | [ ] |
 | 45 | Achica la ventana hasta el ancho de un teléfono | Nada se corta. Los botones de la ventana caben | [ ] | [ ] |
 | 46 | Busca textos en inglés al recorrer el menú | Ninguno, salvo nombres propios y datos que tú escribiste | [ ] | [ ] |
