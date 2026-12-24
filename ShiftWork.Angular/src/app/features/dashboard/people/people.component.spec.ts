@@ -248,10 +248,12 @@ describe('PeopleComponent (Loqzen design system)', () => {
 
     component.explain(new EmployeeNumberError('taken'));
     component.explain(new EmployeeNumberError('invalid'));
+    component.explain(new EmployeeNumberError('taken', true));
 
     expect(toastr.error.calls.allArgs().map(a => a[0])).toEqual([
       'Somebody else in the company has that employee number.',
       'An employee number has up to 32 characters and cannot start with =, +, - or @.',
+      'An inactive person has that employee number. Reactivate them, or use another number.',
     ]);
   });
 });

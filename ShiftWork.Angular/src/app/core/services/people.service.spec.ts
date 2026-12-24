@@ -53,4 +53,11 @@ describe('PeopleService plan-limit handling', () => {
     }
     expect(caught.map(e => e instanceof EmployeeNumberError && e.reason)).toEqual(['taken', 'invalid']);
   });
+
+  it('keeps that the holder of a number is inactive', () => {
+    let caught: any;
+    service.createPerson('co-1', { name: 'x' } as any).subscribe({ error: e => (caught = e) });
+    http.expectOne(url).flush({ code: 'person_employee_number_taken', inactive: true }, { status: 409, statusText: 'Refused' });
+    expect(caught.inactive).toBeTrue();
+  });
 });

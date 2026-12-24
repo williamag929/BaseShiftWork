@@ -10,7 +10,7 @@ describe('PayrollExportComponent', () => {
   const preview = (over: Partial<PayrollPreview> = {}): PayrollPreview => ({
     fileName: 'loqzen-payroll-Acme-2026-12-21_2027-01-03-by-day.csv', rows: [{}], people: 4, regularHours: 310.5, overtimeHours: 6.25, timeOffHours: 16,
     leftOut: [], avoidedDays: 0, avoidedHours: 0, timeOffNotIncluded: [], withoutEmployeeNumber: [], hoursWithoutCostCode: 0,
-    partial: false, timeOffHidden: false, overtimeMayChange: false, approvedWithoutHours: 0, workedOnTimeOff: 0, samplePeopleLeftOut: 0, periodNotOver: false,
+    autoBreakShifts: 0, autoBreakHours: 0, fingerprint: 'F1', partial: false, timeOffHidden: false, overtimeMayChange: false, approvedWithoutHours: 0, workedOnTimeOff: 0, samplePeopleLeftOut: 0, periodNotOver: false,
     ...over,
   });
 
@@ -107,7 +107,7 @@ describe('PayrollExportComponent', () => {
 
     click('[data-download]');
 
-    expect(service.file.calls.mostRecent().args).toEqual(['c1', asked()]);
+    expect(service.file.calls.mostRecent().args).toEqual(['c1', asked(), 'F1']);
     expect(name).toBe('loqzen-payroll-Acme-2026-12-21_2027-01-03-by-day.csv');
   });
 
@@ -116,6 +116,32 @@ describe('PayrollExportComponent', () => {
 
     expect(text()).toContain('No approved hours');
     expect(el().querySelector<HTMLButtonElement>('[data-download]')!.disabled).toBeTrue();
+  });
+
+  it('says how many shifts lost the automatic break, and why an approved day has nothing', async () => {
+    await setup(of(preview({
+      autoBreakShifts: 12, autoBreakHours: 6,
+      leftOut: [
+        { personId: 5, personName: 'Ana', day: '2026-12-22', reason: 'break-took-all' },
+        { personId: 6, personName: 'Bo', day: '2026-12-23', reason: 'no-hours' },
+      ],
+    })));
+
+    expect(text()).toContain('Automatic break taken off: 12 shifts, 6.00 h in all.');
+    expect(text()).toContain('The automatic break took all of it');
+    expect(text()).toContain('No hours');
+  });
+
+  it('loads again and says so when the hours changed before the download', async () => {
+    await setup();
+    service.file.and.returnValue(throwError(() => ({ status: 409 })));
+    service.preview.and.returnValue(of(preview({ people: 5, fingerprint: 'F2' })));
+
+    click('[data-download]');
+
+    expect(service.preview).toHaveBeenCalledTimes(2);
+    expect(el().querySelector('[data-people]')!.textContent).toContain('5');
+    expect(el().querySelector('[role=alert]')!.textContent).toContain('changed since you saw them');
   });
 
   it('says when the preview could not be loaded', async () => {
