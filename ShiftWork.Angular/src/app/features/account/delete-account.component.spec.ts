@@ -77,4 +77,10 @@ describe('DeleteAccountComponent', () => {
     expect(root().textContent).toContain("That isn't your Loqzen password.");
     expect(session.deleted).not.toHaveBeenCalled();
   });
+
+  it('names each record that will be erased when there is more than one', async () => {
+    await open({ records: [{ name: 'Ana', companyName: 'Techos' }, { name: 'Ana B', companyName: 'Obras' }] });
+    expect(root().textContent).toContain('Records that will be erased');
+    expect(root().textContent).toContain('Ana B (Obras)');
+  });
 });

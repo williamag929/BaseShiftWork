@@ -1,11 +1,17 @@
 const mockForget = jest.fn(async () => {});
 const mockKeep = jest.fn(async (_others: (e: any) => boolean) => {});
+let mockEntries: any[] = [];
 jest.mock('@/store/authStore', () => ({ useAuthStore: { getState: () => ({ forget: mockForget }) } }));
-jest.mock('@/services/punch-outbox', () => ({ outbox: { keep: (others: (e: any) => boolean) => mockKeep(others), getSnapshot: () => [] }, photoName: (ref: string) => ref, UNSENT_KEYS: ['punch_outbox_v1', 'punch_outbox_v1_unreadable'] }));
+jest.mock('@/services/punch-outbox', () => ({ outbox: { keep: (others: (e: any) => boolean) => mockKeep(others), getSnapshot: () => mockEntries }, photoName: (ref: string) => ref, UNSENT_KEYS: ['punch_outbox_v1', 'punch_outbox_v1_unreadable'] }));
 jest.mock('@/services/db', () => ({ dbService: { clear: jest.fn(async () => {}) } }));
 jest.mock('@/services/biometricAuth.service', () => ({ biometricAuthService: { setEnabled: jest.fn(async () => {}) } }));
 jest.mock('expo-notifications', () => ({ cancelAllScheduledNotificationsAsync: jest.fn(async () => {}), dismissAllNotificationsAsync: jest.fn(async () => {}) }));
-jest.mock('expo-file-system', () => ({ Paths: { document: 'doc', cache: 'cache' }, Directory: class { list() { return []; } }, File: class {} }));
+const mockDeleted: string[] = [];
+let mockFiles: string[] = [];
+jest.mock('expo-file-system', () => {
+  class File { name: string; constructor(name: string) { this.name = name; } delete() { mockDeleted.push(this.name); } }
+  return { Paths: { document: 'doc', cache: 'cache' }, File, Directory: class { constructor(private where: string) {} list() { return this.where === 'doc' ? mockFiles.map((n) => new File(n)) : []; } } };
+});
 
 // The shared mock keeps nothing; this one does.
 jest.mock('@react-native-async-storage/async-storage', () => {
@@ -52,4 +58,30 @@ it('never takes the unsent punches off the phone to write them back', async () =
   expect(AsyncStorage.clear).not.toHaveBeenCalled();
   expect(await AsyncStorage.getItem('punch_outbox_v1')).toBe('[1]');
   expect(await AsyncStorage.getItem('company_things')).toBeNull();
+});
+
+it('on a lost answer keeps every punch still to be sent, theirs too', async () => {
+  mockKeep.mockClear();
+  await wipeDevice([{ companyId: 'A', personId: 3 }], { keepPending: true });
+  const stays = mockKeep.mock.calls[0][0];
+  expect(stays({ companyId: 'A', personId: 3, status: 'pending' })).toBe(true);
+  expect(stays({ companyId: 'A', personId: 3, status: 'failed' })).toBe(false);
+});
+
+it('looks for the photos to keep after the kept punches are loaded', async () => {
+  // As after a restart: nothing is in memory until the outbox is read.
+  mockEntries = [];
+  mockFiles = ['punch-theirs.jpg', 'punch-mine.jpg'];
+  mockKeep.mockImplementationOnce(async () => { mockEntries = [{ companyId: 'A', personId: 4, status: 'pending', photoUri: 'punch-theirs.jpg' }]; });
+  mockDeleted.length = 0;
+  await wipeDevice([{ companyId: 'A', personId: 3 }]);
+  expect(mockDeleted).toEqual(['punch-mine.jpg']);
+});
+
+it('deletes no punch photo when the kept punches cannot be read', async () => {
+  mockFiles = ['punch-theirs.jpg'];
+  mockKeep.mockRejectedValueOnce(new Error('unreadable'));
+  mockDeleted.length = 0;
+  await wipeDevice([]);
+  expect(mockDeleted).toEqual([]);
 });

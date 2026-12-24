@@ -22,7 +22,20 @@ namespace ShiftWork.Api.Tests.Accounts;
 public sealed class FakeDepartureNotices : IDepartureNotices
 {
     public List<Departure> Told { get; } = new();
-    public Task TellAsync(IReadOnlyList<Departure> departures) { Told.AddRange(departures); return Task.CompletedTask; }
+    public string? FailFor { get; set; }
+    public int Failed { get; private set; }
+    public Task? Hold { get; set; }
+
+    public async Task TellAsync(IReadOnlyList<Departure> departures)
+    {
+        if (Hold != null) await Hold;
+        if (departures.Any(d => d.CompanyId == FailFor))
+        {
+            Failed++;
+            throw new InvalidOperationException("push is down");
+        }
+        Told.AddRange(departures);
+    }
 }
 
 /// <summary>Deleting an account erases what is the person's and keeps what is the company's payroll record.</summary>
@@ -442,29 +455,162 @@ public class AccountDeletionTests : IDisposable
         Assert.Contains(Email, Row(created).Metadata);
     }
 
+    // An owner may have registered somebody with the owner's own address: that record is another person's.
     [PostgresFact]
-    public async Task AnUnlinkedRecordWithTheSameAddress_IsErasedInTheirOwnCompanies()
-    {
-        var ana = Ana();
-        _w.Person(32, "A", Email).PhoneNumber = Phone;
-        _w.Person(52, "B", Email);
-        _w.Db.SaveChanges();
-        Assert.Equal(204, await Delete(ana));
-        var same = _w.Db.Persons.AsNoTracking().Single(p => p.PersonId == 32);
-        Assert.Equal(("", "Inactive"), (same.Email, same.Status));
-        Assert.Null(same.PhoneNumber);
-        Assert.Equal(Email, _w.Db.Persons.AsNoTracking().Single(p => p.PersonId == 52).Email);
-    }
-
-    [PostgresFact]
-    public async Task TheirOwnUnlinkedRecord_IsNotSomebodyElseInTheCompany()
+    public async Task ARecordThatOnlyShareTheAddress_IsNeverErased_AndCountsAsSomebodyElse()
     {
         var ana = _w.Account(Email);
         _w.User("ana", "A", Email, Admin, ana.Id);
-        _w.Person(32, "A", Email);
-        var preview = await Preview(ana);
-        Assert.Empty(preview.Blockers);
-        Assert.Equal(new[] { "Techos Peña" }, preview.ClosingCompanies);
+        _w.Person(32, "A", Email).PhoneNumber = Phone;
+        _w.Db.SaveChanges();
+
+        Assert.Equal("only_admin", (await Preview(ana)).Blockers.Single().Code);
+        Assert.Equal(409, await Delete(ana));
+
+        _w.Account("boss@x.com");
+        _w.User("boss", "A", "boss@x.com", Admin);
+        Assert.Equal(204, await Delete(ana));
+        var juan = _w.Db.Persons.AsNoTracking().Single(p => p.PersonId == 32);
+        Assert.Equal((Email, Phone, "Active"), (juan.Email, juan.PhoneNumber, juan.Status));
+    }
+
+    [PostgresFact]
+    public async Task ThePreviewNamesEachRecord_WhenThereIsMoreThanOne()
+    {
+        var ana = Ana();
+        Assert.Empty((await Preview(ana)).Records);
+        _w.Person(40, "B", "ana.b@x.com", account: ana.Id);
+        Assert.Equal(new[] { new DeletionRecord("P40", "Other"), new DeletionRecord("P30", "Techos Peña") }, (await Preview(ana)).Records);
+    }
+
+    private async Task<Guid> LatePunch(DateTime at)
+    {
+        using var later = _w.NewRequest();
+        var db = later.ServiceProvider.GetRequiredService<ShiftWorkContext>();
+        var id = Guid.NewGuid();
+        db.ShiftEvents.Add(new ShiftEvent { EventLogId = id, CompanyId = "A", PersonId = 30, EventType = "clockin", EventDate = at, GeoLocation = Coordinates, CreatedAt = at });
+        await db.SaveChangesAsync();
+        return id;
+    }
+
+    private string? PlaceOf(Guid punch) => _w.Db.ShiftEvents.AsNoTracking().Single(e => e.EventLogId == punch).GeoLocation;
+
+    private async Task SetStatus(string status)
+    {
+        using var office = _w.NewRequest();
+        var db = office.ServiceProvider.GetRequiredService<ShiftWorkContext>();
+        (await db.Persons.SingleAsync(p => p.PersonId == 30)).Status = status;
+        await db.SaveChangesAsync();
+    }
+
+    [PostgresFact]
+    public async Task SomebodyRehired_KeepsWhatTheyPunchAfterReturning()
+    {
+        var ana = Ana();
+        Assert.Equal(204, await Delete(ana));
+        await SetStatus("Active");
+        var before = new DateTime(2020, 1, 1, 8, 0, 0, DateTimeKind.Utc);
+        var after = Monday.AddYears(1);
+
+        Assert.Equal(Coordinates, PlaceOf(await LatePunch(after)));
+        await SetStatus("Inactive");
+        Assert.Equal(Coordinates, PlaceOf(await LatePunch(after.AddDays(1))));
+        Assert.Null(PlaceOf(await LatePunch(before)));
+    }
+
+    [PostgresFact]
+    public async Task SomebodyRehiredWhoDeletesAgain_IsErasedAgain()
+    {
+        Assert.Equal(204, await Delete(Ana()));
+        await SetStatus("Active");
+        var again = _w.Account("ana2@x.com");
+        _w.Db.ChangeTracker.Clear();
+        _w.Db.Persons.Single(p => p.PersonId == 30).AccountId = again.Id;
+        _w.Db.SaveChanges();
+
+        Assert.Equal(204, await Delete(again));
+
+        Assert.Null(_w.Db.Persons.AsNoTracking().Single(p => p.PersonId == 30).ReturnedAt);
+        Assert.Null(PlaceOf(await LatePunch(new DateTime(2026, 1, 1, 8, 0, 0, DateTimeKind.Utc))));
+    }
+
+    [PostgresFact]
+    public async Task WhetherAPhotoIsShared_IsLookedAtAfterwards()
+    {
+        var ana = Ana();
+        _w.Person(50, "B", "sam@x.com").PhotoUrl = Face + "?signed=1";
+        _w.Db.SaveChanges();
+        Assert.Equal(204, (await Sut.DeleteAsync(ana.Id, Password, null)).Status);
+        Assert.Equal("face-ana.jpg", _w.Db.PendingFileDeletions.AsNoTracking().Single().Key);
+        await Afterwards();
+        Assert.Empty(_removed);
+        Assert.Empty(_w.Db.PendingFileDeletions.AsNoTracking().ToList());
+    }
+
+    [PostgresFact]
+    public async Task ANoticeThatFails_IsTriedAFewTimes_AndHoldsNothingElseBack()
+    {
+        var ana = Ana();
+        _w.Person(40, "B", "ana.b@x.com", account: ana.Id);
+        _notices.FailFor = "A";
+        Assert.Equal(204, await Delete(ana));
+        Assert.Equal("B", _notices.Told.Single().CompanyId);
+        Assert.Equal(1, _w.Db.PendingDepartureNotices.AsNoTracking().Single().Attempts);
+        await Afterwards(); // not yet due again
+        Assert.Equal(1, _w.Db.PendingDepartureNotices.AsNoTracking().Single().Attempts);
+        for (var i = 0; i < 10; i++)
+        {
+            _w.Clock.Advance(TimeSpan.FromDays(1));
+            await Afterwards();
+        }
+        Assert.Equal(AfterDeletion.MaxAttempts, _notices.Failed);
+        Assert.Empty(_w.Db.PendingDepartureNotices.AsNoTracking().ToList());
+    }
+
+    [PostgresFact]
+    public async Task TwoServers_TellANoticeOnce()
+    {
+        var ana = Ana();
+        Assert.Equal(204, (await Sut.DeleteAsync(ana.Id, Password, null)).Status);
+        var release = new TaskCompletionSource();
+        _notices.Hold = release.Task;
+        var first = Task.Run(Afterwards);
+        await Task.Delay(1000);
+        var second = Task.Run(Afterwards);
+        await Task.Delay(1000);
+        release.SetResult();
+        await Task.WhenAll(first, second);
+        Assert.Single(_notices.Told);
+    }
+
+    [PostgresFact]
+    public async Task AColleagueWhoHadThatAddressAndChangedIt_KeepsTheirHistory()
+    {
+        var ana = Ana();
+        _w.Person(31, "A", "luis@x.com");
+        History("A", "Person", "31", "Email", Email);
+        var created = History("A", "Person", "-5", null, null, $$"""{"Name":"P31","Email":"{{Email}}","Address":"5 Elm"}""");
+        Assert.Equal(204, await Delete(ana));
+        Assert.Contains("5 Elm", Row(created).Metadata);
+        Assert.Contains(Email, Row(created).Metadata);
+    }
+
+    [PostgresFact]
+    public async Task AClosedCompanysAddress_CanBeUsedAgain()
+    {
+        var ana = Alone();
+        Assert.Equal(204, await Delete(ana));
+        Assert.Equal("", _w.Db.Companies.AsNoTracking().Single(c => c.CompanyId == "A").Email);
+    }
+
+    [PostgresFact]
+    public async Task TheMigration_CanRunAgainOverItself()
+    {
+        foreach (var operation in new ShiftWork.Api.Migrations.StoreRequirements().UpOperations)
+        {
+            var sql = Assert.IsType<Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation>(operation).Sql;
+            await _w.Db.Database.ExecuteSqlRawAsync(sql);
+        }
     }
 
     [PostgresFact]

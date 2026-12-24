@@ -105,7 +105,7 @@ describe('apiClient', () => {
     renew.mockResolvedValue('ended');
     answer = () => ({ status: 401 });
     await apiClient.get('/api/gone').catch(() => {});
-    expect(wipeDevice).toHaveBeenCalledWith([{ companyId: 'A', personId: 3 }]);
+    expect(wipeDevice).toHaveBeenCalledWith([{ companyId: 'A', personId: 3 }], { keepPending: true });
     expect(router.replace).toHaveBeenCalledWith('/(auth)/login');
   });
 });

@@ -141,3 +141,10 @@ it('lines up the second line of a point with its text', async () => {
   await show();
   expect(screen.getByText('account.delete.erased.account')).toBeTruthy();
 });
+
+it('names each record that will be erased when there is more than one', async () => {
+  api.deletionPreview.mockResolvedValue(preview({ records: [{ name: 'Ana', companyName: 'Techos' }, { name: 'Ana B', companyName: 'Obras' }] }));
+  await show();
+  expect(screen.getByText('account.delete.records_title')).toBeTruthy();
+  expect(screen.getByText('Ana B (Obras)')).toBeTruthy();
+});
