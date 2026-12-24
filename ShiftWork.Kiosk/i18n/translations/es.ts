@@ -1510,6 +1510,10 @@ export default {
     "upgrade": "Actualizar a Pro"
   },
   "kiosk_app": {
+    "update_tell_manager": "La app de esta tableta necesita actualizarse. Avisa a tu encargado.",
+    "update_available": "Hay una versión nueva de Loqzen Kiosk. Actualízala cuando puedas.",
+    "update_required": "Esta versión de Loqzen Kiosk es demasiado vieja. Actualízala pronto. Las marcas siguen funcionando.",
+    "update_button": "Actualizar Loqzen Kiosk",
     "nfc_hint": "Con la app Loqzen: acerca tu teléfono a la etiqueta NFC de este sitio",
     "pin_delete": "Borrar el último dígito",
     "priority_urgent": "URGENTE",

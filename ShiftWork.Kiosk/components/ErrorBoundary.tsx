@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, spacing, typography } from '@/styles/tokens';
 import en from '@/i18n/translations/en';
 import es from '@/i18n/translations/es';
+import { reportError } from '@/services/error-reporter';
 
 interface Props {
   children: React.ReactNode;
@@ -19,6 +20,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error) {
+    void reportError(error, true);
   }
 
   render() {

@@ -20,6 +20,7 @@ import { colors, spacing, radius, typography, shadow } from '@/styles/tokens';
 import { useTranslation } from '@/i18n';
 import { CONTROL_BORDER, PLACEHOLDER } from '@/services/look';
 import { OutboxStatusCard } from '@/components/OutboxStatusCard';
+import { VersionNotice } from '@/components/VersionNotice';
 import { outbox } from '@/services/outbox';
 import { startOver } from '@/services/startOver';
 import { openAdmin, tabletRefusal } from '@/services/adminAccess';
@@ -182,6 +183,7 @@ export default function AdminScreen() {
           <View style={styles.menuContainer}>
             <Text style={styles.cardTitle}>{t('kiosk_app.admin_menu_title')}</Text>
             <Text style={styles.subtitle}>{t('kiosk_app.current_location', { location: locationName })}</Text>
+            <VersionNotice place="admin" />
             <OutboxStatusCard />
 
             <Pressable

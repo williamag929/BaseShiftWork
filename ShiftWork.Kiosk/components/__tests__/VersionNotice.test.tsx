@@ -1,4 +1,5 @@
-import { act, create } from 'react-test-renderer';
+// No types are installed for the renderer, and this is all of it that is used.
+const { act, create } = require('react-test-renderer');
 import { Text } from 'react-native';
 
 const mockCheck = jest.fn();
@@ -9,9 +10,9 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 import { VersionNotice } from '../VersionNotice';
 
 const texts = (place: 'idle' | 'admin') => {
-  let screen: ReturnType<typeof create>;
+  let screen: any;
   act(() => { screen = create(<VersionNotice place={place} />); });
-  return screen!.root.findAllByType(Text).map((node) => node.props.children);
+  return screen.root.findAllByType(Text).map((node: any) => node.props.children);
 };
 
 it.each(['update', 'required'])('when %s, tells the manager in setup and asks people to tell them on the idle screen', (state) => {
