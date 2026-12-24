@@ -5,7 +5,11 @@ import type { MyHours } from '@/types/myHours';
 const PREFIX = 'myHours:';
 
 /** savedAt is set only when these are the last known hours and not the server's answer of now. */
-export interface MyHoursAnswer { hours: MyHours; savedAt: string | null }
+export interface MyHoursAnswer {
+  hours: MyHours; savedAt: string | null;
+  /** The server was reached and failed, which is not being without a connection. */
+  serverFailed?: boolean;
+}
 
 export async function readMyHours(companyId: string, personId: number): Promise<MyHoursAnswer> {
   const key = `${PREFIX}${companyId}:${personId}`;
@@ -18,7 +22,7 @@ export async function readMyHours(companyId: string, personId: number): Promise<
     const unreachable = !(error?.statusCode > 0 && error.statusCode < 500);
     const kept = unreachable ? await AsyncStorage.getItem(key).catch(() => null) : null;
     if (!kept) throw error;
-    return JSON.parse(kept);
+    return { ...JSON.parse(kept), serverFailed: error?.statusCode >= 500 };
   }
 }
 

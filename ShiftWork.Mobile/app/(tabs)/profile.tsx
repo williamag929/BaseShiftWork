@@ -24,7 +24,7 @@ export default function ProfileScreen() {
   const { can, manages } = useAccess();
   const adds = can('people.create') || can('people.update');
   const builds = can('locations.create') || can('locations.update');
-  const { week, savedAt } = useMyHours();
+  const { week, savedAt, lastKnownKey } = useMyHours();
   const { data: balance } = usePtoBalance();
   const [leaving, setLeaving] = useState(false);
   const company = companies.find((c) => c.companyId === companyId)?.name;
@@ -49,7 +49,7 @@ export default function ProfileScreen() {
         <View style={{ flex: 1 }}><Title title={name || t('profile.no_name')} text={company} /></View>
       </View>
       <Rows>
-        <Row title={t('profile.hours_week')} text={savedAt ? t('my_hours.last_known', { when: formatDay(new Date(savedAt)) }) : null}
+        <Row title={t('profile.hours_week')} text={savedAt ? t(lastKnownKey, { when: formatDay(new Date(savedAt)) }) : null}
           value={week ? numberText(week.worked) : '–'} onPress={() => router.navigate('/(tabs)/my-hours' as any)} />
         <Row title={t('hand.time_off_mine')} value={balance === undefined ? '–' : t('time_off.balance_hours', { value: Math.round(balance * 100) / 100 })} onPress={() => router.navigate('/(tabs)/time-off-request' as any)} />
       </Rows>

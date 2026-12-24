@@ -15,5 +15,7 @@ export function useMyHours() {
   const hours = query.data?.hours;
   // Hours kept from an earlier week are not this week's.
   const week = hours && hours.week.end >= localDay() ? hours.week : undefined;
-  return { ...query, hours, week, savedAt: query.data?.savedAt ?? null };
+  const savedAt = query.data?.savedAt ?? null;
+  const lastKnownKey = query.data?.serverFailed ? 'my_hours.last_known_server' : 'my_hours.last_known';
+  return { ...query, hours, week, savedAt, lastKnownKey };
 }

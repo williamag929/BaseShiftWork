@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Chip, type ChipTone, H2, Page, Panel, Quiet, Title } from '@/components/kit';
-import { numberText } from '@/components/planning';
-import { Button } from '@/components/ui';
+import { Choice, Choices, numberText } from '@/components/planning';
 import { Text } from '@/components/ui/Text';
 import { useMyHours } from '@/hooks/useMyHours';
 import { useWaitingPunches } from '@/hooks/useWaitingPunches';
@@ -19,18 +18,18 @@ const dateOf = (day: string) => { const [y, m, d] = day.split('-').map(Number); 
 export default function MyHoursScreen() {
   const { t } = useTranslation();
   const { companyId, personId } = useAuthStore();
-  const { hours, savedAt, isLoading, isError, refetch, isRefetching } = useMyHours();
+  const { hours, savedAt, lastKnownKey, isLoading, isError, refetch, isRefetching } = useMyHours();
   const unsent = useWaitingPunches(companyId, personId).some((x) => x.status === 'pending');
   const [shown, setShown] = useState<(typeof PERIODS)[number]>('week');
   const period = hours?.[shown];
   return (
     <Page back="/(tabs)/dashboard" refreshing={isRefetching} onRefresh={refetch}>
       <Title title={t('my_hours.title')} text={period && t('my_hours.from_to', { from: formatDay(dateOf(period.start)), to: formatDay(dateOf(period.end)) })} />
-      {!!savedAt && <Quiet>{t('my_hours.last_known', { when: `${formatDay(new Date(savedAt))}, ${formatTime(savedAt)}` })}</Quiet>}
+      {!!savedAt && <Quiet>{t(lastKnownKey, { when: `${formatDay(new Date(savedAt))}, ${formatTime(savedAt)}` })}</Quiet>}
       {unsent && <Quiet>{t('my_hours.unsent')}</Quiet>}
-      <View style={s.periods}>
-        {PERIODS.map((p) => <Button key={p} variant={shown === p ? 'primary' : 'secondary'} label={t(`my_hours.${p}`)} onPress={() => setShown(p)} />)}
-      </View>
+      <Choices>
+        {PERIODS.map((p) => <Choice key={p} on={shown === p} label={t(`my_hours.short_${p}`)} spoken={t(`my_hours.${p}`)} onPress={() => setShown(p)} />)}
+      </Choices>
       {isLoading && <ActivityIndicator color={colors.primary} />}
       {isError && !hours && <Quiet>{t('my_hours.not_read')}</Quiet>}
       {!!period && <Totals period={period} />}
@@ -91,7 +90,6 @@ function Days({ days }: { days: MyDay[] }) {
 }
 
 const s = StyleSheet.create({
-  periods: { gap: 8 },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
   name: { flex: 1, fontSize: 16, color: colors.muted },
   day: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.text },

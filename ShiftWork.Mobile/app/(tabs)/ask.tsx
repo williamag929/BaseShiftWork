@@ -138,12 +138,12 @@ function Prepared({ text, facts, missing, button, onPress }: {
 function MyHours() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { week, savedAt, isLoading } = useMyHours();
+  const { week, savedAt, isLoading, lastKnownKey } = useMyHours();
   return (
     <Panel>
       <Text style={s.answer}>{week ? t('ask.hours', { hours: numberText(week.worked) }) : t(isLoading ? 'common.loading' : 'my_hours.not_read')}</Text>
       {!!week && <Quiet>{t('ask.hours_hint', { approved: numberText(week.approved), waiting: numberText(week.waiting) })}</Quiet>}
-      {!!savedAt && <Quiet>{t('my_hours.last_known', { when: formatDay(new Date(savedAt)) })}</Quiet>}
+      {!!savedAt && <Quiet>{t(lastKnownKey, { when: formatDay(new Date(savedAt)) })}</Quiet>}
       <Button variant="secondary" label={t('my_hours.see')} onPress={() => router.navigate('/(tabs)/my-hours' as any)} />
     </Panel>
   );
