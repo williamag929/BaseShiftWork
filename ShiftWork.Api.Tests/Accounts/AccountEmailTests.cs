@@ -16,7 +16,7 @@ public class AccountEmailTests
     [MemberData(nameof(Kinds))]
     public void EveryKind_HasEnglishAndSpanish(string kind, string language)
     {
-        var link = kind is AccountEmailKind.PasswordChanged or AccountEmailKind.Locked or AccountEmailKind.SessionReused ? null : "https://app.loqzen.com/x?token=abc";
+        var link = kind is AccountEmailKind.PasswordChanged or AccountEmailKind.Locked or AccountEmailKind.SessionReused or AccountEmailKind.AccountDeleted ? null : "https://app.loqzen.com/x?token=abc";
         var email = AccountEmails.Render(kind, "ana@x.com", "Ana", language, link, "Techos");
         Assert.NotEmpty(email.Subject);
         Assert.DoesNotContain("{{", email.Subject + email.Body);
