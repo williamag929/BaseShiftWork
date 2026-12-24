@@ -14,7 +14,8 @@ import { Component } from '@angular/core';
         <li i18n="@@account.delete.erased.photos">Your profile photo and the photos of your punches</li>
         <li i18n="@@account.delete.erased.places">Where your punches were made and from which device</li>
         <li i18n="@@account.delete.erased.documents">Your certifications and their files</li>
-        <li i18n="@@account.delete.erased.reasons">The reasons written on your time off</li>
+        <li i18n="@@account.delete.erased.reasons">The reasons written in your time off requests</li>
+        <li i18n="@@account.delete.erased.typed">What you typed in your own words in clock-in questions</li>
       </ul>
     </section>
     <section aria-labelledby="kept">
@@ -24,7 +25,7 @@ import { Component } from '@angular/core';
         <li i18n="@@account.delete.kept.hours">The hours you worked, with their site, approvals and corrections: they are its payroll record</li>
         <li i18n="@@account.delete.kept.shifts">Your shifts and the time off you were paid</li>
         <li i18n="@@account.delete.kept.signatures">Your signatures on safety talks</li>
-        <li i18n="@@account.delete.kept.answers">Your answers to clock-in questions and the daily reports you took part in</li>
+        <li i18n="@@account.delete.kept.answers">Your yes or no and multiple choice answers to clock-in questions, and the daily reports you took part in</li>
       </ul>
     </section>
   `,

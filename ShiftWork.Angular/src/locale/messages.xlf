@@ -5833,7 +5833,7 @@ Option C</source>
         <source>Delete my account…</source>
       </trans-unit>
       <trans-unit id="account.delete.intro" datatype="html">
-        <source>This erases your account in every company you belong to. It cannot be undone.</source>
+        <source>This erases your account and the details of the employee records linked to it. It cannot be undone.</source>
       </trans-unit>
       <trans-unit id="account.delete.erased_title" datatype="html">
         <source>What is erased</source>
@@ -5854,7 +5854,10 @@ Option C</source>
         <source>Your certifications and their files</source>
       </trans-unit>
       <trans-unit id="account.delete.erased.reasons" datatype="html">
-        <source>The reasons written on your time off</source>
+        <source>The reasons written in your time off requests</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.typed" datatype="html">
+        <source>What you typed in your own words in clock-in questions</source>
       </trans-unit>
       <trans-unit id="account.delete.kept_title" datatype="html">
         <source>What stays with your company</source>
@@ -5938,7 +5941,7 @@ Option C</source>
         <source>The subscription could not be cancelled, so nothing was deleted. Try again in a few minutes.</source>
       </trans-unit>
       <trans-unit id="account.delete.kept.answers" datatype="html">
-        <source>Your answers to clock-in questions and the daily reports you took part in</source>
+        <source>Your yes or no and multiple choice answers to clock-in questions, and the daily reports you took part in</source>
       </trans-unit>
     </body>
   </file>

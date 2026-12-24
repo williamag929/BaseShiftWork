@@ -1,7 +1,7 @@
 <main class="page">
   <a class="back" routerLink="/account" i18n="@@account.title">Account and security</a>
   <h1 i18n="@@account.delete.title">Delete account</h1>
-  <p i18n="@@account.delete.intro">This erases your account in every company you belong to. It cannot be undone.</p>
+  <p i18n="@@account.delete.intro">This erases your account and the details of the employee records linked to it. It cannot be undone.</p>
 
   @if (preview) {
     @for (blocker of preview.blockers; track $index) {

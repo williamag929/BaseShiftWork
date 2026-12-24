@@ -8685,8 +8685,8 @@ Opción C</target>
         <target state="translated">Borrar mi cuenta…</target>
       </trans-unit>
       <trans-unit id="account.delete.intro" datatype="html">
-        <source>This erases your account in every company you belong to. It cannot be undone.</source>
-        <target state="translated">Esto borra tu cuenta en todas las empresas a las que perteneces. No se puede deshacer.</target>
+        <source>This erases your account and the details of the employee records linked to it. It cannot be undone.</source>
+        <target state="translated">Esto borra tu cuenta y los datos de las fichas de empleado vinculadas a ella. No se puede deshacer.</target>
       </trans-unit>
       <trans-unit id="account.delete.erased_title" datatype="html">
         <source>What is erased</source>
@@ -8713,8 +8713,12 @@ Opción C</target>
         <target state="translated">Tus certificados y sus archivos</target>
       </trans-unit>
       <trans-unit id="account.delete.erased.reasons" datatype="html">
-        <source>The reasons written on your time off</source>
-        <target state="translated">Los motivos escritos en tus permisos</target>
+        <source>The reasons written in your time off requests</source>
+        <target state="translated">Los motivos escritos en tus pedidos de tiempo libre</target>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.typed" datatype="html">
+        <source>What you typed in your own words in clock-in questions</source>
+        <target state="translated">Lo que escribiste con tus palabras en las preguntas de entrada</target>
       </trans-unit>
       <trans-unit id="account.delete.kept_title" datatype="html">
         <source>What stays with your company</source>
@@ -8730,7 +8734,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="account.delete.kept.shifts" datatype="html">
         <source>Your shifts and the time off you were paid</source>
-        <target state="translated">Tus turnos y los permisos que te pagaron</target>
+        <target state="translated">Tus turnos y el tiempo libre que te pagaron</target>
       </trans-unit>
       <trans-unit id="account.delete.kept.signatures" datatype="html">
         <source>Your signatures on safety talks</source>
@@ -8825,8 +8829,8 @@ Opción C</target>
         <target state="translated">No se pudo cancelar la suscripción, así que no se borró nada. Inténtalo en unos minutos.</target>
       </trans-unit>
       <trans-unit id="account.delete.kept.answers" datatype="html">
-        <source>Your answers to clock-in questions and the daily reports you took part in</source>
-        <target state="translated">Tus respuestas a las preguntas de entrada y los reportes diarios en los que participaste</target>
+        <source>Your yes or no and multiple choice answers to clock-in questions, and the daily reports you took part in</source>
+        <target state="translated">Tus respuestas de sí o no y de opciones a las preguntas de entrada, y los reportes diarios en los que participaste</target>
       </trans-unit>
     </body>
   </file>
