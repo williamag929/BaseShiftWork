@@ -171,6 +171,8 @@ namespace ShiftWork.Api.Authorization
             ["PayrollExport.Download"] = Open,
             // The signed-in person's own.
             ["MyHours.Get"] = Open,
+            ["MyProfile.Get"] = Open,
+            ["MyProfile.Patch"] = Open,
             ["TimesheetDays.Get"] = async c =>
             {
                 var (person, day) = (c.Required<int>("personId"), c.Required<DateOnly>("day"));

@@ -53,14 +53,8 @@ export function ProfileInfoSection({ profile }: Props) {
 
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>{t('auth.register.email')}</Text>
-          <Controller
-            control={control}
-            name="email"
-            render={({ field: { value, onChange } }) => (
-              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('auth.register.email')} keyboardType="email-address" autoCapitalize="none" editable={editMode} />
-            )}
-          />
-          {errors.email && <Text style={styles.error}>{t(errors.email.message ?? '')}</Text>}
+          <Text style={[styles.input, styles.inputDisabled]}>{profile.person?.email}</Text>
+          <Text style={styles.hint}>{t('profile.email_account')}</Text>
         </View>
 
         <View style={styles.fieldGroup}>
@@ -107,6 +101,7 @@ const styles = StyleSheet.create({
     fontSize: 15, color: colors.text,
   },
   inputDisabled: { color: colors.muted, backgroundColor: colors.background },
+  hint: { marginTop: 4, fontSize: 13, lineHeight: 18, color: colors.muted },
   error: { marginTop: 4, fontSize: 12, color: colors.danger },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   editBtnText: { color: colors.primary, fontSize: 14, fontWeight: '600' },

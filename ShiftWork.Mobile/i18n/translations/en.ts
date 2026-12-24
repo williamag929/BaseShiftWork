@@ -532,6 +532,8 @@ export default {
     "photo_failed": "The photo wasn't updated.",
     "saved": "Changes saved.",
     "save_failed": "Your changes weren't saved.",
+    "language_not_saved": "The language changed on this phone, but it wasn't saved to your account.",
+    "email_account": "You sign in with this e-mail. It belongs to your account and isn't changed here.",
     "pin_saved": "PIN changed.",
     "pin_failed": "The PIN wasn't changed. Check your current PIN.",
     "title": "Profile",

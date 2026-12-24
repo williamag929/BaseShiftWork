@@ -9,9 +9,10 @@ import { AccountRows } from '@/components/screens/profile/AccountEntry';
 import { numberText } from '@/components/planning';
 import { useMyHours } from '@/hooks/useMyHours';
 import { useAccess } from '@/hooks/useAccess';
+import { useToast } from '@/hooks/useToast';
 import { usePtoBalance } from '@/hooks/useContent';
 import { useTranslation, type SupportedLocale } from '@/i18n';
-import { peopleService } from '@/services/people.service';
+import { myProfileService } from '@/services/my-profile.service';
 import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/styles/tokens';
 import { formatDay } from '@/utils/date.utils';
@@ -25,6 +26,7 @@ export default function ProfileScreen() {
   const adds = can('people.create') || can('people.update');
   const builds = can('locations.create') || can('locations.update');
   const { week, savedAt, lastKnownKey } = useMyHours();
+  const toast = useToast();
   const { data: balance } = usePtoBalance();
   const [leaving, setLeaving] = useState(false);
   const company = companies.find((c) => c.companyId === companyId)?.name;
@@ -34,7 +36,7 @@ export default function ProfileScreen() {
   const speak = (code: SupportedLocale) => {
     setLocale(code);
     // The server keeps it for notifications and other devices; without signal the phone still changes.
-    if (companyId && personId) peopleService.partialUpdatePerson(companyId, personId, { preferredLanguage: code }).catch(() => {});
+    if (companyId && personId) myProfileService.update(companyId, { preferredLanguage: code }).catch(() => toast.error(t('profile.language_not_saved')));
   };
   const unsent = useWaitingPunches(companyId, personId).some((x) => x.status === 'pending');
   const leave = () => Alert.alert(t('profile.sign_out'), unsent ? t('punch.sign_out_waiting') : undefined, [
