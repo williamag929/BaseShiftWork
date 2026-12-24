@@ -8446,11 +8446,11 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.hours_value" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ r.hoursRequested }}"/> hrs</source>
-        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ r.hoursRequested }}"/> hrs</target>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ r.hoursRequested }}"/> horas</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.balance_value" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ getPtoBalance(r.personId) }}"/> hrs</source>
-        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ getPtoBalance(r.personId) }}"/> hrs</target>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ getPtoBalance(r.personId) }}"/> horas</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.undo_btn" datatype="html">
         <source>Undo approval</source>
