@@ -13,6 +13,9 @@
       <div class="answer-row" *ngFor="let a of answers">
         <span class="answer-name">{{ a.name }}</span>
         <span class="answer-text">{{ answerText[a.answer] }}</span>
+        <ul class="answer-why" *ngIf="a.why?.length">
+          <li *ngFor="let c of a.why">{{ whyText(c) }}</li>
+        </ul>
         <button class="btn-assign" *ngIf="a.answer === 'asked'" [disabled]="busy" (click)="onAssign(a.personId)" i18n="@@replacement.give_it_to">Give it to {{ a.name }}</button>
       </div>
     </section>

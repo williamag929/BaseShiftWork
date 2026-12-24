@@ -22,7 +22,7 @@ import { ReplacementRequestService } from 'src/app/core/services/replacement-req
 import { SettingsHelperService } from 'src/app/core/services/settings-helper.service';
 import { ShiftEvent } from 'src/app/core/models/shift-event.model';
 import { ReplacementCandidate } from 'src/app/core/models/replacement-candidate.model';
-import { ShiftOfferAnswer } from 'src/app/core/models/replacement-request.model';
+import { CannotAnswer, ShiftOfferAnswer } from 'src/app/core/models/replacement-request.model';
 import { CreateTimeOffRequest } from 'src/app/core/models/time-off-request.model';
 import { 
   ScheduleGridData, 
@@ -326,6 +326,7 @@ export class ScheduleGridComponent implements OnInit {
     this.replacementCandidates = [];
     this.replacementContext = null;
     this.offerAnswers = [];
+    this.offerIsRest = false;
     this.offerMessage = '';
     this.offerBusy = false;
   }
@@ -335,8 +336,10 @@ export class ScheduleGridComponent implements OnInit {
       this.replacementRequestService.notifyReplacementCandidates(companyId, requestId, event).subscribe({
         next: (sent) => {
           this.offerBusy = false;
+          const cannot = sent.cannotAnswer ?? [];
           this.offerMessage = sent.offered === 0
             ? $localize`:@@replacement.nobody_asked:Nobody could be asked.`
+            : cannot.length ? this.cannotMessage(sent.offered, cannot)
             : sent.failed === 0
               ? $localize`:@@replacement.sent_to:Sent to ${sent.succeeded}:COUNT:.`
               : $localize`:@@replacement.sent_some:Sent. ${sent.failed}:COUNT: didn't get the notice; they may not have the app or notifications are off. Call them.`;
@@ -346,11 +349,25 @@ export class ScheduleGridComponent implements OnInit {
       }));
   }
 
+  private cannotMessage(offered: number, cannot: CannotAnswer[]): string {
+    const names = (reason: CannotAnswer['reason']) => cannot.filter(c => c.reason === reason).map(c => c.name).join(', ');
+    const barred = names('no_permission');
+    const unreached = names('no_app');
+    return [
+      $localize`:@@replacement.sent_to:Sent to ${offered}:COUNT:.`,
+      barred && $localize`:@@replacement.cannot_answer:Their role cannot answer from the phone: ${barred}:NAMES:.`,
+      unreached && $localize`:@@replacement.not_reached:The notice did not reach their phone: ${unreached}:NAMES:. Call them.`,
+    ].filter(Boolean).join(' ');
+  }
+
   onAssignCandidate(personId: number): void {
     const name = this.replacementCandidates.find(c => c.personId === personId)?.name
       ?? this.offerAnswers.find(a => a.personId === personId)?.name
       ?? '';
-    if (!confirm($localize`:@@replacement.confirm_give:Give this shift to ${name}:NAME:?`)) return;
+    const question = this.offerIsRest
+      ? $localize`:@@replacement.confirm_give_rest:This shift has started: ${name}:NAME: gets only what is left of it. Give it?`
+      : $localize`:@@replacement.confirm_give:Give this shift to ${name}:NAME:?`;
+    if (!confirm(question)) return;
     this.withRequest((companyId, requestId) => this.give(companyId, requestId, personId, false));
   }
 
@@ -394,7 +411,10 @@ export class ScheduleGridComponent implements OnInit {
     const shiftId = this.replacementContext?.scheduleId;
     if (!companyId || !shiftId) return;
     this.replacementRequestService.getShiftOffers(companyId, shiftId).subscribe({
-      next: (result) => this.offerAnswers = result.offers,
+      next: (result) => {
+        this.offerAnswers = result.offers;
+        this.offerIsRest = !!result.isRest;
+      },
       error: (err) => console.error('Failed to load the answers', err),
     });
   }
@@ -407,6 +427,7 @@ export class ScheduleGridComponent implements OnInit {
 
   private offerProblem(err: any): string {
     const said: string = typeof err.error === 'string' ? err.error : err.error?.message ?? '';
+    if (err.error?.code === 'changed') return $localize`:@@replacement.changed_offer_again:The shift changed. Offer it again.`;
     if (said.startsWith('Publish the shift')) return $localize`:@@replacement.publish_first:Publish the shift before offering it.`;
     if (said.includes('already covered')) return $localize`:@@replacement.already_covered:Somebody else already has this shift.`;
     if (err.status === 403) return $localize`:@@replacement.not_allowed:You don't have permission to do this.`;
@@ -814,6 +835,7 @@ export class ScheduleGridComponent implements OnInit {
   replacementContext: { scheduleId: number; start: Date; end: Date; locationId: number; areaId: number; personId: number | null } | null = null;
   replacementLoading = false;
   offerAnswers: ShiftOfferAnswer[] = [];
+  offerIsRest = false;
   offerMessage = '';
   offerBusy = false;
   showTimeOffModal: boolean = false;
@@ -886,8 +908,11 @@ export class ScheduleGridComponent implements OnInit {
   private readonly emptyShift = $localize`:@@schedule_grid.empty_shift:The shift starts and ends at the same time.`;
   private readonly shiftHasParts = $localize`:@@schedule_grid.shift_has_parts:Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.`;
 
+  private readonly shiftChanged = $localize`:@@schedule_grid.shift_changed:The shift changed while you were editing it. Nothing was saved: look at it again.`;
+
   /** What the server said no for; its own rule messages where the screen has no words for the case. */
   private reason(err: any, otherwise: string): string {
+    if (err?.error?.code === 'shift_changed') return this.shiftChanged;
     if (err?.error?.code === 'seat_must_be_filled') return this.seatMustBeFilled;
     if (err?.error?.code === 'shift_worked') return this.shiftWorked;
     if (err?.error?.code === 'shift_ended') return this.shiftEnded;

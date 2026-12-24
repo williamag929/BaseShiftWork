@@ -5763,6 +5763,54 @@ Option C</source>
       <trans-unit id="replacement.failed" datatype="html">
         <source>That didn&apos;t work. Try again.</source>
       </trans-unit>
+      <trans-unit id="replacement.answer_cannot" datatype="html">
+        <source>Their role cannot answer</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_overlap" datatype="html">
+        <source>Has another shift at those hours</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_rest" datatype="html">
+        <source>Less than <x id="LIMIT" equiv-text="limit"/> h of rest since the shift before</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_daily_max" datatype="html">
+        <source>Over <x id="LIMIT" equiv-text="limit"/> h in one day</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_away" datatype="html">
+        <source>Has time off or is out sick that day</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_credential" datatype="html">
+        <source><x id="NAME" equiv-text="name"/> expired on <x id="DATE" equiv-text="date"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.why_inactive" datatype="html">
+        <source>Is no longer active</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_overtime" datatype="html">
+        <source><x id="HOURS" equiv-text="hours"/> h that week: overtime starts at <x id="LIMIT" equiv-text="limit"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.why_weekly_max" datatype="html">
+        <source><x id="HOURS" equiv-text="hours"/> h that week: the company&apos;s most is <x id="LIMIT" equiv-text="limit"/></source>
+      </trans-unit>
+      <trans-unit id="replacement.why_consecutive" datatype="html">
+        <source>Over <x id="LIMIT" equiv-text="limit"/> days in a row</source>
+      </trans-unit>
+      <trans-unit id="replacement.why_unknown_person" datatype="html">
+        <source>Isn&apos;t in this company any more</source>
+      </trans-unit>
+      <trans-unit id="replacement.cannot_answer" datatype="html">
+        <source>Their role cannot answer from the phone: <x id="NAMES" equiv-text="barred"/>.</source>
+      </trans-unit>
+      <trans-unit id="replacement.not_reached" datatype="html">
+        <source>The notice did not reach their phone: <x id="NAMES" equiv-text="unreached"/>. Call them.</source>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_give_rest" datatype="html">
+        <source>This shift has started: <x id="NAME" equiv-text="name"/> gets only what is left of it. Give it?</source>
+      </trans-unit>
+      <trans-unit id="replacement.changed_offer_again" datatype="html">
+        <source>The shift changed. Offer it again.</source>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_changed" datatype="html">
+        <source>The shift changed while you were editing it. Nothing was saved: look at it again.</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

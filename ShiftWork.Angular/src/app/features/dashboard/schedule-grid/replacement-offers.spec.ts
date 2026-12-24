@@ -65,6 +65,17 @@ describe('Offering a shift to several people', () => {
       expect(button('Give it to Ana')).toBeUndefined();
     });
 
+    it('says why a yes waits for the manager, and who cannot answer', async () => {
+      await render({
+        answers: [
+          { personId: 1, name: 'Ana', answer: 'asked', why: [{ code: 'weekly_max', blocking: false, hours: 1045.5, limit: 40 }] },
+          { personId: 2, name: 'Luis', answer: 'cannot', why: [] },
+        ],
+      });
+      expect(element().textContent).toContain("1,045.5 h that week: the company's most is 40");
+      expect(element().textContent).toContain('Their role cannot answer');
+    });
+
     it('tells no candidates apart from still looking', async () => {
       await render({ candidates: [], loading: false });
       expect(element().textContent).toContain('No available candidates');
@@ -147,6 +158,28 @@ describe('Offering a shift to several people', () => {
     it('says who did not get the notice', () => {
       send({ offered: 2, succeeded: 1, failed: 1 });
       expect(component.offerMessage).toContain("didn't get the notice");
+    });
+
+    it('names who cannot answer, and why', () => {
+      send({ offered: 2, succeeded: 0, failed: 2, cannotAnswer: [{ personId: 1, name: 'Ana', reason: 'no_permission' }, { personId: 2, name: 'Luis', reason: 'no_app' }] });
+      expect(component.offerMessage).toContain('Their role cannot answer from the phone: Ana.');
+      expect(component.offerMessage).toContain('The notice did not reach their phone: Luis. Call them.');
+    });
+
+    it('says the shift changed when a yes can no longer be given, and reads the answers again', () => {
+      spyOn(window, 'confirm').and.returnValue(true);
+      assign().flush({ code: 'changed', message: 'x', errors: ['x'] }, { status: 409, statusText: 'Conflict' });
+      expect(component.offerMessage).toBe('The shift changed. Offer it again.');
+      last(offersUrl).flush({ requestId: 9, status: 'Open', offers: [] });
+    });
+
+    it('says when only the rest of a started shift is given', () => {
+      component.handleFindReplacement(ctx);
+      http.expectOne(r => r.url.includes('/replacement-candidates')).flush([{ personId: 1, name: 'Ana' }]);
+      last(offersUrl).flush({ requestId: null, status: null, offers: [], isRest: true });
+      const confirm = spyOn(window, 'confirm').and.returnValue(false);
+      component.onAssignCandidate(1);
+      expect(confirm.calls.mostRecent().args[0]).toContain('only what is left of it');
     });
 
     it('says a draft has to be published first', () => {

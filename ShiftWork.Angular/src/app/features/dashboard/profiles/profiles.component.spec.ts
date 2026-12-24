@@ -52,7 +52,7 @@ describe('ProfilesComponent saving a role', () => {
     component.saveRole();
 
     expect(roles.createRole).toHaveBeenCalledTimes(1);
-    expect(roles.createRole.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ knowsAllSites: true, permissions: ['locations.all'] } as Partial<Role>));
+    expect(roles.createRole.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ knowsAllSites: true, knowsShiftOffers: true, permissions: ['locations.all', 'shift-offers.respond'] } as Partial<Role>));
     expect(roles.updateRole).not.toHaveBeenCalled();
     expect(component.roles.map(r => r.roleId)).toEqual([9]);
   });

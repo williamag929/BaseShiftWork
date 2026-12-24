@@ -244,6 +244,15 @@
   font-size: 14px;
 }
 
+.answer-why {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--lz-ink-muted);
+}
+
 .btn-assign,
 .btn-send {
   width: 100%;

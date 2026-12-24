@@ -14,6 +14,8 @@ import { AssignRoleToPersonRequest } from 'src/app/core/models/company-user-prof
 import { Router } from '@angular/router';
 import { ALL_SITES } from 'src/app/core/services/site-access.service';
 
+const ANSWER_OFFERS = 'shift-offers.respond';
+
 @Component({
   selector: 'app-profiles',
   templateUrl: './profiles.component.html',
@@ -213,6 +215,8 @@ export class ProfilesComponent implements OnInit {
       }
       // A new role works with every site until somebody says otherwise.
       permissionsGroup.addControl(ALL_SITES, new FormControl(true));
+      // Nor does it keep people from answering a shift offered to them.
+      permissionsGroup.setControl(ANSWER_OFFERS, new FormControl(true));
 
       this.roleForm = this.fb.group({
         name: ['', Validators.required],
@@ -251,7 +255,7 @@ export class ProfilesComponent implements OnInit {
       name: '',
       description: '',
       status: 'Active',
-      permissions: { [ALL_SITES]: true },
+      permissions: { [ALL_SITES]: true, [ANSWER_OFFERS]: true },
     });
   }
 
@@ -303,6 +307,7 @@ export class ProfilesComponent implements OnInit {
         companyId: this.activeCompany.companyId,
         roleId: 0,
         knowsAllSites: true,
+        knowsShiftOffers: true,
       };
       this.roleService.createRole(this.activeCompany.companyId, newRole).subscribe({
         next: (role: Role) => {

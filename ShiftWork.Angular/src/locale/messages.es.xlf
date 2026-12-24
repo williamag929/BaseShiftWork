@@ -7890,7 +7890,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="type.unpaid" datatype="html">
         <source>Unpaid leave</source>
-        <target state="translated">Permiso sin sueldo</target>
+        <target state="translated">Tiempo libre sin sueldo</target>
       </trans-unit>
       <trans-unit id="status.approved" datatype="html">
         <source>Approved</source>
@@ -8591,6 +8591,70 @@ Opción C</target>
       <trans-unit id="replacement.failed" datatype="html">
         <source>That didn&apos;t work. Try again.</source>
         <target state="translated">No funcionó. Inténtalo otra vez.</target>
+      </trans-unit>
+      <trans-unit id="replacement.answer_cannot" datatype="html">
+        <source>Their role cannot answer</source>
+        <target state="translated">Su rol no permite responder</target>
+      </trans-unit>
+      <trans-unit id="replacement.why_overlap" datatype="html">
+        <source>Has another shift at those hours</source>
+        <target state="translated">Tiene otro turno a esas horas</target>
+      </trans-unit>
+      <trans-unit id="replacement.why_rest" datatype="html">
+        <source>Less than <x id="LIMIT" equiv-text="limit"/> h of rest since the shift before</source>
+        <target state="translated">Menos de <x id="LIMIT" equiv-text="limit"/> h de descanso desde el turno anterior</target>
+      </trans-unit>
+      <trans-unit id="replacement.why_daily_max" datatype="html">
+        <source>Over <x id="LIMIT" equiv-text="limit"/> h in one day</source>
+        <target state="translated">Más de <x id="LIMIT" equiv-text="limit"/> h en un día</target>
+      </trans-unit>
+      <trans-unit id="replacement.why_away" datatype="html">
+        <source>Has time off or is out sick that day</source>
+        <target state="translated">Ese día tiene tiempo libre o está de baja</target>
+      </trans-unit>
+      <trans-unit id="replacement.why_credential" datatype="html">
+        <source><x id="NAME" equiv-text="name"/> expired on <x id="DATE" equiv-text="date"/></source>
+        <target state="translated"><x id="NAME" equiv-text="name"/> venció el <x id="DATE" equiv-text="date"/></target>
+      </trans-unit>
+      <trans-unit id="replacement.why_inactive" datatype="html">
+        <source>Is no longer active</source>
+        <target state="translated">Ya no está activo</target>
+      </trans-unit>
+      <trans-unit id="replacement.why_overtime" datatype="html">
+        <source><x id="HOURS" equiv-text="hours"/> h that week: overtime starts at <x id="LIMIT" equiv-text="limit"/></source>
+        <target state="translated"><x id="HOURS" equiv-text="hours"/> h esa semana: las horas extra empiezan en <x id="LIMIT" equiv-text="limit"/></target>
+      </trans-unit>
+      <trans-unit id="replacement.why_weekly_max" datatype="html">
+        <source><x id="HOURS" equiv-text="hours"/> h that week: the company&apos;s most is <x id="LIMIT" equiv-text="limit"/></source>
+        <target state="translated"><x id="HOURS" equiv-text="hours"/> h esa semana: el máximo de la empresa es <x id="LIMIT" equiv-text="limit"/></target>
+      </trans-unit>
+      <trans-unit id="replacement.why_consecutive" datatype="html">
+        <source>Over <x id="LIMIT" equiv-text="limit"/> days in a row</source>
+        <target state="translated">Más de <x id="LIMIT" equiv-text="limit"/> días seguidos</target>
+      </trans-unit>
+      <trans-unit id="replacement.why_unknown_person" datatype="html">
+        <source>Isn&apos;t in this company any more</source>
+        <target state="translated">Ya no está en esta empresa</target>
+      </trans-unit>
+      <trans-unit id="replacement.cannot_answer" datatype="html">
+        <source>Their role cannot answer from the phone: <x id="NAMES" equiv-text="barred"/>.</source>
+        <target state="translated">Su rol no permite responder desde el teléfono: <x id="NAMES" equiv-text="barred"/>.</target>
+      </trans-unit>
+      <trans-unit id="replacement.not_reached" datatype="html">
+        <source>The notice did not reach their phone: <x id="NAMES" equiv-text="unreached"/>. Call them.</source>
+        <target state="translated">No les llegó el aviso al teléfono: <x id="NAMES" equiv-text="unreached"/>. Llámalos.</target>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_give_rest" datatype="html">
+        <source>This shift has started: <x id="NAME" equiv-text="name"/> gets only what is left of it. Give it?</source>
+        <target state="translated">Este turno ya empezó: <x id="NAME" equiv-text="name"/> recibe solo lo que falta. ¿Dárselo?</target>
+      </trans-unit>
+      <trans-unit id="replacement.changed_offer_again" datatype="html">
+        <source>The shift changed. Offer it again.</source>
+        <target state="translated">El turno cambió. Ofrécelo otra vez.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_changed" datatype="html">
+        <source>The shift changed while you were editing it. Nothing was saved: look at it again.</source>
+        <target state="translated">El turno cambió mientras lo editabas. No se guardó nada: míralo otra vez.</target>
       </trans-unit>
     </body>
   </file>
