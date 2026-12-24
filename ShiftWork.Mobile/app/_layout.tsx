@@ -48,7 +48,8 @@ export default function RootLayout() {
   useEffect(() => {
     const unlisten = onPunchSent(async (entry, result) => {
       if (!result.repeated) await rememberPunch(queryClient, entry.companyId, entry.personId, sentEvent(entry, result));
-      queryClient.invalidateQueries({ queryKey: ['dashboard', entry.companyId, entry.personId] });
+      // There is signal again, so what could not be read before is read now.
+      queryClient.invalidateQueries();
       if (result.clockOffsetSeconds) {
         const minutes = Math.round(Math.abs(result.clockOffsetSeconds) / 60);
         useToastStore.getState().show(await translate('punch.clock_wrong', { minutes }), 'warning', 8_000);

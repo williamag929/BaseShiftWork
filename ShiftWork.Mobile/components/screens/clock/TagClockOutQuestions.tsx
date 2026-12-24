@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafetyQuestionnaire } from '@/components/screens/clock/SafetyQuestionnaire';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
@@ -50,13 +50,15 @@ export function TagClockOutQuestions({ companyId, entry, sentAs, children }: {
   };
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.column} keyboardShouldPersistTaps="handled">
-      <Text style={s.title} accessibilityRole="header" accessibilityLiveRegion="polite">{t('clock.out_noted')}</Text>
-      <SafetyQuestionnaire hint={t('clock.tag_hint')} questions={questions} answers={answers} onAnswersChange={(a) => { setAnswers(a); setMissing(null); }} />
-      {!!missing && <Text style={s.problem} accessibilityRole="alert" accessibilityLiveRegion="polite">{t('clock.answer_missing', { question: missing })}</Text>}
-      <Button label={t('clock.send_answers')} onPress={send} size="lg" />
-      {!questions.some((q) => q.isRequired) && <Button variant="ghost" label={t('decide.later')} onPress={() => setQuestions([])} />}
-    </ScrollView>
+    <KeyboardAvoidingView style={s.screen} behavior="padding">
+      <ScrollView contentContainerStyle={s.column} keyboardShouldPersistTaps="handled">
+        <Text style={s.title} accessibilityRole="header" accessibilityLiveRegion="polite">{t('clock.out_noted')}</Text>
+        <SafetyQuestionnaire hint={t('clock.tag_hint')} questions={questions} answers={answers} onAnswersChange={(a) => { setAnswers(a); setMissing(null); }} />
+        {!!missing && <Text style={s.problem} accessibilityRole="alert" accessibilityLiveRegion="polite">{t('clock.answer_missing', { question: missing })}</Text>}
+        <Button label={t('clock.send_answers')} onPress={send} size="lg" />
+        {!questions.some((q) => q.isRequired) && <Button variant="ghost" label={t('decide.later')} onPress={() => setQuestions([])} />}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

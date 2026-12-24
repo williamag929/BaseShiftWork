@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,7 +37,8 @@ export function Page({ children, foot, back, onBack, refreshing = false, onRefre
   const router = useRouter();
   const top = useSafeAreaInsets().top;
   return (
-    <View style={s.page}>
+    // Android draws behind its keyboard; the iPhone moves the list by itself, below.
+    <KeyboardAvoidingView style={s.page} behavior="padding" enabled={Platform.OS === 'android'}>
       <StatusBar style="dark" />
       <View style={[s.band, { paddingTop: top + 12 }]}>
         <View style={s.brand}><Logo size={32} /><Text style={s.name} maxFontSizeMultiplier={1.15}>Loqzen</Text></View>
@@ -57,7 +58,7 @@ export function Page({ children, foot, back, onBack, refreshing = false, onRefre
         {children}
       </ScrollView>
       {!!foot && <View style={s.foot}>{foot}</View>}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -376,3 +376,24 @@ it('says why the server refused to approve their own day', async () => {
   await press('Guardar y aprobar');
   expect(screen.getByText('La hora se guardó. Otra persona tiene que aprobar tus propias horas.')).toBeTruthy();
 });
+
+it('reads the hours to approve again once the approval is in, not before', async () => {
+  await show();
+  const order: string[] = [];
+  const again = jest.spyOn(client, 'invalidateQueries').mockImplementation(async (f: any) => { order.push(f.queryKey[0]); });
+  api.put.mockImplementation(async (url: string) => { order.push(url.includes('approvals') ? 'approved' : 'saved'); return { ...day, version: 'v2' }; });
+
+  await press('Guardar y aprobar');
+
+  expect(order).toEqual(['saved', 'approved', 'decisions-hours']);
+  again.mockRestore();
+});
+
+it('reads the hours again too when only the correction got in', async () => {
+  await show();
+  const again = jest.spyOn(client, 'invalidateQueries');
+  api.put.mockImplementation(async (url: string) => { if (url.includes('approvals')) throw { statusCode: 500 }; return { ...day, version: 'v2' }; });
+  await press('Guardar y aprobar');
+  expect(again).toHaveBeenCalledWith({ queryKey: ['decisions-hours'] });
+  again.mockRestore();
+});

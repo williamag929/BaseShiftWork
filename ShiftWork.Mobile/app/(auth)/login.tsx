@@ -1,4 +1,4 @@
-import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, ScrollView } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { useState } from 'react';
 import { Controller } from 'react-hook-form';
@@ -25,7 +25,7 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
     >
       <StatusBar style="dark" />
 

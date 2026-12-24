@@ -101,3 +101,13 @@ it('a clock-in refused later no longer counts as being on the clock', async () =
   expect(clearActiveClockInAt).toHaveBeenCalled();
   await waitFor(() => expect(app.result.current.events.data).toEqual([]));
 });
+
+it('an approved day off is not a punch: it neither ends the shift nor shows among the punches', async () => {
+  read.mockResolvedValue([
+    { eventLogId: '9', eventType: 'timeoff', eventDate: '2026-12-22T17:00:00Z' },
+    { eventLogId: '8', eventType: 'sick', eventDate: '2026-12-22T16:00:00Z' },
+    { eventLogId: '1', eventType: 'clockin', eventDate: '2026-12-22T15:51:00Z' },
+  ]);
+  const app = open();
+  await waitFor(() => expect(app.result.current.events.data?.map((e: any) => e.eventLogId)).toEqual(['1']));
+});
