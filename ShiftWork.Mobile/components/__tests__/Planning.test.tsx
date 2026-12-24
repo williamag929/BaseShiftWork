@@ -487,6 +487,20 @@ describe('the assistant on Today', () => {
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { id: 2 } });
   });
 
+  it('does not propose somebody who already said no', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    const get = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => {
+      if (url.includes('claims')) return { permissions: [...MANAGER, 'replacement-requests.read'] };
+      if (url.includes('replacement-requests/shift/2')) return { requestId: 9, status: 'Open', offers: [{ personId: 12, name: 'Cal Diaz', answer: 'declined' }] };
+      return get(url);
+    });
+    await show(<TodayScreen />);
+    expect(screen.getByText('Cal Diaz: No puede')).toBeTruthy();
+    expect(screen.queryByText('Dar el turno a Cal Diaz y avisar')).toBeNull();
+  });
+
   it('can give the shift without telling, or leave the choice to the person', async () => {
     found = [shift(2, 11, at(1))];
     conflicts = away;

@@ -24,7 +24,7 @@ export interface Decision {
   id: string;
   kind: 'time_off' | 'hours' | 'cover' | 'week';
   title: string;
-  facts: { text: string; bad?: boolean }[];
+  facts: { text: string; bad?: boolean; note?: boolean }[];
   yes: string;
   approve: () => Promise<void>;
   decline?: () => Promise<void>;
@@ -157,7 +157,8 @@ export function useDecisions(later?: string[]) {
         facts: [
           { text: [site, hoursText(shift.start, shift.end)].filter(Boolean).join(', ') },
           ...conflicts.map((c) => ({ text: conflictText(t, c), bad: true })),
-          ...answers.map((a) => ({ text: `${a.name}: ${t(`offers.answer_${a.answer}`)}` })),
+          // A tick is for what is settled in favour; an open or a refused answer is only information.
+          ...answers.map((a) => ({ text: `${a.name}: ${t(`offers.answer_${a.answer}`)}`, note: a.answer !== 'accepted' })),
         ],
       };
       // Asking several is another way to the same end; the proposal stays one tap.

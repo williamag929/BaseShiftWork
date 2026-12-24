@@ -148,7 +148,8 @@ export function useProposals(later?: string[]) {
       const mine = x === shown;
       return {
         ...x,
-        candidate: mine ? search.data?.find((c) => !c.conflicts.length) : undefined,
+        candidate: mine ? search.data?.find((c) => !c.conflicts.length
+          && !answers.data?.offers.some((o) => o.personId === c.personId && o.answer === 'declined')) : undefined,
         pending: !mine || search.isPending,
         unread: mine && search.isError,
         answers: mine ? answers.data?.offers : undefined,
