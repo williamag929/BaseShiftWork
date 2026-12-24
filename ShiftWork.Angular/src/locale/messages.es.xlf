@@ -6414,19 +6414,19 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="schedule_grid.horizon_1w" datatype="html">
         <source>1W, 1 week</source>
-        <target state="translated">1W, 1 semana</target>
+        <target state="translated">1 sem, 1 semana</target>
       </trans-unit>
       <trans-unit id="schedule_grid.horizon_2w" datatype="html">
         <source>2W, 2 weeks</source>
-        <target state="translated">2W, 2 semanas</target>
+        <target state="translated">2 sem, 2 semanas</target>
       </trans-unit>
       <trans-unit id="schedule_grid.horizon_3w" datatype="html">
         <source>3W, 3 weeks</source>
-        <target state="translated">3W, 3 semanas</target>
+        <target state="translated">3 sem, 3 semanas</target>
       </trans-unit>
       <trans-unit id="schedule_grid.horizon_4w" datatype="html">
         <source>4W, 4 weeks</source>
-        <target state="translated">4W, 4 semanas</target>
+        <target state="translated">4 sem, 4 semanas</target>
       </trans-unit>
       <trans-unit id="schedule_grid.add_shift_btn" datatype="html">
         <source>Add shift</source>
@@ -11131,6 +11131,22 @@ Opción C</target>
       <trans-unit id="audit.view_history_of" datatype="html">
         <source>View change history: <x id="entity" equiv-text="auditEntityLabel(this.entityType)"/></source>
         <target state="translated">Ver el historial de cambios: <x id="entity" equiv-text="auditEntityLabel(this.entityType)"/></target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.horizon_1w_short" datatype="html">
+        <source>1W</source>
+        <target state="translated">1 sem</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.horizon_2w_short" datatype="html">
+        <source>2W</source>
+        <target state="translated">2 sem</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.horizon_3w_short" datatype="html">
+        <source>3W</source>
+        <target state="translated">3 sem</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.horizon_4w_short" datatype="html">
+        <source>4W</source>
+        <target state="translated">4 sem</target>
       </trans-unit>
     </body>
   </file>

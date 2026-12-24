@@ -2,6 +2,8 @@ import { importProvidersFrom } from '@angular/core';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { registerLocaleData } from '@angular/common';
+import localeEs from '@angular/common/locales/es';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -61,6 +63,16 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
       },
     };
   }
+
+  it('writes the time of a block on a 12-hour clock, as the page language does', async () => {
+    registerLocaleData(localeEs);
+    await setup(grid());
+    const at = new Date(Date.UTC(2026, 10, 2, 19, 5));
+
+    expect(component.formatTime(at)).toMatch(/^7:05\sPM$/);
+    (component as unknown as { locale: string }).locale = 'es';
+    expect(component.formatTime(at)).toMatch(/^7:05\sp\.\s?m\.$/);
+  });
 
   async function setup(data: ScheduleGridData) {
     await TestBed.configureTestingModule({
