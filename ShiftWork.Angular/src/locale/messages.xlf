@@ -5911,7 +5911,7 @@ Option C</source>
         <source>How to delete your account</source>
       </trans-unit>
       <trans-unit id="account.delete.public.phone" datatype="html">
-        <source>In the Loqzen app on your phone: Profile, then Account, then Delete account.</source>
+        <source>In the Loqzen app on your phone: Profile, then Account and security, then Delete account.</source>
       </trans-unit>
       <trans-unit id="account.delete.public.web" datatype="html">
         <source>On the web: sign in, open Account and security, then Delete account. If you forgot your password, use “Forgot password” on the sign-in page first.</source>
