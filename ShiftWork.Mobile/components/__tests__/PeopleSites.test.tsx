@@ -24,7 +24,7 @@ jest.mock('@/i18n', () => {
   return { useTranslation: () => ({ t, locale: 'es' }) };
 });
 jest.mock('@/store/authStore', () => ({ useAuthStore: (pick?: any) => { const s = { companyId: '1', personId: 5 }; return pick ? pick(s) : s; } }));
-jest.mock('@/services/api-client', () => ({ apiClient: { get: jest.fn(), post: jest.fn() } }));
+jest.mock('@/services/api-client', () => ({ apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn() } }));
 jest.mock('@/hooks/useNfcAvailability', () => ({ useNfcAvailability: jest.fn(() => 'ready') }));
 let mockPhoneZone = 'America/New_York';
 jest.mock('@/utils/place', () => ({ ...jest.requireActual('@/utils/place'), phoneTimeZone: () => mockPhoneZone }));
@@ -49,7 +49,7 @@ import { useToastStore } from '@/hooks/useToast';
 import { apiClient } from '@/services/api-client';
 import { nfcService } from '@/services/nfc.service';
 
-const api = apiClient as unknown as Record<'get' | 'post', jest.Mock>;
+const api = apiClient as unknown as Record<'get' | 'post' | 'put', jest.Mock>;
 const ALL = ['people.read', 'people.create', 'people.update', 'roles.read', 'locations.read', 'locations.create', 'locations.update'];
 const URL = 'https://t.loqzen.com/t/AAAAAAAAAAAAAAAAAAAAAA';
 let answers: Record<string, any>;
@@ -265,17 +265,12 @@ it('says when the address is not found and offers the detailed fields', async ()
   type('Dirección del sitio', 'Calle 2');
   await press('Buscar');
   screen.getByText('No encontré esa dirección.');
-  await press('Escribir los detalles');
-  screen.getByLabelText('Ciudad');
+  await press('Guardar sin ubicación');
+  // Nobody knows their latitude: it is never asked for.
+  expect(screen.queryByLabelText(/latitud/)).toBeNull();
+  screen.getByText(/las marcas no se revisan por ubicación/);
   await press('Agregar sitio');
-  screen.getByText('Escribe la posición como latitud, longitud.');
-  expect(api.post).not.toHaveBeenCalled();
-  type('Posición (latitud, longitud)', '25.7, -80.2');
-  // Shown as a place first, saved on the next press.
-  await press('Agregar sitio');
-  screen.getByText(/No pude saber|Ese punto está en/);
-  await press('Agregar sitio');
-  posted({ address: 'Calle 2', geoCoordinates: { latitude: 25.7, longitude: -80.2 } });
+  posted({ address: 'Calle 2', geoCoordinates: null });
 });
 
 it('changes the distance in words and the time zone by searching', async () => {
@@ -444,20 +439,6 @@ it('shows how good the position is', async () => {
   screen.getByText('Posición con ±12 m.');
 });
 
-it('shows where a typed point is before saving it, and warns when it is not the address', async () => {
-  located();
-  (Location.geocodeAsync as jest.Mock).mockResolvedValue([{ latitude: 25.7617, longitude: -80.1918 }]);
-  await site();
-  await change('Cambiar dirección');
-  type('Posición (latitud, longitud)', '4.7, -74.0');
-  await press('Agregar sitio');
-  screen.getByText('Ese punto está en: Main St, Miami, FL'.replace('Main St', '10 Main St'));
-  screen.getByText('No coincide con la dirección. Revisa una de las dos.');
-  expect(api.post).not.toHaveBeenCalled();
-  await press('Agregar sitio');
-  posted({ geoCoordinates: { latitude: 4.7, longitude: -74 } });
-});
-
 it('keeps the distance between 30 and 5000 metres', async () => {
   located();
   await site();
@@ -509,6 +490,65 @@ it('says nothing when the person closes the tag write', async () => {
   await show(<SiteScreen />);
   await press('Escribir la etiqueta');
   expect(toasts()).toBe('');
+});
+
+describe('a site without its point', () => {
+  const depot = { locationId: 2, companyId: '1', name: 'Depósito', address: 'Calle 9', geoCoordinates: null, region: null, ratioMax: 100, status: 'Active' };
+  let alert: jest.SpyInstance;
+  beforeEach(() => {
+    mockParams = { id: '2' };
+    answers['/locations'] = [depot];
+    answers['/locations/2'] = depot;
+    api.put.mockResolvedValue({});
+    alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+  afterEach(() => alert.mockRestore());
+
+  const accept = async () => { await act(async () => { alert.mock.calls[0][2]![1].onPress!(); }); await settle(); };
+
+  it('takes it from the phone once the person says they are standing there', async () => {
+    located();
+    await show(<SiteScreen />);
+    screen.getByText('Este sitio no tiene ubicación');
+    await press('Usar donde estoy');
+    expect(api.put).not.toHaveBeenCalled();
+    await accept();
+    expect(api.put).toHaveBeenCalledWith('/api/companies/1/locations/2', expect.objectContaining({
+      locationId: 2, name: 'Depósito', address: 'Calle 9', region: '', ratioMax: 100, geoCoordinates: { latitude: 25.7617, longitude: -80.1918 },
+    }));
+    expect(toasts()).toBe('Ubicación guardada.');
+  });
+
+  it('keeps no point that is too coarse', async () => {
+    located();
+    (Location.getCurrentPositionAsync as jest.Mock).mockResolvedValue({ coords: { latitude: 25.7, longitude: -80.2, accuracy: 800 } });
+    await show(<SiteScreen />);
+    await press('Usar donde estoy');
+    await accept();
+    screen.getByText(/±800 m/);
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it('says what to do without the location permission', async () => {
+    (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'denied' });
+    await show(<SiteScreen />);
+    await press('Usar donde estoy');
+    await accept();
+    screen.getByText(/Permite la ubicación/);
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it('is not offered to somebody who may not change sites', async () => {
+    answers.claims = { permissions: ['locations.read'] };
+    await show(<SiteScreen />);
+    expect(screen.queryByText('Usar donde estoy')).toBeNull();
+  });
+
+  it('is not offered for a site that has one', async () => {
+    answers['/locations'] = [{ ...depot, geoCoordinates: { latitude: 1, longitude: 2 } }];
+    await show(<SiteScreen />);
+    expect(screen.queryByText('Este sitio no tiene ubicación')).toBeNull();
+  });
 });
 
 const villaDelRosario = () => {
@@ -581,24 +621,6 @@ it('opens the time section when the server does not know the zone', async () => 
   await press('Agregar sitio');
   screen.getByText('El servidor no conoce esa zona horaria. Elige una ciudad.');
   screen.getByLabelText('Buscar una ciudad');
-});
-
-it('does not save while a typed point is still being checked', async () => {
-  located();
-  await site();
-  await change('Cambiar dirección');
-  let answer: (v: unknown[]) => void = () => {};
-  (Location.reverseGeocodeAsync as jest.Mock).mockReturnValue(new Promise((r) => { answer = r; }));
-  type('Posición (latitud, longitud)', '25.7, -80.2');
-  fireEvent(screen.getByLabelText('Posición (latitud, longitud)'), 'blur');
-  await press('Agregar sitio');
-  // Busy: the button can't be pressed again.
-  expect(screen.queryByText('Agregar sitio')).toBeNull();
-  expect(api.post).not.toHaveBeenCalled();
-  await act(async () => { answer([]); });
-  await settle();
-  await press('Agregar sitio');
-  expect(api.post).toHaveBeenCalledTimes(1);
 });
 
 it('allows the name of an inactive site', async () => {
