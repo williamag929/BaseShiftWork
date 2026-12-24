@@ -4,7 +4,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { biometricAuthService } from './biometricAuth.service';
 import { dbService } from './db';
-import { outbox, photoName } from './punch-outbox';
+import { outbox, photoName, UNSENT_KEYS } from './punch-outbox';
 import { useAuthStore } from '@/store/authStore';
 
 export interface Link { companyId: string; personId: number }
@@ -23,8 +23,9 @@ export async function wipeDevice(mine: Link[]): Promise<void> {
     try { await work(); } catch { /* the next one still runs */ }
   };
   await step(() => biometricAuthService.setEnabled(false));
-  await step(() => AsyncStorage.clear());
   await step(() => outbox.keep(stays));
+  // Everything else. The unsent ones are never off the phone, not even for a moment.
+  await step(async () => AsyncStorage.multiRemove((await AsyncStorage.getAllKeys()).filter((key) => !UNSENT_KEYS.includes(key))));
   await step(() => dbService.clear());
   if (Platform.OS !== 'web') {
     await step(() => Notifications.cancelAllScheduledNotificationsAsync());

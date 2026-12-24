@@ -23,7 +23,7 @@ export async function checkAppVersion(): Promise<VersionCheck> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), WAIT_MS);
   try {
-    const answer = await fetch(`${API_BASE_URL}/api/app-versions?app=mobile&platform=${Platform.OS}`, { headers: CLIENT_HEADERS, signal: abort.signal });
+    const answer = await fetch(`${API_BASE_URL}/api/app-versions?app=mobile&platform=${Platform.OS}`, { headers: { ...CLIENT_HEADERS, 'Cache-Control': 'no-cache' }, cache: 'no-store', signal: abort.signal });
     if (!answer.ok) return { state: 'ok' };
     const body = await answer.json();
     const older = (limit: unknown) => typeof limit === 'string' && VERSION.test(limit) && VERSION.test(appVersion) && compareVersions(appVersion, limit) < 0;

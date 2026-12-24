@@ -7,6 +7,21 @@ jest.mock('@/services/biometricAuth.service', () => ({ biometricAuthService: { s
 jest.mock('expo-notifications', () => ({ cancelAllScheduledNotificationsAsync: jest.fn(async () => {}), dismissAllNotificationsAsync: jest.fn(async () => {}) }));
 jest.mock('expo-file-system', () => ({ Paths: { document: 'doc', cache: 'cache' }, Directory: class { list() { return []; } }, File: class {} }));
 
+// The shared mock keeps nothing; this one does.
+jest.mock('@react-native-async-storage/async-storage', () => {
+  const kept = new Map<string, string>();
+  return {
+    __esModule: true,
+    default: {
+      getItem: jest.fn(async (k: string) => kept.get(k) ?? null),
+      setItem: jest.fn(async (k: string, v: string) => { kept.set(k, v); }),
+      removeItem: jest.fn(async (k: string) => { kept.delete(k); }),
+      getAllKeys: jest.fn(async () => [...kept.keys()]),
+      multiRemove: jest.fn(async (keys: string[]) => { keys.forEach((k) => kept.delete(k)); }),
+      clear: jest.fn(async () => { kept.clear(); }),
+    },
+  };
+});
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { wipeDevice } from '../wipe';
 import { dbService } from '@/services/db';

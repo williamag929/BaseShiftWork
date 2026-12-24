@@ -1782,7 +1782,7 @@ export default {
     "delete": {
       "entry": "Borrar cuenta",
       "title": "Borrar cuenta",
-      "intro": "Esto borra tu cuenta en todas las empresas a las que perteneces. No se puede deshacer.",
+      "intro": "Esto borra tu cuenta y los datos de las fichas de empleado vinculadas a ella. No se puede deshacer.",
       "erased_title": "Qué se borra",
       "erased": {
         "account": "Tu cuenta, tu contraseña y tus dispositivos conectados",
@@ -1790,15 +1790,16 @@ export default {
         "photos": "Tu foto de perfil y las fotos de tus marcas",
         "places": "Dónde hiciste tus marcas y desde qué aparato",
         "documents": "Tus certificados y sus archivos",
-        "reasons": "Los motivos escritos en tus permisos"
+        "reasons": "Los motivos escritos en tus pedidos de tiempo libre",
+        "typed": "Lo que escribiste con tus palabras en las preguntas de entrada"
       },
       "kept_title": "Qué se queda con tu empresa",
       "kept": {
         "name": "Tu nombre y número de empleado",
         "hours": "Las horas que trabajaste, con su sitio, aprobaciones y correcciones: son su registro de nómina",
-        "shifts": "Tus turnos y los permisos que te pagaron",
+        "shifts": "Tus turnos y el tiempo libre que te pagaron",
         "signatures": "Tus firmas en las charlas de seguridad",
-        "answers": "Tus respuestas a las preguntas de entrada y los reportes diarios en los que participaste"
+        "answers": "Tus respuestas de sí o no y de opciones a las preguntas de entrada, y los reportes diarios en los que participaste"
       },
       "closes": "Eres la única persona de {{company}}. Al borrar tu cuenta también se cierra la empresa: nadie podrá entrar a ella y su suscripción se cancela.",
       "blocked": {
@@ -1813,6 +1814,7 @@ export default {
       "submit": "Borrar mi cuenta",
       "sure": "¿Borrar tu cuenta para siempre?",
       "confirm": "Sí, borrarla",
+      "unsent_elsewhere": "Algunas marcas de {{company}} todavía no llegaron. Cambia a {{company}} en tu perfil, deja que se envíen e inténtalo de nuevo. No se borró nada.",
       "unsent": "Algunas marcas de este teléfono todavía no llegaron a tu empresa. Conéctate a internet e inténtalo de nuevo. No se borró nada.",
       "unreadable": "Este teléfono tiene marcas que no pudo leer. Primero compártelas con tu oficina desde la pantalla de Hoy. No se borró nada.",
       "done": "Tu cuenta fue borrada."
