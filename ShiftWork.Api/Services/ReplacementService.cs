@@ -291,6 +291,8 @@ namespace ShiftWork.Api.Services
         // The shift is already saved, so a push that fails must not look like a failed replacement.
         private async Task TellPeopleAsync(string companyId, Schedule schedule, int leftId, int personId, string name, int? previousPersonId)
         {
+            // A draft is the manager's until it is published.
+            if (!ShiftSnapshot.IsVisible(schedule.Status)) return;
             try
             {
                 await _push.NotifyShiftAssignedAsync(companyId, personId, schedule.ScheduleId, schedule.StartDate);
