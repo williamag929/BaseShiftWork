@@ -74,6 +74,9 @@ namespace ShiftWork.Api.Helpers
                 .ForMember(dest => dest.AutoDeductBreakFrom, opt => opt.Ignore())
                 .ForMember(dest => dest.BreakRule, opt => opt.Ignore());
             CreateMap<CompanySettingsDto, CompanySettings>()
+                // Which row, and whose, is what was loaded: never what the request says.
+                .ForMember(dest => dest.SettingsId, opt => opt.Ignore())
+                .ForMember(dest => dest.CompanyId, opt => opt.Ignore())
                 .ForMember(dest => dest.PaidTimeOffTypes, opt =>
                 {
                     opt.PreCondition(src => src.PaidTimeOffTypes != null);
