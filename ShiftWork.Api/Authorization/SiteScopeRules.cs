@@ -37,6 +37,7 @@ namespace ShiftWork.Api.Authorization
             ["TimeOffRequests.GetTimeOffRequests"] = typeof(IEnumerable<TimeOffRequestDto>),
             ["TimeOffRequests.GetTimeOffRequest"] = typeof(TimeOffRequestDto),
             ["ReplacementRequests.GetShiftOffers"] = typeof(ShiftOffersDto),
+            ["ReplacementRequests.GetWaitingOffers"] = typeof(IEnumerable<WaitingOfferDto>),
             ["People.GetPeopleWithUnpublishedSchedules"] = typeof(IEnumerable<UnpublishedSchedulePersonDto>),
             ["Credentials.GetCredentials"] = typeof(IEnumerable<CredentialDto>),
             ["Credentials.GetCredentialsByPerson"] = typeof(IEnumerable<CredentialDto>),
@@ -223,6 +224,14 @@ namespace ShiftWork.Api.Authorization
                 if (!await ReadsShift(c, c.Required<int>("shiftId"))) c.Answer(new NotFoundResult());
                 else await c.Change<ShiftOffersDto>(found => found with { Offers = found.Offers.Where(o => c.Scope.SeesPerson(o.PersonId)).ToList() });
             },
+            // Only what this person could confirm: the same rule as accepting for somebody else.
+            ["ReplacementRequests.GetWaitingOffers"] = c => c.ChangeAsync<IEnumerable<WaitingOfferDto>>(async all =>
+            {
+                var mine = new List<WaitingOfferDto>();
+                foreach (var w in all)
+                    if (c.Scope.SeesPerson(w.PersonId) && await ChangesShift(c, w.ShiftId)) mine.Add(w);
+                return mine;
+            }),
             // Their own offers, wherever the shift is.
             ["ShiftOffers.Mine"] = Open,
             ["ShiftOffers.Accept"] = Open,

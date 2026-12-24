@@ -24,6 +24,9 @@ namespace ShiftWork.Api.Services
         Task<ShiftOfferOutcome> DeclineAsync(string companyId, int offerId, int personId);
         Task<ShiftOffersDto> ForShiftAsync(string companyId, int shiftId);
 
+        /// <summary>Every yes of the company that still waits for a manager, soonest shift first.</summary>
+        Task<IReadOnlyList<WaitingOfferDto>> WaitingAsync(string companyId);
+
         /// <summary>Who of those just asked will not answer, so that the manager does not wait for them.</summary>
         /// <param name="unreached">Those whose phone the notice did not reach.</param>
         Task<IReadOnlyList<CannotAnswerDto>> CannotAnswerAsync(string companyId, IReadOnlyList<int> personIds, IReadOnlyList<int> unreached);
@@ -199,6 +202,39 @@ namespace ShiftWork.Api.Services
                 answers.Add(new ShiftOfferAnswerDto(offer.PersonId, names.GetValueOrDefault(offer.PersonId) ?? "", answer, why));
             }
             return new ShiftOffersDto(request.RequestId, request.Status, answers.OrderBy(a => a.Name).ToList(), isRest);
+        }
+
+        public async Task<IReadOnlyList<WaitingOfferDto>> WaitingAsync(string companyId)
+        {
+            var rows = await (from offer in _context.ShiftOffers.AsNoTracking()
+                              join request in _context.ReplacementRequests.AsNoTracking() on offer.RequestId equals request.RequestId
+                              where offer.CompanyId == companyId && offer.Answer == ShiftOffer.Asked
+                                    && request.CompanyId == companyId && request.Status == "Open"
+                              select new { offer, request }).ToListAsync();
+
+            var open = new List<(ShiftOffer Offer, Schedule Shift)>();
+            foreach (var row in rows)
+            {
+                var shift = await ShiftAsync(companyId, row.request.ShiftId);
+                if (await WhyOverAsync(companyId, row.offer, row.request, shift) == null) open.Add((row.offer, shift!));
+            }
+
+            var ids = open.Select(x => x.Offer.PersonId)
+                .Concat(open.Select(x => int.TryParse(x.Shift.PersonId, out var holder) ? holder : 0)).Distinct().ToList();
+            var names = await _context.Persons.AsNoTracking().Where(p => p.CompanyId == companyId && ids.Contains(p.PersonId))
+                .ToDictionaryAsync(p => p.PersonId, p => p.Name);
+
+            var found = new List<WaitingOfferDto>();
+            foreach (var (offer, shift) in open)
+            {
+                var (wanted, isRest) = await _replacements.WouldGetAsync(companyId, shift, offer.PersonId);
+                var span = WorkSpan.Of(wanted.StartDate, wanted.EndDate);
+                found.Add(new WaitingOfferDto(shift.ScheduleId, offer.RequestId, offer.PersonId, names.GetValueOrDefault(offer.PersonId) ?? "",
+                    Wall(span.Start), Wall(span.End), isRest, shift.Location?.Name,
+                    int.TryParse(shift.PersonId, out var holder) ? names.GetValueOrDefault(holder) : null,
+                    await WhyAsync(companyId, offer.PersonId, shift), ReplacementService.VersionOf(shift, isRest)));
+            }
+            return found.OrderBy(o => o.Start).ToList();
         }
 
         public async Task<IReadOnlyList<CannotAnswerDto>> CannotAnswerAsync(string companyId, IReadOnlyList<int> personIds, IReadOnlyList<int> unreached)

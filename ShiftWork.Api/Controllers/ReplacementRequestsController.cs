@@ -173,6 +173,12 @@ namespace ShiftWork.Api.Controllers
         public async Task<ActionResult<ShiftOffersDto>> GetShiftOffers(string companyId, int shiftId) =>
             await _offers.ForShiftAsync(companyId, shiftId);
 
+        /// <summary>Who said yes and waits for a manager, so that it is found without the notice.</summary>
+        [HttpGet("waiting")]
+        [Authorize(Policy = "replacement-requests.answers")]
+        public async Task<ActionResult<IEnumerable<WaitingOfferDto>>> GetWaitingOffers(string companyId) =>
+            Ok(await _offers.WaitingAsync(companyId));
+
         [HttpPost("{requestId}/accept")]
         [Authorize(Policy = "replacement-requests.give")]
         [ProducesResponseType(200)]
@@ -191,7 +197,7 @@ namespace ShiftWork.Api.Controllers
 
                 // Setting the rules aside for oneself takes somebody who may edit the schedule.
                 var acceptWarnings = dto.AcceptWarnings && (dto.PersonId != actor.PersonId || await MayEditSchedulesAsync());
-                var result = await _replacements.AcceptAsync(companyId, requestId, dto.PersonId, acceptWarnings, actor);
+                var result = await _replacements.AcceptAsync(companyId, requestId, dto.PersonId, acceptWarnings, actor, dto.Version);
                 if (result.Request == null)
                 {
                     var code = result.Errors.Contains(ReplacementService.ShiftChanged) ? "changed" : null;

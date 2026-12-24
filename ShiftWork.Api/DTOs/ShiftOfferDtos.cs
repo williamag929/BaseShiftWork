@@ -21,6 +21,10 @@ namespace ShiftWork.Api.DTOs
     /// <param name="Why">For "asked": the rules a manager has to set aside, as shift checks name them.</param>
     public sealed record ShiftOfferAnswerDto(int PersonId, string Name, string Answer, IReadOnlyList<ShiftConflictDto> Why);
 
+    /// <summary>A yes that waits for a manager. Times are the wall clock of the site, of what would be given.</summary>
+    public sealed record WaitingOfferDto(int ShiftId, int RequestId, int PersonId, string Name, DateTime Start, DateTime End, bool IsRest,
+        string? LocationName, string? HolderName, IReadOnlyList<ShiftConflictDto> Why, string Version);
+
     /// <param name="IsRest">The shift is being worked: whoever is given it now gets what is left.</param>
     public sealed record ShiftOffersDto(int? RequestId, string? Status, IReadOnlyList<ShiftOfferAnswerDto> Offers, bool IsRest = false);
 

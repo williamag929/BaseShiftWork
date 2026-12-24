@@ -32,5 +32,7 @@ namespace ShiftWork.Api.DTOs
         public int PersonId { get; set; }
         /// <summary>Set after showing the warnings from a 409 to the person deciding.</summary>
         public bool AcceptWarnings { get; set; } = false;
+        /// <summary>The version of the shift the person deciding was shown; refused if it is no longer that.</summary>
+        public string? Version { get; set; }
     }
 }
