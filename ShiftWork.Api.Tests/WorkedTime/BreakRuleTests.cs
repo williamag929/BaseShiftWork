@@ -101,14 +101,14 @@ public class BreakRuleTests : IDisposable
     public async Task TheOvertimeOutlook_CountsTheSame()
     {
         _w.NowIs(Utc(1, 8, 20));
-        _w.Db.CompanySettings.Local.Single().WeeklyOvertimeThreshold = 38;
+        _w.Db.CompanySettings.Local.Single().WeeklyOvertimeThreshold = 37;
         Rule(Day(1, 1), 30, true, 6);
         foreach (var day in new[] { 4, 5, 6, 7, 8 }) { Worked(day, 7, 4); Worked(day, 12, 4); }
         await _w.Db.SaveChangesAsync();
 
         var person = Assert.Single((await _w.Outlook().GetAsync(CompanyId)).People);
 
-        Assert.Equal(37.5, person.HoursSoFar);
+        Assert.Equal(37.5, person.WorkedHours);
     }
 
     private BreakRuleService Rules() => new(_w.Db, new CompanyTimeZoneService(_w.Db), _w.Clock);
