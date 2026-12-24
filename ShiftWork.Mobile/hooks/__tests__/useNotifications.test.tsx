@@ -1,6 +1,6 @@
 const mockRouter = { push: jest.fn() };
 let mockTapped: (response: any) => void = () => {};
-jest.mock('expo-router', () => ({ router: mockRouter }));
+jest.mock('expo-router', () => ({ router: { push: (to: any) => mockRouter.push(to) } }));
 jest.mock('expo-notifications', () => ({}));
 jest.mock('@/services/notification.service', () => ({
   notificationService: {
