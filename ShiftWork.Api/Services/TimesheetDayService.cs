@@ -70,11 +70,16 @@ namespace ShiftWork.Api.Services
                 .Where(e => e.CompanyId == companyId && ids.Contains(e.EventLogId))
                 .ToDictionaryAsync(e => e.EventLogId);
 
+            var settings = await _context.CompanySettings.AsNoTracking().Where(c => c.CompanyId == companyId)
+                .Select(c => (int?)c.AutoDeductBreakMinutes).FirstOrDefaultAsync();
+            var breakRule = (await BreakRules.ForAsync(_context, companyId, settings ?? new CompanySettings().AutoDeductBreakMinutes))(day);
+
             return new TimesheetDayDto(personId, name, day, ShiftSummaryApprovalService.Fingerprint(shifts), shifts.Select(s => new TimesheetShiftDto(
                 s.Shift.ClockInId, s.Shift.ClockOutId, s.LocationId,
                 Wall(s.Shift.InUtc, zone(s.Shift.LocationId)), Wall(s.Shift.OutUtc, zone(s.Shift.LocationId)),
                 BreakOf(s), s.Shift.BreakAutoDeducted, s.Shift.WorkedMinutes, ScheduleShiftSummaryService.IssueFor(new[] { s.Shift }),
-                NotesOf(s.Shift, punches), PhotosOf(s.Shift, punches, zone(s.Shift.LocationId)))).ToList(), corrections,
+                NotesOf(s.Shift, punches), PhotosOf(s.Shift, punches, zone(s.Shift.LocationId)),
+                s.Shift.BreakFromRule && breakRule.DependsOnHours)).ToList(), corrections,
                 await AnswersAsync(companyId, shifts, zone));
         }
 

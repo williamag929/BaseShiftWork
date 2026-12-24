@@ -47,8 +47,9 @@ namespace ShiftWork.Api.Services
             TimeZoneInfo Zone(int? id) => id.HasValue && zones.TryGetValue(id.Value, out var zone) ? zone : companyZone;
 
             var punches = await LoadPunchesAsync(companyId, from, to, personId, zones.Keys.ToHashSet());
+            var breakRule = await BreakRules.ForAsync(_context, companyId, settings.AutoDeductBreakMinutes);
             var shifts = WorkedTimeCalculator
-                .Calculate(punches, Zone, settings.AutoDeductBreakMinutes, openLimit, _time.GetUtcNow().UtcDateTime)
+                .Calculate(punches, Zone, breakRule, openLimit, _time.GetUtcNow().UtcDateTime)
                 .Where(s => s.Day >= from && s.Day <= to)
                 .ToList();
             if (shifts.Count == 0) return Array.Empty<AttributedShift>();

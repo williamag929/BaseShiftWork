@@ -14,8 +14,11 @@ public class CompanySettingsController : ControllerBase
     private readonly IMapper _mapper;
     private readonly IKioskAdminPasswordService _passwords;
 
-    public CompanySettingsController(ICompanySettingsService settingsService, IMapper mapper, IKioskAdminPasswordService passwords)
+    private readonly IBreakRuleService _breakRules;
+
+    public CompanySettingsController(ICompanySettingsService settingsService, IMapper mapper, IKioskAdminPasswordService passwords, IBreakRuleService breakRules)
     {
+        _breakRules = breakRules;
         _settingsService = settingsService;
         _mapper = mapper;
         _passwords = passwords;
@@ -29,7 +32,7 @@ public class CompanySettingsController : ControllerBase
     public async Task<ActionResult<CompanySettingsDto>> GetSettings(string companyId)
     {
         var settings = await _settingsService.GetOrCreateSettings(companyId);
-        return Ok(Show(settings));
+        return Ok(await Show(settings));
     }
 
     /// <summary>
@@ -61,20 +64,33 @@ public class CompanySettingsController : ControllerBase
             existingSettings.KioskAdminPasswordHash = _passwords.Hash(settingsDto.KioskAdminPassword);
         }
 
+        // Before the mapping: the change is judged against what is stored.
+        var tooEarly = await _breakRules.ChangeAsync(existingSettings, new BreakRuleChange(settingsDto.AutoDeductBreakMinutes,
+            settingsDto.AutoDeductBreakOnceADay, settingsDto.AutoDeductBreakMinHours, settingsDto.AutoDeductBreakFrom));
+        if (tooEarly != null)
+            return BadRequest(new { code = "break_rule_too_early", earliest = tooEarly, message = "Days already worked or approved keep their rule." });
+
         // Map DTO to entity, preserving SettingsId and password hash
         var updatedSettings = _mapper.Map<CompanySettingsDto, Models.CompanySettings>(settingsDto, existingSettings);
         
         var result = await _settingsService.UpdateSettings(updatedSettings);
         
-        return Ok(Show(result));
+        return Ok(await Show(result));
     }
 
     // The password is never returned, only whether there is one.
-    private CompanySettingsDto Show(Models.CompanySettings settings)
+    private async Task<CompanySettingsDto> Show(Models.CompanySettings settings)
     {
         var dto = _mapper.Map<CompanySettingsDto>(settings);
         dto.KioskAdminPassword = null;
         dto.KioskAdminPasswordSet = _passwords.IsSet(settings.KioskAdminPasswordHash);
+        var rule = await _breakRules.GetAsync(settings);
+        if (rule != null)
+        {
+            (dto.AutoDeductBreakMinutes, dto.AutoDeductBreakOnceADay, dto.AutoDeductBreakMinHours) = (rule.Minutes, rule.OnceADay, rule.MinHours);
+            dto.BreakRule = new BreakRuleDatesDto(rule.From, rule.Earliest, rule.Suggested,
+                new BreakRuleDto(rule.Today.Minutes, rule.Today.OnceADay, rule.Today.MinHours));
+        }
         return dto;
     }
 }

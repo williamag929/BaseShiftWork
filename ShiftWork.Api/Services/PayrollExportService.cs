@@ -59,8 +59,10 @@ namespace ShiftWork.Api.Services
 
             var zone = await _companyZone.GetAsync(companyId);
             var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(_time.GetUtcNow().UtcDateTime, zone));
+            var paidTypes = PaidTimeOff.Of((await _settings.GetOrCreateSettings(companyId)).PaidTimeOffTypes);
             var file = new PayrollExportDto
             {
+                PaidTimeOffTypes = paidTypes,
                 From = from, To = to, Shape = query.Shape == PayrollShape.Day ? "day" : "totals",
                 Partial = query.LocationId != null || query.Scope.Limited, PeriodNotOver = to >= today,
             };
@@ -249,10 +251,10 @@ namespace ShiftWork.Api.Services
                 void LeaveOut(string reason) => file.TimeOffNotIncluded.Add(
                     new PayrollTimeOffDto(person, who(person).Name, firstDay, lastDay, request.Type, reason));
 
-                // Only these are taken from the person's paid time off balance. For the rest the data doesn't say.
-                if (!IsPaid(request.Type))
+                // What goes in is the company's setting. Balances are another matter and are not touched.
+                if (!file.PaidTimeOffTypes.Contains(request.Type, StringComparer.OrdinalIgnoreCase))
                 {
-                    LeaveOut(string.Equals(request.Type, "Unpaid", StringComparison.OrdinalIgnoreCase) ? "unpaid" : "pay-unknown");
+                    LeaveOut(string.Equals(request.Type, "Unpaid", StringComparison.OrdinalIgnoreCase) ? "unpaid" : "not-paid-setting");
                     continue;
                 }
 
@@ -271,9 +273,6 @@ namespace ShiftWork.Api.Services
             }
             file.WorkedOnTimeOff = both.Count;
         }
-
-        private static bool IsPaid(string type) =>
-            string.Equals(type, "Vacation", StringComparison.OrdinalIgnoreCase) || string.Equals(type, "PTO", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// The minutes of each day inside the period, by the rule the request was counted with: 8 hours a weekday, or the

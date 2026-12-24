@@ -19,6 +19,19 @@ namespace ShiftWork.Api.Services
     {
         public Guid? ClockInId { get; init; }
         public Guid? ClockOutId { get; init; }
+        /// <summary>Nobody clocked or typed a break, so the company's rule says what it is, if anything.</summary>
+        public bool BreakFromRule { get; init; }
+    }
+
+    /// <summary>The company's automatic break on one local day.</summary>
+    /// <param name="OnceADay">Taken once from all the day's shifts together, and not from each.</param>
+    /// <param name="MinHours">Taken only when the day, or the shift, is longer than this. 0 = always.</param>
+    public record BreakRule(int Minutes, bool OnceADay, decimal MinHours)
+    {
+        public static BreakRule EveryShift(int minutes) => new(minutes, false, 0);
+
+        /// <summary>A shift can lose less than the minutes, or none, because of how long it or its day is.</summary>
+        public bool DependsOnHours => Minutes > 0 && (OnceADay || MinHours > 0);
     }
 
     /// <summary>
@@ -31,7 +44,12 @@ namespace ShiftWork.Api.Services
 
         public static IReadOnlyList<WorkedShift> Calculate(
             IEnumerable<Punch> punches, Func<int?, TimeZoneInfo> zoneForLocation,
-            int autoDeductBreakMinutes, TimeSpan openLimit, DateTime nowUtc)
+            int autoDeductBreakMinutes, TimeSpan openLimit, DateTime nowUtc) =>
+            Calculate(punches, zoneForLocation, _ => BreakRule.EveryShift(autoDeductBreakMinutes), openLimit, nowUtc);
+
+        public static IReadOnlyList<WorkedShift> Calculate(
+            IEnumerable<Punch> punches, Func<int?, TimeZoneInfo> zoneForLocation,
+            Func<DateOnly, BreakRule> breakRuleFor, TimeSpan openLimit, DateTime nowUtc)
         {
             var result = new List<WorkedShift>();
             foreach (var person in punches.GroupBy(p => p.PersonId))
@@ -54,7 +72,7 @@ namespace ShiftWork.Api.Services
                     {
                         if (started != null && punch.AtUtc - started.AtUtc <= MaxShift)
                         {
-                            result.Add(Complete(started, punch, ordered, zoneForLocation, autoDeductBreakMinutes));
+                            result.Add(Complete(started, punch, ordered, zoneForLocation));
                         }
                         else
                         {
@@ -72,24 +90,60 @@ namespace ShiftWork.Api.Services
                 }
             }
 
-            return result.OrderBy(s => s.InUtc ?? s.OutUtc).ThenBy(s => s.PersonId).ToList();
+            return ApplyBreakRule(result, breakRuleFor).OrderBy(s => s.InUtc ?? s.OutUtc).ThenBy(s => s.PersonId).ToList();
         }
 
-        private static WorkedShift Complete(
-            Punch clockIn, Punch clockOut, List<Punch> ordered, Func<int?, TimeZoneInfo> zoneForLocation, int autoDeductBreakMinutes)
+        /// <summary>
+        /// Takes the automatic break from the finished shifts the rule decides. The shifts given must be every shift of
+        /// each person and day among them, because a once-a-day rule looks at all of them together.
+        /// </summary>
+        public static IEnumerable<WorkedShift> ApplyBreakRule(IEnumerable<WorkedShift> shifts, Func<DateOnly, BreakRule> breakRuleFor)
+        {
+            foreach (var day in shifts.GroupBy(s => (s.PersonId, s.Day)))
+            {
+                var rule = breakRuleFor(day.Key.Day);
+                var finished = day.Where(s => s.State == WorkedShiftState.Complete).ToList();
+                var dayMinutes = finished.Sum(Elapsed);
+                // The longest one, and of two as long the first.
+                var carrier = finished.OrderByDescending(Elapsed).ThenBy(s => s.InUtc).FirstOrDefault();
+                var takenElsewhere = finished.Any(s => !s.BreakFromRule);
+
+                foreach (var shift in day)
+                {
+                    if (shift.State != WorkedShiftState.Complete || !shift.BreakFromRule)
+                    {
+                        yield return shift;
+                        continue;
+                    }
+                    var elapsed = Elapsed(shift);
+                    var applies = rule.OnceADay
+                        ? !takenElsewhere && ReferenceEquals(shift, carrier) && dayMinutes > rule.MinHours * 60
+                        : elapsed > rule.MinHours * 60;
+                    var breakMinutes = applies ? Math.Min(elapsed, Math.Max(0, rule.Minutes)) : 0;
+                    yield return shift with
+                    {
+                        WorkedMinutes = elapsed - breakMinutes, BreakMinutes = breakMinutes, BreakAutoDeducted = breakMinutes > 0,
+                    };
+                }
+            }
+        }
+
+        private static int Elapsed(WorkedShift shift) => Math.Max(0, Minutes(shift.OutUtc!.Value - shift.InUtc!.Value));
+
+        private static WorkedShift Complete(Punch clockIn, Punch clockOut, List<Punch> ordered, Func<int?, TimeZoneInfo> zoneForLocation)
         {
             var elapsed = Minutes(clockOut.AtUtc - clockIn.AtUtc);
             var recorded = RecordedBreak(ordered, clockIn.AtUtc, clockOut.AtUtc);
             var corrected = clockOut.BreakMinutes;
-            var breakMinutes = Math.Min(elapsed, corrected ?? (recorded.HasValue ? Minutes(recorded.Value) : Math.Max(0, autoDeductBreakMinutes)));
+            var breakMinutes = Math.Min(elapsed, corrected ?? (recorded.HasValue ? Minutes(recorded.Value) : 0));
             var locationId = clockIn.LocationId ?? clockOut.LocationId;
 
             return new WorkedShift(
                 clockIn.PersonId, LocalDay(clockIn.AtUtc, zoneForLocation(locationId)), clockIn.AtUtc, clockOut.AtUtc, locationId,
-                elapsed - breakMinutes, breakMinutes, corrected == null && recorded == null && breakMinutes > 0,
+                elapsed - breakMinutes, breakMinutes, false,
                 clockOut.AutoClockOut, clockIn.Manual || clockOut.Manual, WorkedShiftState.Complete)
             {
-                ClockInId = clockIn.Id, ClockOutId = clockOut.Id
+                ClockInId = clockIn.Id, ClockOutId = clockOut.Id, BreakFromRule = corrected == null && recorded == null
             };
         }
 

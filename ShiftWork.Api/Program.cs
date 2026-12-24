@@ -177,6 +177,8 @@ builder.Services.AddHostedService<ClockReminderHostedService>();
 builder.Services.AddScoped<ITimesheetDayService, TimesheetDayService>();
 builder.Services.AddScoped<IOwnHoursService, OwnHoursService>();
 builder.Services.AddScoped<IPayrollExportService, PayrollExportService>();
+builder.Services.AddScoped<IBreakRuleService, BreakRuleService>();
+builder.Services.AddScoped<ShiftWork.Api.Services.IBreakRuleService, ShiftWork.Api.Services.BreakRuleService>();
 builder.Services.AddScoped<IMyHoursService, MyHoursService>();
 builder.Services.AddScoped<IMyProfileService, MyProfileService>();
 builder.Services.AddScoped<IShiftSummaryApprovalService, ShiftSummaryApprovalService>();

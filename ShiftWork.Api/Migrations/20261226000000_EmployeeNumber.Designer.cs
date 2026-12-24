@@ -443,6 +443,39 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("AuditHistories", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.BreakRuleVersion", b =>
+                {
+                    b.Property<int>("BreakRuleVersionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("BreakRuleVersionId"));
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("MinHours")
+                        .HasColumnType("numeric(4,2)");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("OnceADay")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("BreakRuleVersionId");
+
+                    b.HasIndex("CompanyId", "EffectiveFrom")
+                        .IsUnique();
+
+                    b.ToTable("BreakRuleVersions");
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.Bulletin", b =>
                 {
                     b.Property<Guid>("BulletinId")
@@ -845,6 +878,11 @@ namespace ShiftWork.Api.Migrations
 
                     b.Property<bool>("NotifyOnTimeOffApproval")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("PaidTimeOffTypes")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("loqzen_ignore_case");
 
                     b.Property<int>("PasswordExpirationDays")
                         .HasColumnType("integer");

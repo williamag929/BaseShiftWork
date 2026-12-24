@@ -83,6 +83,7 @@ namespace ShiftWork.Api.Data
         public DbSet<TimeOffRequest> TimeOffRequests { get; set; }
         public DbSet<PTOLedger> PTOLedgers { get; set; }
         public DbSet<CompanySettings> CompanySettings { get; set; }
+        public DbSet<BreakRuleVersion> BreakRuleVersions { get; set; }
         public DbSet<DeviceToken> DeviceTokens { get; set; }
         public DbSet<ShiftSummaryApproval> ShiftSummaryApprovals { get; set; }
         public DbSet<ClockReminder> ClockReminders { get; set; }
@@ -149,6 +150,8 @@ namespace ShiftWork.Api.Data
             modelBuilder.Entity<ScheduleShift>().ToTable("ScheduleShifts");
             // The sentinel keeps an explicit 0 ("take nothing off") from being replaced by the database default.
             modelBuilder.Entity<CompanySettings>().Property(s => s.AutoDeductBreakMinutes).HasDefaultValue(30).HasSentinel(30);
+            modelBuilder.Entity<BreakRuleVersion>().HasIndex(v => new { v.CompanyId, v.EffectiveFrom }).IsUnique();
+            modelBuilder.Entity<BreakRuleVersion>().Property(v => v.MinHours).HasColumnType("numeric(4,2)");
             modelBuilder.Entity<CompanySettings>().Property(s => s.ClockReminderMinutes).HasDefaultValue(10).HasSentinel(10);
             modelBuilder.Entity<TaskShift>().ToTable("TaskShifts");
             modelBuilder.Entity<Crew>().ToTable("Crews");

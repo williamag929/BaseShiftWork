@@ -65,6 +65,10 @@ public class CompanySettings : BaseEntity
     /// <summary>Minutes taken off a finished shift when nobody recorded a break. 0 = take nothing off.</summary>
     public int AutoDeductBreakMinutes { get; set; } = 30;
 
+        /// <summary>Time off types that go in the payroll file, separated by commas. Null = vacation and PTO.</summary>
+        [MaxLength(100)]
+        public string? PaidTimeOffTypes { get; set; }
+
     // ==================== Notification Settings ====================
     public bool EmailNotificationsEnabled { get; set; } = true;
     public bool SmsNotificationsEnabled { get; set; } = false;
