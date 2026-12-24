@@ -8676,6 +8676,154 @@ Opción C</target>
         <source>The shift changed. Nothing was saved: look at it again.</source>
         <target state="translated">El turno cambió. No se guardó nada: míralo otra vez.</target>
       </trans-unit>
+      <trans-unit id="account.delete.title" datatype="html">
+        <source>Delete account</source>
+        <target state="translated">Borrar cuenta</target>
+      </trans-unit>
+      <trans-unit id="account.delete.entry" datatype="html">
+        <source>Delete my account…</source>
+        <target state="translated">Borrar mi cuenta…</target>
+      </trans-unit>
+      <trans-unit id="account.delete.intro" datatype="html">
+        <source>This erases your account in every company you belong to. It cannot be undone.</source>
+        <target state="translated">Esto borra tu cuenta en todas las empresas a las que perteneces. No se puede deshacer.</target>
+      </trans-unit>
+      <trans-unit id="account.delete.erased_title" datatype="html">
+        <source>What is erased</source>
+        <target state="translated">Qué se borra</target>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.account" datatype="html">
+        <source>Your account, password and signed-in devices</source>
+        <target state="translated">Tu cuenta, tu contraseña y tus dispositivos conectados</target>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.contact" datatype="html">
+        <source>Your email, phone, address and PIN</source>
+        <target state="translated">Tu correo, teléfono, dirección y PIN</target>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.photos" datatype="html">
+        <source>Your profile photo and the photos of your punches</source>
+        <target state="translated">Tu foto de perfil y las fotos de tus marcas</target>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.places" datatype="html">
+        <source>Where your punches were made and from which device</source>
+        <target state="translated">Dónde hiciste tus marcas y desde qué aparato</target>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.documents" datatype="html">
+        <source>Your certifications and their files</source>
+        <target state="translated">Tus certificados y sus archivos</target>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.reasons" datatype="html">
+        <source>The reasons written on your time off</source>
+        <target state="translated">Los motivos escritos en tus permisos</target>
+      </trans-unit>
+      <trans-unit id="account.delete.kept_title" datatype="html">
+        <source>What stays with your company</source>
+        <target state="translated">Qué se queda con tu empresa</target>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.name" datatype="html">
+        <source>Your name and employee number</source>
+        <target state="translated">Tu nombre y número de empleado</target>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.hours" datatype="html">
+        <source>The hours you worked, with their site, approvals and corrections: they are its payroll record</source>
+        <target state="translated">Las horas que trabajaste, con su sitio, aprobaciones y correcciones: son su registro de nómina</target>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.shifts" datatype="html">
+        <source>Your shifts and the time off you were paid</source>
+        <target state="translated">Tus turnos y los permisos que te pagaron</target>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.signatures" datatype="html">
+        <source>Your signatures on safety talks</source>
+        <target state="translated">Tus firmas en las charlas de seguridad</target>
+      </trans-unit>
+      <trans-unit id="account.delete.blocked.clocked_in" datatype="html">
+        <source>You are clocked in at <x id="company"/>. Clock out first.</source>
+        <target state="translated">Tienes una entrada abierta en <x id="company"/>. Marca tu salida primero.</target>
+      </trans-unit>
+      <trans-unit id="account.delete.blocked.only_admin" datatype="html">
+        <source>You are the only administrator of <x id="company"/> and other people use it. Make somebody else an administrator first.</source>
+        <target state="translated">Eres el único administrador de <x id="company"/> y otras personas la usan. Primero haz administrador a alguien más.</target>
+      </trans-unit>
+      <trans-unit id="account.delete.closes" datatype="html">
+        <source>You are the only person in <x id="company"/>. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</source>
+        <target state="translated">Eres la única persona de <x id="company"/>. Al borrar tu cuenta también se cierra la empresa: nadie podrá entrar a ella y su suscripción se cancela.</target>
+      </trans-unit>
+      <trans-unit id="account.delete.check_again" datatype="html">
+        <source>Check again</source>
+        <target state="translated">Volver a revisar</target>
+      </trans-unit>
+      <trans-unit id="account.delete.password" datatype="html">
+        <source>Your password</source>
+        <target state="translated">Tu contraseña</target>
+      </trans-unit>
+      <trans-unit id="account.delete.code" datatype="html">
+        <source>Verification code</source>
+        <target state="translated">Código de verificación</target>
+      </trans-unit>
+      <trans-unit id="account.delete.code_hint" datatype="html">
+        <source>From your authenticator app, or a recovery code.</source>
+        <target state="translated">De tu app de autenticación, o un código de recuperación.</target>
+      </trans-unit>
+      <trans-unit id="account.delete.submit" datatype="html">
+        <source>Delete my account</source>
+        <target state="translated">Borrar mi cuenta</target>
+      </trans-unit>
+      <trans-unit id="account.delete.sure" datatype="html">
+        <source>Delete your account for good?</source>
+        <target state="translated">¿Borrar tu cuenta para siempre?</target>
+      </trans-unit>
+      <trans-unit id="account.delete.confirm" datatype="html">
+        <source>Yes, delete it</source>
+        <target state="translated">Sí, borrarla</target>
+      </trans-unit>
+      <trans-unit id="account.delete.public.title" datatype="html">
+        <source>Delete your Loqzen account</source>
+        <target state="translated">Borrar tu cuenta de Loqzen</target>
+      </trans-unit>
+      <trans-unit id="account.delete.public.done" datatype="html">
+        <source>Your account was deleted.</source>
+        <target state="translated">Tu cuenta fue borrada.</target>
+      </trans-unit>
+      <trans-unit id="account.delete.public.how" datatype="html">
+        <source>How to delete your account</source>
+        <target state="translated">Cómo borrar tu cuenta</target>
+      </trans-unit>
+      <trans-unit id="account.delete.public.phone" datatype="html">
+        <source>In the Loqzen app on your phone: Profile, then Account, then Delete account.</source>
+        <target state="translated">En la app de Loqzen de tu teléfono: Perfil, luego Cuenta, luego Borrar cuenta.</target>
+      </trans-unit>
+      <trans-unit id="account.delete.public.web" datatype="html">
+        <source>On the web: sign in, open Account and security, then Delete account. If you forgot your password, use “Forgot password” on the sign-in page first.</source>
+        <target state="translated">En la web: inicia sesión, abre Cuenta y seguridad y luego Borrar cuenta. Si olvidaste tu contraseña, usa primero “Olvidé mi contraseña” en la página de inicio de sesión.</target>
+      </trans-unit>
+      <trans-unit id="account.delete.public.blocked" datatype="html">
+        <source>Before deleting, you must be clocked out. If you are the only administrator of a company that other people use, make somebody else an administrator first.</source>
+        <target state="translated">Antes de borrarla debes haber marcado tu salida. Si eres el único administrador de una empresa que usan otras personas, primero haz administrador a alguien más.</target>
+      </trans-unit>
+      <trans-unit id="account.delete.public.alone" datatype="html">
+        <source>If you are the only person in your company, deleting your account also closes the company and cancels its subscription.</source>
+        <target state="translated">Si eres la única persona de tu empresa, al borrar tu cuenta también se cierra la empresa y se cancela su suscripción.</target>
+      </trans-unit>
+      <trans-unit id="account.delete.public.sign_in" datatype="html">
+        <source>Sign in to delete my account</source>
+        <target state="translated">Iniciar sesión para borrar mi cuenta</target>
+      </trans-unit>
+      <trans-unit id="account.problem.code_required" datatype="html">
+        <source>Type the verification code.</source>
+        <target state="translated">Escribe el código de verificación.</target>
+      </trans-unit>
+      <trans-unit id="account.problem.clocked_in" datatype="html">
+        <source>You are clocked in. Clock out first.</source>
+        <target state="translated">Tienes una entrada abierta. Marca tu salida primero.</target>
+      </trans-unit>
+      <trans-unit id="account.problem.only_admin" datatype="html">
+        <source>Make somebody else an administrator first.</source>
+        <target state="translated">Primero haz administrador a alguien más.</target>
+      </trans-unit>
+      <trans-unit id="account.problem.subscription_not_cancelled" datatype="html">
+        <source>The subscription could not be cancelled, so nothing was deleted. Try again in a few minutes.</source>
+        <target state="translated">No se pudo cancelar la suscripción, así que no se borró nada. Inténtalo en unos minutos.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

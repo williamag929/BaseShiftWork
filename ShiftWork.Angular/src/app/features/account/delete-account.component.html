@@ -1,0 +1,52 @@
+<main class="page">
+  <a class="back" routerLink="/account" i18n="@@account.title">Account and security</a>
+  <h1 i18n="@@account.delete.title">Delete account</h1>
+  <p i18n="@@account.delete.intro">This erases your account in every company you belong to. It cannot be undone.</p>
+
+  @if (preview) {
+    @for (blocker of preview.blockers; track $index) {
+      <p class="reason" role="alert">
+        @if (blocker.code === 'clocked_in') {
+          <ng-container i18n="@@account.delete.blocked.clocked_in">You are clocked in at {{ blocker.companyName }}:company:. Clock out first.</ng-container>
+        } @else {
+          <ng-container i18n="@@account.delete.blocked.only_admin">You are the only administrator of {{ blocker.companyName }}:company: and other people use it. Make somebody else an administrator first.</ng-container>
+        }
+      </p>
+    }
+    @if (!preview.blockers.length && closing) {
+      <p class="reason" i18n="@@account.delete.closes">You are the only person in {{ closing }}:company:. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</p>
+    }
+
+    <app-deletion-facts></app-deletion-facts>
+
+    @if (preview.blockers.length) {
+      <p class="problem" role="alert">{{ problem }}</p>
+      <button lzButton variant="secondary" type="button" class="after" (click)="checkAgain()" i18n="@@account.delete.check_again">Check again</button>
+    } @else {
+      <section>
+        <form (ngSubmit)="confirming = ready">
+          <label for="password" i18n="@@account.delete.password">Your password</label>
+          <input id="password" name="password" type="password" [(ngModel)]="password" (ngModelChange)="confirming = false" autocomplete="current-password" required />
+          @if (preview.secondStepOn) {
+            <label for="code" i18n="@@account.delete.code">Verification code</label>
+            <input id="code" name="code" type="text" [(ngModel)]="code" (ngModelChange)="confirming = false" autocomplete="one-time-code" required aria-describedby="code-hint" />
+            <p id="code-hint" class="hint" i18n="@@account.delete.code_hint">From your authenticator app, or a recovery code.</p>
+          }
+          <p class="problem" role="alert">{{ problem }}</p>
+          @if (!confirming) {
+            <button lzButton variant="danger" type="submit" [disabled]="!ready" i18n="@@account.delete.submit">Delete my account</button>
+          }
+        </form>
+        @if (confirming) {
+          <p role="alert"><strong i18n="@@account.delete.sure">Delete your account for good?</strong></p>
+          <div class="actions">
+            <button lzButton variant="danger" type="button" [disabled]="sending" (click)="remove()" i18n="@@account.delete.confirm">Yes, delete it</button>
+            <button lzButton type="button" [disabled]="sending" (click)="confirming = false" i18n="@@common.cancel">Cancel</button>
+          </div>
+        }
+      </section>
+    }
+  } @else {
+    <p class="problem" role="alert">{{ problem }}</p>
+  }
+</main>

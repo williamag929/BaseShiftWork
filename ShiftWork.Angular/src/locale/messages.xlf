@@ -5826,6 +5826,117 @@ Option C</source>
       <trans-unit id="overview.yes_changed" datatype="html">
         <source>The shift changed. Nothing was saved: look at it again.</source>
       </trans-unit>
+      <trans-unit id="account.delete.title" datatype="html">
+        <source>Delete account</source>
+      </trans-unit>
+      <trans-unit id="account.delete.entry" datatype="html">
+        <source>Delete my account…</source>
+      </trans-unit>
+      <trans-unit id="account.delete.intro" datatype="html">
+        <source>This erases your account in every company you belong to. It cannot be undone.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased_title" datatype="html">
+        <source>What is erased</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.account" datatype="html">
+        <source>Your account, password and signed-in devices</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.contact" datatype="html">
+        <source>Your email, phone, address and PIN</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.photos" datatype="html">
+        <source>Your profile photo and the photos of your punches</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.places" datatype="html">
+        <source>Where your punches were made and from which device</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.documents" datatype="html">
+        <source>Your certifications and their files</source>
+      </trans-unit>
+      <trans-unit id="account.delete.erased.reasons" datatype="html">
+        <source>The reasons written on your time off</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept_title" datatype="html">
+        <source>What stays with your company</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.name" datatype="html">
+        <source>Your name and employee number</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.hours" datatype="html">
+        <source>The hours you worked, with their site, approvals and corrections: they are its payroll record</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.shifts" datatype="html">
+        <source>Your shifts and the time off you were paid</source>
+      </trans-unit>
+      <trans-unit id="account.delete.kept.signatures" datatype="html">
+        <source>Your signatures on safety talks</source>
+      </trans-unit>
+      <trans-unit id="account.delete.blocked.clocked_in" datatype="html">
+        <source>You are clocked in at <x id="company"/>. Clock out first.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.blocked.only_admin" datatype="html">
+        <source>You are the only administrator of <x id="company"/> and other people use it. Make somebody else an administrator first.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.closes" datatype="html">
+        <source>You are the only person in <x id="company"/>. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.check_again" datatype="html">
+        <source>Check again</source>
+      </trans-unit>
+      <trans-unit id="account.delete.password" datatype="html">
+        <source>Your password</source>
+      </trans-unit>
+      <trans-unit id="account.delete.code" datatype="html">
+        <source>Verification code</source>
+      </trans-unit>
+      <trans-unit id="account.delete.code_hint" datatype="html">
+        <source>From your authenticator app, or a recovery code.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.submit" datatype="html">
+        <source>Delete my account</source>
+      </trans-unit>
+      <trans-unit id="account.delete.sure" datatype="html">
+        <source>Delete your account for good?</source>
+      </trans-unit>
+      <trans-unit id="account.delete.confirm" datatype="html">
+        <source>Yes, delete it</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.title" datatype="html">
+        <source>Delete your Loqzen account</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.done" datatype="html">
+        <source>Your account was deleted.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.how" datatype="html">
+        <source>How to delete your account</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.phone" datatype="html">
+        <source>In the Loqzen app on your phone: Profile, then Account, then Delete account.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.web" datatype="html">
+        <source>On the web: sign in, open Account and security, then Delete account. If you forgot your password, use “Forgot password” on the sign-in page first.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.blocked" datatype="html">
+        <source>Before deleting, you must be clocked out. If you are the only administrator of a company that other people use, make somebody else an administrator first.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.alone" datatype="html">
+        <source>If you are the only person in your company, deleting your account also closes the company and cancels its subscription.</source>
+      </trans-unit>
+      <trans-unit id="account.delete.public.sign_in" datatype="html">
+        <source>Sign in to delete my account</source>
+      </trans-unit>
+      <trans-unit id="account.problem.code_required" datatype="html">
+        <source>Type the verification code.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.clocked_in" datatype="html">
+        <source>You are clocked in. Clock out first.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.only_admin" datatype="html">
+        <source>Make somebody else an administrator first.</source>
+      </trans-unit>
+      <trans-unit id="account.problem.subscription_not_cancelled" datatype="html">
+        <source>The subscription could not be cancelled, so nothing was deleted. Try again in a few minutes.</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

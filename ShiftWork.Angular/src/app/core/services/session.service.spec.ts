@@ -196,7 +196,8 @@ describe('SessionService', () => {
 
   it('after the account is deleted it forgets everything, tells the other pages and says so', async () => {
     await signedIn();
-    const heard = new Promise((r) => (other.onmessage = ({ data }) => r(data)));
+    // The message of signing in may still be on its way.
+    const heard = new Promise((r) => (other.onmessage = ({ data }) => data.type === 'out' && r(data)));
     session.deleted();
     expect(await heard).toEqual({ type: 'out' });
     expect(session.me).toBeNull();
