@@ -106,6 +106,9 @@ export class ProcoreComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  readonly keepSecretHint = $localize`:@@procore.secret_keep:•••••••• (leave blank to keep the current one)`;
+  readonly clientSecretHint = $localize`:@@procore.secret_new:OAuth application client secret`;
+
   get mappedCount(): number {
     return this.locations.filter(l => !!l.externalCode).length;
   }

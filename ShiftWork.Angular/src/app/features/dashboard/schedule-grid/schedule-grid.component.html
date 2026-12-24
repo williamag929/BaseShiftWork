@@ -166,8 +166,8 @@
               variant="quiet"
               iconOnly
               type="button"
-              [attr.aria-label]="'Paste ' + copiedShifts.length + ' copied shift(s)'"
-              [title]="'Paste ' + copiedShifts.length + ' copied shift(s)'"
+              [attr.aria-label]="pasteLabel"
+              [title]="pasteLabel"
               (click)="pasteShifts(day.date)"
             >
               <mat-icon aria-hidden="true">content_paste</mat-icon>
@@ -285,7 +285,7 @@
               <span class="text-ink-soft tabular-nums">({{ group.teamMembers.length }})</span>
             </div>
             <div *ngFor="let day of group.days" class="flex items-center border-b border-l border-line bg-paper-alt px-2 text-[12px] text-ink-soft tabular-nums" role="cell">
-              {{ day.shifts.length }} shift{{ day.shifts.length !== 1 ? 's' : '' }}
+              <ng-container i18n="@@schedule_grid.shift_count">{day.shifts.length, plural, =1 {1 shift} other {{{ day.shifts.length }} shifts}}</ng-container>
             </div>
           </div>
 
@@ -628,7 +628,7 @@
                 [class.bg-success]="crewAvailability[person.personId].available"
                 [class.bg-amber]="!crewAvailability[person.personId].available && crewAvailability[person.personId].reason === 'conflict'"
                 [class.bg-danger]="!crewAvailability[person.personId].available && crewAvailability[person.personId].reason === 'time-off'"
-                [title]="crewAvailability[person.personId].available ? 'Available' : (crewAvailability[person.personId].reason === 'time-off' ? 'Has time off' : 'Already scheduled')"
+                [title]="availabilityLabel(crewAvailability[person.personId])"
               ></span>
             </label>
             <span class="text-[13px] text-ink-soft" *ngIf="filteredBulkPeopleList.length === 0" i18n="@@schedule_grid.bulk_no_results">No people match your search.</span>
@@ -667,7 +667,7 @@
               color="primary"
               [disabled]="!newCrewName.trim() || creatingCrew"
               (click)="createCrewInline()"
-            >{{ creatingCrew ? '...' : 'Create' }}</button>
+            ><ng-container *ngIf="creatingCrew">...</ng-container><ng-container *ngIf="!creatingCrew" i18n="@@schedule_grid.crew_create">Create</ng-container></button>
           </div>
 
           <select

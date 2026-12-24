@@ -79,7 +79,7 @@
         <div class="card-header">
           <h3 class="card-title">
             <i class="fa" [class.fa-plus]="!selectedCostCode" [class.fa-edit]="selectedCostCode"></i>
-            {{ selectedCostCode ? 'Edit Cost Code' : 'Create New Cost Code' }}
+            <ng-container *ngIf="selectedCostCode" i18n="@@cost_codes.edit_title">Edit cost code</ng-container><ng-container *ngIf="!selectedCostCode" i18n="@@cost_codes.new_title">New cost code</ng-container>
           </h3>
           <div class="header-actions">
             <button *ngIf="selectedCostCode" class="clear-btn" (click)="cancelEdit()">
@@ -194,11 +194,11 @@
               <div class="info-box">
                 <p class="info-text">
                   <i class="fa fa-lightbulb-o"></i>
-                  <strong>Tip:</strong> Cost codes group labor hours for budget tracking. They mirror the cost codes in your Procore project's WBS.
+                  <ng-container i18n="@@cost_codes.tip"><strong>Tip:</strong> Cost codes group labor hours for the budget. They match the cost codes in your Procore project's WBS.</ng-container>
                 </p>
                 <p class="info-text">
                   <i class="fa fa-cloud-upload"></i>
-                  <strong>Procore:</strong> When a daily report is submitted, manpower hours are pushed to Procore grouped by these cost codes.
+                  <ng-container i18n="@@cost_codes.procore_note"><strong>Procore:</strong> When a daily report is submitted, labor hours go to Procore grouped by these cost codes.</ng-container>
                 </p>
               </div>
             </div>
@@ -210,7 +210,7 @@
               </button>
               <button type="submit" class="btn-submit" [disabled]="!costCodeForm.valid">
                 <i class="fa" [class.fa-save]="selectedCostCode" [class.fa-plus]="!selectedCostCode"></i>
-                {{ selectedCostCode ? 'Update Cost Code' : 'Create Cost Code' }}
+                <ng-container *ngIf="selectedCostCode" i18n="@@cost_codes.update">Update cost code</ng-container><ng-container *ngIf="!selectedCostCode" i18n="@@cost_codes.create">Create cost code</ng-container>
               </button>
             </div>
           </form>

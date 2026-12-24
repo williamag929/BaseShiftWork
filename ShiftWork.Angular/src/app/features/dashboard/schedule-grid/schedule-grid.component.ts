@@ -1711,11 +1711,22 @@ export class ScheduleGridComponent implements OnInit {
       : $localize`:@@schedule_grid.add_shift_on:Add shift on ${day.dayName}:day:`;
   }
 
+  get pasteLabel(): string {
+    return $localize`:@@schedule_grid.paste_label:Paste copied shifts: ${this.copiedShifts.length}:count:`;
+  }
+
+  availabilityLabel(availability: CrewMemberAvailability): string {
+    if (availability.available) return $localize`:@@schedule_grid.avail_ok:Available`;
+    return availability.reason === 'time-off'
+      ? $localize`:@@schedule_grid.avail_has_time_off:Has time off`
+      : $localize`:@@schedule_grid.avail_scheduled:Already scheduled`;
+  }
+
   getDayHours(day: DaySchedule): string {
     const ms = day.shifts
       .filter(s => s.status !== 'void')
       .reduce((sum, s) => sum + (s.endDate.getTime() - s.startDate.getTime()), 0);
-    return `${Math.round((ms / 3_600_000) * 10) / 10}h`;
+    return `${hoursText(ms / 3_600_000, this.locale)}h`;
   }
 
   isShiftLate(shift: ShiftBlock): boolean {
