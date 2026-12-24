@@ -52,7 +52,9 @@ namespace ShiftWork.Api.Services
             var approver = actor.PersonId;
             if (request.Status == Approved)
             {
-                var own = (await _own.ForAsync(companyId, actor)).Approval(request.PersonId);
+                var approval = await _own.ForAsync(companyId, actor);
+                var own = approval.Approval(request.PersonId,
+                    await _own.SitesOfDayAsync(companyId, request.PersonId, DateOnly.FromDateTime(request.Day)));
                 if (own == OwnHours.Another)
                     return new ApprovalResult(403, "Someone else has to approve your own hours.", "own_hours");
                 // The record says it was the same person, whichever of their logins was used.

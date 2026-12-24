@@ -1,3 +1,4 @@
+import { PermissionService } from 'src/app/core/services/permission.service';
 import '@angular/localize/init';
 import '@angular/localize/init';
 import { Component, OnInit, ViewChild, ElementRef, NgZone } from '@angular/core';
@@ -62,7 +63,8 @@ export class LocationsComponent implements OnInit {
     private fb: FormBuilder,
     private toastr: ToastrService,
     private store: Store<AppState>,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    public permissions: PermissionService
   ) {
     this.activeCompany$ = this.store.select(selectActiveCompany);
   }

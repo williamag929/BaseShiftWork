@@ -189,6 +189,17 @@ public class ShiftPathsTests : IDisposable
     }
 
     [Fact]
+    public async Task APartTakesOnlyAnAreaOfItsOwnSite()
+    {
+        Assert.Equal(400, await Put(Body(b => b.AreaId = AreaB)));
+        Assert.Equal(400, await Post(Body(b => { b.ScheduleShiftId = 0; b.AreaId = AreaB; b.StartDate = Wall(3, 9, 7); b.EndDate = Wall(3, 9, 15); })));
+
+        // What was saved that way before is not held up by it.
+        _part.AreaId = AreaB;
+        Assert.Equal(200, await Put(Body(b => b.Notes = "gate code")));
+    }
+
+    [Fact]
     public async Task WhoWroteAPartIsWhoIsSignedIn()
     {
         await Put(Body(b => { b.Notes = "x"; b.CreatedBy = "forged"; b.UpdatedBy = "forged"; }));

@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
-import { useAccess } from '@/hooks/useAccess';
+import { mySitesQuery, plansAt, useAccess } from '@/hooks/useAccess';
 import { useCompanyTimeZone } from '@/hooks/queries';
 import { useSites } from '@/hooks/usePlanning';
 import { planningService, type Candidate, type Conflict } from '@/services/planning.service';
@@ -56,7 +56,7 @@ function useReturns() {
  * `later` are the cards put aside; without it, the screen shows no proposals and nothing is read.
  */
 export function useProposals(later?: string[]) {
-  const { companyId } = useAuthStore();
+  const { companyId, personId } = useAuthStore();
   const { can } = useAccess();
   const client = useQueryClient();
   const assisted = useModeStore((m) => m.mode) === 'assistant' && !!later;
@@ -69,6 +69,9 @@ export function useProposals(later?: string[]) {
   const once = <T,>(key: unknown[], queryFn: () => Promise<T>) =>
     client.ensureQueryData({ queryKey: ['cover-check', companyId, visit, ...key], queryFn });
 
+  // Asked before the shifts are checked: the server refuses the whole check for one site that is not theirs.
+  const planned = async () => plansAt(await client.fetchQuery({ ...mySitesQuery(companyId, personId), staleTime: 60_000 }).catch(() => null));
+
   const cover = useQuery({
     // Under "plan-history", so that writing a shift reads the shifts again.
     queryKey: ['plan-history', companyId, 'cover', today, visit],
@@ -79,8 +82,9 @@ export function useProposals(later?: string[]) {
       // From yesterday: a site can be a day behind the phone.
       const from = shiftDay(today, -1);
       const until = shiftDay(today, 8);
+      const mine = await planned();
       const coming = (await scheduleService.getTeamSchedules(companyId, from, until)).map(toPlan)
-        .filter((p) => (p.status === 'published' || p.status === 'locked') && !p.multiDay && p.day >= from && p.day < until)
+        .filter((p) => mine(p) && (p.status === 'published' || p.status === 'locked') && !p.multiDay && p.day >= from && p.day < until)
         .sort((a, b) => startsAt(a).localeCompare(startsAt(b)));
       if (!coming.length) return [];
       const checked = await once(coming.map((p) => [p.scheduleId, draftOf(p)]), () => planningService.check(companyId, coming));
@@ -112,9 +116,11 @@ export function useProposals(later?: string[]) {
       const week = localDay(addDays(startOfWeek(now, firstDayOfWeek), 7));
       if (await AsyncStorage.getItem(closedKey(companyId, week))) return null;
       const found = (await scheduleService.getTeamSchedules(companyId, shiftDay(week, -7), shiftDay(week, 7))).map(toPlan);
+      const mine = await planned();
       const next = found.filter((p) => p.day >= week && p.day < shiftDay(week, 7));
-      if (next.some((p) => p.status !== 'void')) return null;
-      const proposed = copyWeek(found.filter((p) => p.day >= shiftDay(week, -7) && p.day < week), next);
+      if (next.some((p) => mine(p) && p.status !== 'void')) return null;
+      // All of next week still counts for what not to repeat.
+      const proposed = copyWeek(found.filter((p) => mine(p) && p.day >= shiftDay(week, -7) && p.day < week), next);
       if (!proposed.length) return null;
       const checked = await planningService.check(companyId, proposed);
       const troubled = proposed.filter((_, i) => checked.shifts[i]?.conflicts.some((c) => c.blocking || c.code === 'away' || c.code === 'inactive'));

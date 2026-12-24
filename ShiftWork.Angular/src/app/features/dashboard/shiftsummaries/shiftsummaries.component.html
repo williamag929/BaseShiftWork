@@ -258,7 +258,7 @@
             </span>
             <span class="info-value overtime">{{ shift.overtimeHours | number:'1.2-2' }}</span>
           </div>
-          <div class="info-row">
+          <div class="info-row status-row">
             <span class="info-label">
               <i class="fa fa-check-circle"></i>
               <ng-container i18n="@@shift_summaries.status_label">Status</ng-container>
@@ -275,12 +275,13 @@
               <span class="issue-chip" *ngIf="shift.corrected" i18n="@@shift_summaries.corrected">Corrected</span>
               <span class="issue-chip" *ngIf="shift.ownApproval === 'another' && shift.status !== 'approved'" i18n="@@own_hours.another">Yours: someone else approves it</span>
               <span class="issue-chip" *ngIf="shift.ownApproval === 'self' && shift.status !== 'approved'" i18n="@@own_hours.self">Yours: nobody else can approve it</span>
+              <span class="issue-chip" *ngIf="shift.needsBothSites" i18n="@@shift_summaries.two_sites">Worked at two sites: somebody who sees both approves it</span>
               <span class="issue-chip" *ngIf="shift.approvedByThemselves" i18n="@@own_hours.by_themselves">Approved by the same person</span>
               <span [class]="statusClass(shift.status)" class="status-badge">{{ statusLabel(shift.status) }}</span>
-              <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
+              <select *ngIf="!shift.needsBothSites" [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
                 <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>
               </select>
-              <button type="button" class="export-btn correct-btn" *ngIf="canCorrect" (click)="correct(shift)">
+              <button type="button" class="export-btn correct-btn" *ngIf="canCorrect && !shift.needsBothSites" (click)="correct(shift)">
                 <i class="fa fa-pencil"></i>
                 <ng-container i18n="@@shift_summaries.correct">Correct</ng-container>
               </button>
@@ -336,12 +337,13 @@
               <span class="issue-chip" *ngIf="shift.corrected" i18n="@@shift_summaries.corrected">Corrected</span>
               <span class="issue-chip" *ngIf="shift.ownApproval === 'another' && shift.status !== 'approved'" i18n="@@own_hours.another">Yours: someone else approves it</span>
               <span class="issue-chip" *ngIf="shift.ownApproval === 'self' && shift.status !== 'approved'" i18n="@@own_hours.self">Yours: nobody else can approve it</span>
+              <span class="issue-chip" *ngIf="shift.needsBothSites" i18n="@@shift_summaries.two_sites">Worked at two sites: somebody who sees both approves it</span>
               <span class="issue-chip" *ngIf="shift.approvedByThemselves" i18n="@@own_hours.by_themselves">Approved by the same person</span>
               <span [class]="statusClass(shift.status)" class="status-badge" style="margin-right: 0.5rem;">{{ statusLabel(shift.status) }}</span>
-              <select [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
+              <select *ngIf="!shift.needsBothSites" [ngModel]="shift.status || 'shifted'" (ngModelChange)="onStatusChange(shift, $event)" [ngModelOptions]="{standalone: true}">
                 <option *ngFor="let o of statusOptions" [ngValue]="o.value" [disabled]="o.value === 'approved' && !canApprove(shift)">{{ o.label }}</option>
               </select>
-              <button type="button" class="export-btn correct-btn" *ngIf="canCorrect" (click)="correct(shift)">
+              <button type="button" class="export-btn correct-btn" *ngIf="canCorrect && !shift.needsBothSites" (click)="correct(shift)">
                 <i class="fa fa-pencil"></i>
                 <ng-container i18n="@@shift_summaries.correct">Correct</ng-container>
               </button>

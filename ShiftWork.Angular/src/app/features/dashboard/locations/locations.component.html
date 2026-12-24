@@ -55,7 +55,7 @@
                   {{ location.status | statusLabel }}
                 </span>
               </div>
-              <button class="edit-btn" (click)="editLocation(location); $event.stopPropagation()">
+              <button *appEverySite class="edit-btn" (click)="editLocation(location); $event.stopPropagation()">
                 <i class="fa fa-pencil"></i>
               </button>
             </div>
@@ -72,7 +72,7 @@
     </div>
 
     <!-- Right Panel - Map & Form -->
-    <div class="form-panel">
+    <div class="form-panel" *ngIf="selectedLocation || !permissions.limited">
       <div class="panel-card">
         <div class="card-header">
           <h3 class="card-title">
@@ -328,7 +328,7 @@
                   <i class="fa fa-times"></i>
                   <ng-container i18n="@@common.cancel">Cancel</ng-container>
                 </button>
-                <button type="submit" class="btn-submit" [disabled]="!locationForm.valid">
+                <button *appEverySite type="submit" class="btn-submit" [disabled]="!locationForm.valid">
                   <i class="fa" [class.fa-save]="selectedLocation" [class.fa-plus]="!selectedLocation"></i>
                   <ng-container *ngIf="selectedLocation" i18n="@@locations.update_btn">Update Location</ng-container>
                   <ng-container *ngIf="!selectedLocation" i18n="@@locations.create_btn">Create Location</ng-container>

@@ -1,3 +1,4 @@
+import { EverySiteDirective } from 'src/app/core/directives/every-site.directive';
 
 import { Component, inject, LOCALE_ID, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
@@ -65,7 +66,7 @@ import { punchProblem } from '../../../shared/punch-problem';
 @Component({
   selector: 'app-schedule-grid',
   standalone: true,
-  imports: [CommonModule, FormsModule, DragDropModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule, ScheduleGridAddModalComponent, ReplacementPanelComponent, TimeOffRequestModalComponent, SickReportModalComponent, RepeatPatternModalComponent, ShiftHistoryModalComponent, ScheduleConflictModalComponent, LzPageHeaderComponent, LzButtonDirective, LzShiftBlockComponent, LzSummaryStripComponent],
+  imports: [CommonModule, FormsModule, DragDropModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule, ScheduleGridAddModalComponent, ReplacementPanelComponent, TimeOffRequestModalComponent, SickReportModalComponent, RepeatPatternModalComponent, ShiftHistoryModalComponent, ScheduleConflictModalComponent, LzPageHeaderComponent, LzButtonDirective, LzShiftBlockComponent, LzSummaryStripComponent, EverySiteDirective],
   templateUrl: './schedule-grid.component.html',
   styleUrl: './schedule-grid.component.css',
   providers: [ScheduleService, PeopleService, LocationService, AreaService, CrewService]

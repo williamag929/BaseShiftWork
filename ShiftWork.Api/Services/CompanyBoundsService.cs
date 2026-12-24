@@ -34,7 +34,10 @@ namespace ShiftWork.Api.Services
         public async Task<bool> HoldsPartAsync(string companyId, ScheduleShift part) =>
             await HoldsAsync(companyId, part.PersonId, part.LocationId)
             && await _context.Schedules.AnyAsync(s => s.CompanyId == companyId && s.ScheduleId == part.ScheduleId)
-            && await _context.Areas.AnyAsync(a => a.CompanyId == companyId && a.AreaId == part.AreaId)
+            && await _context.Areas.AnyAsync(a => a.CompanyId == companyId && a.AreaId == part.AreaId
+                // Like a shift's: the area has to be the site's, unless the part was already saved that way.
+                && (a.LocationId == part.LocationId || _context.ScheduleShifts.Any(s => s.CompanyId == companyId
+                    && s.ScheduleShiftId == part.ScheduleShiftId && s.AreaId == part.AreaId && s.LocationId == part.LocationId)))
             && (part.TaskShiftId == null || await _context.TaskShifts.AnyAsync(t => t.CompanyId == companyId && t.TaskShiftId == part.TaskShiftId));
     }
 }

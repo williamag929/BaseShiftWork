@@ -14,6 +14,7 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 import { MatIconModule } from '@angular/material/icon';
 import { LzButtonDirective, LzPageHeaderComponent, LzStatusChipComponent } from 'src/app/shared/ui';
 import { PeopleComponent } from './people.component';
+import { PermissionService } from 'src/app/core/services/permission.service';
 
 describe('PeopleComponent (Loqzen design system)', () => {
   let fixture: ComponentFixture<PeopleComponent>;
@@ -30,8 +31,10 @@ describe('PeopleComponent (Loqzen design system)', () => {
   });
 
   let peopleService: { getPeople: jasmine.Spy };
+  let getRoles: jasmine.Spy;
 
-  async function setup(people: People[], invite: { getInviteStatus: (...a: any[]) => any } = { getInviteStatus: () => of({ status: 'None' }) }) {
+  async function setup(people: People[], invite: { getInviteStatus: (...a: any[]) => any } = { getInviteStatus: () => of({ status: 'None' }) }, limited = false) {
+    getRoles = jasmine.createSpy('getRoles').and.returnValue(of([]));
     peopleService = { getPeople: jasmine.createSpy('getPeople').and.returnValue(of(people)) };
     await TestBed.configureTestingModule({
       declarations: [PeopleComponent],
@@ -41,7 +44,8 @@ describe('PeopleComponent (Loqzen design system)', () => {
         provideNoopAnimations(),
         provideMockStore({ selectors: [{ selector: selectActiveCompany, value: company }] }),
         { provide: PeopleService, useValue: peopleService },
-        { provide: RoleService, useValue: { getRoles: () => of([]) } },
+        { provide: RoleService, useValue: { getRoles } },
+        { provide: PermissionService, useValue: { limited, permissions$: of({}), hasPermission: () => true } },
         { provide: InviteService, useValue: invite },
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'error', 'warning']) },
         { provide: PlanLimitPromptService, useValue: { handle: () => false } },
@@ -54,6 +58,26 @@ describe('PeopleComponent (Loqzen design system)', () => {
   }
 
   const el = () => fixture.nativeElement as HTMLElement;
+
+  it('offers a member limited to some sites only the list', async () => {
+    await setup([person()], undefined, true);
+
+    expect(el().querySelectorAll('tbody tr').length).toBe(1);
+    expect(el().querySelectorAll('tbody button').length).toBe(0);
+    expect(el().querySelector('form')).toBeNull();
+    expect(el().querySelectorAll('[variant="primary"]').length).toBe(0);
+    expect(getRoles).not.toHaveBeenCalled();
+  });
+
+  it('tells a member limited to some sites what to do about somebody new', async () => {
+    await setup([person()], undefined, true);
+    expect(el().textContent).toContain('Somebody new? Ask the office to give them their first shift here.');
+  });
+
+  it('says nothing about somebody new to who sees every site', async () => {
+    await setup([person()]);
+    expect(el().textContent).not.toContain('Somebody new?');
+  });
 
   it('uses lz-page-header titled People with one primary action', async () => {
     await setup([person()]);

@@ -45,6 +45,9 @@ namespace ShiftWork.Api.Controllers
                 var totalCount = bulletins.Count;
                 var readIds = await _bulletins.GetUnreadAsync(companyId, personId);
                 var unreadSet = readIds.Select(b => b.BulletinId).ToHashSet();
+                // Before paging, so the page and the total are of what may be seen.
+                var sites = HttpContext.SiteScope();
+                bulletins = bulletins.Where(b => sites.ReadsContent(b.LocationId)).ToList();
                 var paged = bulletins.Skip((page - 1) * pageSize).Take(pageSize);
 
                 return Ok(new PagedResultDto<BulletinDto>

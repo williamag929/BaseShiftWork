@@ -11,16 +11,27 @@ namespace ShiftWork.Api.Services
     /// <summary>Which days are the signed-in person's own, and whether somebody else could approve them.</summary>
     public record OwnHours(IReadOnlySet<int> People, bool SomebodyElseCanApprove)
     {
+        /// <summary>Other approvers whose role is limited to some sites: they count only for the days they can reach.</summary>
+        public IReadOnlyList<SiteScope> LimitedApprovers { get; init; } = Array.Empty<SiteScope>();
+
+        /// <summary>The signed-in member's own limit: a day they cannot reach is not theirs to approve.</summary>
+        public SiteScope Actor { get; init; } = SiteScope.Everything;
+
         public const string Another = "another";
         public const string Self = "self";
 
         /// <summary>Null for somebody else's day.</summary>
-        public string? Approval(int personId) => !People.Contains(personId) ? null : SomebodyElseCanApprove ? Another : Self;
+        public string? Approval(int personId, IReadOnlyCollection<int>? daySites = null) =>
+            !People.Contains(personId) ? null
+            : daySites != null && daySites.Any(s => !Actor.Sees(s)) ? Another
+            : SomebodyElseCanApprove || (daySites != null && LimitedApprovers.Any(a => a.SeesPerson(personId) && daySites.All(s => a.Sees(s)))) ? Another
+            : Self;
     }
 
     public interface IOwnHoursService
     {
         Task<OwnHours> ForAsync(string companyId, ActingPerson actor);
+        Task<IReadOnlyCollection<int>> SitesOfDayAsync(string companyId, int personId, DateOnly day);
     }
 
     public class OwnHoursService : IOwnHoursService
@@ -31,7 +42,21 @@ namespace ShiftWork.Api.Services
 
         private readonly ShiftWorkContext _context;
 
-        public OwnHoursService(ShiftWorkContext context) => _context = context;
+        private readonly IScheduleShiftSummaryService _summaries;
+
+        public OwnHoursService(ShiftWorkContext context, IScheduleShiftSummaryService summaries)
+        {
+            _context = context;
+            _summaries = summaries;
+        }
+
+        // The same rows that decide whether a limited approver may touch the day.
+        public async Task<IReadOnlyCollection<int>> SitesOfDayAsync(string companyId, int personId, DateOnly day)
+        {
+            var date = day.ToDateTime(TimeOnly.MinValue);
+            var rows = await _summaries.GetScheduleShiftSummary(companyId, date, date, null, personId);
+            return rows.Select(r => r.LocationId).Where(id => id != 0).Distinct().ToList();
+        }
 
         public async Task<OwnHours> ForAsync(string companyId, ActingPerson actor)
         {
@@ -80,18 +105,46 @@ namespace ShiftWork.Api.Services
                     select new { user.CompanyUserId, user.Email, user.AccountId, permission.Permission.Key })
                 .ToListAsync();
 
-            var somebodyElse = granted.GroupBy(g => new { g.CompanyUserId, g.Email, g.AccountId })
+            var others = granted.GroupBy(g => new { g.CompanyUserId, g.Email, g.AccountId })
                 .Where(g => g.Select(x => x.Key).Distinct().Count() == 2)
                 .Select(g => g.Key)
-                .Any(a =>
+                .Where(a =>
                 {
                     if (a.CompanyUserId == actor.CompanyUserId || (a.AccountId != null && (accounts.Contains(a.AccountId) || inactive.Contains(a.AccountId))))
                         return false;
                     var theirs = PeopleOf(a.CompanyUserId, a.AccountId, a.Email, null);
                     return theirs.Count > 0 ? !theirs.Overlaps(people) : ownEmail == null || Clean(a.Email) != ownEmail;
-                });
+                })
+                .Select(a => a.CompanyUserId)
+                .ToList();
 
-            return new OwnHours(people, somebodyElse);
+            var whole = await _context.Permissions.AnyAsync(p => p.Key == SiteScope.AllSites)
+                ? (await (
+                        from role in _context.UserRoles.AsNoTracking()
+                        join permission in _context.RolePermissions.AsNoTracking() on role.RoleId equals permission.RoleId
+                        where role.CompanyId == companyId && permission.Permission.Key == SiteScope.AllSites
+                        select role.CompanyUserId).ToListAsync()).ToHashSet()
+                : others.ToHashSet();
+            whole.UnionWith(await (
+                    from link in _context.UserRoles.AsNoTracking()
+                    join role in _context.Roles.AsNoTracking() on link.RoleId equals role.RoleId
+                    where link.CompanyId == companyId && role.CompanyId == companyId && role.Name == RoleSeedService.AdminRoleName
+                    select link.CompanyUserId).ToListAsync());
+            if (others.Any(whole.Contains)) return new OwnHours(people, true);
+
+            var limited = new List<SiteScope>();
+            var since = DateTime.UtcNow - SiteAccessService.Lately;
+            foreach (var id in others)
+            {
+                var sites = (await _context.UserLocationScopes.AsNoTracking()
+                    .Where(s => s.CompanyId == companyId && s.CompanyUserId == id)
+                    .Select(s => s.LocationId).ToListAsync()).ToHashSet();
+                if (sites.Count == 0) continue;
+                var seen = await SiteAccessService.PeopleAtAsync(_context, companyId, sites, since);
+                limited.Add(new SiteScope { Limited = true, Sites = sites, People = seen.ToHashSet() });
+            }
+
+            return new OwnHours(people, false) { LimitedApprovers = limited };
         }
 
         private static string? Clean(string? email) => string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();

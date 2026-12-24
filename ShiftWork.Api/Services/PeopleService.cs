@@ -17,6 +17,7 @@ namespace ShiftWork.Api.Services
     public interface IPeopleService
     {
     Task<IEnumerable<Person>> GetAll(string companyId, int pageNumber, int pageSize, string searchQuery);
+    Task<IEnumerable<Person>> GetAllFor(SiteScope scope, string companyId, int pageNumber, int pageSize, string searchQuery);
     Task<Person?> Get(string companyId, int personId);
     Task<Person> Add(Person person);
     /// <summary>"email" or "phone" when somebody of this company already has it, else null.</summary>
@@ -49,9 +50,18 @@ namespace ShiftWork.Api.Services
             _planEnforcement = planEnforcement ?? throw new ArgumentNullException(nameof(planEnforcement));
         }
 
-        public async Task<IEnumerable<Person>> GetAll(string companyId, int pageNumber, int pageSize, string searchQuery)
+        public Task<IEnumerable<Person>> GetAll(string companyId, int pageNumber, int pageSize, string searchQuery) =>
+            GetAllFor(SiteScope.Everything, companyId, pageNumber, pageSize, searchQuery);
+
+        public async Task<IEnumerable<Person>> GetAllFor(SiteScope scope, string companyId, int pageNumber, int pageSize, string searchQuery)
         {
             var query = _context.Persons.Where(p => p.CompanyId == companyId);
+
+            if (scope.Limited)
+            {
+                var seen = scope.People.ToList();
+                query = query.Where(p => seen.Contains(p.PersonId));
+            }
 
             if (!string.IsNullOrEmpty(searchQuery))
             {
