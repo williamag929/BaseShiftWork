@@ -15,6 +15,9 @@ public sealed class ApiPipeline : WebApplicationFactory<Program>
 {
     private readonly string _database = Guid.NewGuid().ToString();
 
+    /// <summary>For a test that needs to see or replace a service.</summary>
+    public Action<IServiceCollection>? Replace { get; init; }
+
     static ApiPipeline()
     {
         foreach (var (name, value) in new[]
@@ -33,5 +36,6 @@ public sealed class ApiPipeline : WebApplicationFactory<Program>
         foreach (var job in services.Where(d => d.ServiceType == typeof(IHostedService)
                      && d.ImplementationType?.Assembly == typeof(Program).Assembly).ToList())
             services.Remove(job);
+        Replace?.Invoke(services);
     });
 }
