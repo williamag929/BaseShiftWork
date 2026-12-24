@@ -70,5 +70,5 @@ export function useVisit() {
 /** Everything that shows shifts reads again after one is written. */
 export function useShiftsChanged() {
   const client = useQueryClient();
-  return () => Promise.all(['team-week', 'plan-history', 'shift-checks', 'shift-candidates'].map((key) => client.invalidateQueries({ queryKey: [key] })));
+  return () => Promise.all(['team-week', 'plan-history', 'shift-checks', 'shift-candidates', 'shift-offer-answers'].map((key) => client.invalidateQueries({ queryKey: [key] })));
 }

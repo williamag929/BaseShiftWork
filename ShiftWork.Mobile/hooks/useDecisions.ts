@@ -147,7 +147,7 @@ export function useDecisions(later?: string[]) {
       }),
     }));
     const name = (id: number) => names?.[id] ?? t('team.unknown');
-    const covers = proposals.covers.map(({ shift, conflicts, candidate, tellsNew, tellsChanges, pending, unread }): Decision => {
+    const covers = proposals.covers.map(({ shift, conflicts, candidate, tellsNew, tellsChanges, pending, unread, answers = [] }): Decision => {
       const day = formatDay(requestDay(`${shift.day}T00:00:00Z`));
       const site = sites?.find((x) => x.locationId === shift.locationId)?.name;
       const open = () => router.push({ pathname: '/(tabs)/shift-edit', params: { id: shift.scheduleId } } as any);
@@ -157,10 +157,16 @@ export function useDecisions(later?: string[]) {
         facts: [
           { text: [site, hoursText(shift.start, shift.end)].filter(Boolean).join(', ') },
           ...conflicts.map((c) => ({ text: conflictText(t, c), bad: true })),
+          ...answers.map((a) => ({ text: `${a.name}: ${t(`offers.answer_${a.answer}`)}` })),
         ],
       };
+      // Asking several is another way to the same end; the proposal stays one tap.
+      const several = can('replacement-requests.create') && can('replacement-requests.update') ? [{
+        label: t(answers.length ? 'offers.see' : 'offers.offer_several'),
+        onPress: async () => router.push({ pathname: '/(tabs)/shift-edit', params: { id: shift.scheduleId, ...(answers.length ? {} : { offer: '1' }) } } as any),
+      }] : [];
       if (pending) return { ...card, pending: true, yes: t('propose.choose'), approve: async () => { open(); } };
-      if (!candidate) return { ...card, facts: [...card.facts, { text: t(unread ? 'propose.unread' : 'propose.nobody') }], yes: t('propose.choose'), approve: async () => { open(); } };
+      if (!candidate) return { ...card, facts: [...card.facts, { text: t(unread ? 'propose.unread' : 'propose.nobody') }], yes: t('propose.choose'), approve: async () => { open(); }, others: several };
       const told = [...(tellsChanges ? [name(shift.personId)] : []), ...(tellsNew ? [candidate.name] : [])];
       const give = (tell: boolean) => act(async () => {
         try {
@@ -191,6 +197,7 @@ export function useDecisions(later?: string[]) {
         others: [
           ...(told.length ? [{ label: t('propose.give_quiet'), onPress: give(false) }] : []),
           { label: t('propose.other'), onPress: open },
+          ...several,
         ],
       };
     });

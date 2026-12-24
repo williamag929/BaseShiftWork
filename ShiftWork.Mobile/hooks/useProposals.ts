@@ -7,6 +7,7 @@ import { useCompanyTimeZone } from '@/hooks/queries';
 import { useSites } from '@/hooks/usePlanning';
 import { planningService, type Candidate, type Conflict } from '@/services/planning.service';
 import { scheduleService } from '@/services/schedule.service';
+import { shiftOfferService, type ShiftOfferAnswer } from '@/services/shift-offer.service';
 import { useAuthStore } from '@/store/authStore';
 import { useModeStore } from '@/store/modeStore';
 import { localDay } from '@/utils/date.utils';
@@ -19,6 +20,8 @@ export interface Cover {
   pending: boolean;
   /** Looking for somebody failed. */
   unread: boolean;
+  /** Who was already asked about this shift and what each one said. */
+  answers?: ShiftOfferAnswer[];
 }
 export interface NextWeek { week: string; count: number; troubled: number[] }
 
@@ -103,6 +106,13 @@ export function useProposals(later?: string[]) {
     queryFn: () => once(['candidates', draftOf(shown!.shift)], () => planningService.candidates(companyId, shown!.shift)),
   });
 
+  const answers = useQuery({
+    queryKey: ['shift-offer-answers', companyId, shown?.shift.scheduleId],
+    enabled: !!shown && can('replacement-requests.read'),
+    staleTime: 0,
+    queryFn: () => shiftOfferService.forShift(companyId, shown!.shift.scheduleId!),
+  });
+
   const nextWeek = useQuery({
     queryKey: ['plan-history', companyId, 'next-week', today],
     enabled: !!companyId && assisted && can('schedules.create'),
@@ -141,6 +151,7 @@ export function useProposals(later?: string[]) {
         candidate: mine ? search.data?.find((c) => !c.conflicts.length) : undefined,
         pending: !mine || search.isPending,
         unread: mine && search.isError,
+        answers: mine ? answers.data?.offers : undefined,
       };
     }),
     nextWeek: assisted ? nextWeek.data ?? null : null,

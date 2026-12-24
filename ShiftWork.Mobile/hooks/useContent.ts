@@ -5,6 +5,7 @@ import { bulletinService } from '@/services/bulletin.service';
 import { notificationService } from '@/services/notification.service';
 import { peopleService } from '@/services/people.service';
 import { safetyService } from '@/services/safety.service';
+import { shiftOfferService } from '@/services/shift-offer.service';
 import { timeOffRequestService } from '@/services/time-off-request.service';
 import { useAuthStore } from '@/store/authStore';
 
@@ -17,6 +18,7 @@ const useCompanyQuery = <T,>(name: string, queryFn: (companyId: string) => Promi
 export const useUnreadBulletins = () => useCompanyQuery('bulletins-unread', (c) => bulletinService.getUnread(c));
 export const useBulletins = () => useCompanyQuery('bulletins', async (c) => (await bulletinService.getBulletins(c)).filter((b) => b.status === 'Published'));
 export const usePendingSafety = () => useCompanyQuery('safety-pending', (c) => safetyService.getPending(c));
+export const useShiftOffers = () => useCompanyQuery('shift-offers', (c) => shiftOfferService.mine(c));
 export const useSafety = () => useCompanyQuery('safety', (c) => safetyService.getContents(c));
 export const usePtoBalance = () => {
   const personId = useAuthStore((s) => s.personId);

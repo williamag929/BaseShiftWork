@@ -107,6 +107,15 @@ export function useNotifications(): UseNotificationsReturn {
           router.push('/(tabs)/schedule' as any);
           break;
         
+        case 'shift_open':
+          // The offer is answered on Today.
+          router.push('/(tabs)/dashboard' as any);
+          break;
+
+        case 'shift_offer_answer':
+          router.push({ pathname: '/(tabs)/shift-edit', params: { id: String(data.shiftId) } } as any);
+          break;
+
         case 'time_off_approved':
         case 'time_off_denied':
           // Navigate to dashboard to see time off status
@@ -117,7 +126,6 @@ export function useNotifications(): UseNotificationsReturn {
         case 'shift_changed':
         case 'shift_cancelled':
         case 'shift_covered':
-        case 'shift_open':
         case 'schedule_updated':
           // Navigate to schedule
           router.push('/(tabs)/schedule' as any);

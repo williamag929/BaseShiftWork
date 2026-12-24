@@ -83,7 +83,7 @@ describe('an offer on the phone of who was asked', () => {
   it('says the day, the hours, the site and what the week comes to', async () => {
     await show(<ShiftOffers />);
     expect(screen.getByText('Te ofrecen un turno')).toBeTruthy();
-    expect(screen.getByText(/7:00.* – 3:00/)).toBeTruthy();
+    expect(screen.getByText(/7:00.* a 3:00/)).toBeTruthy();
     expect(screen.getByText('145 Broome St')).toBeTruthy();
     expect(screen.getByText('24 horas esa semana con este turno')).toBeTruthy();
     expect(screen.getByText('Aceptar turno')).toBeTruthy();
@@ -107,7 +107,7 @@ describe('an offer on the phone of who was asked', () => {
   it.each([
     ['taken', 'Ya lo tomó otra persona.'],
     ['closed', 'Ese turno ya no se ofrece.'],
-    ['cannot', 'No puedes tomar este turno. Pregúntale a tu encargado.'],
+    ['cannot', 'No puedes tomar este turno. Pregúntale a tu gerente.'],
   ])('says why it is not theirs when the server answers %s', async (code, words) => {
     api.post.mockImplementation(async () => { offers = []; throw { statusCode: 409, code }; });
     await show(<ShiftOffers />);
@@ -123,7 +123,7 @@ describe('an offer on the phone of who was asked', () => {
     await show(<ShiftOffers />);
     await press('Aceptar turno');
     expect(screen.getByText('El turno cambió. Revísalo antes de aceptar.')).toBeTruthy();
-    expect(screen.getByText(/5:00.* – 3:00/)).toBeTruthy();
+    expect(screen.getByText(/5:00.* a 3:00/)).toBeTruthy();
     await press('Aceptar turno');
     expect(accepts()[1][1]).toEqual({ version: 'v2' });
   });
@@ -140,7 +140,7 @@ describe('an offer on the phone of who was asked', () => {
     api.post.mockImplementation(async () => { offers = [offer({ needsManager: true })]; return { status: 'needs_manager' }; });
     await show(<ShiftOffers />);
     await press('Aceptar turno');
-    expect(screen.getByText('Tu encargado tiene que confirmarlo.')).toBeTruthy();
+    expect(screen.getByText('Tu gerente tiene que confirmarlo.')).toBeTruthy();
     expect(screen.queryByText('Aceptar turno')).toBeNull();
     expect(screen.getByText('No puedo')).toBeTruthy();
   });

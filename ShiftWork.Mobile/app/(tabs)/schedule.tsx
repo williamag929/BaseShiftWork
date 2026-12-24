@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { H2, Page, Quiet, Title } from '@/components/kit';
 import { Button } from '@/components/ui';
@@ -35,6 +35,12 @@ export default function ScheduleScreen() {
   const next = addDays(week, 7);
   const end = month ? addDays(week, 35) : addDays(week, 14);
   const { isOnline, loading, error, shifts, refresh } = useScheduleData(companyId, personId, week, end);
+  // The tab stays open: a shift accepted since the last look has to be here.
+  const returned = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (returned.current) refresh();
+    returned.current = true;
+  }, []));
   // A draft can still change, so it isn't shown until the manager publishes it.
   const mine = shifts.filter((s) => !isDraft(s));
   const names = useLocationNames(companyId, mine.filter((s) => !s.locationName).map((s) => s.locationId));

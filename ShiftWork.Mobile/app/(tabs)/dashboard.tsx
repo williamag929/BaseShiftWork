@@ -7,6 +7,7 @@ import { SitesNotice } from '@/components/screens/SitesNotice';
 import { AskBox } from '@/components/screens/today/AskBox';
 import { ClockPanel } from '@/components/screens/today/ClockPanel';
 import { OddDays } from '@/components/screens/today/OddDays';
+import { ShiftOffers } from '@/components/screens/today/ShiftOffers';
 import { DecisionCard } from '@/components/screens/today/DecisionCard';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
@@ -39,6 +40,7 @@ export default function TodayScreen() {
   return (
     <Page refreshing={refreshing} onRefresh={refresh}>
       <SitesNotice />
+      <ShiftOffers />
       {mode === 'hand' ? <ByHand /> : manages ? <ManagerToday /> : <EmployeeToday />}
     </Page>
   );
