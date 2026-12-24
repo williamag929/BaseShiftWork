@@ -639,10 +639,24 @@ public sealed class ShiftOfferTests : IDisposable
     [Fact]
     public async Task ASiteLimitedManagerSeesOnlyWhatTheyMayConfirm()
     {
+        // Ana works at the foreman's site, so he sees her; Bea does not, so he doesn't.
+        Change(db => db.Schedules.Add(Shift(301, Ana, Mine, Day.AddDays(5).AddHours(7), Day.AddDays(5).AddHours(15))));
         await SaidYes();
-        await SaidYes("bea", Bea, Elsewhere);
+        await SaidYes("bea", Bea);
+        await SaidYes("ana", Ana, Elsewhere);
 
-        Assert.Equal(new[] { Open, Elsewhere }, (await Waiting()).Select(w => w.GetProperty("shiftId").GetInt32()).ToArray());
-        Assert.Equal(Open, Assert.Single(await Waiting("fore")).GetProperty("shiftId").GetInt32());
+        static (int Shift, int Person) Key(JsonElement w) => (w.GetProperty("shiftId").GetInt32(), w.GetProperty("personId").GetInt32());
+        var all = await Waiting();
+        Assert.Equal(new[] { (Open, Ana), (Open, Bea), (Elsewhere, Ana) }, all.Select(Key).Order().ToArray());
+        var listed = (await Waiting("fore")).Select(Key).ToArray();
+        Assert.Equal(new[] { (Open, Ana) }, listed);
+
+        // The list and accept agree. The refused ones first: giving a shift away closes its other answers.
+        foreach (var w in all.OrderBy(w => listed.Contains(Key(w))))
+        {
+            var said = await Send("fore", HttpMethod.Post, $"replacement-requests/{w.GetProperty("requestId").GetInt32()}/accept",
+                new { personId = Key(w).Person, acceptWarnings = true, version = w.GetProperty("version").GetString() });
+            Assert.Equal(listed.Contains(Key(w)) ? HttpStatusCode.OK : HttpStatusCode.NotFound, said.StatusCode);
+        }
     }
 }
