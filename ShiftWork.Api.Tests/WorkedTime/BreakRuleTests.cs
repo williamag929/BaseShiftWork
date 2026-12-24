@@ -49,13 +49,64 @@ public class BreakRuleTests : IDisposable
 
     [Theory]
     [InlineData(6.0, 360, 0)]
-    [InlineData(6.25, 345, 30)]
+    [InlineData(6.25, 360, 15)]
     public async Task TheDayNeedsMoreThanTheMinimum(double hours, int worked, int pause)
     {
         Rule(Day(1, 1), 30, true, 6);
         Worked(4, 8, hours);
 
         Assert.Equal((worked, pause), Assert.Single(await Shifts(4)));
+    }
+
+    [Theory]
+    [InlineData(true, 6, 360, 360)]
+    [InlineData(true, 6, 361, 360)]
+    [InlineData(true, 6, 380, 360)]
+    [InlineData(true, 6, 390, 360)]
+    [InlineData(true, 6, 391, 361)]
+    [InlineData(true, 6, 480, 450)]
+    [InlineData(false, 6, 361, 360)]
+    [InlineData(false, 6, 380, 360)]
+    [InlineData(false, 6, 391, 361)]
+    // No limit, as companies that were already there: the whole break, minute for minute.
+    [InlineData(true, 0, 361, 331)]
+    [InlineData(false, 0, 20, 0)]
+    public async Task TheBreak_NeverLeavesLessThanTheLimit(bool onceADay, int minHours, int elapsed, int worked)
+    {
+        Rule(Day(1, 1), 30, onceADay, minHours);
+        _w.Worked(Ana, Utc(1, 4, 8), Utc(1, 4, 8).AddMinutes(elapsed), SiteA);
+
+        Assert.Equal((worked, elapsed - worked), Assert.Single(await Shifts(4)));
+    }
+
+    [Fact]
+    public async Task OnceADay_TheLimitIsOfTheWholeDay()
+    {
+        Rule(Day(1, 1), 30, true, 6);
+        _w.Worked(Ana, Utc(1, 4, 7), Utc(1, 4, 11), SiteA);
+        _w.Worked(Ana, Utc(1, 4, 12), Utc(1, 4, 14, 20), SiteA);
+
+        Assert.Equal(new[] { (220, 20), (140, 0) }, await Shifts(4));
+    }
+
+    [Fact]
+    public async Task TheLongestShift_LosesNoMoreThanItHas()
+    {
+        Rule(Day(1, 1), 120, true, 0.5m);
+        Worked(4, 7, 1);
+        Worked(4, 9, 1);
+
+        Assert.Equal(new[] { (0, 60), (60, 0) }, await Shifts(4));
+    }
+
+    [Fact]
+    public async Task ATypedBreak_IsNotCutToTheLimit()
+    {
+        Rule(Day(1, 1), 30, true, 6);
+        _w.Punch(Ana, "clockin", Utc(1, 4, 8), SiteA);
+        _w.Punch(Ana, "clockout", Utc(1, 4, 14, 10), SiteA, "{\"breakMinutes\":30}");
+
+        Assert.Equal((340, 30), Assert.Single(await Shifts(4)));
     }
 
     [Fact]

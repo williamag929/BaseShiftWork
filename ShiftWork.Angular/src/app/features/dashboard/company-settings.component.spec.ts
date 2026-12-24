@@ -143,7 +143,12 @@ describe('CompanySettingsComponent', () => {
       Object.assign(fixture.componentInstance.settings!, { autoDeductBreakOnceADay: true, autoDeductBreakMinHours: 6 });
       fixture.detectChanges();
 
-      expect(text()).toContain('A day of 8 h counts 7.5 h; one of 5 h counts 5 h.');
+      expect(text()).toContain('A day of 8 h counts 7.5 h; one of 6 h 20 min counts 6 h; one of 5 h counts 5 h.');
+
+      fixture.componentInstance.settings!.autoDeductBreakMinutes = 15;
+      fixture.detectChanges();
+
+      expect(text()).toContain('one of 6 h 20 min counts 6 h 5 min;');
     });
 
     it('says from which day a change applies, and sends a day only when one was chosen', async () => {
