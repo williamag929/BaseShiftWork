@@ -38,7 +38,7 @@ Android: save the Play service-account JSON to `ShiftWork.Mobile/secrets/google-
 
 ## 2. Blockers before the first submission ⚠️
 
-1. **In-app account deletion (Apple Guideline 5.1.1(v), Google Play account-deletion policy).** The app lets people create accounts (`app/(auth)/register.tsx`, accept-invite), but there is no "Delete my account" action in the app or API. Apple rejects apps without it; Google also requires a public web URL where users can request deletion. Needs an API endpoint + a Profile screen entry (and a web page).
+1. **In-app account deletion (Apple Guideline 5.1.1(v), Google Play account-deletion policy).** Done: Profile → Account → Delete account in the app, the same on the web, and the public page `https://app.loqzen.com/delete-account` (Spanish: `/es/delete-account`) for Google Play.
 2. **Privacy policy must be reachable inside the app** and at a public URL. `https://loqzen.com/privacy` does not exist yet (backlog task 14). After it exists, add a "Privacy policy" / "Terms" row to the Profile tab that opens `Constants.expoConfig.extra.privacyPolicyUrl`.
 3. **Final brand artwork.** The current icons are an interim "L" mark generated from the landing-site favicon. Replace with the real logo before screenshots are made (see §5).
 4. **Demo account for review.** Apple and Google reviewers must be able to sign in. Create a demo company + employee with a known PIN/password and sample shifts (see §3).
@@ -54,7 +54,7 @@ Minor, not blocking: `expo-doctor` reports one patch mismatch (`expo-asset` 12.0
 - ⬜ developer.apple.com → Identifiers: register `com.loqzen.mobile`; enable **Associated Domains**, **Push Notifications**, and **NFC Tag Reading** (only if NFC clock-in ships in v1). EAS can do this automatically on the first `eas build -p ios --profile production` if you let it manage credentials.
 - ⬜ App Store Connect → New App: name "Loqzen" (or "Loqzen: Shift & Time Clock" if "Loqzen" is taken — max 30 chars), primary language, bundle ID `com.loqzen.mobile`, SKU.
 - ⬜ Apple-App-Site-Association file hosted at `https://t.loqzen.com/.well-known/apple-app-site-association` with the Team ID + bundle ID (needed for the NFC tag links `t.loqzen.com/t/...`).
-- ⬜ App Privacy ("nutrition label"). Based on the code, the app collects: name, email, phone (contact info); precise location (at clock-in/out only); photos (clock-in photo, daily-report photos); user ID; device push token. Linked to the user, used for App Functionality. Not used for tracking. Confirm against analytics/crash SDKs before answering.
+- ⬜ App Privacy ("nutrition label"). Based on the code, the app collects: name, email, phone (contact info); precise location (at clock-in/out only); photos (clock-in photo, daily-report photos); user ID; device push token; and diagnostics (crash and error reports sent to our own server: app and system version, device model, screen, error text with personal values removed, company). Linked to the user, used for App Functionality. Not used for tracking. There is no third-party analytics or crash SDK.
 - ⬜ Privacy policy URL and support URL (`[[SUPPORT_URL]]`).
 - ⬜ Age rating questionnaire (expected 4+).
 - ⬜ Category: Business (secondary: Productivity).
@@ -70,7 +70,7 @@ Minor, not blocking: `expo-doctor` reports one patch mismatch (`expo-asset` 12.0
 - ⬜ Enroll in **Play App Signing** (default). Keep the EAS-managed upload key; download a backup with `eas credentials`.
 - ⬜ Digital Asset Links: host `https://t.loqzen.com/.well-known/assetlinks.json` with the **Play App Signing** SHA-256 fingerprint so the `autoVerify` intent filter works.
 - ⬜ Service account with "Release manager" permission → JSON key → `ShiftWork.Mobile/secrets/google-play-service-account.json`.
-- ⬜ App content: privacy policy URL, **Data safety** form (same data as the Apple label; data encrypted in transit; deletion request URL `[[ACCOUNT_DELETION_URL]]`), ads = no, target audience 18+, content rating questionnaire, government/financial/health = no.
+- ⬜ App content: privacy policy URL, **Data safety** form (same data as the Apple label, including crash logs and diagnostics; data encrypted in transit; deletion request URL `https://app.loqzen.com/delete-account`), ads = no, target audience 18+, content rating questionnaire, government/financial/health = no.
 - ⬜ Store listing: short description (80 chars), full description, 512×512 icon (export `scripts/assets/icon.svg`), 1024×500 feature graphic, phone screenshots (min 2), 7" and 10" tablet screenshots if offering on tablets.
 - ⬜ Location permission: the app now requests foreground location only, so no background-location declaration or video is needed. Keep it that way.
 - ⬜ `eas build -p android --profile production` → `eas submit -p android --profile production` (internal track, draft) → promote to closed/production.
