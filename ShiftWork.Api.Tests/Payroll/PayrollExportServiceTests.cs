@@ -471,7 +471,7 @@ public class PayrollExportServiceTests : IDisposable
     {
         _w.Db.CompanySettings.Single().PaidTimeOffTypes = paid;
         Reported("sick", Utc(1, 6, 12), Utc(1, 6, 12), Utc(1, 8, 12));
-        Off(1, "Sick", Day(1, 7), Day(1, 7), "Approved", 8);
+        Off(1, "Sick", 7, 7, "Approved", 8);
         Reported("timeoff", Utc(1, 12, 12));
         // Told after the period was over, about its last day and the next one.
         Reported("sick", Utc(2, 3, 12), Utc(1, 17, 12), Utc(1, 18, 12));
