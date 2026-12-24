@@ -1,3 +1,4 @@
+import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -7,7 +8,7 @@ import { ScheduleGridAddModalComponent } from './schedule-grid-add-modal.compone
 describe('ScheduleGridAddModalComponent', () => {
   function reportSickOffered(mayReport: boolean): boolean {
     TestBed.configureTestingModule({
-      imports: [ScheduleGridAddModalComponent],
+      imports: [ScheduleGridAddModalComponent, ToastrModule.forRoot()],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(ScheduleGridAddModalComponent);

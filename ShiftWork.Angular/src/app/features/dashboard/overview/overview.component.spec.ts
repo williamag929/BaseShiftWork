@@ -1,3 +1,4 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { RouterModule, provideRouter } from '@angular/router';
@@ -115,7 +116,7 @@ describe('DashboardOverviewComponent', () => {
   it('gives the shift as it was shown, and reads the list again', () => {
     offers.getWaitingOffers.and.returnValue(of([yes()]));
     fixture.detectChanges();
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
     offers.accept.and.callFake(() => {
       offers.getWaitingOffers.and.returnValue(of([]));
       return of({} as any);
@@ -129,7 +130,7 @@ describe('DashboardOverviewComponent', () => {
   it('does not give a shift that changed since it was read', () => {
     offers.getWaitingOffers.and.returnValue(of([yes()]));
     fixture.detectChanges();
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
     offers.getWaitingOffers.and.returnValue(of([yes({ version: 'v2' })]));
     give()!.click();
     fixture.detectChanges();

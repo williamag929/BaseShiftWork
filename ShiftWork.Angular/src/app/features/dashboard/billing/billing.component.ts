@@ -96,8 +96,16 @@ export class BillingComponent implements OnInit, OnDestroy {
     }));
   }
 
+  private problemOf(code?: string): string {
+    switch (code) {
+      case 'subscription_exists': return $localize`:@@billing.subscription_exists:You already have a plan. Use Manage billing to change it.`;
+      case 'no_customer': return $localize`:@@billing.no_customer:There is no billing account yet. Choose a plan first.`;
+      default: return $localize`:@@billing.unavailable:Billing is unavailable right now. Please try again.`;
+    }
+  }
+
   private fail(err: any): void {
     this.busy = false;
-    this.toastr.error(err?.error?.message ?? $localize`:@@billing.unavailable:Billing is unavailable right now. Please try again.`);
+    this.toastr.error(this.problemOf(err?.error?.code));
   }
 }

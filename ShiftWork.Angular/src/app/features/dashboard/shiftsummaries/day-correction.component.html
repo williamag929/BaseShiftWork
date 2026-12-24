@@ -51,10 +51,10 @@
             </label>
             <label class="block text-[13px] font-medium text-ink-soft">
               <ng-container i18n="@@day_correction.break">Break (min)</ng-container>
-              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" placeholder="Auto" [(ngModel)]="s.breakMinutes" (ngModelChange)="typedBreak(s)">
+              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" i18n-placeholder="@@day_correction.auto" placeholder="Auto" [(ngModel)]="s.breakMinutes" (ngModelChange)="typedBreak(s)">
             </label>
             <div class="flex items-end justify-between gap-2">
-              <span class="pb-3 font-medium tabular-nums">{{ hours(s) === null ? '–' : (hours(s) | number:'1.2-2') + ' h' }}</span>
+              <span class="pb-3 font-medium tabular-nums">{{ hours(s) === null ? '–' : (hours(s) | number:'1.0-2') + ' h' }}</span>
               <button lzButton variant="quiet" type="button" (click)="remove($index)" i18n="@@day_correction.remove">Remove</button>
             </div>
           </div>
@@ -91,9 +91,9 @@
               <p class="m-0 mt-2 flex items-start gap-2 text-[13px] text-ink-soft" data-test="note">
                 <mat-icon class="!h-4 !w-4 shrink-0 !text-base" aria-hidden="true">info</mat-icon>
                 @if (n.punch === 'clockin') {
-                  <span i18n="@@day_correction.in_received">The clock-in was received {{ hoursLate }} h after it was made</span>
+                  <span i18n="@@day_correction.in_received">The clock-in was received {{ hoursLate | number:'1.0-2' }} h after it was made</span>
                 } @else {
-                  <span i18n="@@day_correction.out_received">The clock-out was received {{ hoursLate }} h after it was made</span>
+                  <span i18n="@@day_correction.out_received">The clock-out was received {{ hoursLate | number:'1.0-2' }} h after it was made</span>
                 }
               </p>
             }

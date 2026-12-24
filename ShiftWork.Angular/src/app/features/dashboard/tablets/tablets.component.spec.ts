@@ -1,3 +1,4 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { TestBed } from '@angular/core/testing';
 import { provideMockStore } from '@ngrx/store/testing';
 import { ToastrService } from 'ngx-toastr';
@@ -66,19 +67,19 @@ describe('TabletsComponent', () => {
 
   it('asks before switching a tablet off', () => {
     const { component } = create();
-    const confirm = spyOn(window, 'confirm').and.returnValue(false);
+    const confirm = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(false));
 
     component.switchOff(tablet());
     expect(api.switchOff).not.toHaveBeenCalled();
 
-    confirm.and.returnValue(true);
+    confirm.and.returnValue(of(true));
     component.switchOff(tablet());
     expect(api.switchOff).toHaveBeenCalledWith('co-1', 1);
   });
 
   it('asks before requiring activation, not before lifting it', () => {
     const { component } = create();
-    const confirm = spyOn(window, 'confirm').and.returnValue(false);
+    const confirm = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(false));
 
     component.setRequired(true);
     expect(api.setRequireKey).not.toHaveBeenCalled();
@@ -90,7 +91,7 @@ describe('TabletsComponent', () => {
 
   it('keeps the switch as it was when the server says no', () => {
     const { component } = create();
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
     api.setRequireKey.and.returnValue(throwError(() => new Error('no')));
 
     component.setRequired(true);

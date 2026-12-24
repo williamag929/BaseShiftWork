@@ -71,13 +71,13 @@ export class PinDialogComponent implements OnInit {
         if (result.verified) {
           this.dialogRef.close(true);
         } else {
-          this.toastr.error('Invalid PIN');
+          this.toastr.error($localize`:@@kiosk_web.bad_pin:Wrong PIN. Try again.`);
           this.pinForm.reset();
         }
       }, error => {
         this.toastr.error(error?.status === 429
-          ? 'Too many attempts. Wait a few minutes and try again.'
-          : 'Error verifying PIN');
+          ? $localize`:@@kiosk_web.pin_wait:Too many attempts. Wait a few minutes and try again.`
+          : $localize`:@@kiosk_web.pin_failed:The PIN couldn't be checked. Try again.`);
         this.pinForm.reset();
         console.error(error);
       });

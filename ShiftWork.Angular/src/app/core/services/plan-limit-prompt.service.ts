@@ -12,7 +12,7 @@ export class PlanLimitPromptService {
     if (!(err instanceof PlanLimitError)) return false;
 
     this.toastr
-      .warning(err.message, 'Employee limit reached', { timeOut: 8000, tapToDismiss: true })
+      .warning($localize`:@@plan_limit.message_cap:Your plan allows ${err.cap}:cap: active employees. Tap to see plans.`, $localize`:@@plan_limit.title:Employee limit reached`, { timeOut: 8000, tapToDismiss: true })
       .onTap.subscribe(() => this.router.navigate(['/dashboard/billing']));
     return true;
   }

@@ -92,7 +92,7 @@
             <i class="fa" [class.fa-edit]="selectedCrew" [class.fa-info-circle]="!selectedCrew"></i>
             <ng-container *ngIf="selectedCrew">{{ selectedCrew.name }}</ng-container><ng-container *ngIf="!selectedCrew" i18n="@@crews.select_one">Select a crew</ng-container>
           </h3>
-          <button *ngIf="selectedCrew" class="clear-btn" (click)="cancelEdit()" title="Close">
+          <button *ngIf="selectedCrew" class="clear-btn" (click)="cancelEdit()" i18n-title="@@crews.close" title="Close">
             <i class="fa fa-times"></i>
           </button>
         </div>

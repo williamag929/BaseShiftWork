@@ -163,10 +163,10 @@ export class AreasComponent implements OnInit, OnDestroy {
           if (index > -1) {
             this.areas[index] = result;
           }
-          this.toastr.success('Area updated successfully.');
+          this.toastr.success($localize`:@@areas.saved:Area saved.`);
           this.cancelEdit();
         },
-        () => this.toastr.error('Failed to update area.')
+        () => this.toastr.error($localize`:@@areas.save_failed:The area wasn't saved. Try again.`)
       );
     } else {
       const newArea: Area = this.withCostCode({
@@ -177,9 +177,9 @@ export class AreasComponent implements OnInit, OnDestroy {
       this.areaService.createArea(newArea.companyId, newArea).subscribe(area => {
         this.areas.push(area);
         this.cancelEdit();
-        this.toastr.success('Area created successfully.');
+        this.toastr.success($localize`:@@areas.created:Area created.`);
       },
-      () => this.toastr.error('Failed to create area.')
+      () => this.toastr.error($localize`:@@areas.create_failed:The area wasn't created. Try again.`)
       );
     }
   }

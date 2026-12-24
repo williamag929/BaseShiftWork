@@ -1,4 +1,5 @@
-import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
+import { ToastrService } from 'ngx-toastr';
+import { Component, Input, Output, EventEmitter, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { People } from 'src/app/core/models/people.model';
@@ -15,6 +16,7 @@ import { AreaService } from 'src/app/core/services/area.service';
   styleUrls: ['./schedule-grid-add-modal.component.css']
 })
 export class ScheduleGridAddModalComponent implements OnInit {
+  private readonly toastr = inject(ToastrService);
   @Input() people: People[] = [];
   @Input() date: Date = new Date();
   @Input() locations: Location[] = [];
@@ -206,7 +208,7 @@ export class ScheduleGridAddModalComponent implements OnInit {
     this.menuOpen = false;
     const personId = this.selectedPersonId ?? this.personId ?? null;
     if (!personId) { 
-      alert('Select a person first'); 
+      this.toastr.warning($localize`:@@schedule_grid.pick_person:Choose a person first.`); 
       return; 
     }
     this.repeatSetPatternRequest.emit({
@@ -223,7 +225,7 @@ export class ScheduleGridAddModalComponent implements OnInit {
   requestTimeOff(): void {
     this.menuOpen = false;
     const personId = this.selectedPersonId ?? this.personId ?? null;
-    if (!personId) { alert('Select a person first'); return; }
+    if (!personId) { this.toastr.warning($localize`:@@schedule_grid.pick_person:Choose a person first.`); return; }
     const start = this.createDateWithTimeUTC(this.date, this.defaultStart);
     const end = this.createDateWithTimeUTC(this.date, this.defaultEnd);
     this.requestTimeOffRequest.emit({ personId, start, end });
@@ -232,7 +234,7 @@ export class ScheduleGridAddModalComponent implements OnInit {
   reportSick(): void {
     this.menuOpen = false;
     const personId = this.selectedPersonId ?? this.personId ?? null;
-    if (!personId) { alert('Select a person first'); return; }
+    if (!personId) { this.toastr.warning($localize`:@@schedule_grid.pick_person:Choose a person first.`); return; }
     this.reportSickRequest.emit({ personId, date: this.date });
   }
 
@@ -240,7 +242,7 @@ export class ScheduleGridAddModalComponent implements OnInit {
     this.menuOpen = false;
     const shift = this.existingSchedule;
     if (!shift?.scheduleId) {
-      alert($localize`:@@replacement.save_first:Save and publish the shift first, then offer it.`);
+      this.toastr.warning($localize`:@@replacement.save_first:Save and publish the shift first, then offer it.`);
       return;
     }
     // The saved shift, not the form: the offer is about what people would actually be given.
@@ -269,7 +271,7 @@ export class ScheduleGridAddModalComponent implements OnInit {
 
   confirmSpecificDays(): void {
     if (this.selectedDayIndices.size === 0) {
-      alert('Select at least one day.');
+      this.toastr.warning($localize`:@@schedule_grid.pick_day:Choose at least one day.`);
       return;
     }
     this.menuOpen = false;
@@ -302,7 +304,7 @@ export class ScheduleGridAddModalComponent implements OnInit {
       return;
     }
     const person = this.people.find(p => p.personId === pid);
-    const personName = person?.name || 'Unknown';
+    const personName = person?.name || $localize`:@@common.unknown_person:Unknown person`;
     this.viewShiftHistoryRequest.emit({ personId: pid, personName });
   }
   deleteShiftClicked(): void {

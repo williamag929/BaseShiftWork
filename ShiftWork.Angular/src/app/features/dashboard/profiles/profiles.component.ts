@@ -100,7 +100,7 @@ export class ProfilesComponent implements OnInit {
           .map(p => p.personId!);
         this.assignPanelOpen = true;
       },
-      error: () => this.toastr.error('Failed to load assignment data')
+      error: () => this.toastr.error($localize`:@@roles.assign_load_failed:The assignments couldn't be loaded. Try again.`)
     });
   }
 
@@ -113,7 +113,7 @@ export class ProfilesComponent implements OnInit {
 
   saveAssignments(userIds: number[]) {
     if (!this.assignPanelRole || !this.activeCompany?.companyId) {
-      this.toastr.error('Unable to save assignments');
+      this.toastr.error($localize`:@@roles.assign_failed:The roles weren't saved. Try again.`);
       return;
     }
 
@@ -150,7 +150,7 @@ export class ProfilesComponent implements OnInit {
         },
         (error) => {
           console.error('Error loading profiles for removal:', error);
-          this.toastr.error('Error removing role assignments');
+          this.toastr.error($localize`:@@roles.assign_failed:The roles weren't saved. Try again.`);
         }
       );
     } else {
@@ -161,19 +161,19 @@ export class ProfilesComponent implements OnInit {
 
   private executeAssignmentRequests(requests: Observable<any>[]) {
     if (requests.length === 0) {
-      this.toastr.info('No changes to save');
+      this.toastr.info($localize`:@@roles.no_changes:There are no changes to save.`);
       this.closeAssignPanel();
       return;
     }
 
     forkJoin(requests).subscribe(
       () => {
-        this.toastr.success('Role assignments updated successfully');
+        this.toastr.success($localize`:@@roles.assigned:Roles saved.`);
         this.closeAssignPanel();
       },
       (error) => {
         console.error('Error saving assignments:', error);
-        this.toastr.error('Error updating role assignments');
+        this.toastr.error($localize`:@@roles.assign_failed:The roles weren't saved. Try again.`);
         this.closeAssignPanel();
       }
     );
@@ -292,11 +292,11 @@ export class ProfilesComponent implements OnInit {
           if (index > -1) {
             this.roles[index] = result;
           }
-          this.toastr.success('Role updated successfully.');
+          this.toastr.success($localize`:@@roles.saved:Role saved.`);
           this.cancelEdit();
           askForSites();
         },
-        () => this.toastr.error('Failed to update role.')
+        () => this.toastr.error($localize`:@@roles.save_failed:The role wasn't saved. Try again.`)
       );
     } else {
       const newRole: Role = {
@@ -313,10 +313,10 @@ export class ProfilesComponent implements OnInit {
         next: (role: Role) => {
           this.roles.push(role);
           this.cancelEdit();
-          this.toastr.success('Role created successfully');
+          this.toastr.success($localize`:@@roles.created:Role created.`);
           askForSites();
         },
-        error: () => this.toastr.error('Failed to create role.'),
+        error: () => this.toastr.error($localize`:@@roles.create_failed:The role wasn't created. Try again.`),
       });
     }
   }
@@ -331,9 +331,59 @@ export class ProfilesComponent implements OnInit {
   }
 
   /** Convert an API permission key like 'crews.assign' → 'Assign' */
+  private readonly actionLabels: Record<string, string> = {
+    'track': $localize`:@@perm.action_track:Follow up`,
+    'read': $localize`:@@perm.action_read:View`,
+    'create': $localize`:@@perm.action_create:Create`,
+    'update': $localize`:@@perm.action_update:Change`,
+    'delete': $localize`:@@perm.action_delete:Delete`,
+    'approve': $localize`:@@perm.action_approve:Approve`,
+    'assign': $localize`:@@perm.action_assign:Assign`,
+    'respond': $localize`:@@perm.action_respond:Respond`,
+    'admin': $localize`:@@perm.action_admin:Manage`,
+    'manage': $localize`:@@perm.action_manage:Manage`,
+    'track-reads': $localize`:@@perm.action_track_reads:See who read`,
+    'acknowledge': $localize`:@@perm.action_acknowledge:Confirm reading`,
+    'upload': $localize`:@@perm.action_upload:Upload`,
+    'export': $localize`:@@perm.action_export:Export`,
+    'submit': $localize`:@@perm.action_submit:Submit`,
+  };
+
+  /** The keys of availablePermissions stay in English: they are looked up by name. */
+  private readonly groupLabels: Record<string, string> = {
+    'People': $localize`:@@perm.group_people:People`,
+    'Schedules': $localize`:@@perm.group_schedules:Schedules`,
+    'Schedule Shifts': $localize`:@@perm.group_schedule_shifts:Schedule Shifts`,
+    'Shift Events': $localize`:@@perm.group_shift_events:Shift Events`,
+    'Crews': $localize`:@@perm.group_crews:Crews`,
+    'Locations': $localize`:@@perm.group_locations:Locations`,
+    'Areas': $localize`:@@perm.group_areas:Areas`,
+    'Tasks': $localize`:@@perm.group_tasks:Tasks`,
+    'Roles': $localize`:@@perm.group_roles:Roles`,
+    'Permissions': $localize`:@@perm.group_permissions:Permissions`,
+    'Company Users': $localize`:@@perm.group_company_users:Company Users`,
+    'Time Off': $localize`:@@perm.group_time_off:Time Off`,
+    'PTO': $localize`:@@perm.group_pto:PTO`,
+    'Replacement Requests': $localize`:@@perm.group_replacement_requests:Replacement Requests`,
+    'Shift Offers': $localize`:@@perm.group_shift_offers:Shift Offers`,
+    'Shift Summaries': $localize`:@@perm.group_shift_summaries:Shift Summaries`,
+    'Company Settings': $localize`:@@perm.group_company_settings:Company Settings`,
+    'Audit History': $localize`:@@perm.group_audit_history:Audit History`,
+    'Kiosk': $localize`:@@perm.group_kiosk:Kiosk`,
+    'Bulletins': $localize`:@@perm.group_bulletins:Bulletins`,
+    'Daily Reports': $localize`:@@perm.group_daily_reports:Daily Reports`,
+    'Documents': $localize`:@@perm.group_documents:Documents`,
+    'Credentials': $localize`:@@perm.group_credentials:Credentials`,
+    'Safety': $localize`:@@perm.group_safety:Safety`,
+  };
+
+  getGroupLabel(group: string): string {
+    return this.groupLabels[group] ?? group;
+  }
+
   getPermissionLabel(key: string): string {
     const action = key.split('.').pop() ?? key;
-    return action.charAt(0).toUpperCase() + action.slice(1);
+    return this.actionLabels[action] ?? action.charAt(0).toUpperCase() + action.slice(1);
   }
 
   /** Semantic icon class for a permission action */

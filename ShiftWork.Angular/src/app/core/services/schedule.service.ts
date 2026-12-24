@@ -1,3 +1,4 @@
+import { namesProblem } from 'src/app/shared/server-problem';
 import { Injectable } from '@angular/core';
 import { Schedule } from '../models/schedule.model';
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
@@ -147,7 +148,7 @@ export class ScheduleService {
     }
     console.error(errorMessage);
     // A refusal with a reason the screen can say keeps it.
-    if (error.error?.code || error.error?.errors?.length || error.error?.warnings?.length) return throwError(() => error);
+    if (namesProblem(error) || error.error?.code || error.error?.errors?.length || error.error?.warnings?.length) return throwError(() => error);
     return throwError(() => new Error(errorMessage));
   }
 }

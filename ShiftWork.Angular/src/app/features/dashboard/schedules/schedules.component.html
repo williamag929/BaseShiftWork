@@ -35,7 +35,7 @@
                                     <td>{{ getAreaName(schedule.areaId) }}</td>
                                     <td>{{ schedule.startTime | date:'short' }}</td>
                                     <td>{{ schedule.endTime | date:'short' }}</td>
-                                    <td>{{ schedule.status }}</td>
+                                    <td>{{ schedule.status | statusLabel }}</td>
                                     <td>
                                         <button mat-icon-button (click)="openScheduleDialog(schedule)">
                                             <mat-icon>edit</mat-icon>

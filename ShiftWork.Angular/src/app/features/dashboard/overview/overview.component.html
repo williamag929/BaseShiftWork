@@ -57,8 +57,8 @@
     <section *ngIf="outlook" aria-labelledby="overview-overtime">
       <h2 id="overview-overtime" i18n="@@overview.overtime">Overtime this week</h2>
       <p class="note">
-        <ng-container *ngIf="outlook.weeklyLimitHours" i18n="@@overview.weekly_limit">After {{ outlook.weeklyLimitHours }} h a week.</ng-container>
-        <ng-container *ngIf="outlook.dailyLimitHours" i18n="@@overview.daily_limit"> After {{ outlook.dailyLimitHours }} h a day.</ng-container>
+        <ng-container *ngIf="outlook.weeklyLimitHours" i18n="@@overview.weekly_limit">After {{ outlook.weeklyLimitHours | number:'1.0-2' }} h a week.</ng-container>
+        <ng-container *ngIf="outlook.dailyLimitHours" i18n="@@overview.daily_limit"> After {{ outlook.dailyLimitHours | number:'1.0-2' }} h a day.</ng-container>
         <ng-container *ngIf="!outlook.weeklyLimitHours && !outlook.dailyLimitHours" i18n="@@overview.no_limit">No limit is set in Settings, so nothing counts as overtime.</ng-container>
         <ng-container *ngIf="!outlook.people.length && (outlook.weeklyLimitHours || outlook.dailyLimitHours)" i18n="@@overview.no_overtime"> With the shifts planned, nobody goes over.</ng-container>
       </p>
@@ -76,10 +76,10 @@
           <tbody>
             <tr *ngFor="let p of outlook.people">
               <th scope="row">{{ p.name }}</th>
-              <td>{{ p.workedHours | number:'1.0-1' }} h</td>
-              <td>{{ p.plannedHours | number:'1.0-1' }} h</td>
-              <td>{{ p.overtimeHours | number:'1.0-1' }} h</td>
-              <td><strong>{{ p.expectedOvertimeHours | number:'1.0-1' }} h</strong></td>
+              <td>{{ p.workedHours | number:'1.0-2' }} h</td>
+              <td>{{ p.plannedHours | number:'1.0-2' }} h</td>
+              <td>{{ p.overtimeHours | number:'1.0-2' }} h</td>
+              <td><strong>{{ p.expectedOvertimeHours | number:'1.0-2' }} h</strong></td>
             </tr>
           </tbody>
         </table>

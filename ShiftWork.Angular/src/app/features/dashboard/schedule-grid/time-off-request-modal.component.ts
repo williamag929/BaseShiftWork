@@ -61,12 +61,12 @@ export class TimeOffRequestModalComponent implements OnInit {
 
   onSubmit(): void {
     if (!this.personId) {
-      this.errorMessage = 'Person is required';
+      this.errorMessage = $localize`:@@schedule_grid.pick_person:Choose a person first.`;
       return;
     }
 
     if (!this.startDate || !this.endDate) {
-      this.errorMessage = 'Start and end dates are required';
+      this.errorMessage = $localize`:@@time_off.dates_required:Choose the first and last day.`;
       return;
     }
 
@@ -74,7 +74,7 @@ export class TimeOffRequestModalComponent implements OnInit {
     const end = new Date(this.endDate);
 
     if (end < start) {
-      this.errorMessage = 'End date must be after start date';
+      this.errorMessage = $localize`:@@time_off.dates_order:The last day must be on or after the first.`;
       return;
     }
 

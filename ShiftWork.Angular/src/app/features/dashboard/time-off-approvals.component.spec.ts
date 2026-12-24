@@ -1,3 +1,4 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideMockStore } from '@ngrx/store/testing';
@@ -41,7 +42,7 @@ describe('TimeOffApprovalsComponent', () => {
 
   it('offers undo on approved requests only, and asks first', () => {
     expect(buttons().length).toBe(1);
-    const ask = spyOn(window, 'confirm').and.returnValue(false);
+    const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(false));
 
     buttons()[0].click();
 
@@ -50,7 +51,7 @@ describe('TimeOffApprovalsComponent', () => {
   });
 
   it('undoes with the note as the reason, and says whose the shift is now', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
     requests.undoTimeOffRequest.and.returnValue(of({ timeOffRequestId: 1, status: 'Cancelled', givenAway: [{ start: '2027-01-11T07:00:00Z', personName: 'Bea Rojas' }] }));
     component.noteText[1] = 'Came to work';
 
@@ -84,34 +85,34 @@ describe('TimeOffApprovalsComponent', () => {
 
   it('warns in other words once the days are over, and says so to the server', () => {
     show([past]);
-    const ask = spyOn(window, 'confirm').and.returnValue(true);
+    const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
     requests.undoTimeOffRequest.and.returnValue(cancelled);
 
     buttons()[0].click();
 
-    expect(ask.calls.mostRecent().args[0]).toContain('Those days are over');
+    expect(ask.calls.mostRecent().args[0].message).toContain('Those days are over');
     expect(requests.undoTimeOffRequest).toHaveBeenCalledWith('c1', 1, undefined, true);
   });
 
   it('asks again when the server says the days are over', () => {
-    const ask = spyOn(window, 'confirm').and.returnValue(true);
+    const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
     requests.undoTimeOffRequest.and.returnValues(throwError(() => ({ status: 409, error: { code: 'days_over' } })), cancelled);
 
     buttons()[0].click();
 
     expect(ask.calls.count()).toBe(2);
-    expect(ask.calls.mostRecent().args[0]).toContain('Those days are over');
+    expect(ask.calls.mostRecent().args[0].message).toContain('Those days are over');
     expect(requests.undoTimeOffRequest.calls.mostRecent().args[3]).toBeTrue();
   });
 
   it('says that it could not be undone and reads the list again', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
     requests.undoTimeOffRequest.and.returnValue(throwError(() => new Error('409')));
     requests.getTimeOffRequests.calls.reset();
 
     buttons()[0].click();
 
-    expect(said.calls.mostRecent().args[0]).toContain('Failed to undo');
+    expect(said.calls.mostRecent().args[0]).toContain('wasn\'t undone');
     expect(requests.getTimeOffRequests).toHaveBeenCalled();
   });
 });

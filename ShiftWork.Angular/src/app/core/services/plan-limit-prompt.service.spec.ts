@@ -25,11 +25,11 @@ describe('PlanLimitPromptService', () => {
     service = TestBed.inject(PlanLimitPromptService);
   });
 
-  it('shows the server message and reports the error as handled', () => {
+  it('says how many the plan allows and reports the error as handled', () => {
     const handled = service.handle(new PlanLimitError('Your Free plan allows 5 active employees.', 'Free', 5, 5));
 
     expect(handled).toBeTrue();
-    expect(toastr.warning.calls.mostRecent().args[0]).toContain('5 active employees');
+    expect(toastr.warning.calls.mostRecent().args[0]).toContain('allows 5 active employees');
   });
 
   it('tapping the prompt opens Plan & Billing', () => {

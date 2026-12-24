@@ -1,3 +1,4 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -223,14 +224,14 @@ describe('PeopleComponent (Loqzen design system)', () => {
     });
 
     it('asks about a shared phone, naming who has it, and adds anyway when accepted', async () => {
-      const ask = spyOn(window, 'confirm').and.returnValue(true);
+      const ask = spyOn(ConfirmService.prototype, 'ask').and.returnValue(of(true));
       const create = await add('phone');
-      expect(ask).toHaveBeenCalledWith('Rosa already has that phone. Add this person anyway?');
+      expect(ask).toHaveBeenCalledWith(jasmine.objectContaining({ message: 'Rosa already has that phone. Add this person anyway?' }));
       expect(create.calls.mostRecent().args[2]).toBeTrue();
     });
 
     it('adds nothing when the question is refused', async () => {
-      spyOn(window, 'confirm').and.returnValue(false);
+      spyOn(ConfirmService.prototype, 'ask').and.returnValue(of(false));
       const create = await add('phone');
       expect(create).toHaveBeenCalledTimes(1);
     });

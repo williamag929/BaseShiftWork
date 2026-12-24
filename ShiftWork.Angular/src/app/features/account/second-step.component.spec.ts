@@ -1,3 +1,6 @@
+import { Observable } from 'rxjs';
+import { of } from 'rxjs';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -69,8 +72,10 @@ describe('SecondStepComponent', () => {
 
   it('asks before leaving without saving the codes', async () => {
     await reachCodes();
-    const ask = spyOn(window, 'confirm').and.returnValue(false);
-    expect(fixture.componentInstance.canLeave()).toBeFalse();
+    const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(false));
+    let left: boolean | undefined;
+    (fixture.componentInstance.canLeave() as Observable<boolean>).subscribe((answer) => (left = answer));
+    expect(left).toBeFalse();
     const closing = new Event('beforeunload', { cancelable: true });
     fixture.componentInstance.beforeUnload(closing);
     expect(closing.defaultPrevented).toBeTrue();

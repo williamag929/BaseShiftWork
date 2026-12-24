@@ -1,3 +1,4 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { DayCorrectionComponent } from './day-correction.component';
@@ -228,10 +229,10 @@ describe('DayCorrectionComponent', () => {
   it('asks before Esc throws the changes away', async () => {
     await open();
     await type('end', '15:30');
-    const confirm = spyOn(window, 'confirm').and.returnValue(false);
+    const confirm = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(false));
     c.close(new Event('cancel'));
     expect(closed).toEqual([]);
-    confirm.and.returnValue(true);
+    confirm.and.returnValue(of(true));
     c.close(new Event('cancel'));
     expect(closed).toEqual([false]);
   });

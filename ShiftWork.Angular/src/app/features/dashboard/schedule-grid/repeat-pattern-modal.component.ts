@@ -1,5 +1,5 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, Output, EventEmitter, inject, LOCALE_ID } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 export interface RepeatPattern {
@@ -28,6 +28,7 @@ export interface RepeatPatternRequest {
   styleUrl: './repeat-pattern-modal.component.css'
 })
 export class RepeatPatternModalComponent {
+  private readonly locale = inject(LOCALE_ID);
   @Input() personId: number | null = null;
   @Input() personName: string = '';
   @Input() baseDate: Date = new Date();
@@ -46,7 +47,8 @@ export class RepeatPatternModalComponent {
   occurrences: number = 4;
   errorMessage: string = '';
 
-  dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  // 7 January 2024 was a Sunday.
+  readonly dayNames = Array.from({ length: 7 }, (_, i) => formatDate(new Date(2024, 0, 7 + i), 'EEE', this.locale));
 
   ngOnInit(): void {
     // Default to 4 weeks from base date
@@ -80,7 +82,7 @@ export class RepeatPatternModalComponent {
     this.errorMessage = '';
 
     if (!this.personId) {
-      this.errorMessage = 'Person ID is required.';
+      this.errorMessage = $localize`:@@schedule_grid.pick_person:Choose a person first.`;
       return;
     }
 
@@ -88,18 +90,18 @@ export class RepeatPatternModalComponent {
     if (this.patternType === 'weekly' || this.patternType === 'biweekly') {
       const hasSelectedDays = this.selectedDaysOfWeek.some(day => day);
       if (!hasSelectedDays) {
-        this.errorMessage = 'Please select at least one day of the week.';
+        this.errorMessage = $localize`:@@schedule_grid.pick_day:Choose at least one day.`;
         return;
       }
     }
 
     if (this.endType === 'date' && !this.endDate) {
-      this.errorMessage = 'Please specify an end date.';
+      this.errorMessage = $localize`:@@repeat.end_required:Choose the end date.`;
       return;
     }
 
     if (this.endType === 'occurrences' && this.occurrences < 1) {
-      this.errorMessage = 'Occurrences must be at least 1.';
+      this.errorMessage = $localize`:@@repeat.count_min:Repeat at least once.`;
       return;
     }
 

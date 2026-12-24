@@ -1,3 +1,6 @@
+import { importProvidersFrom } from '@angular/core';
+import { ToastrModule, ToastrService } from 'ngx-toastr';
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
@@ -64,6 +67,7 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
       imports: [ScheduleGridComponent],
       providers: [
         provideNoopAnimations(),
+        importProvidersFrom(ToastrModule.forRoot()),
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
@@ -208,14 +212,14 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
   it('says why a fixed seat was not removed', async () => {
     await setup(grid());
     component.activeCompany = { companyId: 'co' };
-    spyOn(window, 'confirm').and.returnValue(true);
-    const alert = spyOn(window, 'alert');
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
+    const alert = spyOn(TestBed.inject(ToastrService), 'error');
     component.onDeleteSchedule(1);
     TestBed.inject(HttpTestingController)
       .expectOne(r => r.method === 'DELETE')
       .flush({ code: 'seat_must_be_filled' }, { status: 409, statusText: 'Conflict' });
 
-    expect(alert).toHaveBeenCalledWith('This seat must be filled. Give the shift to somebody else.');
+    expect(alert).toHaveBeenCalledWith('This seat must be filled. Give the shift to somebody else.', undefined, jasmine.anything());
   });
 
   const refused = (status: number, error: any) => throwError(() => new HttpErrorResponse({ status, error }));
@@ -230,25 +234,25 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
     await setup(grid());
     component.activeCompany = { companyId: 'co' };
     component.editingSchedule = { scheduleId: 1 } as any;
-    const alert = spyOn(window, 'alert');
+    const alert = spyOn(TestBed.inject(ToastrService), 'error');
     spyOn((component as any).scheduleService, 'updateSchedule').and.returnValue(refused(409, { code }));
 
     component.onSaveSchedule({} as any);
 
-    expect(alert).toHaveBeenCalledWith(text);
+    expect(alert).toHaveBeenCalledWith(text, undefined, jasmine.anything());
   }));
 
   it('says the reason the server gives for not voiding or deleting', async () => {
     await setup(grid());
     component.activeCompany = { companyId: 'co' };
-    spyOn(window, 'confirm').and.returnValue(true);
-    const alert = spyOn(window, 'alert');
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
+    const alert = spyOn(TestBed.inject(ToastrService), 'error');
     component.onDeleteSchedule(1);
     TestBed.inject(HttpTestingController)
       .expectOne(r => r.method === 'DELETE')
-      .flush({ errors: ['Requires at least 8 hours between shifts'], warnings: [] }, { status: 400, statusText: 'Bad Request' });
+      .flush({ errors: ['Requires at least 8 hours between shifts'], warnings: [] }, { status: 400, statusText: 'Bad Request', headers: { 'X-Problem-Codes': 'min_rest:8' } });
 
-    expect(alert).toHaveBeenCalledWith('Requires at least 8 hours between shifts');
+    expect(alert).toHaveBeenCalledWith('There must be at least 8 hours between shifts.', undefined, jasmine.anything());
   });
 
   it('says which shifts were not published and why', async () => {
@@ -260,13 +264,13 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
     spyOn(service, 'getSchedules').and.returnValue(of([1, 2].map(scheduleId => ({ scheduleId, status: 'unpublished', startDate: day }))));
     spyOn(service, 'updateSchedule').and.callFake((_: string, id: number) => id === 1 ? of({}) : refused(409, { code: 'seat_must_be_filled' }));
     spyOn(component, 'loadScheduleData');
-    spyOn(window, 'confirm').and.returnValue(true);
-    const alert = spyOn(window, 'alert');
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
+    const alert = spyOn(TestBed.inject(ToastrService), 'error');
 
     component.onPublishAllShifts();
     await new Promise(resolve => setTimeout(resolve));
 
-    expect(alert).toHaveBeenCalledWith(jasmine.stringContaining('This seat must be filled. Give the shift to somebody else.'));
-    expect(alert).toHaveBeenCalledWith(jasmine.stringContaining('1 shift(s) were not published'));
+    expect(alert).toHaveBeenCalledWith(jasmine.stringContaining('This seat must be filled. Give the shift to somebody else.'), undefined, jasmine.anything());
+    expect(alert).toHaveBeenCalledWith(jasmine.stringContaining('1 shift(s) were not published'), undefined, jasmine.anything());
   });
 });

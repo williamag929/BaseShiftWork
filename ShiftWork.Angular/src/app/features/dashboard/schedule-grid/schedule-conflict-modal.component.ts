@@ -1,5 +1,5 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, Output, EventEmitter, inject, LOCALE_ID } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
 
 /** A single scheduling-rule infraction detected for the proposed shift. */
 export interface ConflictViolation {
@@ -48,6 +48,7 @@ export interface ScheduleConflictInfo {
   styleUrls: ['./schedule-conflict-modal.component.css']
 })
 export class ScheduleConflictModalComponent {
+  private readonly locale = inject(LOCALE_ID);
   @Input() info!: ScheduleConflictInfo;
   @Output() dismiss = new EventEmitter<void>();
 
@@ -71,18 +72,8 @@ export class ScheduleConflictModalComponent {
     return this.info.violations.filter(v => v.severity === 'warning').length;
   }
 
-  /**
-   * Format a Date as "13 Mar 07:00 UTC".
-   * Always uses UTC getters — never toLocaleString() — to avoid timezone shifts.
-   * See: /memories/repo/utc-date-rules.md — Rule 6.
-   */
+  /** The times are UTC instants; formatting in any other zone would move them. */
   fmtUTC(d: Date): string {
-    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const dy = String(d.getUTCDate()).padStart(2, '0');
-    const mo = MONTHS[d.getUTCMonth()];
-    const hh = String(d.getUTCHours()).padStart(2, '0');
-    const mm = String(d.getUTCMinutes()).padStart(2, '0');
-    return `${dy} ${mo} ${hh}:${mm} UTC`;
+    return `${formatDate(d, 'MMM d, h:mm a', this.locale, 'UTC')} UTC`;
   }
 }

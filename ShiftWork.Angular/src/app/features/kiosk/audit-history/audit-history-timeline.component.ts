@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, inject, LOCALE_ID } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +8,8 @@ import {
   AuditActionType,
   AuditEntityType
 } from 'src/app/core/models/audit-history.model';
+import { formatDate } from '@angular/common';
+import { auditActionLabel, auditEntityLabel } from './audit-labels';
 
 /**
  * Audit History Timeline Component
@@ -21,7 +23,7 @@ import {
     <div class="audit-timeline">
       <div *ngIf="items.length === 0" class="no-data">
         <mat-icon>history</mat-icon>
-        <p>No audit history available</p>
+        <p i18n="@@audit_history_timeline.no_audit_history_available">No audit history available</p>
       </div>
 
       <div *ngFor="let item of items; let last = last" class="timeline-item" [class.last]="last">
@@ -34,7 +36,7 @@ import {
             <span class="action-type" [ngClass]="getActionClass(item.actionType)">
               {{ formatActionType(item.actionType) }}
             </span>
-            <span class="entity-name">{{ item.entityName }}</span>
+            <span class="entity-name">{{ entityLabel(item.entityName) }}</span>
             <span class="timestamp" [matTooltip]="getFullTimestamp(item.actionDate)">
               {{ formatDate(item.actionDate) }}
             </span>
@@ -49,10 +51,10 @@ import {
             <div class="field-name">{{ item.fieldName }}</div>
             <div class="field-values">
               <div class="old-value" *ngIf="item.oldValue">
-                <strong>From:</strong> <code>{{ truncateValue(item.oldValue) }}</code>
+                <strong i18n="@@audit_history_timeline.from">From:</strong> <code>{{ truncateValue(item.oldValue) }}</code>
               </div>
               <div class="new-value" *ngIf="item.newValue">
-                <strong>To:</strong> <code>{{ truncateValue(item.newValue) }}</code>
+                <strong i18n="@@audit_history_timeline.to">To:</strong> <code>{{ truncateValue(item.newValue) }}</code>
               </div>
             </div>
           </div>
@@ -62,7 +64,7 @@ import {
           </div>
 
           <div *ngIf="item.metadata" class="metadata">
-            <small>Source: {{ parseMetadata(item.metadata)?.source || 'Unknown' }}</small>
+            <small i18n="@@audit.source">Source: {{ parseMetadata(item.metadata)?.source || unknownSource // i18n(ph="source") }}</small>
           </div>
         </div>
       </div>
@@ -308,6 +310,9 @@ import {
   `]
 })
 export class AuditHistoryTimelineComponent implements OnInit {
+  private readonly locale = inject(LOCALE_ID);
+  readonly unknownSource = $localize`:@@audit.unknown:Unknown`;
+  readonly entityLabel = auditEntityLabel;
   @Input() items: AuditHistoryDto[] = [];
 
   ngOnInit(): void {}
@@ -330,7 +335,7 @@ export class AuditHistoryTimelineComponent implements OnInit {
   }
 
   formatActionType(actionType: string): string {
-    return actionType.charAt(0).toUpperCase() + actionType.slice(1);
+    return auditActionLabel(actionType);
   }
 
   formatDate(date: Date | string): string {
@@ -342,25 +347,25 @@ export class AuditHistoryTimelineComponent implements OnInit {
     const diffDays = Math.floor(diffMs / 86400000);
 
     if (diffMins < 1) {
-      return 'Just now';
+      return $localize`:@@audit.just_now:Just now`;
     } else if (diffMins < 60) {
-      return `${diffMins}m ago`;
+      return $localize`:@@audit.minutes_ago:${diffMins}:count: min ago`;
     } else if (diffHours < 24) {
-      return `${diffHours}h ago`;
+      return $localize`:@@audit.hours_ago:${diffHours}:count: h ago`;
     } else if (diffDays < 7) {
-      return `${diffDays}d ago`;
+      return $localize`:@@audit.days_ago:${diffDays}:count: d ago`;
     } else {
-      return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return formatDate(d, 'short', this.locale);
     }
   }
 
   getFullTimestamp(date: Date | string): string {
     const d = new Date(date);
-    return d.toLocaleString();
+    return formatDate(d, 'medium', this.locale);
   }
 
   truncateValue(value: string | null | undefined): string {
-    if (!value) return '(empty)';
+    if (!value) return $localize`:@@audit.empty:(empty)`;
     const maxLength = 100;
     return value.length > maxLength ? value.substring(0, maxLength) + '...' : value;
   }

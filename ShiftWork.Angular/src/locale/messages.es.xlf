@@ -299,8 +299,8 @@
         <target state="translated">Datos eliminados. Tu espacio de trabajo está listo para datos reales.</target>
       </trans-unit>
       <trans-unit id="auth.onboarding.sandbox_removed_fail" datatype="html">
-        <source>Failed to delete sandbox data.</source>
-        <target state="translated">No se pudieron eliminar los datos de demostración.</target>
+        <source>The demo data wasn&apos;t removed. Try again.</source>
+        <target state="translated">No se quitaron los datos de ejemplo. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="auth.onboarding.free_plan" datatype="html">
         <source>Free Plan</source>
@@ -1399,8 +1399,8 @@
         <target state="translated">Requerido</target>
       </trans-unit>
       <trans-unit id="safety.acknowledged" datatype="html">
-        <source>Acknowledged</source>
-        <target state="translated">Reconocido</target>
+        <source>Confirmed.</source>
+        <target state="translated">Confirmado.</target>
       </trans-unit>
       <trans-unit id="daily_reports.page_title" datatype="html">
         <source>Daily Reports</source>
@@ -8177,16 +8177,16 @@ What would you like to do?</source>
         <target state="translated">No hay turnos sin publicar en este período.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.publish_done" datatype="html">
-        <source>Successfully published <x id="count" equiv-text="unpublishedSchedules.length"/> shift(s)!</source>
+        <source>Shifts published: <x id="count" equiv-text="unpublishedSchedules.length"/>.</source>
         <target state="translated">Turnos publicados: <x id="count" equiv-text="unpublishedSchedules.length"/>.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.publish_error" datatype="html">
-        <source>Failed to publish some schedules. Please try again.</source>
-        <target state="translated">No se pudieron publicar algunos turnos. Inténtalo de nuevo.</target>
+        <source>Some shifts weren&apos;t published. Try again.</source>
+        <target state="translated">No se publicaron algunos turnos. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.publish_load_error" datatype="html">
-        <source>Failed to load schedules. Please try again.</source>
-        <target state="translated">No se pudieron cargar los turnos. Inténtalo de nuevo.</target>
+        <source>The schedule couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudo cargar el horario. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.bulk_selected_count" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="selecte"/> selected</source>
@@ -8230,7 +8230,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="settings.question_needs_type" datatype="html">
         <source>Choose a question type.</source>
-        <target state="translated">Elija un tipo de pregunta.</target>
+        <target state="translated">Elige un tipo de pregunta.</target>
       </trans-unit>
       <trans-unit id="procore.reconnect" datatype="html">
         <source>Procore has to be connected again: enter the client secret and save.</source>
@@ -8293,12 +8293,12 @@ Opción C</target>
         <target><x id="count" equiv-text="refused.length"/> turno(s) no se publicaron:</target>
       </trans-unit>
       <trans-unit id="schedule_grid.delete_failed" datatype="html">
-        <source>Failed to delete schedule</source>
-        <target>No se pudo eliminar el turno.</target>
+        <source>The shift wasn&apos;t deleted. Try again.</source>
+        <target state="translated">No se eliminó el turno. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.sick_failed" datatype="html">
-        <source>Failed to report sick. Please try again.</source>
-        <target>No se pudo registrar la baja por enfermedad. Inténtelo de nuevo.</target>
+        <source>The sick leave wasn&apos;t recorded. Try again.</source>
+        <target state="translated">No se registró la enfermedad. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="refused_punches.break_start" datatype="html">
         <source>Break starts</source>
@@ -8314,7 +8314,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="kiosk.no_permission" datatype="html">
         <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</source>
-        <target>Esta cuenta no puede registrar las horas de otras personas. Pida a un administrador el permiso "Shift Events - Update", o marque desde su propia aplicación.</target>
+        <target>Esta cuenta no puede registrar las horas de otras personas. Pide a un administrador el permiso "Shift Events - Update" o marca desde tu propia app.</target>
       </trans-unit>
       <trans-unit id="nav.item.site_access" datatype="html">
         <source>Sites per person</source>
@@ -8461,8 +8461,8 @@ Opción C</target>
         <target state="translated">Tiempo libre aprobado para <x id="name" equiv-text="request.personName || request.personId"/>.</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.approve_failed" datatype="html">
-        <source>Failed to approve request.</source>
-        <target state="translated">No se pudo aprobar el pedido.</target>
+        <source>The request wasn&apos;t approved. Try again.</source>
+        <target state="translated">No se aprobó la solicitud. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.deny_no_notes" datatype="html">
         <source>Deny without notes?</source>
@@ -8473,8 +8473,8 @@ Opción C</target>
         <target state="translated">Tiempo libre rechazado para <x id="name" equiv-text="request.personName || request.personId"/>.</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.deny_failed" datatype="html">
-        <source>Failed to deny request.</source>
-        <target state="translated">No se pudo rechazar el pedido.</target>
+        <source>The request wasn&apos;t denied. Try again.</source>
+        <target state="translated">No se rechazó la solicitud. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.undo_confirm" datatype="html">
         <source>Undo the approval for <x id="name" equiv-text="name"/>? The hours go back to their balance and they are told. What is written in the notes is kept as the reason.</source>
@@ -8489,8 +8489,8 @@ Opción C</target>
         <target state="translated">Aprobación deshecha.</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.undo_failed" datatype="html">
-        <source>Failed to undo the approval.</source>
-        <target state="translated">No se pudo deshacer la aprobación.</target>
+        <source>The approval wasn&apos;t undone. Try again.</source>
+        <target state="translated">No se deshizo la aprobación. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="time_off_approvals.close" datatype="html">
         <source>Close</source>
@@ -8505,12 +8505,12 @@ Opción C</target>
         <target state="translated">Solo puedes pedir tiempo libre para ti. Quien aprueba el tiempo libre puede pedirlo por otros.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.time_off_failed" datatype="html">
-        <source>Failed to submit time off request. Please try again.</source>
-        <target state="translated">No se pudo enviar el pedido de tiempo libre. Intenta otra vez.</target>
+        <source>The request wasn&apos;t sent. Try again.</source>
+        <target state="translated">No se envió la solicitud. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.time_off_sent" datatype="html">
-        <source>Time off request submitted successfully</source>
-        <target state="translated">Pedido de tiempo libre enviado</target>
+        <source>Time off request sent.</source>
+        <target state="translated">Solicitud de tiempo libre enviada.</target>
       </trans-unit>
       <trans-unit id="replacement.asked" datatype="html">
         <source>Who was asked</source>
@@ -9131,6 +9131,2006 @@ Opción C</target>
       <trans-unit id="settings.break_example_shift_limit" datatype="html">
         <source>A shift of <x id="long" equiv-text="longHours"/> h counts <x id="longCounted" equiv-text="longCounted"/> h; one of <x id="middle" equiv-text="middle"/> counts <x id="middleCounted" equiv-text="middleCounted"/>; one of <x id="short" equiv-text="shortHours"/> h counts <x id="shortCounted" equiv-text="shortCounted"/> h.</source>
         <target state="translated">Un turno de <x id="long" equiv-text="longHours"/> h cuenta <x id="longCounted" equiv-text="longCounted"/> h; uno de <x id="middle" equiv-text="middle"/> cuenta <x id="middleCounted" equiv-text="middleCounted"/>; uno de <x id="short" equiv-text="shortHours"/> h cuenta <x id="shortCounted" equiv-text="shortCounted"/> h.</target>
+      </trans-unit>
+      <trans-unit id="tz.pacific_midway" datatype="html">
+        <source>Midway Island, Samoa</source>
+        <target state="translated">Islas Midway, Samoa</target>
+      </trans-unit>
+      <trans-unit id="tz.america_adak" datatype="html">
+        <source>Hawaii-Aleutian</source>
+        <target state="translated">Hawái y Aleutianas</target>
+      </trans-unit>
+      <trans-unit id="tz.pacific_marquesas" datatype="html">
+        <source>Marquesas Islands</source>
+        <target state="translated">Islas Marquesas</target>
+      </trans-unit>
+      <trans-unit id="tz.america_los_angeles" datatype="html">
+        <source>Pacific Time (US &amp; Canada)</source>
+        <target state="translated">Hora del Pacífico (EE. UU. y Canadá)</target>
+      </trans-unit>
+      <trans-unit id="tz.america_denver" datatype="html">
+        <source>Mountain Time (US &amp; Canada)</source>
+        <target state="translated">Hora de la Montaña (EE. UU. y Canadá)</target>
+      </trans-unit>
+      <trans-unit id="tz.america_chicago" datatype="html">
+        <source>Central Time (US &amp; Canada)</source>
+        <target state="translated">Hora del Centro (EE. UU. y Canadá)</target>
+      </trans-unit>
+      <trans-unit id="tz.america_new_york" datatype="html">
+        <source>Eastern Time (US &amp; Canada)</source>
+        <target state="translated">Hora del Este (EE. UU. y Canadá)</target>
+      </trans-unit>
+      <trans-unit id="tz.america_halifax" datatype="html">
+        <source>Atlantic Time (Canada)</source>
+        <target state="translated">Hora del Atlántico (Canadá)</target>
+      </trans-unit>
+      <trans-unit id="tz.america_st_johns" datatype="html">
+        <source>Newfoundland</source>
+        <target state="translated">Terranova</target>
+      </trans-unit>
+      <trans-unit id="tz.etc_greenwich" datatype="html">
+        <source>Greenwich Mean Time : Dublin, Lisbon, London</source>
+        <target state="translated">Hora de Greenwich: Dublín, Lisboa, Londres</target>
+      </trans-unit>
+      <trans-unit id="tz.europe_amsterdam" datatype="html">
+        <source>Amsterdam, Berlin, Rome, Stockholm, Vienna</source>
+        <target state="translated">Ámsterdam, Berlín, Roma, Estocolmo, Viena</target>
+      </trans-unit>
+      <trans-unit id="tz.europe_belgrade" datatype="html">
+        <source>Belgrade, Bratislava, Budapest, Prague</source>
+        <target state="translated">Belgrado, Bratislava, Budapest, Praga</target>
+      </trans-unit>
+      <trans-unit id="tz.europe_brussels" datatype="html">
+        <source>Brussels, Copenhagen, Madrid, Paris</source>
+        <target state="translated">Bruselas, Copenhague, Madrid, París</target>
+      </trans-unit>
+      <trans-unit id="tz.africa_algiers" datatype="html">
+        <source>West Central Africa</source>
+        <target state="translated">África centro-occidental</target>
+      </trans-unit>
+      <trans-unit id="tz.europe_bucharest" datatype="html">
+        <source>Bucharest</source>
+        <target state="translated">Bucarest</target>
+      </trans-unit>
+      <trans-unit id="tz.africa_cairo" datatype="html">
+        <source>Cairo</source>
+        <target state="translated">El Cairo</target>
+      </trans-unit>
+      <trans-unit id="tz.europe_moscow" datatype="html">
+        <source>Moscow, St. Petersburg</source>
+        <target state="translated">Moscú, San Petersburgo</target>
+      </trans-unit>
+      <trans-unit id="tz.asia_tehran" datatype="html">
+        <source>Tehran</source>
+        <target state="translated">Teherán</target>
+      </trans-unit>
+      <trans-unit id="tz.asia_dubai" datatype="html">
+        <source>Abu Dhabi, Muscat</source>
+        <target state="translated">Abu Dabi, Mascate</target>
+      </trans-unit>
+      <trans-unit id="tz.asia_tashkent" datatype="html">
+        <source>Tashkent</source>
+        <target state="translated">Taskent</target>
+      </trans-unit>
+      <trans-unit id="tz.asia_kolkata" datatype="html">
+        <source>Chennai, Kolkata, Mumbai, New Delhi</source>
+        <target state="translated">Chennai, Calcuta, Bombay, Nueva Delhi</target>
+      </trans-unit>
+      <trans-unit id="tz.asia_kathmandu" datatype="html">
+        <source>Kathmandu</source>
+        <target state="translated">Katmandú</target>
+      </trans-unit>
+      <trans-unit id="tz.asia_dhaka" datatype="html">
+        <source>Astana, Dhaka</source>
+        <target state="translated">Astaná, Daca</target>
+      </trans-unit>
+      <trans-unit id="tz.asia_bangkok" datatype="html">
+        <source>Bangkok, Hanoi, Jakarta</source>
+        <target state="translated">Bangkok, Hanói, Yakarta</target>
+      </trans-unit>
+      <trans-unit id="tz.asia_hong_kong" datatype="html">
+        <source>Beijing, Hong Kong</source>
+        <target state="translated">Pekín, Hong Kong</target>
+      </trans-unit>
+      <trans-unit id="tz.asia_tokyo" datatype="html">
+        <source>Osaka, Sapporo, Tokyo</source>
+        <target state="translated">Osaka, Sapporo, Tokio</target>
+      </trans-unit>
+      <trans-unit id="tz.australia_adelaide" datatype="html">
+        <source>Adelaide</source>
+        <target state="translated">Adelaida</target>
+      </trans-unit>
+      <trans-unit id="tz.australia_sydney" datatype="html">
+        <source>Canberra, Melbourne, Sydney</source>
+        <target state="translated">Canberra, Melbourne, Sídney</target>
+      </trans-unit>
+      <trans-unit id="tz.pacific_fiji" datatype="html">
+        <source>Fiji, Kamchatka, Marshall Is.</source>
+        <target state="translated">Fiyi, Kamchatka, Islas Marshall</target>
+      </trans-unit>
+      <trans-unit id="plan_limit.message" datatype="html">
+        <source>Your plan has no room for another employee. Tap to see plans.</source>
+        <target state="translated">Tu plan no tiene lugar para otro empleado. Toca para ver los planes.</target>
+      </trans-unit>
+      <trans-unit id="plan_limit.title" datatype="html">
+        <source>Employee limit reached</source>
+        <target state="translated">Límite de empleados</target>
+      </trans-unit>
+      <trans-unit id="account.codes.leave_yes" datatype="html">
+        <source>Leave without saving</source>
+        <target state="translated">Salir sin guardarlos</target>
+      </trans-unit>
+      <trans-unit id="account.codes.stay" datatype="html">
+        <source>Stay</source>
+        <target state="translated">Quedarme</target>
+      </trans-unit>
+      <trans-unit id="admin.company_saved" datatype="html">
+        <source>Company saved.</source>
+        <target state="translated">Empresa guardada.</target>
+      </trans-unit>
+      <trans-unit id="admin.company_created" datatype="html">
+        <source>Company created.</source>
+        <target state="translated">Empresa creada.</target>
+      </trans-unit>
+      <trans-unit id="admin.activate" datatype="html">
+        <source>Activate</source>
+        <target state="translated">Activar</target>
+      </trans-unit>
+      <trans-unit id="admin.deactivate" datatype="html">
+        <source>Deactivate</source>
+        <target state="translated">Desactivar</target>
+      </trans-unit>
+      <trans-unit id="admin.users_load_failed" datatype="html">
+        <source>The users couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar los usuarios. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="admin.user_status_saved" datatype="html">
+        <source>Access updated for <x id="email" equiv-text="user.email"/>.</source>
+        <target state="translated">Se actualizó el acceso de <x id="email" equiv-text="user.email"/>.</target>
+      </trans-unit>
+      <trans-unit id="admin.user_status_failed" datatype="html">
+        <source>The access wasn&apos;t changed. Try again.</source>
+        <target state="translated">No se cambió el acceso. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="invite.password_set" datatype="html">
+        <source>Password saved. You can sign in on the phone app.</source>
+        <target state="translated">Contraseña guardada. Ya puedes entrar en la app del teléfono.</target>
+      </trans-unit>
+      <trans-unit id="invite.password_failed" datatype="html">
+        <source>The password wasn&apos;t saved. The link may have expired: ask for a new one.</source>
+        <target state="translated">No se guardó la contraseña. Puede que el enlace haya vencido: pide uno nuevo.</target>
+      </trans-unit>
+      <trans-unit id="analytics.group_by" datatype="html">
+        <source>Group by</source>
+        <target state="translated">Agrupar por</target>
+      </trans-unit>
+      <trans-unit id="drilldown_table.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Cerrar</target>
+      </trans-unit>
+      <trans-unit id="areas.cost_code" datatype="html">
+        <source>Cost Code</source>
+        <target state="translated">Código de costo</target>
+      </trans-unit>
+      <trans-unit id="areas.none" datatype="html">
+        <source>None</source>
+        <target state="translated">Ninguno</target>
+      </trans-unit>
+      <trans-unit id="areas.hours_worked_in_this_area_are" datatype="html">
+        <source>Hours worked in this area are grouped under this cost code when syncing to Procore</source>
+        <target state="translated">Al sincronizar con Procore, las horas de esta área se agrupan en este código de costo</target>
+      </trans-unit>
+      <trans-unit id="areas.about_areas" datatype="html">
+        <source>About Areas</source>
+        <target state="translated">Sobre las áreas</target>
+      </trans-unit>
+      <trans-unit id="areas.tip" datatype="html">
+        <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Tip:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> Areas split a location into parts, such as departments, floors or zones.</source>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Consejo:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> las áreas dividen una obra en partes, como departamentos, pisos o zonas.</target>
+      </trans-unit>
+      <trans-unit id="areas.usage" datatype="html">
+        <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Use:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> Assign people and tasks to an area to keep track of them.</source>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Uso:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> asigna personas y tareas a un área para llevar el control.</target>
+      </trans-unit>
+      <trans-unit id="areas.saved" datatype="html">
+        <source>Area saved.</source>
+        <target state="translated">Área guardada.</target>
+      </trans-unit>
+      <trans-unit id="areas.save_failed" datatype="html">
+        <source>The area wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó el área. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="areas.created" datatype="html">
+        <source>Area created.</source>
+        <target state="translated">Área creada.</target>
+      </trans-unit>
+      <trans-unit id="areas.create_failed" datatype="html">
+        <source>The area wasn&apos;t created. Try again.</source>
+        <target state="translated">No se creó el área. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="billing.subscription_exists" datatype="html">
+        <source>You already have a plan. Use Manage billing to change it.</source>
+        <target state="translated">Ya tienes un plan. Usa Administrar facturación para cambiarlo.</target>
+      </trans-unit>
+      <trans-unit id="billing.no_customer" datatype="html">
+        <source>There is no billing account yet. Choose a plan first.</source>
+        <target state="translated">Todavía no hay cuenta de facturación. Elige un plan primero.</target>
+      </trans-unit>
+      <trans-unit id="bulletins.load_failed" datatype="html">
+        <source>The bulletins couldn&apos;t be loaded. Check your connection and try again.</source>
+        <target state="translated">No se pudieron cargar los boletines. Revisa tu conexión e intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="bulletins.published" datatype="html">
+        <source>Bulletin published.</source>
+        <target state="translated">Boletín publicado.</target>
+      </trans-unit>
+      <trans-unit id="bulletins.create_failed" datatype="html">
+        <source>The bulletin wasn&apos;t published. Try again.</source>
+        <target state="translated">No se publicó el boletín. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="bulletins.archived" datatype="html">
+        <source>Bulletin archived.</source>
+        <target state="translated">Boletín archivado.</target>
+      </trans-unit>
+      <trans-unit id="bulletins.archive_failed" datatype="html">
+        <source>The bulletin wasn&apos;t archived. Try again.</source>
+        <target state="translated">No se archivó el boletín. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="common.all_locations" datatype="html">
+        <source>All locations</source>
+        <target state="translated">Todas las ubicaciones</target>
+      </trans-unit>
+      <trans-unit id="common.location_number" datatype="html">
+        <source>Location <x id="id" equiv-text="locationId"/></source>
+        <target state="translated">Ubicación <x id="id" equiv-text="locationId"/></target>
+      </trans-unit>
+      <trans-unit id="clock_shift.captured_photo" datatype="html">
+        <source>Captured photo</source>
+        <target state="translated">Foto tomada</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.camera_failed" datatype="html">
+        <source>The camera couldn&apos;t be started. Allow the camera and reload the page.</source>
+        <target state="translated">No se pudo abrir la cámara. Permite la cámara y vuelve a cargar la página.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.pick_person" datatype="html">
+        <source>Choose an employee first.</source>
+        <target state="translated">Primero elige un empleado.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.no_photo" datatype="html">
+        <source>Take the photo first.</source>
+        <target state="translated">Primero toma la foto.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.time_saved" datatype="html">
+        <source>Time recorded.</source>
+        <target state="translated">Hora registrada.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.photo_failed" datatype="html">
+        <source>The photo wasn&apos;t uploaded. Try again.</source>
+        <target state="translated">No se subió la foto. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.location_failed" datatype="html">
+        <source>Your location couldn&apos;t be read. Allow location in the browser and try again.</source>
+        <target state="translated">No se pudo leer tu ubicación. Permite la ubicación en el navegador e intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.no_location_support" datatype="html">
+        <source>This browser can&apos;t give the location.</source>
+        <target state="translated">Este navegador no puede dar la ubicación.</target>
+      </trans-unit>
+      <trans-unit id="settings.delete_question_yes" datatype="html">
+        <source>Delete question</source>
+        <target state="translated">Eliminar pregunta</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.cost_code_management" datatype="html">
+        <source>Cost Code Management</source>
+        <target state="translated">Códigos de costo</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.define_cost_codes_used_for_procore" datatype="html">
+        <source>Define cost codes used for Procore daily log manpower reporting</source>
+        <target state="translated">Define los códigos de costo para el reporte de personal del registro diario de Procore</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.cost_codes" datatype="html">
+        <source>Cost Codes</source>
+        <target state="translated">Códigos de costo</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.loading_cost_codes" datatype="html">
+        <source>Loading cost codes...</source>
+        <target state="translated">Cargando códigos de costo…</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.error_loading_cost_codes_please_try" datatype="html">
+        <source>Error loading cost codes. Please try again.</source>
+        <target state="translated">No se pudieron cargar los códigos de costo. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.no_cost_codes_found" datatype="html">
+        <source>No cost codes found</source>
+        <target state="translated">No hay códigos de costo</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.create_your_first_cost_code_to" datatype="html">
+        <source>Create your first cost code to get started</source>
+        <target state="translated">Crea tu primer código de costo para empezar</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.edit_title" datatype="html">
+        <source>Edit cost code</source>
+        <target state="translated">Editar código de costo</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.new_title" datatype="html">
+        <source>New cost code</source>
+        <target state="translated">Nuevo código de costo</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.cost_code_information" datatype="html">
+        <source>Cost Code Information</source>
+        <target state="translated">Datos del código de costo</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.code" datatype="html">
+        <source>Code</source>
+        <target state="translated">Código</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.code_is_required" datatype="html">
+        <source>Code is required</source>
+        <target state="translated">Falta el código</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.name" datatype="html">
+        <source>Name</source>
+        <target state="translated">Nombre</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.e_g_site_supervision_concrete_labor" datatype="html">
+        <source>e.g., Site Supervision, Concrete Labor</source>
+        <target state="translated">Ej.: supervisión de obra, mano de obra de concreto</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.name_is_required" datatype="html">
+        <source>Name is required</source>
+        <target state="translated">Falta el nombre</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.description" datatype="html">
+        <source>Description</source>
+        <target state="translated">Descripción</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.optional_description" datatype="html">
+        <source>Optional description</source>
+        <target state="translated">Descripción (opcional)</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.location_scope" datatype="html">
+        <source>Location Scope</source>
+        <target state="translated">Obras donde aplica</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.all_locations_company_wide" datatype="html">
+        <source>All locations (company-wide)</source>
+        <target state="translated">Todas las obras (toda la empresa)</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.leave_blank_to_make_this_cost" datatype="html">
+        <source>Leave blank to make this cost code available to every location</source>
+        <target state="translated">Déjalo en blanco para usar este código en todas las obras</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.procore_cost_code_id" datatype="html">
+        <source>Procore Cost Code ID</source>
+        <target state="translated">ID del código de costo en Procore</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.set_automatically_when_synced_with_procore" datatype="html">
+        <source>Set automatically when synced with Procore</source>
+        <target state="translated">Se llena solo al sincronizar con Procore</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.maps_this_cost_code_to_its" datatype="html">
+        <source>Maps this cost code to its Procore equivalent for daily log push</source>
+        <target state="translated">Relaciona este código con el de Procore para enviar el registro diario</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.status" datatype="html">
+        <source>Status</source>
+        <target state="translated">Estado</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.set_to_inactive_to_hide_this" datatype="html">
+        <source>Set to Inactive to hide this cost code from reporting</source>
+        <target state="translated">Ponlo inactivo para que no salga en los reportes</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.about_cost_codes" datatype="html">
+        <source>About Cost Codes</source>
+        <target state="translated">Sobre los códigos de costo</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.tip" datatype="html">
+        <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Tip:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> Cost codes group labor hours for the budget. They match the cost codes in your Procore project&apos;s WBS.</source>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Consejo:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> los códigos de costo agrupan las horas de trabajo para el presupuesto. Coinciden con los códigos de la WBS de tu proyecto en Procore.</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.procore_note" datatype="html">
+        <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Procore:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> When a daily report is submitted, labor hours go to Procore grouped by these cost codes.</source>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Procore:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> al enviar un reporte diario, las horas llegan a Procore agrupadas por estos códigos.</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Cancelar</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.update" datatype="html">
+        <source>Update cost code</source>
+        <target state="translated">Guardar código de costo</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.create" datatype="html">
+        <source>Create cost code</source>
+        <target state="translated">Crear código de costo</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.saved" datatype="html">
+        <source>Cost code saved.</source>
+        <target state="translated">Código de costo guardado.</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.save_failed" datatype="html">
+        <source>The cost code wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó el código de costo. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.created" datatype="html">
+        <source>Cost code created.</source>
+        <target state="translated">Código de costo creado.</target>
+      </trans-unit>
+      <trans-unit id="cost_codes.create_failed" datatype="html">
+        <source>The cost code wasn&apos;t created. Try again.</source>
+        <target state="translated">No se creó el código de costo. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="crews.first_hint" datatype="html">
+        <source>Click <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>+<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> to create your first crew</source>
+        <target state="translated">Haz clic en <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>+<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> para crear tu primera cuadrilla</target>
+      </trans-unit>
+      <trans-unit id="crews.select_one" datatype="html">
+        <source>Select a crew</source>
+        <target state="translated">Elige una cuadrilla</target>
+      </trans-unit>
+      <trans-unit id="crews.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Cerrar</target>
+      </trans-unit>
+      <trans-unit id="crews.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Cancelar</target>
+      </trans-unit>
+      <trans-unit id="crews.new" datatype="html">
+        <source>New crew</source>
+        <target state="translated">Nueva cuadrilla</target>
+      </trans-unit>
+      <trans-unit id="crews.load_failed" datatype="html">
+        <source>The crews couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar las cuadrillas. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="crews.members_failed" datatype="html">
+        <source>The crew members couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar los miembros. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="crews.create_failed" datatype="html">
+        <source>The crew wasn&apos;t created. Try again.</source>
+        <target state="translated">No se creó la cuadrilla. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="crews.save_failed" datatype="html">
+        <source>The crew wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó la cuadrilla. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="crews.delete_confirm" datatype="html">
+        <source>Delete the crew &quot;<x id="name" equiv-text="crew.name"/>&quot;? This can&apos;t be undone.</source>
+        <target state="translated">¿Eliminar la cuadrilla "<x id="name" equiv-text="crew.name"/>"? No se puede deshacer.</target>
+      </trans-unit>
+      <trans-unit id="crews.delete_yes" datatype="html">
+        <source>Delete crew</source>
+        <target state="translated">Eliminar cuadrilla</target>
+      </trans-unit>
+      <trans-unit id="crews.delete_failed" datatype="html">
+        <source>The crew wasn&apos;t deleted. Try again.</source>
+        <target state="translated">No se eliminó la cuadrilla. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="crews.add_failed" datatype="html">
+        <source>The person wasn&apos;t added. Try again.</source>
+        <target state="translated">No se agregó la persona. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="crews.remove_failed" datatype="html">
+        <source>The person wasn&apos;t removed. Try again.</source>
+        <target state="translated">No se quitó la persona. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="common.locations_load_failed" datatype="html">
+        <source>The locations couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar las ubicaciones. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="reports.load_failed" datatype="html">
+        <source>The report couldn&apos;t be loaded. Check your connection and try again.</source>
+        <target state="translated">No se pudo cargar el reporte. Revisa tu conexión e intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="reports.draft_saved" datatype="html">
+        <source>Draft saved.</source>
+        <target state="translated">Borrador guardado.</target>
+      </trans-unit>
+      <trans-unit id="reports.save_failed" datatype="html">
+        <source>The report wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó el reporte. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="reports.submitted" datatype="html">
+        <source>Report sent.</source>
+        <target state="translated">Reporte enviado.</target>
+      </trans-unit>
+      <trans-unit id="reports.submit_failed" datatype="html">
+        <source>The report wasn&apos;t sent. Try again.</source>
+        <target state="translated">No se envió el reporte. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="reports.approved" datatype="html">
+        <source>Report approved.</source>
+        <target state="translated">Reporte aprobado.</target>
+      </trans-unit>
+      <trans-unit id="reports.approve_failed" datatype="html">
+        <source>The report wasn&apos;t approved. Try again.</source>
+        <target state="translated">No se aprobó el reporte. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="reports.no_data" datatype="html">
+        <source>No data</source>
+        <target state="translated">Sin datos</target>
+      </trans-unit>
+      <trans-unit id="documents.load_failed" datatype="html">
+        <source>The documents couldn&apos;t be loaded. Check your connection and try again.</source>
+        <target state="translated">No se pudieron cargar los documentos. Revisa tu conexión e intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="documents.required" datatype="html">
+        <source>Fill in the required fields and choose a file.</source>
+        <target state="translated">Completa los campos obligatorios y elige un archivo.</target>
+      </trans-unit>
+      <trans-unit id="documents.uploaded" datatype="html">
+        <source>Document uploaded.</source>
+        <target state="translated">Documento subido.</target>
+      </trans-unit>
+      <trans-unit id="documents.upload_failed" datatype="html">
+        <source>The file wasn&apos;t uploaded. Try again.</source>
+        <target state="translated">No se subió el archivo. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="documents.open_failed" datatype="html">
+        <source>The document couldn&apos;t be opened. Try again.</source>
+        <target state="translated">No se pudo abrir el documento. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="documents.archived" datatype="html">
+        <source>Document archived.</source>
+        <target state="translated">Documento archivado.</target>
+      </trans-unit>
+      <trans-unit id="documents.archive_failed" datatype="html">
+        <source>The document wasn&apos;t archived. Try again.</source>
+        <target state="translated">No se archivó el documento. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="locations.marker_position" datatype="html">
+        <source>Lat: <x id="LAT" equiv-text="{{ locationForm.get(&apos;latitude&apos;)?.value | number:&apos;1.4-4&apos; // i18n(ph=&quot;lat&quot;) }}"/>, Long: <x id="LONG" equiv-text="{{ locationForm.get(&apos;longitude&apos;)?.value | number:&apos;1.4-4&apos; // i18n(ph=&quot;long&quot;) }}"/></source>
+        <target state="translated">Lat.: <x id="LAT" equiv-text="{{ locationForm.get(&apos;latitude&apos;)?.value | number:&apos;1.4-4&apos; // i18n(ph=&quot;lat&quot;) }}"/>, long.: <x id="LONG" equiv-text="{{ locationForm.get(&apos;longitude&apos;)?.value | number:&apos;1.4-4&apos; // i18n(ph=&quot;long&quot;) }}"/></target>
+      </trans-unit>
+      <trans-unit id="locations.radius_meters" datatype="html">
+        <source><x id="METERS" equiv-text="{{ locationForm.get(&apos;ratioMax&apos;)?.value // i18n(ph=&quot;meters&quot;) }}"/> meters</source>
+        <target state="translated"><x id="METERS" equiv-text="{{ locationForm.get(&apos;ratioMax&apos;)?.value // i18n(ph=&quot;meters&quot;) }}"/> metros</target>
+      </trans-unit>
+      <trans-unit id="locations.saved" datatype="html">
+        <source>Location saved.</source>
+        <target state="translated">Ubicación guardada.</target>
+      </trans-unit>
+      <trans-unit id="locations.save_failed" datatype="html">
+        <source>The location wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó la ubicación. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="locations.created" datatype="html">
+        <source>Location created.</source>
+        <target state="translated">Ubicación creada.</target>
+      </trans-unit>
+      <trans-unit id="locations.create_failed" datatype="html">
+        <source>The location wasn&apos;t created. Try again.</source>
+        <target state="translated">No se creó la ubicación. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="locations.nfc_regenerate_yes" datatype="html">
+        <source>Create new link</source>
+        <target state="translated">Crear enlace nuevo</target>
+      </trans-unit>
+      <trans-unit id="locations.no_current" datatype="html">
+        <source>Your location couldn&apos;t be read. The map starts at its usual place.</source>
+        <target state="translated">No se pudo leer tu ubicación. El mapa empieza en el punto habitual.</target>
+      </trans-unit>
+      <trans-unit id="replacement.confirm_give_yes" datatype="html">
+        <source>Give shift</source>
+        <target state="translated">Dar turno</target>
+      </trans-unit>
+      <trans-unit id="people_management.found" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 employee found} other {<x id="INTERPOLATION"/> employees found}}</source>
+        <target state="translated">{VAR_PLURAL, plural, =1 {1 empleado encontrado} other {<x id="INTERPOLATION"/> empleados encontrados}}</target>
+      </trans-unit>
+      <trans-unit id="people_management.id" datatype="html">
+        <source>ID: <x id="ID" equiv-text="{{ person.personId // i18n(ph=&quot;id&quot;) }}"/></source>
+        <target state="translated">ID: <x id="ID" equiv-text="{{ person.personId // i18n(ph=&quot;id&quot;) }}"/></target>
+      </trans-unit>
+      <trans-unit id="people_management.contact_info" datatype="html">
+        <source>Contact Info</source>
+        <target state="translated">Contacto</target>
+      </trans-unit>
+      <trans-unit id="people_management.total" datatype="html">
+        <source>(<x id="COUNT" equiv-text="{{ filteredPeople.length // i18n(ph=&quot;count&quot;) }}"/> total)</source>
+        <target state="translated">(<x id="COUNT" equiv-text="{{ filteredPeople.length // i18n(ph=&quot;count&quot;) }}"/> en total)</target>
+      </trans-unit>
+      <trans-unit id="people.name_example_com" datatype="html">
+        <source>name@example.com</source>
+        <target state="translated">nombre@ejemplo.com</target>
+      </trans-unit>
+      <trans-unit id="people.123_main_street" datatype="html">
+        <source>123 Main Street</source>
+        <target state="translated">Calle Principal 123</target>
+      </trans-unit>
+      <trans-unit id="people.saved" datatype="html">
+        <source>Person saved.</source>
+        <target state="translated">Persona guardada.</target>
+      </trans-unit>
+      <trans-unit id="people.save_failed" datatype="html">
+        <source>The person wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó la persona. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="people.created" datatype="html">
+        <source>Person added.</source>
+        <target state="translated">Persona agregada.</target>
+      </trans-unit>
+      <trans-unit id="people.add_anyway" datatype="html">
+        <source>Add person</source>
+        <target state="translated">Agregar persona</target>
+      </trans-unit>
+      <trans-unit id="people.create_failed" datatype="html">
+        <source>The person wasn&apos;t added. Try again.</source>
+        <target state="translated">No se agregó la persona. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="people.invite_needs_email" datatype="html">
+        <source>Add an email first: the invitation goes there.</source>
+        <target state="translated">Primero agrega un correo: ahí llega la invitación.</target>
+      </trans-unit>
+      <trans-unit id="people.invite_needs_role" datatype="html">
+        <source>Choose at least one role.</source>
+        <target state="translated">Elige al menos un rol.</target>
+      </trans-unit>
+      <trans-unit id="people.reset_sent" datatype="html">
+        <source>Password link sent to <x id="email" equiv-text="this.selectedPerson?.email"/></source>
+        <target state="translated">Enlace de contraseña enviado a <x id="email" equiv-text="this.selectedPerson?.email"/></target>
+      </trans-unit>
+      <trans-unit id="people.invite_sent" datatype="html">
+        <source>Invitation sent to <x id="email" equiv-text="this.selectedPerson?.email"/></source>
+        <target state="translated">Invitación enviada a <x id="email" equiv-text="this.selectedPerson?.email"/></target>
+      </trans-unit>
+      <trans-unit id="people.invite_failed" datatype="html">
+        <source>The invitation wasn&apos;t sent. Try again.</source>
+        <target state="translated">No se envió la invitación. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="people.badge_access" datatype="html">
+        <source>Has app access</source>
+        <target state="translated">Tiene acceso a la app</target>
+      </trans-unit>
+      <trans-unit id="people.badge_pending" datatype="html">
+        <source>Invite pending</source>
+        <target state="translated">Invitación pendiente</target>
+      </trans-unit>
+      <trans-unit id="people.badge_kiosk" datatype="html">
+        <source>Kiosk only</source>
+        <target state="translated">Solo kiosco</target>
+      </trans-unit>
+      <trans-unit id="people.reset_password" datatype="html">
+        <source>Reset app password</source>
+        <target state="translated">Restablecer contraseña</target>
+      </trans-unit>
+      <trans-unit id="people.resend_invite" datatype="html">
+        <source>Resend app invite</source>
+        <target state="translated">Reenviar invitación</target>
+      </trans-unit>
+      <trans-unit id="people.send_invite" datatype="html">
+        <source>Send app invite</source>
+        <target state="translated">Enviar invitación a la app</target>
+      </trans-unit>
+      <trans-unit id="people.reset_explain" datatype="html">
+        <source>This employee already has access. The link ends their current password; they get an email to choose a new one.</source>
+        <target state="translated">Este empleado ya tiene acceso. El enlace anula su contraseña actual; recibirá un correo para elegir una nueva.</target>
+      </trans-unit>
+      <trans-unit id="people.invite_explain" datatype="html">
+        <source>Choose the roles. The employee gets an email to create their account and use the app.</source>
+        <target state="translated">Elige los roles. El empleado recibe un correo para crear su cuenta y usar la app.</target>
+      </trans-unit>
+      <trans-unit id="people.send_short" datatype="html">
+        <source>Send invite</source>
+        <target state="translated">Enviar invitación</target>
+      </trans-unit>
+      <trans-unit id="people.send_reset" datatype="html">
+        <source>Send reset link</source>
+        <target state="translated">Enviar enlace</target>
+      </trans-unit>
+      <trans-unit id="people.resend_short" datatype="html">
+        <source>Resend invite</source>
+        <target state="translated">Reenviar invitación</target>
+      </trans-unit>
+      <trans-unit id="procore.procore_integration" datatype="html">
+        <source>Procore Integration</source>
+        <target state="translated">Conexión con Procore</target>
+      </trans-unit>
+      <trans-unit id="procore.push_daily_log_manpower_workers_hours" datatype="html">
+        <source>Push daily-log manpower (workers &amp; hours) from Loqzen to Procore</source>
+        <target state="translated">Envía de Loqzen a Procore el personal del registro diario (trabajadores y horas)</target>
+      </trans-unit>
+      <trans-unit id="procore.enabled" datatype="html">
+        <source>Enabled</source>
+        <target state="translated">Activada</target>
+      </trans-unit>
+      <trans-unit id="procore.disabled" datatype="html">
+        <source>Disabled</source>
+        <target state="translated">Desactivada</target>
+      </trans-unit>
+      <trans-unit id="procore.loading_procore_settings" datatype="html">
+        <source>Loading Procore settings...</source>
+        <target state="translated">Cargando la configuración de Procore…</target>
+      </trans-unit>
+      <trans-unit id="procore.connection" datatype="html">
+        <source>Connection</source>
+        <target state="translated">Conexión</target>
+      </trans-unit>
+      <trans-unit id="procore.procore_company_id" datatype="html">
+        <source>Procore Company ID</source>
+        <target state="translated">ID de la empresa en Procore</target>
+      </trans-unit>
+      <trans-unit id="procore.sent_as_the_procore_company_id" datatype="html">
+        <source>Sent as the Procore-Company-Id header</source>
+        <target state="translated">Se envía como el encabezado Procore-Company-Id</target>
+      </trans-unit>
+      <trans-unit id="procore.client_id" datatype="html">
+        <source>Client ID</source>
+        <target state="translated">ID de cliente</target>
+      </trans-unit>
+      <trans-unit id="procore.oauth_application_client_id" datatype="html">
+        <source>OAuth application client id</source>
+        <target state="translated">ID de cliente de la aplicación OAuth</target>
+      </trans-unit>
+      <trans-unit id="procore.client_secret" datatype="html">
+        <source>Client Secret</source>
+        <target state="translated">Secreto de cliente</target>
+      </trans-unit>
+      <trans-unit id="procore.a_secret_is_already_stored_enter" datatype="html">
+        <source>A secret is already stored. Enter a new value only to replace it.</source>
+        <target state="translated">Ya hay un secreto guardado. Escribe otro solo para cambiarlo.</target>
+      </trans-unit>
+      <trans-unit id="procore.api_base_url" datatype="html">
+        <source>API Base URL</source>
+        <target state="translated">URL base de la API</target>
+      </trans-unit>
+      <trans-unit id="procore.token_url" datatype="html">
+        <source>Token URL</source>
+        <target state="translated">URL del token</target>
+      </trans-unit>
+      <trans-unit id="procore.enable_integration" datatype="html">
+        <source>Enable integration</source>
+        <target state="translated">Activar la conexión</target>
+      </trans-unit>
+      <trans-unit id="procore.also_sync_per_employee_timesheets_procore" datatype="html">
+        <source>Also sync per-employee timesheets (Procore timecard entries)</source>
+        <target state="translated">Sincronizar también las horas de cada empleado (tarjetas de tiempo de Procore)</target>
+      </trans-unit>
+      <trans-unit id="procore.testing" datatype="html">
+        <source>Testing...</source>
+        <target state="translated">Probando…</target>
+      </trans-unit>
+      <trans-unit id="procore.test" datatype="html">
+        <source>Test connection</source>
+        <target state="translated">Probar conexión</target>
+      </trans-unit>
+      <trans-unit id="procore.saving" datatype="html">
+        <source>Saving...</source>
+        <target state="translated">Guardando…</target>
+      </trans-unit>
+      <trans-unit id="procore.save" datatype="html">
+        <source>Save connection</source>
+        <target state="translated">Guardar conexión</target>
+      </trans-unit>
+      <trans-unit id="procore.last_sync" datatype="html">
+        <source>Last sync: <x id="DATE" equiv-text="{{ connection?.lastSyncAt | date:&apos;medium&apos; // i18n(ph=&quot;date&quot;) }}"/> — <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/><x id="STATUS" equiv-text="{{ connection?.lastSyncStatus | statusLabel // i18n(ph=&quot;status&quot;) }}"/><x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></source>
+        <target state="translated">Última sincronización: <x id="DATE" equiv-text="{{ connection?.lastSyncAt | date:&apos;medium&apos; // i18n(ph=&quot;date&quot;) }}"/> — <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/><x id="STATUS" equiv-text="{{ connection?.lastSyncStatus | statusLabel // i18n(ph=&quot;status&quot;) }}"/><x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="procore.project_mapping" datatype="html">
+        <source>Project Mapping</source>
+        <target state="translated">Proyectos</target>
+      </trans-unit>
+      <trans-unit id="procore.mapped_count" datatype="html">
+        <source><x id="DONE" equiv-text="{{ mappedCount // i18n(ph=&quot;done&quot;) }}"/>/<x id="ALL" equiv-text="{{ locations.length // i18n(ph=&quot;all&quot;) }}"/> mapped</source>
+        <target state="translated"><x id="DONE" equiv-text="{{ mappedCount // i18n(ph=&quot;done&quot;) }}"/>/<x id="ALL" equiv-text="{{ locations.length // i18n(ph=&quot;all&quot;) }}"/> relacionados</target>
+      </trans-unit>
+      <trans-unit id="procore.project_hint" datatype="html">
+        <source>Enter each location&apos;s Procore <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Project ID<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>. Only locations with one are sent to Procore.</source>
+        <target state="translated">Escribe el <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>ID del proyecto<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> de Procore de cada obra. Solo se envían a Procore las obras que lo tengan.</target>
+      </trans-unit>
+      <trans-unit id="procore.procore_project_id" datatype="html">
+        <source>Procore Project ID</source>
+        <target state="translated">ID del proyecto en Procore</target>
+      </trans-unit>
+      <trans-unit id="procore.save_mapping" datatype="html">
+        <source>Save mapping</source>
+        <target state="translated">Guardar relación</target>
+      </trans-unit>
+      <trans-unit id="procore.no_locations_to_map" datatype="html">
+        <source>No locations to map</source>
+        <target state="translated">No hay obras para relacionar</target>
+      </trans-unit>
+      <trans-unit id="procore.employee_mapping" datatype="html">
+        <source>Employee Mapping</source>
+        <target state="translated">Empleados</target>
+      </trans-unit>
+      <trans-unit id="procore.worker_hint" datatype="html">
+        <source>Enter each employee&apos;s Procore <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>worker / party ID<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>. It is needed for <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>timesheet sync<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>: employees without one are left out.</source>
+        <target state="translated">Escribe el <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>ID de trabajador o de parte<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> de Procore de cada empleado. Hace falta para <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>sincronizar horas<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>: quien no lo tenga queda fuera.</target>
+      </trans-unit>
+      <trans-unit id="procore.search_employees_by_name_or_email" datatype="html">
+        <source>Search employees by name or email…</source>
+        <target state="translated">Busca empleados por nombre o correo…</target>
+      </trans-unit>
+      <trans-unit id="procore.procore_worker_id" datatype="html">
+        <source>Procore worker ID</source>
+        <target state="translated">ID del trabajador en Procore</target>
+      </trans-unit>
+      <trans-unit id="procore.no_employees_to_map" datatype="html">
+        <source>No employees to map</source>
+        <target state="translated">No hay empleados para relacionar</target>
+      </trans-unit>
+      <trans-unit id="procore.no_match" datatype="html">
+        <source>No employees match &quot;<x id="FILTER" equiv-text="{{ peopleFilter // i18n(ph=&quot;filter&quot;) }}"/>&quot;</source>
+        <target state="translated">Ningún empleado coincide con "<x id="FILTER" equiv-text="{{ peopleFilter // i18n(ph=&quot;filter&quot;) }}"/>"</target>
+      </trans-unit>
+      <trans-unit id="procore.secret_keep" datatype="html">
+        <source>•••••••• (leave blank to keep the current one)</source>
+        <target state="translated">•••••••• (déjalo en blanco para conservar el actual)</target>
+      </trans-unit>
+      <trans-unit id="procore.secret_new" datatype="html">
+        <source>OAuth application client secret</source>
+        <target state="translated">Secreto de cliente de la aplicación OAuth</target>
+      </trans-unit>
+      <trans-unit id="roles.count" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 role} other {<x id="INTERPOLATION"/> roles}}</source>
+        <target state="translated">{VAR_PLURAL, plural, =1 {1 rol} other {<x id="INTERPOLATION"/> roles}}</target>
+      </trans-unit>
+      <trans-unit id="roles.assign_load_failed" datatype="html">
+        <source>The assignments couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar las asignaciones. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="roles.assign_failed" datatype="html">
+        <source>The roles weren&apos;t saved. Try again.</source>
+        <target state="translated">No se guardaron los roles. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="roles.no_changes" datatype="html">
+        <source>There are no changes to save.</source>
+        <target state="translated">No hay cambios que guardar.</target>
+      </trans-unit>
+      <trans-unit id="roles.assigned" datatype="html">
+        <source>Roles saved.</source>
+        <target state="translated">Roles guardados.</target>
+      </trans-unit>
+      <trans-unit id="roles.saved" datatype="html">
+        <source>Role saved.</source>
+        <target state="translated">Rol guardado.</target>
+      </trans-unit>
+      <trans-unit id="roles.save_failed" datatype="html">
+        <source>The role wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó el rol. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="roles.created" datatype="html">
+        <source>Role created.</source>
+        <target state="translated">Rol creado.</target>
+      </trans-unit>
+      <trans-unit id="roles.create_failed" datatype="html">
+        <source>The role wasn&apos;t created. Try again.</source>
+        <target state="translated">No se creó el rol. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="perm.action_track" datatype="html">
+        <source>Follow up</source>
+        <target state="translated">Dar seguimiento</target>
+      </trans-unit>
+      <trans-unit id="perm.action_read" datatype="html">
+        <source>View</source>
+        <target state="translated">Ver</target>
+      </trans-unit>
+      <trans-unit id="perm.action_create" datatype="html">
+        <source>Create</source>
+        <target state="translated">Crear</target>
+      </trans-unit>
+      <trans-unit id="perm.action_update" datatype="html">
+        <source>Change</source>
+        <target state="translated">Cambiar</target>
+      </trans-unit>
+      <trans-unit id="perm.action_delete" datatype="html">
+        <source>Delete</source>
+        <target state="translated">Eliminar</target>
+      </trans-unit>
+      <trans-unit id="perm.action_approve" datatype="html">
+        <source>Approve</source>
+        <target state="translated">Aprobar</target>
+      </trans-unit>
+      <trans-unit id="perm.action_assign" datatype="html">
+        <source>Assign</source>
+        <target state="translated">Asignar</target>
+      </trans-unit>
+      <trans-unit id="perm.action_respond" datatype="html">
+        <source>Respond</source>
+        <target state="translated">Responder</target>
+      </trans-unit>
+      <trans-unit id="perm.action_admin" datatype="html">
+        <source>Manage</source>
+        <target state="translated">Administrar</target>
+      </trans-unit>
+      <trans-unit id="perm.action_manage" datatype="html">
+        <source>Manage</source>
+        <target state="translated">Administrar</target>
+      </trans-unit>
+      <trans-unit id="perm.action_track_reads" datatype="html">
+        <source>See who read</source>
+        <target state="translated">Ver quién leyó</target>
+      </trans-unit>
+      <trans-unit id="perm.action_acknowledge" datatype="html">
+        <source>Confirm reading</source>
+        <target state="translated">Confirmar lectura</target>
+      </trans-unit>
+      <trans-unit id="perm.action_upload" datatype="html">
+        <source>Upload</source>
+        <target state="translated">Subir</target>
+      </trans-unit>
+      <trans-unit id="perm.action_export" datatype="html">
+        <source>Export</source>
+        <target state="translated">Exportar</target>
+      </trans-unit>
+      <trans-unit id="perm.action_submit" datatype="html">
+        <source>Submit</source>
+        <target state="translated">Enviar</target>
+      </trans-unit>
+      <trans-unit id="perm.group_people" datatype="html">
+        <source>People</source>
+        <target state="translated">Personas</target>
+      </trans-unit>
+      <trans-unit id="perm.group_schedules" datatype="html">
+        <source>Schedules</source>
+        <target state="translated">Horarios</target>
+      </trans-unit>
+      <trans-unit id="perm.group_schedule_shifts" datatype="html">
+        <source>Schedule Shifts</source>
+        <target state="translated">Turnos del horario</target>
+      </trans-unit>
+      <trans-unit id="perm.group_shift_events" datatype="html">
+        <source>Shift Events</source>
+        <target state="translated">Entradas y salidas</target>
+      </trans-unit>
+      <trans-unit id="perm.group_crews" datatype="html">
+        <source>Crews</source>
+        <target state="translated">Cuadrillas</target>
+      </trans-unit>
+      <trans-unit id="perm.group_locations" datatype="html">
+        <source>Locations</source>
+        <target state="translated">Obras</target>
+      </trans-unit>
+      <trans-unit id="perm.group_areas" datatype="html">
+        <source>Areas</source>
+        <target state="translated">Áreas</target>
+      </trans-unit>
+      <trans-unit id="perm.group_tasks" datatype="html">
+        <source>Tasks</source>
+        <target state="translated">Tareas</target>
+      </trans-unit>
+      <trans-unit id="perm.group_roles" datatype="html">
+        <source>Roles</source>
+        <target state="translated">Roles</target>
+      </trans-unit>
+      <trans-unit id="perm.group_permissions" datatype="html">
+        <source>Permissions</source>
+        <target state="translated">Permisos</target>
+      </trans-unit>
+      <trans-unit id="perm.group_company_users" datatype="html">
+        <source>Company Users</source>
+        <target state="translated">Usuarios de la empresa</target>
+      </trans-unit>
+      <trans-unit id="perm.group_time_off" datatype="html">
+        <source>Time Off</source>
+        <target state="translated">Tiempo libre</target>
+      </trans-unit>
+      <trans-unit id="perm.group_pto" datatype="html">
+        <source>PTO</source>
+        <target state="translated">PTO</target>
+      </trans-unit>
+      <trans-unit id="perm.group_replacement_requests" datatype="html">
+        <source>Replacement Requests</source>
+        <target state="translated">Solicitudes de reemplazo</target>
+      </trans-unit>
+      <trans-unit id="perm.group_shift_offers" datatype="html">
+        <source>Shift Offers</source>
+        <target state="translated">Ofertas de turno</target>
+      </trans-unit>
+      <trans-unit id="perm.group_shift_summaries" datatype="html">
+        <source>Shift Summaries</source>
+        <target state="translated">Resumen de horas</target>
+      </trans-unit>
+      <trans-unit id="perm.group_company_settings" datatype="html">
+        <source>Company Settings</source>
+        <target state="translated">Configuración de la empresa</target>
+      </trans-unit>
+      <trans-unit id="perm.group_audit_history" datatype="html">
+        <source>Audit History</source>
+        <target state="translated">Historial de cambios</target>
+      </trans-unit>
+      <trans-unit id="perm.group_kiosk" datatype="html">
+        <source>Kiosk</source>
+        <target state="translated">Kiosco</target>
+      </trans-unit>
+      <trans-unit id="perm.group_bulletins" datatype="html">
+        <source>Bulletins</source>
+        <target state="translated">Avisos</target>
+      </trans-unit>
+      <trans-unit id="perm.group_daily_reports" datatype="html">
+        <source>Daily Reports</source>
+        <target state="translated">Reportes diarios</target>
+      </trans-unit>
+      <trans-unit id="perm.group_documents" datatype="html">
+        <source>Documents</source>
+        <target state="translated">Documentos</target>
+      </trans-unit>
+      <trans-unit id="perm.group_credentials" datatype="html">
+        <source>Credentials</source>
+        <target state="translated">Credentials</target>
+      </trans-unit>
+      <trans-unit id="perm.group_safety" datatype="html">
+        <source>Safety</source>
+        <target state="translated">Seguridad</target>
+      </trans-unit>
+      <trans-unit id="pto_config.balance_hours" datatype="html">
+        <source><x id="HOURS" equiv-text="{{ currentBalance | number:&apos;1.0-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> hours</source>
+        <target state="translated"><x id="HOURS" equiv-text="{{ currentBalance | number:&apos;1.0-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> horas</target>
+      </trans-unit>
+      <trans-unit id="pto_config.rule_start" datatype="html">
+        <source>The employee starts with the hours in <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>starting balance<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>.</source>
+        <target state="translated">El empleado empieza con las horas del <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>saldo inicial<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>.</target>
+      </trans-unit>
+      <trans-unit id="pto_config.rule_month" datatype="html">
+        <source>Each month, the hours in <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>accrual rate<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> are added.</source>
+        <target state="translated">Cada mes se suman las horas de la <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>tasa de acumulación<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>.</target>
+      </trans-unit>
+      <trans-unit id="pto_config.rule_approved" datatype="html">
+        <source>Approved time off is taken from the balance.</source>
+        <target state="translated">El tiempo libre aprobado se descuenta del saldo.</target>
+      </trans-unit>
+      <trans-unit id="pto_config.rule_off" datatype="html">
+        <source>To stop tracking PTO for this employee, set everything to zero or leave it blank.</source>
+        <target state="translated">Para no llevar el PTO de este empleado, pon todo en cero o déjalo en blanco.</target>
+      </trans-unit>
+      <trans-unit id="pto_config.no_person" datatype="html">
+        <source>Choose an employee first.</source>
+        <target state="translated">Primero elige un empleado.</target>
+      </trans-unit>
+      <trans-unit id="pto_config.rate_negative" datatype="html">
+        <source>The accrual rate must be zero or more.</source>
+        <target state="translated">La tasa de acumulación debe ser cero o más.</target>
+      </trans-unit>
+      <trans-unit id="pto_config.start_negative" datatype="html">
+        <source>The starting balance must be zero or more.</source>
+        <target state="translated">El saldo inicial debe ser cero o más.</target>
+      </trans-unit>
+      <trans-unit id="pto_config.saved" datatype="html">
+        <source>PTO saved for <x id="name" equiv-text="this.person!.name"/>.</source>
+        <target state="translated">PTO guardado para <x id="name" equiv-text="this.person!.name"/>.</target>
+      </trans-unit>
+      <trans-unit id="pto_config.save_failed" datatype="html">
+        <source>The PTO settings weren&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó la configuración de PTO. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="safety.e_g_ladder_safety_toolbox_talk" datatype="html">
+        <source>e.g. Ladder Safety Toolbox Talk</source>
+        <target state="translated">Ej.: charla sobre uso seguro de escaleras</target>
+      </trans-unit>
+      <trans-unit id="safety.brief_summary" datatype="html">
+        <source>Brief summary</source>
+        <target state="translated">Resumen corto</target>
+      </trans-unit>
+      <trans-unit id="safety.full_safety_content_text" datatype="html">
+        <source>Full safety content text...</source>
+        <target state="translated">Texto completo de seguridad…</target>
+      </trans-unit>
+      <trans-unit id="safety.load_failed" datatype="html">
+        <source>The safety content couldn&apos;t be loaded. Check your connection and try again.</source>
+        <target state="translated">No se pudo cargar el contenido de seguridad. Revisa tu conexión e intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="safety.ack_failed" datatype="html">
+        <source>It wasn&apos;t confirmed. Try again.</source>
+        <target state="translated">No se confirmó. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="safety.compliance_failed" datatype="html">
+        <source>The list of who confirmed couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudo cargar la lista de quién confirmó. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="safety.published" datatype="html">
+        <source>Safety content published.</source>
+        <target state="translated">Contenido de seguridad publicado.</target>
+      </trans-unit>
+      <trans-unit id="safety.create_failed" datatype="html">
+        <source>The content wasn&apos;t published. Try again.</source>
+        <target state="translated">No se publicó el contenido. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="safety.archived" datatype="html">
+        <source>Archived.</source>
+        <target state="translated">Archivado.</target>
+      </trans-unit>
+      <trans-unit id="safety.archive_failed" datatype="html">
+        <source>The content wasn&apos;t archived. Try again.</source>
+        <target state="translated">No se archivó el contenido. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.pick_person" datatype="html">
+        <source>Choose a person first.</source>
+        <target state="translated">Primero elige una persona.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.pick_day" datatype="html">
+        <source>Choose at least one day.</source>
+        <target state="translated">Elige al menos un día.</target>
+      </trans-unit>
+      <trans-unit id="repeat.end_required" datatype="html">
+        <source>Choose the end date.</source>
+        <target state="translated">Elige la fecha final.</target>
+      </trans-unit>
+      <trans-unit id="repeat.count_min" datatype="html">
+        <source>Repeat at least once.</source>
+        <target state="translated">Repite al menos una vez.</target>
+      </trans-unit>
+      <trans-unit id="schedule_conflict_modal.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Cerrar</target>
+      </trans-unit>
+      <trans-unit id="conflict_modal.errors" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 error} other {<x id="INTERPOLATION"/> errors}}</source>
+        <target state="translated">{VAR_PLURAL, plural, =1 {1 error} other {<x id="INTERPOLATION"/> errores}}</target>
+      </trans-unit>
+      <trans-unit id="conflict_modal.warnings" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 warning} other {<x id="INTERPOLATION"/> warnings}}</source>
+        <target state="translated">{VAR_PLURAL, plural, =1 {1 advertencia} other {<x id="INTERPOLATION"/> advertencias}}</target>
+      </trans-unit>
+      <trans-unit id="common.unknown_person" datatype="html">
+        <source>Unknown person</source>
+        <target state="translated">Persona desconocida</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.shift_count" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 shift} other {<x id="INTERPOLATION"/> shifts}}</source>
+        <target state="translated">{VAR_PLURAL, plural, =1 {1 turno} other {<x id="INTERPOLATION"/> turnos}}</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.available" datatype="html">
+        <source>Available</source>
+        <target state="translated">Disponible</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.scheduled_conflict" datatype="html">
+        <source>Scheduled conflict</source>
+        <target state="translated">Choque de horario</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.time_off" datatype="html">
+        <source>Time off</source>
+        <target state="translated">Tiempo libre</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.create_a_new_crew" datatype="html">
+        <source>Create a new crew</source>
+        <target state="translated">Crear una cuadrilla</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.crew_create" datatype="html">
+        <source>Create</source>
+        <target state="translated">Crear</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.delete_confirm" datatype="html">
+        <source>Delete this shift? This can&apos;t be undone.</source>
+        <target state="translated">¿Eliminar este turno? No se puede deshacer.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.delete_yes" datatype="html">
+        <source>Delete shift</source>
+        <target state="translated">Eliminar turno</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.sick_sent" datatype="html">
+        <source>Sick leave recorded. Days: <x id="days" equiv-text="days"/>. Their shifts are now open.</source>
+        <target state="translated">Enfermedad registrada. Días: <x id="days" equiv-text="days"/>. Sus turnos quedaron libres.</target>
+      </trans-unit>
+      <trans-unit id="replacement.give_anyway" datatype="html">
+        <source>Give anyway</source>
+        <target state="translated">Darlo de todos modos</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.some_days_failed" datatype="html">
+        <source>Some days weren&apos;t created. Check the schedule and try the missing ones again.</source>
+        <target state="translated">No se crearon algunos días. Revisa el horario e intenta de nuevo los que faltan.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.copied" datatype="html">
+        <source>Shifts copied: <x id="count" equiv-text="this.copiedShifts.length"/>. Use Paste on any day.</source>
+        <target state="translated">Turnos copiados: <x id="count" equiv-text="this.copiedShifts.length"/>. Usa Pegar en cualquier día.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.nothing_copied" datatype="html">
+        <source>Select and copy shifts first.</source>
+        <target state="translated">Primero selecciona y copia turnos.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.paste_confirm" datatype="html">
+        <source>Paste <x id="count" equiv-text="copied.length"/> shifts on <x id="date" equiv-text="formatDate(targetDate, &apos;mediumDate&apos;, this.locale, &apos;UTC&apos;)"/>?</source>
+        <target state="translated">¿Pegar <x id="count" equiv-text="copied.length"/> turnos el <x id="date" equiv-text="formatDate(targetDate, &apos;mediumDate&apos;, this.locale, &apos;UTC&apos;)"/>?</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.paste_yes" datatype="html">
+        <source>Paste shifts</source>
+        <target state="translated">Pegar turnos</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.pasted" datatype="html">
+        <source>Shifts pasted.</source>
+        <target state="translated">Turnos pegados.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.paste_some_failed" datatype="html">
+        <source>Some shifts weren&apos;t pasted. Check that day and try the missing ones again.</source>
+        <target state="translated">No se pegaron algunos turnos. Revisa ese día e intenta de nuevo los que faltan.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.paste_load_failed" datatype="html">
+        <source>The shifts weren&apos;t pasted. Try again.</source>
+        <target state="translated">No se pegaron los turnos. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_confirm" datatype="html">
+        <source>Change <x id="count" equiv-text="keys.length"/> shifts to &quot;<x id="status" equiv-text="label"/>&quot;?</source>
+        <target state="translated">¿Cambiar <x id="count" equiv-text="keys.length"/> turnos a "<x id="status" equiv-text="label"/>"?</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_yes" datatype="html">
+        <source>Change status</source>
+        <target state="translated">Cambiar estado</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.void_confirm" datatype="html">
+        <source>Void <x id="count" equiv-text="keys.length"/> shifts? Voided shifts are hidden from the schedule.</source>
+        <target state="translated">¿Anular <x id="count" equiv-text="keys.length"/> turnos? Los turnos anulados dejan de verse en el horario.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.void_yes" datatype="html">
+        <source>Void shifts</source>
+        <target state="translated">Anular turnos</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.voided" datatype="html">
+        <source>Shifts voided: <x id="count" equiv-text="voidPromises.length"/>.</source>
+        <target state="translated">Turnos anulados: <x id="count" equiv-text="voidPromises.length"/>.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.void_failed" datatype="html">
+        <source>Some shifts weren&apos;t voided. Check the schedule and try again.</source>
+        <target state="translated">No se anularon algunos turnos. Revisa el horario e intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.crew_create_failed" datatype="html">
+        <source>The crew wasn&apos;t created. Try again.</source>
+        <target state="translated">No se creó la cuadrilla. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.all_sites_grouped" datatype="html">
+        <source>All locations (grouped)</source>
+        <target state="translated">Todas las obras (agrupadas)</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.all_people" datatype="html">
+        <source>All employees</source>
+        <target state="translated">Todos los empleados</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.move_failed" datatype="html">
+        <source>The shift wasn&apos;t moved. Try again.</source>
+        <target state="translated">No se movió el turno. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_need_site" datatype="html">
+        <source>Select a location.</source>
+        <target state="translated">Elige una obra.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_need_area" datatype="html">
+        <source>Select an area for the location.</source>
+        <target state="translated">Elige un área de la obra.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_need_dates" datatype="html">
+        <source>Select a valid date range.</source>
+        <target state="translated">Elige las fechas.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_need_times" datatype="html">
+        <source>Select a start and end time.</source>
+        <target state="translated">Elige la hora de inicio y de fin.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_need_people" datatype="html">
+        <source>Select at least one person.</source>
+        <target state="translated">Elige al menos una persona.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_date_order" datatype="html">
+        <source>End date must be on or after start date.</source>
+        <target state="translated">La fecha final no puede ser antes de la inicial.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_overlap" datatype="html">
+        <source>Overlaps a shift that ends <x id="end" equiv-text="this.fmtUTCShort(csEnd)"/> at <x id="site" equiv-text="csLoc"/></source>
+        <target state="translated">Se cruza con un turno que termina <x id="end" equiv-text="this.fmtUTCShort(csEnd)"/> en <x id="site" equiv-text="csLoc"/></target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_server" datatype="html">
+        <source>This shift wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó este turno. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule.save_failed" datatype="html">
+        <source>The schedule wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó el horario. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.create_failed" datatype="html">
+        <source>The shift wasn&apos;t created. Try again.</source>
+        <target state="translated">No se creó el turno. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.paste_label" datatype="html">
+        <source>Paste copied shifts: <x id="count" equiv-text="this.copiedShifts.length"/></source>
+        <target state="translated">Pegar turnos copiados: <x id="count" equiv-text="this.copiedShifts.length"/></target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.avail_has_time_off" datatype="html">
+        <source>Has time off</source>
+        <target state="translated">Tiene tiempo libre</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.avail_scheduled" datatype="html">
+        <source>Already scheduled</source>
+        <target state="translated">Ya tiene turno</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.late_no_punch" datatype="html">
+        <source>Delayed: not clocked in</source>
+        <target state="translated">Retrasado: no ha marcado entrada</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.on_shift" datatype="html">
+        <source>On shift</source>
+        <target state="translated">En turno</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.details_failed" datatype="html">
+        <source>The shift couldn&apos;t be opened. Try again.</source>
+        <target state="translated">No se pudo abrir el turno. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.publish_yes" datatype="html">
+        <source>Publish shifts</source>
+        <target state="translated">Publicar turnos</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.pattern_empty" datatype="html">
+        <source>That pattern gives no dates. Check the days and the end date.</source>
+        <target state="translated">Ese patrón no da ninguna fecha. Revisa los días y la fecha final.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.pattern_confirm" datatype="html">
+        <source>Create <x id="count" equiv-text="dates.length"/> shifts?</source>
+        <target state="translated">¿Crear <x id="count" equiv-text="dates.length"/> turnos?</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.pattern_yes" datatype="html">
+        <source>Create shifts</source>
+        <target state="translated">Crear turnos</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.created" datatype="html">
+        <source>Shifts created: <x id="count" equiv-text="dates.length"/>.</source>
+        <target state="translated">Turnos creados: <x id="count" equiv-text="dates.length"/>.</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.create_some_failed" datatype="html">
+        <source>Some shifts weren&apos;t created. Check the schedule and try the missing ones again.</source>
+        <target state="translated">No se crearon algunos turnos. Revisa el horario e intenta de nuevo los que faltan.</target>
+      </trans-unit>
+      <trans-unit id="conflict.overlap" datatype="html">
+        <source>Overlapping shift</source>
+        <target state="translated">Turno que se cruza</target>
+      </trans-unit>
+      <trans-unit id="conflict.overlap_detail" datatype="html">
+        <source>Existing shift: <x id="from" equiv-text="this.fmtUTCShort(csStart)"/> – <x id="to" equiv-text="this.fmtUTCShort(csEnd)"/> at <x id="site" equiv-text="csLoc"/></source>
+        <target state="translated">Turno existente: <x id="from" equiv-text="this.fmtUTCShort(csStart)"/> – <x id="to" equiv-text="this.fmtUTCShort(csEnd)"/> en <x id="site" equiv-text="csLoc"/></target>
+      </trans-unit>
+      <trans-unit id="conflict.rest" datatype="html">
+        <source>Minimum rest</source>
+        <target state="translated">Descanso mínimo</target>
+      </trans-unit>
+      <trans-unit id="conflict.rest_detail" datatype="html">
+        <source>Only <x id="hours" equiv-text="hoursText(gapHours, this.locale)"/> h of rest before this shift; the minimum is <x id="minimum" equiv-text="hoursText(minHours, this.locale)"/> h. The previous shift ended <x id="end" equiv-text="this.fmtUTCShort(new Date(prevShift.endDate))"/>.</source>
+        <target state="translated">Solo hay <x id="hours" equiv-text="hoursText(gapHours, this.locale)"/> h de descanso antes de este turno; el mínimo es <x id="minimum" equiv-text="hoursText(minHours, this.locale)"/> h. El turno anterior terminó el <x id="end" equiv-text="this.fmtUTCShort(new Date(prevShift.endDate))"/>.</target>
+      </trans-unit>
+      <trans-unit id="conflict.daily" datatype="html">
+        <source>Maximum hours per day</source>
+        <target state="translated">Máximo de horas al día</target>
+      </trans-unit>
+      <trans-unit id="conflict.daily_detail" datatype="html">
+        <source>It would be <x id="hours" equiv-text="hoursText(totalDay, this.locale)"/> h on <x id="date" equiv-text="this.fmtUTCDate(requestedStart)"/>; the company limit is <x id="limit" equiv-text="hoursText(maxHours, this.locale)"/> h per day.</source>
+        <target state="translated">Serían <x id="hours" equiv-text="hoursText(totalDay, this.locale)"/> h el <x id="date" equiv-text="this.fmtUTCDate(requestedStart)"/>; el límite de la empresa es <x id="limit" equiv-text="hoursText(maxHours, this.locale)"/> h por día.</target>
+      </trans-unit>
+      <trans-unit id="conflict.weekly" datatype="html">
+        <source>Maximum hours per week</source>
+        <target state="translated">Máximo de horas a la semana</target>
+      </trans-unit>
+      <trans-unit id="conflict.weekly_detail" datatype="html">
+        <source>It would be <x id="hours" equiv-text="hoursText(totalWeek, this.locale)"/> h this week; the company limit is <x id="limit" equiv-text="hoursText(maxWeekly, this.locale)"/> h per week.</source>
+        <target state="translated">Serían <x id="hours" equiv-text="hoursText(totalWeek, this.locale)"/> h esta semana; el límite de la empresa es <x id="limit" equiv-text="hoursText(maxWeekly, this.locale)"/> h por semana.</target>
+      </trans-unit>
+      <trans-unit id="conflict.consecutive" datatype="html">
+        <source>Maximum work days in a row</source>
+        <target state="translated">Máximo de días seguidos</target>
+      </trans-unit>
+      <trans-unit id="conflict.consecutive_detail" datatype="html">
+        <source>It would be day <x id="day" equiv-text="consecutive"/> in a row; the company limit is <x id="limit" equiv-text="maxDays"/>.</source>
+        <target state="translated">Sería el día <x id="day" equiv-text="consecutive"/> seguido; el límite de la empresa es <x id="limit" equiv-text="maxDays"/>.</target>
+      </trans-unit>
+      <trans-unit id="common.person_number" datatype="html">
+        <source>Person <x id="id" equiv-text="personId"/></source>
+        <target state="translated">Persona <x id="id" equiv-text="personId"/></target>
+      </trans-unit>
+      <trans-unit id="history.no_person" datatype="html">
+        <source>Choose an employee first.</source>
+        <target state="translated">Primero elige un empleado.</target>
+      </trans-unit>
+      <trans-unit id="history.load_failed" datatype="html">
+        <source>The history couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudo cargar el historial. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="history.approve_failed" datatype="html">
+        <source>The shift wasn&apos;t approved. Try again.</source>
+        <target state="translated">No se aprobó el turno. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="sick.start_required" datatype="html">
+        <source>Choose the first day.</source>
+        <target state="translated">Elige el primer día.</target>
+      </trans-unit>
+      <trans-unit id="sick.end_required" datatype="html">
+        <source>Choose the last day.</source>
+        <target state="translated">Elige el último día.</target>
+      </trans-unit>
+      <trans-unit id="time_off.dates_order" datatype="html">
+        <source>The last day must be on or after the first.</source>
+        <target state="translated">El último día debe ser igual o posterior al primero.</target>
+      </trans-unit>
+      <trans-unit id="time_off.dates_required" datatype="html">
+        <source>Choose the first and last day.</source>
+        <target state="translated">Elige el primer y el último día.</target>
+      </trans-unit>
+      <trans-unit id="common.unknown_location" datatype="html">
+        <source>Unknown location</source>
+        <target state="translated">Ubicación desconocida</target>
+      </trans-unit>
+      <trans-unit id="schedule.created" datatype="html">
+        <source>Schedule created.</source>
+        <target state="translated">Horario creado.</target>
+      </trans-unit>
+      <trans-unit id="schedule.saved" datatype="html">
+        <source>Schedule saved.</source>
+        <target state="translated">Horario guardado.</target>
+      </trans-unit>
+      <trans-unit id="schedule.bad_date" datatype="html">
+        <source>The schedule wasn&apos;t saved: the date is not valid.</source>
+        <target state="translated">No se guardó el horario: la fecha no es válida.</target>
+      </trans-unit>
+      <trans-unit id="schedule.showing_all" datatype="html">
+        <source>Showing all schedules.</source>
+        <target state="translated">Se muestran todos los horarios.</target>
+      </trans-unit>
+      <trans-unit id="schedule.filtered" datatype="html">
+        <source>Showing one location.</source>
+        <target state="translated">Se muestra una sola ubicación.</target>
+      </trans-unit>
+      <trans-unit id="day_correction.auto" datatype="html">
+        <source>Auto</source>
+        <target state="translated">Automático</target>
+      </trans-unit>
+      <trans-unit id="day_correction.discard_yes" datatype="html">
+        <source>Discard changes</source>
+        <target state="translated">Descartar cambios</target>
+      </trans-unit>
+      <trans-unit id="day_correction.keep_editing" datatype="html">
+        <source>Keep editing</source>
+        <target state="translated">Seguir editando</target>
+      </trans-unit>
+      <trans-unit id="shiftsummaries.unknown" datatype="html">
+        <source>Unknown</source>
+        <target state="translated">Desconocido</target>
+      </trans-unit>
+      <trans-unit id="tablets.switch_off_yes" datatype="html">
+        <source>Switch off tablet</source>
+        <target state="translated">Apagar tableta</target>
+      </trans-unit>
+      <trans-unit id="tablets.require_yes" datatype="html">
+        <source>Require activation</source>
+        <target state="translated">Exigir activación</target>
+      </trans-unit>
+      <trans-unit id="tasks.about_tasks" datatype="html">
+        <source>About Tasks</source>
+        <target state="translated">Sobre las tareas</target>
+      </trans-unit>
+      <trans-unit id="tasks.tip" datatype="html">
+        <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Tip:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> Tasks define recurring or regular duties that need to be performed at your locations.</source>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Consejo:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> las tareas son labores fijas o repetidas que hay que hacer en tus obras.</target>
+      </trans-unit>
+      <trans-unit id="tasks.scheduling" datatype="html">
+        <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Scheduling:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> Once created, tasks can be assigned to shifts and tracked through the schedule system.</source>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Horarios:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> después de crearlas, puedes asignarlas a turnos y darles seguimiento en el horario.</target>
+      </trans-unit>
+      <trans-unit id="tasks.best_practice" datatype="html">
+        <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Best Practice:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> Use clear, action-oriented titles and detailed descriptions for better clarity.</source>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Recomendación:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> usa títulos claros que digan qué hacer y describe los detalles.</target>
+      </trans-unit>
+      <trans-unit id="tasks.load_failed" datatype="html">
+        <source>The tasks couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar las tareas. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="tasks.saved" datatype="html">
+        <source>Task saved.</source>
+        <target state="translated">Tarea guardada.</target>
+      </trans-unit>
+      <trans-unit id="tasks.save_failed" datatype="html">
+        <source>The task wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó la tarea. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="tasks.created" datatype="html">
+        <source>Task created.</source>
+        <target state="translated">Tarea creada.</target>
+      </trans-unit>
+      <trans-unit id="tasks.create_failed" datatype="html">
+        <source>The task wasn&apos;t created. Try again.</source>
+        <target state="translated">No se creó la tarea. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.deny_yes" datatype="html">
+        <source>Deny request</source>
+        <target state="translated">Rechazar solicitud</target>
+      </trans-unit>
+      <trans-unit id="time_off_approvals.undo_yes" datatype="html">
+        <source>Undo approval</source>
+        <target state="translated">Deshacer aprobación</target>
+      </trans-unit>
+      <trans-unit id="companies.load_failed" datatype="html">
+        <source>The companies couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar las empresas. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="companies.user_added" datatype="html">
+        <source><x id="name" equiv-text="person.name"/> was added to <x id="company" equiv-text="this.selectedCompany?.name"/>.</source>
+        <target state="translated"><x id="name" equiv-text="person.name"/> se agregó a <x id="company" equiv-text="this.selectedCompany?.name"/>.</target>
+      </trans-unit>
+      <trans-unit id="companies.add_failed" datatype="html">
+        <source>The user wasn&apos;t added. Try again.</source>
+        <target state="translated">No se agregó el usuario. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="companies.user_removed" datatype="html">
+        <source><x id="name" equiv-text="member.displayName || member.email"/> was removed from <x id="company" equiv-text="this.selectedCompany?.name"/>.</source>
+        <target state="translated"><x id="name" equiv-text="member.displayName || member.email"/> se quitó de <x id="company" equiv-text="this.selectedCompany?.name"/>.</target>
+      </trans-unit>
+      <trans-unit id="companies.remove_failed" datatype="html">
+        <source>The user wasn&apos;t removed. Try again.</source>
+        <target state="translated">No se quitó el usuario. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="companies.delete_confirm" datatype="html">
+        <source>Delete the company <x id="name" equiv-text="company.name"/>?</source>
+        <target state="translated">¿Eliminar la empresa <x id="name" equiv-text="company.name"/>?</target>
+      </trans-unit>
+      <trans-unit id="companies.delete_yes" datatype="html">
+        <source>Delete company</source>
+        <target state="translated">Eliminar empresa</target>
+      </trans-unit>
+      <trans-unit id="companies.deleted" datatype="html">
+        <source>Company deleted.</source>
+        <target state="translated">Empresa eliminada.</target>
+      </trans-unit>
+      <trans-unit id="companies.delete_failed" datatype="html">
+        <source>The company wasn&apos;t deleted. Try again.</source>
+        <target state="translated">No se eliminó la empresa. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="audit.view_history" datatype="html">
+        <source>View change history</source>
+        <target state="translated">Ver el historial de cambios</target>
+      </trans-unit>
+      <trans-unit id="audit.title" datatype="html">
+        <source>Change history: <x id="NAME" equiv-text="{{ data.entityDisplayName // i18n(ph=&quot;name&quot;) }}"/></source>
+        <target state="translated">Historial de cambios: <x id="NAME" equiv-text="{{ data.entityDisplayName // i18n(ph=&quot;name&quot;) }}"/></target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.entity_changes" datatype="html">
+        <source>Entity Changes</source>
+        <target state="translated">Cambios de este registro</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.loading_audit_history" datatype="html">
+        <source>Loading audit history...</source>
+        <target state="translated">Cargando el historial…</target>
+      </trans-unit>
+      <trans-unit id="audit.none" datatype="html">
+        <source>No changes found</source>
+        <target state="translated">No hay cambios</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.related_changes_shifts_schedules" datatype="html">
+        <source>Related Changes (Shifts &amp; Schedules)</source>
+        <target state="translated">Cambios relacionados (turnos y horarios)</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.loading_related_audit_history" datatype="html">
+        <source>Loading related audit history...</source>
+        <target state="translated">Cargando el historial relacionado…</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.no_related_changes_found" datatype="html">
+        <source>No related changes found</source>
+        <target state="translated">No hay cambios relacionados</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.summary" datatype="html">
+        <source>Summary</source>
+        <target state="translated">Resumen</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.change_statistics" datatype="html">
+        <source>Change Statistics</source>
+        <target state="translated">Resumen de cambios</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.total_changes" datatype="html">
+        <source>Total Changes</source>
+        <target state="translated">Cambios en total</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.created" datatype="html">
+        <source>Created</source>
+        <target state="translated">Creado</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.updated" datatype="html">
+        <source>Updated</source>
+        <target state="translated">Actualizado</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.deleted" datatype="html">
+        <source>Deleted</source>
+        <target state="translated">Eliminado</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.fields_modified" datatype="html">
+        <source>Fields Modified</source>
+        <target state="translated">Campos modificados</target>
+      </trans-unit>
+      <trans-unit id="audit.changes" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 change} other {<x id="INTERPOLATION"/> changes}}</source>
+        <target state="translated">{VAR_PLURAL, plural, =1 {1 cambio} other {<x id="INTERPOLATION"/> cambios}}</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.no_field_level_changes_recorded" datatype="html">
+        <source> No field-level changes recorded </source>
+        <target state="translated">No hay cambios por campo</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.last_modified" datatype="html">
+        <source>Last Modified</source>
+        <target state="translated">Último cambio</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.by" datatype="html">
+        <source>By:</source>
+        <target state="translated">Por:</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.when" datatype="html">
+        <source>When:</source>
+        <target state="translated">Cuándo:</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.no_changes_available" datatype="html">
+        <source>No changes available</source>
+        <target state="translated">No hay cambios</target>
+      </trans-unit>
+      <trans-unit id="audit_history_dialog.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Cerrar</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.action_type" datatype="html">
+        <source>Action Type</source>
+        <target state="translated">Tipo de acción</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.all_actions" datatype="html">
+        <source>All Actions</source>
+        <target state="translated">Todas las acciones</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.created" datatype="html">
+        <source>Created</source>
+        <target state="translated">Creado</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.updated" datatype="html">
+        <source>Updated</source>
+        <target state="translated">Actualizado</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.deleted" datatype="html">
+        <source>Deleted</source>
+        <target state="translated">Eliminado</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.entity_type" datatype="html">
+        <source>Entity Type</source>
+        <target state="translated">Tipo de registro</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.all_entities" datatype="html">
+        <source>All Entities</source>
+        <target state="translated">Todos los registros</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.from_date" datatype="html">
+        <source>From Date</source>
+        <target state="translated">Desde</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.to_date" datatype="html">
+        <source>To Date</source>
+        <target state="translated">Hasta</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.apply_filters" datatype="html">
+        <source>Apply Filters</source>
+        <target state="translated">Aplicar filtros</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.reset" datatype="html">
+        <source>Reset</source>
+        <target state="translated">Restablecer</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.showing_filtered_results" datatype="html">
+        <source>Showing filtered results •</source>
+        <target state="translated">Resultados filtrados •</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.clear_filters" datatype="html">
+        <source>Clear filters</source>
+        <target state="translated">Quitar filtros</target>
+      </trans-unit>
+      <trans-unit id="audit_history_filters.no_filters_applied" datatype="html">
+        <source> No filters applied </source>
+        <target state="translated">Sin filtros</target>
+      </trans-unit>
+      <trans-unit id="audit_history_timeline.no_audit_history_available" datatype="html">
+        <source>No audit history available</source>
+        <target state="translated">No hay historial</target>
+      </trans-unit>
+      <trans-unit id="audit_history_timeline.from" datatype="html">
+        <source>From:</source>
+        <target state="translated">Antes:</target>
+      </trans-unit>
+      <trans-unit id="audit_history_timeline.to" datatype="html">
+        <source>To:</source>
+        <target state="translated">Después:</target>
+      </trans-unit>
+      <trans-unit id="audit.source" datatype="html">
+        <source>Source: <x id="SOURCE" equiv-text="{{ parseMetadata(item.metadata)?.source || unknownSource // i18n(ph=&quot;source&quot;) }}"/></source>
+        <target state="translated">Origen: <x id="SOURCE" equiv-text="{{ parseMetadata(item.metadata)?.source || unknownSource // i18n(ph=&quot;source&quot;) }}"/></target>
+      </trans-unit>
+      <trans-unit id="audit.unknown" datatype="html">
+        <source>Unknown</source>
+        <target state="translated">Desconocido</target>
+      </trans-unit>
+      <trans-unit id="audit.just_now" datatype="html">
+        <source>Just now</source>
+        <target state="translated">Ahora mismo</target>
+      </trans-unit>
+      <trans-unit id="audit.minutes_ago" datatype="html">
+        <source><x id="count" equiv-text="diffMins"/> min ago</source>
+        <target state="translated">hace <x id="count" equiv-text="diffMins"/> min</target>
+      </trans-unit>
+      <trans-unit id="audit.hours_ago" datatype="html">
+        <source><x id="count" equiv-text="diffHours"/> h ago</source>
+        <target state="translated">hace <x id="count" equiv-text="diffHours"/> h</target>
+      </trans-unit>
+      <trans-unit id="audit.days_ago" datatype="html">
+        <source><x id="count" equiv-text="diffDays"/> d ago</source>
+        <target state="translated">hace <x id="count" equiv-text="diffDays"/> d</target>
+      </trans-unit>
+      <trans-unit id="audit.empty" datatype="html">
+        <source>(empty)</source>
+        <target state="translated">(vacío)</target>
+      </trans-unit>
+      <trans-unit id="audit.entity_person" datatype="html">
+        <source>Person</source>
+        <target state="translated">Persona</target>
+      </trans-unit>
+      <trans-unit id="audit.entity_schedule" datatype="html">
+        <source>Schedule</source>
+        <target state="translated">Horario</target>
+      </trans-unit>
+      <trans-unit id="audit.entity_shift" datatype="html">
+        <source>Shift</source>
+        <target state="translated">Turno</target>
+      </trans-unit>
+      <trans-unit id="audit.entity_location" datatype="html">
+        <source>Location</source>
+        <target state="translated">Obra</target>
+      </trans-unit>
+      <trans-unit id="audit.entity_area" datatype="html">
+        <source>Area</source>
+        <target state="translated">Área</target>
+      </trans-unit>
+      <trans-unit id="audit.entity_punch" datatype="html">
+        <source>Clock-in or clock-out</source>
+        <target state="translated">Entrada o salida</target>
+      </trans-unit>
+      <trans-unit id="audit.entity_task" datatype="html">
+        <source>Task</source>
+        <target state="translated">Tarea</target>
+      </trans-unit>
+      <trans-unit id="audit.entity_task_shift" datatype="html">
+        <source>Task on a shift</source>
+        <target state="translated">Tarea de un turno</target>
+      </trans-unit>
+      <trans-unit id="audit.entity_company" datatype="html">
+        <source>Company</source>
+        <target state="translated">Empresa</target>
+      </trans-unit>
+      <trans-unit id="audit.entity_role" datatype="html">
+        <source>Role</source>
+        <target state="translated">Rol</target>
+      </trans-unit>
+      <trans-unit id="audit.created" datatype="html">
+        <source>Created</source>
+        <target state="translated">Creado</target>
+      </trans-unit>
+      <trans-unit id="audit.updated" datatype="html">
+        <source>Updated</source>
+        <target state="translated">Actualizado</target>
+      </trans-unit>
+      <trans-unit id="audit.deleted" datatype="html">
+        <source>Deleted</source>
+        <target state="translated">Eliminado</target>
+      </trans-unit>
+      <trans-unit id="employee_list.legend_ontime_within_5_minutes_of" datatype="html">
+        <source>Legend: OnTime = within 5 minutes of scheduled start; Early = before start; Late = more than 5 minutes after start; NoSchedule = no published schedule for today</source>
+        <target state="translated">A tiempo: hasta 5 minutos del inicio; Temprano: antes del inicio; Tarde: más de 5 minutos después; Sin horario: no hay horario publicado hoy</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.people_failed" datatype="html">
+        <source>The employees couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar los empleados. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.pick_company" datatype="html">
+        <source>Choose a company first.</source>
+        <target state="translated">Primero elige una empresa.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.schedules_failed" datatype="html">
+        <source>The schedules couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar los horarios. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.no_gps" datatype="html">
+        <source>No location: the time is recorded without it.</source>
+        <target state="translated">Sin ubicación: la hora se registra sin ella.</target>
+      </trans-unit>
+      <trans-unit id="common.unexpected" datatype="html">
+        <source>Something went wrong. Try again.</source>
+        <target state="translated">Algo salió mal. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.bad_pin" datatype="html">
+        <source>Wrong PIN. Try again.</source>
+        <target state="translated">PIN incorrecto. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.pin_wait" datatype="html">
+        <source>Too many attempts. Wait a few minutes and try again.</source>
+        <target state="translated">Demasiados intentos. Espera unos minutos e intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.pin_failed" datatype="html">
+        <source>The PIN couldn&apos;t be checked. Try again.</source>
+        <target state="translated">No se pudo revisar el PIN. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.task_failed" datatype="html">
+        <source>The task couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudo cargar la tarea. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="kiosk_web.tasks_failed" datatype="html">
+        <source>The tasks couldn&apos;t be loaded. Try again.</source>
+        <target state="translated">No se pudieron cargar las tareas. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="auth.onboarding.remove_yes" datatype="html">
+        <source>Remove demo data</source>
+        <target state="translated">Quitar datos de prueba</target>
+      </trans-unit>
+      <trans-unit id="registration.jane_doe" datatype="html">
+        <source>Jane Doe</source>
+        <target state="translated">Ana Pérez</target>
+      </trans-unit>
+      <trans-unit id="registration.you_example_com" datatype="html">
+        <source>you@example.com</source>
+        <target state="translated">tu@ejemplo.com</target>
+      </trans-unit>
+      <trans-unit id="registration.contact_acme_com" datatype="html">
+        <source>contact@acme.com</source>
+        <target state="translated">contacto@acme.com</target>
+      </trans-unit>
+      <trans-unit id="registration.eastern_us" datatype="html">
+        <source>Eastern (US)</source>
+        <target state="translated">Este (EE. UU.)</target>
+      </trans-unit>
+      <trans-unit id="registration.central_us" datatype="html">
+        <source>Central (US)</source>
+        <target state="translated">Centro (EE. UU.)</target>
+      </trans-unit>
+      <trans-unit id="registration.mountain_us" datatype="html">
+        <source>Mountain (US)</source>
+        <target state="translated">Montaña (EE. UU.)</target>
+      </trans-unit>
+      <trans-unit id="registration.pacific_us" datatype="html">
+        <source>Pacific (US)</source>
+        <target state="translated">Pacífico (EE. UU.)</target>
+      </trans-unit>
+      <trans-unit id="registration.london" datatype="html">
+        <source>London</source>
+        <target state="translated">Londres</target>
+      </trans-unit>
+      <trans-unit id="registration.paris_madrid" datatype="html">
+        <source>Paris / Madrid</source>
+        <target state="translated">París / Madrid</target>
+      </trans-unit>
+      <trans-unit id="registration.tokyo" datatype="html">
+        <source>Tokyo</source>
+        <target state="translated">Tokio</target>
+      </trans-unit>
+      <trans-unit id="problem.overlap" datatype="html">
+        <source>This shift overlaps another one.</source>
+        <target state="translated">Este turno se cruza con otro.</target>
+      </trans-unit>
+      <trans-unit id="problem.min_rest" datatype="html">
+        <source>There must be at least <x id="hours" equiv-text="value"/> hours between shifts.</source>
+        <target state="translated">Debe haber al menos <x id="hours" equiv-text="value"/> horas entre turnos.</target>
+      </trans-unit>
+      <trans-unit id="problem.max_daily" datatype="html">
+        <source>It goes over <x id="hours" equiv-text="value"/> hours in the day.</source>
+        <target state="translated">Pasa de <x id="hours" equiv-text="value"/> horas en el día.</target>
+      </trans-unit>
+      <trans-unit id="problem.max_weekly" datatype="html">
+        <source>It goes over <x id="hours" equiv-text="value"/> hours in the week.</source>
+        <target state="translated">Pasa de <x id="hours" equiv-text="value"/> horas en la semana.</target>
+      </trans-unit>
+      <trans-unit id="problem.max_consecutive" datatype="html">
+        <source>It goes over <x id="days" equiv-text="value"/> work days in a row.</source>
+        <target state="translated">Pasa de <x id="days" equiv-text="value"/> días de trabajo seguidos.</target>
+      </trans-unit>
+      <trans-unit id="problem.shift_not_found" datatype="html">
+        <source>That shift is no longer there. Reload the page.</source>
+        <target state="translated">Ese turno ya no está. Vuelve a cargar la página.</target>
+      </trans-unit>
+      <trans-unit id="problem.shift_cancelled" datatype="html">
+        <source>This shift was cancelled.</source>
+        <target state="translated">Este turno se canceló.</target>
+      </trans-unit>
+      <trans-unit id="problem.shift_ended" datatype="html">
+        <source>This shift has already ended.</source>
+        <target state="translated">Este turno ya terminó.</target>
+      </trans-unit>
+      <trans-unit id="problem.already_covered" datatype="html">
+        <source>Somebody already covers this shift.</source>
+        <target state="translated">Alguien ya cubre este turno.</target>
+      </trans-unit>
+      <trans-unit id="problem.ask_manager" datatype="html">
+        <source>You can&apos;t take this shift. Ask your manager.</source>
+        <target state="translated">No puedes tomar este turno. Habla con tu gerente.</target>
+      </trans-unit>
+      <trans-unit id="problem.person_not_found" datatype="html">
+        <source>That person is no longer there. Reload the page.</source>
+        <target state="translated">Esa persona ya no está. Vuelve a cargar la página.</target>
+      </trans-unit>
+      <trans-unit id="problem.person_inactive" datatype="html">
+        <source>This person is not active.</source>
+        <target state="translated">Esta persona no está activa.</target>
+      </trans-unit>
+      <trans-unit id="problem.already_has_shift" datatype="html">
+        <source>This person already has this shift.</source>
+        <target state="translated">Esta persona ya tiene este turno.</target>
+      </trans-unit>
+      <trans-unit id="problem.person_time_off" datatype="html">
+        <source>This person has approved time off.</source>
+        <target state="translated">Esta persona tiene tiempo libre aprobado.</target>
+      </trans-unit>
+      <trans-unit id="problem.time_off_taken" datatype="html">
+        <source>There is already approved time off on those days.</source>
+        <target state="translated">Ya hay tiempo libre aprobado en esos días.</target>
+      </trans-unit>
+      <trans-unit id="problem.dates_backwards" datatype="html">
+        <source>The last day is before the first day. Change the dates.</source>
+        <target state="translated">El último día es anterior al primero. Cambia las fechas.</target>
+      </trans-unit>
+      <trans-unit id="problem.times_backwards" datatype="html">
+        <source>The end time is before the start time. Change the times.</source>
+        <target state="translated">La hora final es anterior a la inicial. Cambia las horas.</target>
+      </trans-unit>
+      <trans-unit id="problem.request_not_found" datatype="html">
+        <source>That request is no longer there. Reload the page.</source>
+        <target state="translated">Esa solicitud ya no está. Vuelve a cargar la página.</target>
+      </trans-unit>
+      <trans-unit id="problem.already_decided" datatype="html">
+        <source>Somebody already answered this request. Reload the page.</source>
+        <target state="translated">Alguien ya respondió esta solicitud. Vuelve a cargar la página.</target>
+      </trans-unit>
+      <trans-unit id="problem.not_saved" datatype="html">
+        <source>It wasn&apos;t saved. Try again.</source>
+        <target state="translated">No se guardó. Intenta de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="problem.time_off_cancel_own" datatype="html">
+        <source>Only somebody who approves time off can cancel another person&apos;s request.</source>
+        <target state="translated">Solo quien aprueba tiempo libre puede cancelar la solicitud de otra persona.</target>
+      </trans-unit>
+      <trans-unit id="problem.not_linked" datatype="html">
+        <source>Your account is not linked to this company. Ask an administrator.</source>
+        <target state="translated">Tu cuenta no está vinculada a esta empresa. Habla con un administrador.</target>
+      </trans-unit>
+      <trans-unit id="problem.report_not_found" datatype="html">
+        <source>That report is no longer there. Reload the page.</source>
+        <target state="translated">Ese reporte ya no está. Vuelve a cargar la página.</target>
+      </trans-unit>
+      <trans-unit id="problem.report_approved" datatype="html">
+        <source>This report is already approved.</source>
+        <target state="translated">Este reporte ya está aprobado.</target>
+      </trans-unit>
+      <trans-unit id="problem.report_changed" datatype="html">
+        <source>Somebody else changed this report. Open it again.</source>
+        <target state="translated">Otra persona cambió este reporte. Ábrelo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="problem.more_access" datatype="html">
+        <source>You can&apos;t invite or reset somebody with more access than you.</source>
+        <target state="translated">No puedes invitar ni restablecer a alguien con más acceso que tú.</target>
+      </trans-unit>
+      <trans-unit id="problem.role_more_access" datatype="html">
+        <source>You can&apos;t give a role with more access than yours.</source>
+        <target state="translated">No puedes dar un rol con más acceso que el tuyo.</target>
+      </trans-unit>
+      <trans-unit id="problem.email_more_access" datatype="html">
+        <source>That email belongs to somebody with more access than you.</source>
+        <target state="translated">Ese correo es de alguien con más acceso que tú.</target>
+      </trans-unit>
+      <trans-unit id="problem.invite_not_accepted" datatype="html">
+        <source>This person must accept the invitation before getting a role.</source>
+        <target state="translated">Esta persona debe aceptar la invitación antes de tener un rol.</target>
+      </trans-unit>
+      <trans-unit id="problem.punch_recorded" datatype="html">
+        <source>That time is already recorded.</source>
+        <target state="translated">Esa hora ya está registrada.</target>
+      </trans-unit>
+      <trans-unit id="problem.own_hours" datatype="html">
+        <source>Somebody else has to approve your own hours.</source>
+        <target state="translated">Otra persona tiene que aprobar tus propias horas.</target>
+      </trans-unit>
+      <trans-unit id="problem.punches_unfinished" datatype="html">
+        <source>Finish the clock-in and clock-out first.</source>
+        <target state="translated">Primero completa la entrada y la salida.</target>
+      </trans-unit>
+      <trans-unit id="problem.rule" datatype="html">
+        <source>It goes against a company rule.</source>
+        <target state="translated">Va contra una regla de la empresa.</target>
+      </trans-unit>
+      <trans-unit id="plan_limit.message_cap" datatype="html">
+        <source>Your plan allows <x id="cap" equiv-text="err.cap"/> active employees. Tap to see plans.</source>
+        <target state="translated">Tu plan permite <x id="cap" equiv-text="err.cap"/> empleados activos. Toca para ver los planes.</target>
+      </trans-unit>
+      <trans-unit id="audit.view_history_of" datatype="html">
+        <source>View change history: <x id="entity" equiv-text="auditEntityLabel(this.entityType)"/></source>
+        <target state="translated">Ver el historial de cambios: <x id="entity" equiv-text="auditEntityLabel(this.entityType)"/></target>
       </trans-unit>
     </body>
   </file>

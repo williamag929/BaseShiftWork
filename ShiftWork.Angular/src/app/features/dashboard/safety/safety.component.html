@@ -27,15 +27,15 @@
     <form [formGroup]="form">
       <mat-form-field appearance="outline" class="full-width">
         <mat-label i18n="@@safety.form_title">Title</mat-label>
-        <input matInput formControlName="title" placeholder="e.g. Ladder Safety Toolbox Talk" />
+        <input matInput formControlName="title" i18n-placeholder="@@safety.e_g_ladder_safety_toolbox_talk" placeholder="e.g. Ladder Safety Toolbox Talk" />
       </mat-form-field>
       <mat-form-field appearance="outline" class="full-width">
         <mat-label i18n="@@safety.form_description">Description</mat-label>
-        <input matInput formControlName="description" placeholder="Brief summary" />
+        <input matInput formControlName="description" i18n-placeholder="@@safety.brief_summary" placeholder="Brief summary" />
       </mat-form-field>
       <mat-form-field appearance="outline" class="full-width">
         <mat-label i18n="@@safety.form_text_content">Content Text</mat-label>
-        <textarea matInput formControlName="textContent" rows="5" placeholder="Full safety content text..."></textarea>
+        <textarea matInput formControlName="textContent" rows="5" i18n-placeholder="@@safety.full_safety_content_text" placeholder="Full safety content text..."></textarea>
       </mat-form-field>
       <div class="form-cols">
         <mat-form-field appearance="outline">

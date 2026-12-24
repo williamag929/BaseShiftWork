@@ -6,9 +6,10 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "karma start karma.conf.js",
+    "test": "node scripts/i18n-guard.mjs && karma start karma.conf.js",
     "lint:styles": "node scripts/style-guard.mjs",
-    "test:style-guard": "node --test scripts/style-guard.test.mjs",
+    "test:style-guard": "node --test scripts/style-guard.test.mjs scripts/i18n-guard.test.mjs",
+    "lint:texts": "node scripts/i18n-guard.mjs",
     "guard:bundle": "node scripts/bundle-guard.mjs dist",
     "test:bundle-guard": "node --test scripts/bundle-guard.test.mjs"
   },

@@ -367,6 +367,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers(options =>
     {
         options.Filters.Add<RouteCompanyFilter>();
+        options.Filters.Add<ProblemCodeFilter>();
         // A type filter does not take its order from the class.
         options.Filters.Add<SiteScopeFilter>(SiteScopeFilter.RunsAt);
     })

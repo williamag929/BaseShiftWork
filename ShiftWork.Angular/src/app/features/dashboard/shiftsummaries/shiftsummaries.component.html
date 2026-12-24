@@ -145,8 +145,8 @@
       <div class="totals-head">
         <h3 class="card-title" i18n="@@shift_summaries.totals_title">Hours by person</h3>
         <p class="rule" *ngIf="payPeriods as p">
-          <ng-container *ngIf="p.weeklyLimitHours > 0" i18n="@@shift_summaries.rule_week">Overtime after {{ p.weeklyLimitHours }} h a week.</ng-container>
-          <ng-container *ngIf="p.dailyLimitHours > 0" i18n="@@shift_summaries.rule_day"> Overtime after {{ p.dailyLimitHours }} h a day.</ng-container>
+          <ng-container *ngIf="p.weeklyLimitHours > 0" i18n="@@shift_summaries.rule_week">Overtime after {{ p.weeklyLimitHours | number:'1.0-2' }} h a week.</ng-container>
+          <ng-container *ngIf="p.dailyLimitHours > 0" i18n="@@shift_summaries.rule_day"> Overtime after {{ p.dailyLimitHours | number:'1.0-2' }} h a day.</ng-container>
           <ng-container *ngIf="!(p.weeklyLimitHours > 0) && !(p.dailyLimitHours > 0)" i18n="@@shift_summaries.rule_none">No overtime limit is set.</ng-container>
         </p>
       </div>
@@ -163,9 +163,9 @@
         <tbody>
           <tr *ngFor="let t of totalsOf(shiftsList)">
             <td>{{ t.personName }}</td>
-            <td class="num">{{ t.regular | number:'1.2-2' }}</td>
-            <td class="num" [class.overtime]="t.overtime > 0">{{ t.overtime | number:'1.2-2' }}</td>
-            <td class="num">{{ t.total | number:'1.2-2' }}</td>
+            <td class="num">{{ t.regular | number:'1.0-2' }}</td>
+            <td class="num" [class.overtime]="t.overtime > 0">{{ t.overtime | number:'1.0-2' }}</td>
+            <td class="num">{{ t.total | number:'1.0-2' }}</td>
             <td class="num">{{ t.toReview }}</td>
           </tr>
         </tbody>
@@ -199,7 +199,7 @@
           <div class="person-section">
             <div class="person-avatar">{{ (shift.personName || '?') | slice:0:2 }}</div>
             <div class="person-info">
-              <h4 class="person-name">{{ shift.personName || 'Unknown' }}</h4>
+              <h4 class="person-name">{{ shift.personName || unknownName }}</h4>
               <p class="shift-day">
                 <i class="fa fa-calendar-o"></i>
                 {{ shift.day | date:'fullDate':'UTC' }}
@@ -249,14 +249,14 @@
               <i class="fa fa-hourglass-half"></i>
               <ng-container i18n="@@shift_summaries.hours_label">Total Hours</ng-container>
             </span>
-            <span class="info-value total-hours">{{ shift.totalHours | number:'1.2-2' }}</span>
+            <span class="info-value total-hours">{{ shift.totalHours | number:'1.0-2' }}</span>
           </div>
           <div class="info-row" *ngIf="shift.overtimeHours > 0">
             <span class="info-label">
               <i class="fa fa-clock-o"></i>
               <ng-container i18n="@@shift_summaries.col_overtime">Overtime</ng-container>
             </span>
-            <span class="info-value overtime">{{ shift.overtimeHours | number:'1.2-2' }}</span>
+            <span class="info-value overtime">{{ shift.overtimeHours | number:'1.0-2' }}</span>
           </div>
           <div class="info-row status-row">
             <span class="info-label">
@@ -323,8 +323,8 @@
             <td><ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | date:'shortTime' }}</ng-container></td>
             <td><ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | date:'shortTime' }}</ng-container></td>
             <td>{{ shift.breakTime || 0 }}</td>
-            <td [class.overtime]="shift.overtimeHours > 0">{{ shift.overtimeHours | number:'1.2-2' }}</td>
-            <td>{{ shift.totalHours | number:'1.2-2' }}</td>
+            <td [class.overtime]="shift.overtimeHours > 0">{{ shift.overtimeHours | number:'1.0-2' }}</td>
+            <td>{{ shift.totalHours | number:'1.0-2' }}</td>
             <td>
               <ng-container *ngIf="shift.issue" [ngSwitch]="shift.issue">
                 <span class="issue-chip" *ngSwitchCase="'open'" i18n="@@shift_summaries.issue_open">Still working</span>

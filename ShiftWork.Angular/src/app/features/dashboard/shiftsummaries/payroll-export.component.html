@@ -85,15 +85,15 @@
         </div>
         <div class="rounded-control bg-neutral-bg p-3">
           <dt class="text-[13px] text-ink-soft" i18n="@@payroll.regular">Regular hours</dt>
-          <dd class="m-0 font-display text-[20px] font-semibold">{{ p.regularHours | number:'1.2-2' }}</dd>
+          <dd class="m-0 font-display text-[20px] font-semibold">{{ p.regularHours | number:'1.0-2' }}</dd>
         </div>
         <div class="rounded-control bg-neutral-bg p-3">
           <dt class="text-[13px] text-ink-soft" i18n="@@payroll.overtime">Overtime hours</dt>
-          <dd class="m-0 font-display text-[20px] font-semibold">{{ p.overtimeHours | number:'1.2-2' }}</dd>
+          <dd class="m-0 font-display text-[20px] font-semibold">{{ p.overtimeHours | number:'1.0-2' }}</dd>
         </div>
         <div class="rounded-control bg-neutral-bg p-3">
           <dt class="text-[13px] text-ink-soft" i18n="@@payroll.time_off">Paid time off hours</dt>
-          <dd class="m-0 font-display text-[20px] font-semibold">{{ p.timeOffHours | number:'1.2-2' }}</dd>
+          <dd class="m-0 font-display text-[20px] font-semibold">{{ p.timeOffHours | number:'1.0-2' }}</dd>
         </div>
       </dl>
 
@@ -135,15 +135,15 @@
         <ul class="m-0 flex list-none flex-col gap-2 rounded-control border border-line p-3">
           @if (p.periodNotOver) { <li i18n="@@payroll.not_over">This period has not ended: more hours may still come.</li> }
           @if (p.overtimeMayChange) { <li i18n="@@payroll.overtime_may_change">Overtime may change: a day left out comes earlier in the same week as hours in this file.</li> }
-          @if (p.autoBreakShifts) { <li i18n="@@payroll.auto_break">Automatic break taken off: {{ p.autoBreakShifts // i18n(ph="shifts") }} shifts, {{ p.autoBreakHours | number:'1.2-2' // i18n(ph="hours") }} h in all.</li> }
-          @if (p.avoidedDays) { <li i18n="@@payroll.avoided">Days marked not to be paid: {{ p.avoidedDays // i18n(ph="days") }} ({{ p.avoidedHours | number:'1.2-2' // i18n(ph="hours") }} h). They are not in the file.</li> }
+          @if (p.autoBreakShifts) { <li i18n="@@payroll.auto_break">Automatic break taken off: {{ p.autoBreakShifts // i18n(ph="shifts") }} shifts, {{ p.autoBreakHours | number:'1.0-2' // i18n(ph="hours") }} h in all.</li> }
+          @if (p.avoidedDays) { <li i18n="@@payroll.avoided">Days marked not to be paid: {{ p.avoidedDays // i18n(ph="days") }} ({{ p.avoidedHours | number:'1.0-2' // i18n(ph="hours") }} h). They are not in the file.</li> }
           @if (p.withoutEmployeeNumber.length) {
             <li>
               <ng-container i18n="@@payroll.no_number">Without employee number: {{ p.withoutEmployeeNumber.length // i18n(ph="count") }}</ng-container>
               <span class="block text-[13px] text-ink-soft">{{ names(p.withoutEmployeeNumber) }}</span>
             </li>
           }
-          @if (p.hoursWithoutCostCode) { <li i18n="@@payroll.no_cost_code">Hours without cost code: {{ p.hoursWithoutCostCode | number:'1.2-2' // i18n(ph="hours") }}</li> }
+          @if (p.hoursWithoutCostCode) { <li i18n="@@payroll.no_cost_code">Hours without cost code: {{ p.hoursWithoutCostCode | number:'1.0-2' // i18n(ph="hours") }}</li> }
           @if (p.timeOffNotIncluded.length) {
             <li>
               <ng-container i18n="@@payroll.off_left_out">Time off not in the file:</ng-container>

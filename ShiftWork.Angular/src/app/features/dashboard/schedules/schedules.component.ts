@@ -108,15 +108,15 @@ export class SchedulesComponent implements OnInit, OnDestroy {
   }
 
   getPersonName(personId: number): string {
-    return this.peopleMap.get(personId) || 'Unknown Person';
+    return this.peopleMap.get(personId) || $localize`:@@common.unknown_person:Unknown person`;
   }
 
   getLocationName(locationId: number): string {
-    return this.locationMap.get(locationId) || 'Unknown Location';
+    return this.locationMap.get(locationId) || $localize`:@@common.unknown_location:Unknown location`;
   }
 
   getAreaName(areaId: number): string {
-    return this.areaMap.get(areaId) || 'Unknown Area';
+    return this.areaMap.get(areaId) || $localize`:@@common.unknown_area:Unknown area`;
   }
 
   openScheduleDialog(schedule?: Schedule): void {

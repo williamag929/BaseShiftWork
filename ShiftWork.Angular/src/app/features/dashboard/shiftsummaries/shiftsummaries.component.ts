@@ -29,6 +29,8 @@ export interface PersonTotals { personId: number; personName: string; regular: n
 })
 export class ShiftsummariesComponent implements OnInit {
 
+  readonly unknownName = $localize`:@@shiftsummaries.unknown:Unknown`;
+
   filterForm: FormGroup = this.fb.group({
     startDate: [new Date().toISOString().substring(0, 10)],
     endDate: [new Date().toISOString().substring(0, 10)],

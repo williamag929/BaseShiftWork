@@ -41,7 +41,7 @@ describe('PayrollExportComponent', () => {
 
     expect(asked()).toEqual({ from: '2026-12-21', to: '2027-01-03', shape: 'day', locationId: null });
     expect(el().querySelector('[data-people]')!.textContent).toContain('4');
-    expect(text()).toContain('310.50');
+    expect(text()).toContain('310.5');
     expect(text()).toContain('6.25');
     expect(service.file).not.toHaveBeenCalled();
   });
@@ -81,7 +81,7 @@ describe('PayrollExportComponent', () => {
     expect(text()).toContain('No clock-out');
     expect(text()).toContain('marked not to be paid');
     expect(text()).toContain('Without employee number: 1');
-    expect(text()).toContain('Hours without cost code: 12.50');
+    expect(text()).toContain('Hours without cost code: 12.5');
     expect(text()).toContain("not paid by your company's settings");
     expect(text()).toContain('Overtime may change');
     expect(text()).toContain('period has not ended');
@@ -142,7 +142,7 @@ describe('PayrollExportComponent', () => {
       ],
     })));
 
-    expect(text()).toContain('Automatic break taken off: 12 shifts, 6.00 h in all.');
+    expect(text()).toContain('Automatic break taken off: 12 shifts, 6 h in all.');
     expect(text()).toContain('The automatic break took all of it');
     expect(text()).toContain('No hours');
   });

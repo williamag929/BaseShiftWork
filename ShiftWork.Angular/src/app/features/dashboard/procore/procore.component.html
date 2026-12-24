@@ -6,8 +6,8 @@
         <i class="fa fa-cloud-upload"></i>
       </div>
       <div class="header-text">
-        <h1 class="page-title">Procore Integration</h1>
-        <p class="page-subtitle">Push daily-log manpower (workers &amp; hours) from Loqzen to Procore</p>
+        <h1 i18n="@@procore.procore_integration" class="page-title">Procore Integration</h1>
+        <p i18n="@@procore.push_daily_log_manpower_workers_hours" class="page-subtitle">Push daily-log manpower (workers &amp; hours) from Loqzen to Procore</p>
       </div>
       <div class="header-status" *ngIf="connection">
         <span class="status-pill" [class.on]="connection.enabled">
@@ -20,7 +20,7 @@
 
   <div *ngIf="loading" class="loading-state">
     <div class="spinner"></div>
-    <p class="loading-text">Loading Procore settings...</p>
+    <p i18n="@@procore.loading_procore_settings" class="loading-text">Loading Procore settings...</p>
   </div>
 
   <div *ngIf="!loading" class="content-grid">
@@ -28,7 +28,7 @@
     <div class="form-panel">
       <div class="panel-card">
         <div class="card-header">
-          <h3 class="card-title"><i class="fa fa-plug"></i> Connection</h3>
+          <h3 class="card-title"><i class="fa fa-plug"></i> <ng-container i18n="@@procore.connection">Connection</ng-container></h3>
         </div>
         <div class="card-body">
           <p id="procoreServerKey" class="section-hint" role="alert" *ngIf="connection?.serverKeyMissing"
@@ -42,38 +42,38 @@
           <form [formGroup]="connectionForm" (ngSubmit)="saveConnection()" class="procore-form">
             <div class="form-section">
               <div class="form-group">
-                <label class="form-label"><i class="fa fa-building"></i> Procore Company ID</label>
+                <label class="form-label"><i class="fa fa-building"></i> <ng-container i18n="@@procore.procore_company_id">Procore Company ID</ng-container></label>
                 <input type="text" class="form-input" formControlName="procoreCompanyId" placeholder="e.g., 598134">
-                <small class="form-hint">Sent as the Procore-Company-Id header</small>
+                <small i18n="@@procore.sent_as_the_procore_company_id" class="form-hint">Sent as the Procore-Company-Id header</small>
               </div>
 
               <div class="form-group">
-                <label class="form-label"><i class="fa fa-id-badge"></i> Client ID</label>
-                <input type="text" class="form-input" formControlName="clientId" placeholder="OAuth application client id">
+                <label class="form-label"><i class="fa fa-id-badge"></i> <ng-container i18n="@@procore.client_id">Client ID</ng-container></label>
+                <input type="text" class="form-input" formControlName="clientId" i18n-placeholder="@@procore.oauth_application_client_id" placeholder="OAuth application client id">
               </div>
 
               <div class="form-group">
-                <label class="form-label"><i class="fa fa-key"></i> Client Secret</label>
+                <label class="form-label"><i class="fa fa-key"></i> <ng-container i18n="@@procore.client_secret">Client Secret</ng-container></label>
                 <input type="password" class="form-input" formControlName="clientSecret"
                   [placeholder]="connection?.hasClientSecret ? keepSecretHint : clientSecretHint">
-                <small class="form-hint" *ngIf="connection?.hasClientSecret">A secret is already stored. Enter a new value only to replace it.</small>
+                <small i18n="@@procore.a_secret_is_already_stored_enter" class="form-hint" *ngIf="connection?.hasClientSecret">A secret is already stored. Enter a new value only to replace it.</small>
               </div>
 
               <div class="form-group">
-                <label class="form-label"><i class="fa fa-link"></i> API Base URL <span class="required">*</span></label>
+                <label class="form-label"><i class="fa fa-link"></i> <ng-container i18n="@@procore.api_base_url">API Base URL</ng-container> <span class="required">*</span></label>
                 <input type="text" class="form-input" formControlName="baseUrl" placeholder="https://api.procore.com">
                 <small class="form-hint">Sandbox: https://sandbox.procore.com</small>
               </div>
 
               <div class="form-group">
-                <label class="form-label"><i class="fa fa-exchange"></i> Token URL <span class="required">*</span></label>
+                <label class="form-label"><i class="fa fa-exchange"></i> <ng-container i18n="@@procore.token_url">Token URL</ng-container> <span class="required">*</span></label>
                 <input type="text" class="form-input" formControlName="tokenUrl" placeholder="https://login.procore.com/oauth/token">
               </div>
 
               <div class="form-group toggle-group">
                 <label class="toggle">
                   <input type="checkbox" formControlName="enabled">
-                  <span>Enable integration</span>
+                  <span i18n="@@procore.enable_integration">Enable integration</span>
                 </label>
                 <label class="toggle">
                   <input type="checkbox" formControlName="autoPushOnSubmit">
@@ -81,7 +81,7 @@
                 </label>
                 <label class="toggle">
                   <input type="checkbox" formControlName="timesheetSyncEnabled">
-                  <span>Also sync per-employee timesheets (Procore timecard entries)</span>
+                  <span i18n="@@procore.also_sync_per_employee_timesheets_procore">Also sync per-employee timesheets (Procore timecard entries)</span>
                 </label>
               </div>
             </div>
@@ -113,7 +113,7 @@
     <div class="list-panel">
       <div class="panel-card">
         <div class="card-header">
-          <h3 class="card-title"><i class="fa fa-map-signs"></i> Project Mapping</h3>
+          <h3 class="card-title"><i class="fa fa-map-signs"></i> <ng-container i18n="@@procore.project_mapping">Project Mapping</ng-container></h3>
           <span class="badge" i18n="@@procore.mapped_count">{{ mappedCount // i18n(ph="done") }}/{{ locations.length // i18n(ph="all") }} mapped</span>
         </div>
         <div class="card-body">
@@ -130,8 +130,8 @@
               </div>
               <div class="mapping-input">
                 <input type="text" class="form-input" [(ngModel)]="location.externalCode"
-                  [ngModelOptions]="{ standalone: true }" placeholder="Procore Project ID">
-                <button class="btn-map" (click)="saveMapping(location)" title="Save mapping">
+                  [ngModelOptions]="{ standalone: true }" i18n-placeholder="@@procore.procore_project_id" placeholder="Procore Project ID">
+                <button class="btn-map" (click)="saveMapping(location)" i18n-title="@@procore.save_mapping" title="Save mapping">
                   <i class="fa fa-save"></i>
                 </button>
               </div>
@@ -139,7 +139,7 @@
 
             <div *ngIf="locations.length === 0" class="empty-state">
               <i class="fa fa-map-o empty-icon"></i>
-              <p class="empty-text">No locations to map</p>
+              <p i18n="@@procore.no_locations_to_map" class="empty-text">No locations to map</p>
             </div>
           </div>
         </div>
@@ -150,7 +150,7 @@
     <div class="employee-panel">
       <div class="panel-card">
         <div class="card-header">
-          <h3 class="card-title"><i class="fa fa-users"></i> Employee Mapping</h3>
+          <h3 class="card-title"><i class="fa fa-users"></i> <ng-container i18n="@@procore.employee_mapping">Employee Mapping</ng-container></h3>
           <span class="badge" i18n="@@procore.mapped_count">{{ mappedEmployeeCount // i18n(ph="done") }}/{{ people.length // i18n(ph="all") }} mapped</span>
         </div>
         <div class="card-body">
@@ -163,7 +163,7 @@
           <div class="employee-search">
             <i class="fa fa-search"></i>
             <input type="text" class="form-input" [(ngModel)]="peopleFilter"
-              [ngModelOptions]="{ standalone: true }" placeholder="Search employees by name or email…">
+              [ngModelOptions]="{ standalone: true }" i18n-placeholder="@@procore.search_employees_by_name_or_email" placeholder="Search employees by name or email…">
           </div>
 
           <div class="mapping-list employee-list">
@@ -174,8 +174,8 @@
               </div>
               <div class="mapping-input">
                 <input type="text" class="form-input" [(ngModel)]="person.externalCode"
-                  [ngModelOptions]="{ standalone: true }" placeholder="Procore worker ID">
-                <button class="btn-map" (click)="saveEmployeeMapping(person)" title="Save mapping">
+                  [ngModelOptions]="{ standalone: true }" i18n-placeholder="@@procore.procore_worker_id" placeholder="Procore worker ID">
+                <button class="btn-map" (click)="saveEmployeeMapping(person)" i18n-title="@@procore.save_mapping" title="Save mapping">
                   <i class="fa fa-save"></i>
                 </button>
               </div>
@@ -183,11 +183,11 @@
 
             <div *ngIf="people.length === 0" class="empty-state">
               <i class="fa fa-user-o empty-icon"></i>
-              <p class="empty-text">No employees to map</p>
+              <p i18n="@@procore.no_employees_to_map" class="empty-text">No employees to map</p>
             </div>
             <div *ngIf="people.length > 0 && filteredPeople.length === 0" class="empty-state">
               <i class="fa fa-search empty-icon"></i>
-              <p class="empty-text">No employees match "{{ peopleFilter }}"</p>
+              <p class="empty-text" i18n="@@procore.no_match">No employees match "{{ peopleFilter // i18n(ph="filter") }}"</p>
             </div>
           </div>
         </div>

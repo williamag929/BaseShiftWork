@@ -149,7 +149,7 @@
           </div>
           <div>
             <label for="email" class="mb-1 block text-[13px] font-medium text-ink-soft"><ng-container i18n="@@people.email_address">Email address</ng-container> <span aria-hidden="true">*</span></label>
-            <input type="email" id="email" class="min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" [class.border-danger]="personForm.get('email')?.touched && personForm.get('email')?.invalid" formControlName="email" placeholder="name@example.com">
+            <input type="email" id="email" class="min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" [class.border-danger]="personForm.get('email')?.touched && personForm.get('email')?.invalid" formControlName="email" i18n-placeholder="@@people.name_example_com" placeholder="name@example.com">
             @if (personForm.get('email')?.touched && personForm.get('email')?.errors?.['required']) {
               <p class="mt-1 text-[13px] text-danger-ink" role="alert" i18n="@@people.email_required">Email is required</p>
             }
@@ -177,7 +177,7 @@
           <legend class="mb-2 font-medium text-ink" i18n="@@people.section_address">Address information</legend>
           <div class="sm:col-span-2">
             <label for="address" class="mb-1 block text-[13px] font-medium text-ink-soft" i18n="@@people.street_address">Street address</label>
-            <input type="text" id="address" class="min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" formControlName="address" placeholder="123 Main Street">
+            <input type="text" id="address" class="min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" formControlName="address" i18n-placeholder="@@people.123_main_street" placeholder="123 Main Street">
           </div>
           <div>
             <label for="city" class="mb-1 block text-[13px] font-medium text-ink-soft" i18n="@@people.city">City</label>

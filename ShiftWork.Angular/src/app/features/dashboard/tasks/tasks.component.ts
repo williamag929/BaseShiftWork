@@ -91,7 +91,7 @@ export class TasksComponent implements OnInit, OnDestroy {
       error: err => {
         this.error = err;
         this.loading = false;
-        this.toastr.error('Failed to load initial data for tasks.');
+        this.toastr.error($localize`:@@tasks.load_failed:The tasks couldn't be loaded. Try again.`);
       }
     });
   }
@@ -140,10 +140,10 @@ export class TasksComponent implements OnInit, OnDestroy {
               updatedTasks[index] = result;
               this.tasks = updatedTasks;
             }
-            this.toastr.success('Task updated successfully.');
+            this.toastr.success($localize`:@@tasks.saved:Task saved.`);
             this.cancelEdit();
           },
-          () => this.toastr.error('Failed to update task.')
+          () => this.toastr.error($localize`:@@tasks.save_failed:The task wasn't saved. Try again.`)
         );
     } else {
       const newTask: Omit<TaskShift, 'taskShiftId'> = {
@@ -153,9 +153,9 @@ export class TasksComponent implements OnInit, OnDestroy {
       this.taskShiftService.createTaskShift(this.activeCompany.companyId, newTask as TaskShift).subscribe(task => {
         this.tasks = [...this.tasks, task];
         this.cancelEdit();
-        this.toastr.success('Task created successfully');
+        this.toastr.success($localize`:@@tasks.created:Task created.`);
       },
-      () => this.toastr.error('Failed to create Task.')
+      () => this.toastr.error($localize`:@@tasks.create_failed:The task wasn't created. Try again.`)
       );
     }
   }

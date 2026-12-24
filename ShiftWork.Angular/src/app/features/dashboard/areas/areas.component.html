@@ -155,15 +155,15 @@
               <div class="form-group">
                 <label for="costCodeId" class="form-label">
                   <i class="fa fa-barcode"></i>
-                  Cost Code
+                  <ng-container i18n="@@areas.cost_code">Cost Code</ng-container>
                 </label>
                 <select id="costCodeId" class="form-select" formControlName="costCodeId">
-                  <option value="">None</option>
+                  <option i18n="@@areas.none" value="">None</option>
                   <option *ngFor="let costCode of costCodes" [value]="costCode.costCodeId">
                     {{ costCode.code }} — {{ costCode.name }}
                   </option>
                 </select>
-                <small class="form-hint">Hours worked in this area are grouped under this cost code when syncing to Procore</small>
+                <small i18n="@@areas.hours_worked_in_this_area_are" class="form-hint">Hours worked in this area are grouped under this cost code when syncing to Procore</small>
               </div>
 
               <div class="form-group">
@@ -183,7 +183,7 @@
             <div class="form-section info-section">
               <h4 class="section-title">
                 <i class="fa fa-info-circle"></i>
-                About Areas
+                <ng-container i18n="@@areas.about_areas">About Areas</ng-container>
               </h4>
               <div class="info-box">
                 <p class="info-text">

@@ -1,0 +1,36 @@
+// The library's own sheet brings its own colours and images; these are the tokens' instead.
+.toast-container {
+  position: fixed;
+  z-index: 2000;
+  pointer-events: none;
+}
+
+.toast-container.toast-bottom-right {
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+.toast-container .ngx-toastr {
+  display: block;
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 2rem));
+  margin-top: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--lz-line-strong);
+  border-left-width: 4px;
+  border-radius: var(--lz-radius-control);
+  background: var(--lz-paper);
+  color: var(--lz-ink);
+  box-shadow: var(--lz-shadow-overlay);
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.toast-container .toast-success { border-left-color: var(--lz-success); background: var(--lz-success-bg); color: var(--lz-success-ink); }
+.toast-container .toast-error { border-left-color: var(--lz-danger); background: var(--lz-danger-bg); color: var(--lz-danger-ink); }
+.toast-container .toast-info { border-left-color: var(--lz-info-ink); background: var(--lz-info-bg); color: var(--lz-info-ink); }
+.toast-container .toast-warning { border-left-color: var(--lz-draft-border); background: var(--lz-draft-bg-1); color: var(--lz-amber-ink); }
+
+.toast-container .toast-title { font-weight: 600; }
+.toast-container .toast-message { white-space: pre-line; }

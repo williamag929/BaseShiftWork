@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { People } from 'src/app/core/models/people.model';
+import { auditEntityLabel } from './audit-labels';
 import { AuditHistoryDialogComponent, AuditHistoryDialogData } from './audit-history-dialog.component';
 
 /**
@@ -21,8 +22,8 @@ import { AuditHistoryDialogComponent, AuditHistoryDialogData } from './audit-his
       *appEverySite
       mat-icon-button
       (click)="openAuditHistory()"
-      matTooltip="View audit history for this {{ entityType }}"
-      [attr.aria-label]="'View history for ' + entityType"
+      [matTooltip]="historyLabel"
+      [attr.aria-label]="historyLabel"
       class="audit-button"
     >
       <mat-icon>history</mat-icon>
@@ -44,6 +45,10 @@ export class AuditHistoryButtonComponent {
   @Input() entityId!: string | number;
   @Input() entityDisplayName!: string;
   @Input() companyId!: string;
+
+  get historyLabel(): string {
+    return $localize`:@@audit.view_history_of:View change history: ${auditEntityLabel(this.entityType)}:entity:`;
+  }
 
   constructor(private dialog: MatDialog) {}
 
