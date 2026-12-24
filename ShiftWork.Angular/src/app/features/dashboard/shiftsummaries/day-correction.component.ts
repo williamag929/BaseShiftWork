@@ -131,6 +131,22 @@ export class DayCorrectionComponent implements OnInit, AfterViewInit {
 
   remove(index: number): void {
     this.shifts.splice(index, 1);
+    this.timesChanged();
+  }
+
+  /** With other times the company's rule may take another break, so the one shown is not kept or counted. */
+  timesChanged(): void {
+    const loaded: TimesheetShift[] = this.data?.shifts ?? [];
+    const same = (a: TimesheetShift) => loaded.find(b => a.clockInId === b.clockInId && a.clockOutId === b.clockOutId);
+    const changed = this.shifts.length !== loaded.length || this.shifts.some(s => {
+      const was = same(s);
+      return !was || (s.start || null) !== was.start || (s.end || null) !== was.end;
+    });
+    for (const s of this.shifts.filter(s => s.breakByRule)) {
+      const was = same(s)!.breakMinutes;
+      if (changed && s.breakMinutes === was) s.breakMinutes = null;
+      else if (!changed && s.breakMinutes === null) s.breakMinutes = was;
+    }
   }
 
   /** Hours of a row while it is being edited; null until both times are there. */

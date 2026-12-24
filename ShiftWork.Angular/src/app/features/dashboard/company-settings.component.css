@@ -362,3 +362,20 @@
 .question-error {
   color: var(--lz-danger-ink);
 }
+
+.paid-types {
+  border: 0;
+  padding: 0;
+  margin-inline: 0;
+}
+
+.paid-types legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.paid-types .checkbox {
+  min-height: 48px;
+  margin-bottom: 0;
+}

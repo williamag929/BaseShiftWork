@@ -311,7 +311,7 @@ describe('DayCorrectionComponent', () => {
   it('lets the company\'s rule decide a break again once the times are changed', async () => {
     days.get.and.callFake(() => of(day({ shifts: [{ ...day().shifts[0], breakByRule: true }] })));
     await open();
-    const shown = () => page().querySelector<HTMLInputElement>('[name=break0]')!.value;
+    const shown = () => page().querySelector<HTMLInputElement>('fieldset label:nth-of-type(4) input')!.value;
     expect(shown()).toBe('30');
 
     await type('end', '12:00');

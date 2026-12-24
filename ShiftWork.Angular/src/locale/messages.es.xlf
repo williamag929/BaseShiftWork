@@ -1919,8 +1919,8 @@
         <target state="translated">Descanso descontado automáticamente (minutos)</target>
       </trans-unit>
       <trans-unit id="settings.auto_deduct_break_hint" datatype="html">
-        <source>Used when nobody records a break. Changing it also changes past days, and approved ones will need approval again.</source>
-        <target state="translated">Se usa cuando nadie registra un descanso. Si lo cambias, también cambian los días pasados, y los aprobados necesitarán aprobación otra vez.</target>
+        <source>Used when nobody records a break. 0 = never.</source>
+        <target state="translated">Se usa cuando nadie registra un descanso. 0 = nunca.</target>
       </trans-unit>
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
@@ -9028,13 +9028,85 @@ Opción C</target>
         <source>not paid</source>
         <target state="translated">no se paga</target>
       </trans-unit>
-      <trans-unit id="payroll.off_pay_unknown" datatype="html">
-        <source>the data does not say it is paid</source>
-        <target state="translated">los datos no dicen que se pague</target>
-      </trans-unit>
       <trans-unit id="payroll.off_hours_unknown" datatype="html">
         <source>the data does not say how many hours fall in this period</source>
         <target state="translated">los datos no dicen cuántas horas caen en este período</target>
+      </trans-unit>
+      <trans-unit id="settings.break_heading" datatype="html">
+        <source>Automatic break</source>
+        <target state="translated">Descanso automático</target>
+      </trans-unit>
+      <trans-unit id="settings.break_once" datatype="html">
+        <source>Only once a day</source>
+        <target state="translated">Solo una vez al día</target>
+      </trans-unit>
+      <trans-unit id="settings.break_once_hint" datatype="html">
+        <source>All the day&apos;s shifts are added up, at every site, and the break comes off the longest one. A break recorded on any of them means none is taken off that day.</source>
+        <target state="translated">Se suman todos los turnos del día, en todas las obras, y el descanso se descuenta del más largo. Si hay un descanso registrado en alguno, ese día no se descuenta.</target>
+      </trans-unit>
+      <trans-unit id="settings.break_min_hours" datatype="html">
+        <source>Only when there are more than (hours)</source>
+        <target state="translated">Solo cuando hay más de (horas)</target>
+      </trans-unit>
+      <trans-unit id="settings.break_min_hours_hint" datatype="html">
+        <source>Hours in the day with &quot;once a day&quot;, otherwise in the shift. 0 = always.</source>
+        <target state="translated">Horas del día con “una vez al día”; si no, del turno. 0 = siempre.</target>
+      </trans-unit>
+      <trans-unit id="settings.break_from" datatype="html">
+        <source>First day of a change</source>
+        <target state="translated">Primer día de un cambio</target>
+      </trans-unit>
+      <trans-unit id="settings.break_applies_from" datatype="html">
+        <source>Applies to days from <x id="DATE" equiv-text="{{ breakFrom | date:&apos;mediumDate&apos; // i18n(ph=&quot;date&quot;) }}"/>. Days before that keep the rule they had.</source>
+        <target state="translated">Se aplica a los días desde el <x id="DATE" equiv-text="{{ breakFrom | date:&apos;mediumDate&apos; // i18n(ph=&quot;date&quot;) }}"/>. Los días anteriores conservan la regla que tenían.</target>
+      </trans-unit>
+      <trans-unit id="settings.break_applies_all" datatype="html">
+        <source>Applies to all days.</source>
+        <target state="translated">Se aplica a todos los días.</target>
+      </trans-unit>
+      <trans-unit id="settings.break_today" datatype="html">
+        <source>Until then:</source>
+        <target state="translated">Hasta entonces:</target>
+      </trans-unit>
+      <trans-unit id="settings.break_too_early" datatype="html">
+        <source>Days already worked or approved keep their break rule. Choose <x id="date" equiv-text="formatDate(error.error.earliest, &apos;mediumDate&apos;, this.locale)"/> or later.</source>
+        <target state="translated">Los días ya trabajados o aprobados conservan su regla de descanso. Elige el <x id="date" equiv-text="formatDate(error.error.earliest, &apos;mediumDate&apos;, this.locale)"/> o una fecha posterior.</target>
+      </trans-unit>
+      <trans-unit id="settings.break_example_day" datatype="html">
+        <source>A day of <x id="long" equiv-text="hours(long)"/> h counts <x id="longCounted" equiv-text="counted(long)"/> h; one of <x id="short" equiv-text="hours(short)"/> h counts <x id="shortCounted" equiv-text="counted(short)"/> h.</source>
+        <target state="translated">Un día de <x id="long" equiv-text="hours(long)"/> h cuenta <x id="longCounted" equiv-text="counted(long)"/> h; uno de <x id="short" equiv-text="hours(short)"/> h cuenta <x id="shortCounted" equiv-text="counted(short)"/> h.</target>
+      </trans-unit>
+      <trans-unit id="settings.break_example_shift" datatype="html">
+        <source>A shift of <x id="long" equiv-text="hours(long)"/> h counts <x id="longCounted" equiv-text="counted(long)"/> h; one of <x id="short" equiv-text="hours(short)"/> h counts <x id="shortCounted" equiv-text="counted(short)"/> h.</source>
+        <target state="translated">Un turno de <x id="long" equiv-text="hours(long)"/> h cuenta <x id="longCounted" equiv-text="counted(long)"/> h; uno de <x id="short" equiv-text="hours(short)"/> h cuenta <x id="shortCounted" equiv-text="counted(short)"/> h.</target>
+      </trans-unit>
+      <trans-unit id="settings.paid_types" datatype="html">
+        <source>Paid time off that goes in the payroll file</source>
+        <target state="translated">Tiempo libre pagado que va en el archivo de nómina</target>
+      </trans-unit>
+      <trans-unit id="settings.paid_types_hint" datatype="html">
+        <source>Unpaid time off never goes in. This changes the file from now on, also for past periods. Balances and approvals stay as they are.</source>
+        <target state="translated">El tiempo libre no pagado nunca va. El cambio vale para el archivo desde ahora, también para períodos pasados. Los saldos y las aprobaciones no cambian.</target>
+      </trans-unit>
+      <trans-unit id="payroll.off_not_paid_setting" datatype="html">
+        <source>not paid by your company&apos;s settings</source>
+        <target state="translated">no se paga según los ajustes de tu empresa</target>
+      </trans-unit>
+      <trans-unit id="payroll.paid_types" datatype="html">
+        <source>Time off paid by your company&apos;s settings: <x id="TYPES" equiv-text="{{ typeNames(p.paidTimeOffTypes) // i18n(ph=&quot;types&quot;) }}"/>.</source>
+        <target state="translated">Tiempo libre pagado según los ajustes de tu empresa: <x id="TYPES" equiv-text="{{ typeNames(p.paidTimeOffTypes) // i18n(ph=&quot;types&quot;) }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="payroll.no_paid_types" datatype="html">
+        <source>Your company&apos;s settings mark no time off as paid.</source>
+        <target state="translated">Los ajustes de tu empresa no marcan ningún tiempo libre como pagado.</target>
+      </trans-unit>
+      <trans-unit id="payroll.change_paid_types" datatype="html">
+        <source>Change in settings</source>
+        <target state="translated">Cambiar en los ajustes</target>
+      </trans-unit>
+      <trans-unit id="day_correction.rule_on_save" datatype="html">
+        <source>The company&apos;s rule decides the break when you save. The hours shown are before it.</source>
+        <target state="translated">La regla de la empresa decide el descanso al guardar. Las horas que ves son antes de descontarlo.</target>
       </trans-unit>
     </body>
   </file>

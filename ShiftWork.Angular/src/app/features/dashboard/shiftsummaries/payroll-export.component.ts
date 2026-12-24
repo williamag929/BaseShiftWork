@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PayrollExportService, PayrollPreview, PayrollQuery, PayrollReason, PayrollShape, PayrollTimeOff } from 'src/app/core/services/payroll-export.service';
 import { PayPeriods } from 'src/app/core/services/summary-shift.service';
@@ -25,7 +26,7 @@ const MAX_DAYS = 93;
 @Component({
   selector: 'app-payroll-export',
   standalone: true,
-  imports: [CommonModule, FormsModule, LzButtonDirective],
+  imports: [CommonModule, FormsModule, RouterLink, LzButtonDirective],
   templateUrl: './payroll-export.component.html',
   // The build drops Tailwind's backdrop: colour when it has transparency.
   styles: 'dialog::backdrop { background: color-mix(in srgb, var(--lz-ink) 50%, transparent); }'
@@ -113,6 +114,10 @@ export class PayrollExportComponent implements OnInit, AfterViewInit, OnDestroy 
     });
   }
 
+  typeNames(types: string[]): string {
+    return types.map(t => this.timeOffType(t)).join(', ');
+  }
+
   names(people: { personName: string }[]): string {
     return people.map(p => p.personName).join(', ');
   }
@@ -146,7 +151,7 @@ export class PayrollExportComponent implements OnInit, AfterViewInit, OnDestroy 
   timeOffReason(reason: PayrollTimeOff['reason']): string {
     return {
       unpaid: $localize`:@@payroll.off_unpaid:not paid`,
-      'pay-unknown': $localize`:@@payroll.off_pay_unknown:the data does not say it is paid`,
+      'not-paid-setting': $localize`:@@payroll.off_not_paid_setting:not paid by your company's settings`,
       'hours-unknown': $localize`:@@payroll.off_hours_unknown:the data does not say how many hours fall in this period`,
     }[reason];
   }

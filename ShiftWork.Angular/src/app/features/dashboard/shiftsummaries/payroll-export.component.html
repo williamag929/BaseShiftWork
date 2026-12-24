@@ -101,6 +101,15 @@
         <p class="m-0 text-ink-soft" i18n="@@payroll.nothing">No approved hours or paid time off in this period.</p>
       }
 
+      <p class="m-0 text-[13px] text-ink-soft" data-paid-types>
+        @if (p.paidTimeOffTypes.length) {
+          <ng-container i18n="@@payroll.paid_types">Time off paid by your company's settings: {{ typeNames(p.paidTimeOffTypes) // i18n(ph="types") }}.</ng-container>
+        } @else {
+          <ng-container i18n="@@payroll.no_paid_types">Your company's settings mark no time off as paid.</ng-container>
+        }
+        <a routerLink="/dashboard/company-settings" [queryParams]="{ tab: 'hours' }" class="inline-flex min-h-12 items-center font-medium text-ink underline" i18n="@@payroll.change_paid_types">Change in settings</a>
+      </p>
+
       @if (p.leftOut.length) {
         <section class="rounded-control border border-draft-border p-3" aria-labelledby="payroll-left-out">
           <h3 id="payroll-left-out" class="m-0 text-[15px] font-semibold text-amber-ink" i18n="@@payroll.left_out">Days left out: {{ p.leftOut.length // i18n(ph="count") }}</h3>

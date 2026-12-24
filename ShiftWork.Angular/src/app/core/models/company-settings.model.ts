@@ -50,6 +50,15 @@ export interface CompanySettings {
   requireBreakClocks: boolean;
   minimumBreakDuration: number;
   autoDeductBreakMinutes: number;
+  autoDeductBreakOnceADay?: boolean;
+  /** Taken only from a day, or shift, longer than this. 0 = always. */
+  autoDeductBreakMinHours?: number;
+  /** Sent only when a first day was chosen; otherwise the server takes the next pay period. */
+  autoDeductBreakFrom?: string | null;
+  /** Read only. */
+  breakRule?: BreakRuleDates;
+  /** Time off types that go in the payroll file. */
+  paidTimeOffTypes?: string[];
 
   // ==================== Notification Settings ====================
   emailNotificationsEnabled: boolean;
@@ -85,3 +94,6 @@ export interface CompanySettings {
   allowQuestionResponsesOnClockIn: boolean;
   kioskAdminPassword?: string; // Only used when updating, never returned from GET
 }
+
+export interface BreakRule { minutes: number; onceADay: boolean; minHours: number; }
+export interface BreakRuleDates { from: string | null; earliest: string; suggested: string; today: BreakRule; }

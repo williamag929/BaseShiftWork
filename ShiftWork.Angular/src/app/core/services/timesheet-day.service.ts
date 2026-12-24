@@ -14,6 +14,8 @@ export interface TimesheetShift {
   /** Null = leave the break to the company's rule. */
   breakMinutes: number | null;
   breakAutoDeducted?: boolean;
+  /** The break shown is the company's rule, and other times could give another. */
+  breakByRule?: boolean;
   workedMinutes?: number;
   issue?: SummaryShiftIssue | null;
   notes?: PunchNote[] | null;
