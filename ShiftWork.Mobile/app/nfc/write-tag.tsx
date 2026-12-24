@@ -1,3 +1,4 @@
+import { apiError } from '@/utils/apiError';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
@@ -42,7 +43,7 @@ export default function WriteTagScreen() {
       await nfcPunchService.createTagLink(companyId, selected.locationId);
       await queryClient.invalidateQueries({ queryKey: nfcTagLinksKey(companyId) });
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.error'));
+      toast.error(apiError(t, e, 'common.error'));
     } finally {
       setBusy(false);
     }

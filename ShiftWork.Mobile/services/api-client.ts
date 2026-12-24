@@ -100,6 +100,7 @@ class ApiClient {
             code: error.response.data?.code,
             data: error.response.data,
             errors: error.response.data?.errors,
+            problems: error.response.headers?.['x-problem-codes'],
           });
         } else if (error.request) {
           // Request made but no response

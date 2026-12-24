@@ -16,7 +16,7 @@ export type NfcPunchState =
   | { status: 'sending' }
   | { status: 'waiting'; eventDate: string; entry?: PunchEntry }
   | { status: 'success'; result: NfcPunchResult; entry?: PunchEntry }
-  | { status: 'error'; kind: NfcPunchErrorKind; message?: string };
+  | { status: 'error'; kind: NfcPunchErrorKind; why?: unknown };
 
 /** api-client rejects with { statusCode, message }; statusCode 0 means no response (offline). */
 export function classifyNfcPunchError(error: unknown): NfcPunchErrorKind {
@@ -79,10 +79,10 @@ export function useNfcPunch(companyId: string | null, personId: number | null) {
         return;
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setState({ status: 'error', kind, message: (error as { message?: string })?.message });
+      setState({ status: 'error', kind, why: error });
     } catch (error) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setState({ status: 'error', kind: 'failed', message: (error as { message?: string })?.message });
+      setState({ status: 'error', kind: 'failed', why: error });
     } finally {
       inFlight.current = false;
     }

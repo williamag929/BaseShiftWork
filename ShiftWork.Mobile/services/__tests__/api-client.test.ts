@@ -15,14 +15,14 @@ import { wipeDevice } from '../wipe';
 const { currentToken, getAccessToken, isAccountSession, renew } = session as jest.Mocked<typeof session>;
 const forget = useAuthStore.getState().forget as jest.Mock;
 const sent: { url: string; auth: string | undefined }[] = [];
-let answer: (url: string, auth?: string) => { status: number; data?: unknown } | 'no-signal';
+let answer: (url: string, auth?: string) => { status: number; data?: unknown; headers?: Record<string, string> } | 'no-signal';
 
 (apiClient as any).client.defaults.adapter = async (config: any) => {
   const auth = config.headers.Authorization as string | undefined;
   sent.push({ url: config.url, auth });
   const a = answer(config.url, auth);
   if (a === 'no-signal') throw Object.assign(new Error('Network Error'), { config, request: {} });
-  const response = { status: a.status, data: a.data ?? {}, headers: {}, config, statusText: '' };
+  const response = { status: a.status, data: a.data ?? {}, headers: a.headers ?? {}, config, statusText: '' };
   if (a.status >= 400) throw Object.assign(new Error('x'), { config, response, request: {} });
   return response;
 };
@@ -53,6 +53,11 @@ describe('apiClient', () => {
     answer = () => ({ status: 403 });
     await apiClient.get('/api/a').catch(() => {});
     expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('hands on the codes the server names its reasons with', async () => {
+    answer = () => ({ status: 400, headers: { 'x-problem-codes': 'min_rest:8' } });
+    await expect(apiClient.get('/api/a')).rejects.toMatchObject({ problems: 'min_rest:8' });
   });
 
   it('renews and repeats a refused request once', async () => {
