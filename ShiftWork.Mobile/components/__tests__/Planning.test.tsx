@@ -64,11 +64,16 @@ let settings: { tellsNew: boolean; tellsChanges: boolean; publishesOnSave: boole
 let saved: Record<number, any>;
 let seats: any[];
 let client: QueryClient;
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const settle = async () => {
+  for (let quiet = 0, tries = 0; quiet < 2 && tries < 60; tries++) {
+    await tick();
+    quiet = client.isFetching() || client.isMutating() ? 0 : quiet + 1;
+  }
+};
 const show = async (el: ReactElement) => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   render(<QueryClientProvider client={client}>{el}</QueryClientProvider>);
-  await settle();
   await settle();
 };
 const press = async (label: string | RegExp) => { await act(async () => { fireEvent.press(screen.getAllByText(label)[0]); }); await settle(); await settle(); };
