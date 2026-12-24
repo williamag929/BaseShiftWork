@@ -42,6 +42,17 @@ ASPNETCORE_ENVIRONMENT=Production
 
 `API_HOSTS` and `OLD_APP_HOSTS` hold addresses separated by spaces. Leave them empty until their DNS points here.
 
+Optional, all empty by default:
+
+```
+ERROR_REPORTS_EMAIL=...          # gets an email when the phone or kiosk app reports a new error
+APP_MOBILE_ANDROID_MINIMUM=      # older versions of the phone app must update before going on
+APP_MOBILE_ANDROID_LATEST=       # older versions see a notice
+APP_MOBILE_ANDROID_STORE_URL=    # https link of the store
+```
+
+The same three exist for `APP_MOBILE_IOS_`, `APP_KIOSK_ANDROID_` and `APP_KIOSK_IOS_`. A kiosk never stops people from punching: below the minimum it only shows a notice. Set a minimum only after that version is in the store.
+
 ## 4. Start
 
 First the certificates. This does not start the API, so it can be done days before:

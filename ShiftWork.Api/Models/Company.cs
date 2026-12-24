@@ -32,6 +32,9 @@ namespace ShiftWork.Api.Models
         // Display only ("renews on"); access decisions never read this.
         [JsonIgnore]
         public DateTime? CurrentPeriodEnd { get; set; }
+        /// <summary>Set when its only administrator deleted their account and nobody else was left.</summary>
+        [JsonIgnore]
+        public DateTime? ClosedAt { get; set; }
         public ICollection<Location> Locations { get; set; }
         public ICollection<Person> People { get; set; }
         public ICollection<Role> Roles { get; set; }

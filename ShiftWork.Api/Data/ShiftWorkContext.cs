@@ -44,6 +44,8 @@ namespace ShiftWork.Api.Data
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
             StampPinRules();
+            StampReturns();
+            ErasedPeople.ForgetAsync(this, sync: true).GetAwaiter().GetResult();
             var access = SiteScopeCache.Touches(ChangeTracker);
             var written = base.SaveChanges(acceptAllChangesOnSuccess);
             if (access) SiteScopeCache.Changed();
@@ -53,10 +55,19 @@ namespace ShiftWork.Api.Data
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {
             StampPinRules();
+            StampReturns();
+            await ErasedPeople.ForgetAsync(this, sync: false, cancellationToken);
             var access = SiteScopeCache.Touches(ChangeTracker);
             var written = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
             if (access) SiteScopeCache.Changed();
             return written;
+        }
+
+        private void StampReturns()
+        {
+            foreach (var person in ChangeTracker.Entries<Person>().Where(e => e.State == EntityState.Modified && e.Entity.ErasedAt != null))
+                if (person.Property(p => p.Status).OriginalValue == "Inactive" && person.Entity.Status != "Inactive")
+                    person.Entity.ReturnedAt ??= DateTime.UtcNow;
         }
 
         // Saved here, whoever changes them, because a tablet punch is judged by the rules at its tap.
@@ -93,6 +104,9 @@ namespace ShiftWork.Api.Data
         public DbSet<SafetyAcknowledgment> SafetyAcknowledgments { get; set; }
         public DbSet<Credential> Credentials { get; set; }
         public DbSet<StripeProcessedEvent> StripeProcessedEvents { get; set; }
+        public DbSet<ErrorReport> ErrorReports { get; set; }
+        public DbSet<PendingFileDeletion> PendingFileDeletions { get; set; }
+        public DbSet<PendingDepartureNotice> PendingDepartureNotices { get; set; }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
@@ -322,6 +336,21 @@ namespace ShiftWork.Api.Data
 
             modelBuilder.Entity<ReplacementRequest>()
                 .ToTable("ReplacementRequests");
+
+            modelBuilder.Entity<ErrorReport>(e =>
+            {
+                e.ToTable("ErrorReports");
+                e.HasIndex(r => new { r.Fingerprint, r.AppVersion }).IsUnique();
+                e.HasIndex(r => r.FirstSeen);
+                e.HasIndex(r => r.LastSeen);
+            });
+            modelBuilder.Entity<PendingFileDeletion>(e =>
+            {
+                e.ToTable("PendingFileDeletions");
+                e.HasIndex(f => f.NextAttemptAt);
+            });
+
+            modelBuilder.Entity<PendingDepartureNotice>(e => e.ToTable("PendingDepartureNotices"));
 
             modelBuilder.Entity<ShiftOffer>(e =>
             {

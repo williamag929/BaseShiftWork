@@ -1779,7 +1779,53 @@ export default {
     "write_managers_only": "Solo los gerentes pueden escribir etiquetas."
   },
   "account": {
+    "delete": {
+      "entry": "Borrar cuenta",
+      "title": "Borrar cuenta",
+      "intro": "Esto borra tu cuenta y los datos de las fichas de empleado vinculadas a ella. No se puede deshacer.",
+      "records_title": "Fichas que se borrarán",
+      "erased_title": "Qué se borra",
+      "erased": {
+        "account": "Tu cuenta, tu contraseña y tus dispositivos conectados",
+        "contact": "Tu correo, teléfono, dirección y PIN",
+        "photos": "Tu foto de perfil y las fotos de tus marcas",
+        "places": "Dónde hiciste tus marcas y desde qué aparato",
+        "documents": "Tus certificados y sus archivos",
+        "reasons": "Los motivos escritos en tus pedidos de tiempo libre",
+        "typed": "Lo que escribiste con tus palabras en las preguntas de entrada"
+      },
+      "kept_title": "Qué se queda con tu empresa",
+      "kept": {
+        "name": "Tu nombre y número de empleado",
+        "hours": "Las horas que trabajaste, con su sitio, aprobaciones y correcciones: son su registro de nómina",
+        "shifts": "Tus turnos y el tiempo libre que te pagaron",
+        "signatures": "Tus firmas en las charlas de seguridad",
+        "answers": "Tus respuestas de sí o no y de opciones a las preguntas de entrada, y los reportes diarios en los que participaste"
+      },
+      "closes": "Eres la única persona de {{company}}. Al borrar tu cuenta también se cierra la empresa: nadie podrá entrar a ella y su suscripción se cancela.",
+      "blocked": {
+        "clocked_in": "Tienes una entrada abierta en {{company}}. Marca tu salida primero.",
+        "only_admin": "Eres el único administrador de {{company}} y otras personas la usan. Primero haz administrador a alguien más."
+      },
+      "check_again": "Volver a revisar",
+      "password": "Tu contraseña",
+      "code": "Código de verificación",
+      "code_hint": "De tu app de autenticación, o un código de recuperación.",
+      "need_password": "Escribe tu contraseña.",
+      "submit": "Borrar mi cuenta",
+      "sure": "¿Borrar tu cuenta para siempre?",
+      "confirm": "Sí, borrarla",
+      "unsent_elsewhere": "Algunas marcas de {{company}} todavía no llegaron. Cambia a {{company}} en tu perfil, deja que se envíen e inténtalo de nuevo. No se borró nada.",
+      "unsent": "Algunas marcas de este teléfono todavía no llegaron a tu empresa. Conéctate a internet e inténtalo de nuevo. No se borró nada.",
+      "unreadable": "Este teléfono tiene marcas que no pudo leer. Primero compártelas con tu oficina desde la pantalla de Hoy. No se borró nada.",
+      "done": "Tu cuenta fue borrada."
+    },
     "error": {
+      "code_required": "Escribe el código de verificación.",
+      "clocked_in": "Tienes una entrada abierta. Marca tu salida primero.",
+      "only_admin": "Primero haz administrador a alguien más.",
+      "subscription_not_cancelled": "No se pudo cancelar la suscripción, así que no se borró nada. Inténtalo en unos minutos.",
+      "try_again": "Algo cambió mientras tanto. Inténtalo de nuevo.",
       "wrong_sign_in": "Ese correo o esa contraseña no es correcto.",
       "locked": "Demasiados intentos. Espera unos minutos y prueba otra vez.",
       "offline": "No podemos conectar con Loqzen. Revisa tu señal y prueba otra vez.",
@@ -2506,4 +2552,13 @@ export default {
     confirm: 'Confirmar',
     see: 'Ver turno',
   },
+  "update": {
+    "title": "Actualiza Loqzen",
+    "text": "Esta versión ya no funciona. Actualiza la app para continuar.",
+    "text_no_store": "Esta versión ya no funciona. Actualiza Loqzen desde la tienda de apps para continuar.",
+    "waiting": "Marcas de este teléfono que se siguen enviando: {{count}}. No se pierden.",
+    "button": "Actualizar Loqzen",
+    "available": "Hay una versión nueva de Loqzen.",
+    "dismiss": "Cerrar este aviso"
+  }
 } as const;

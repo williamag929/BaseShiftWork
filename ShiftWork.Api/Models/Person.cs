@@ -64,6 +64,10 @@ namespace ShiftWork.Api.Models
 
         [JsonIgnore]
         public System.Guid? AccountId { get; set; }
+        /// <summary>When the person deleted their account. Punches that arrive later keep their time and nothing that says more.</summary>
+        public System.DateTime? ErasedAt { get; set; }
+        /// <summary>When somebody erased was made active again: what is punched from then on is stored whole.</summary>
+        public System.DateTime? ReturnedAt { get; set; }
 
         /// <summary>
         /// UI language preference: "en" or "es". Null = inherit CompanySettings.DefaultLanguage.

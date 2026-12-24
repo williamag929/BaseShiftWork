@@ -211,6 +211,16 @@ builder.Services.AddLoqzenAccounts();
 builder.Services.AddSingleton<AccountEmailQueue>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AccountEmailQueue>());
 builder.Services.AddHostedService<AccountCleanup>();
+builder.Services.AddScoped<IAccountDeletionService, AccountDeletionService>();
+builder.Services.AddScoped<IDepartureNotices, DepartureNotices>();
+builder.Services.AddScoped<IFileDeletions, FileDeletions>();
+builder.Services.AddSingleton<MaintenanceSignal>();
+builder.Services.AddScoped<IAfterDeletion, AfterDeletion>();
+builder.Services.AddSingleton<ErrorRowsPerAddress>();
+builder.Services.AddScoped<IErrorReportService, ErrorReportService>();
+builder.Services.AddSingleton(sp => new ErrorReportAlerts(sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<AccountEmailQueue>().Add,
+    sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<ErrorReportAlerts>>()));
+builder.Services.AddHostedService<MaintenanceWorker>();
 
 // Rate limiting: protect /api/auth/register from brute-force / account enumeration
 builder.Services.AddSingleton<LoginAttempts>();
@@ -583,6 +593,7 @@ else
 
 app.UseRateLimiter();
 app.UseCors("ApiCorsPolicy");
+app.UseClientVersionLog();
 app.UseAuthentication();
 app.UseMiddleware<SecondStepRequired>();
 app.UseAuthorization();

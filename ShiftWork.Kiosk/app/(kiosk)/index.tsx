@@ -22,6 +22,7 @@ import { useSessionStore } from '@/store/sessionStore';
 import { useConfigStore } from '@/store/configStore';
 import { usePunchNavigator } from '@/hooks/usePunchNavigator';
 import { RefusedNotice } from '@/components/RefusedNotice';
+import { VersionNotice } from '@/components/VersionNotice';
 import { gridColumns, CONTROL_BORDER, PLACEHOLDER } from '@/services/look';
 import { nextEventType, shouldShowLoadError } from '@/services/punchFlow';
 import { applyPendingStatus, RECENT_MARGIN_MS } from '@/services/outbox.service';
@@ -222,6 +223,7 @@ export default function EmployeeListScreen() {
           contentContainerStyle={styles.list}
         />
       )}
+      <VersionNotice place="idle" />
     </SafeAreaView>
   );
 }

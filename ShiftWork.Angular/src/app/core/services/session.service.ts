@@ -143,6 +143,13 @@ export class SessionService implements OnDestroy {
     this.leave(false);
   }
 
+  /** The server has already ended every session and cleared the cookie. */
+  deleted(): void {
+    this.channel?.postMessage({ type: 'out' });
+    this.forget();
+    this.page.open('/delete-account?done=1');
+  }
+
   /** The Admin role needs a second step, in the companies where the person has it. */
   needsSecondStep(companyId: string | undefined): boolean {
     const me = this.me;
@@ -158,12 +165,16 @@ export class SessionService implements OnDestroy {
     if (this.me && (message.type === 'out' || message.accountId !== this.me.accountId)) this.leave();
   }
 
-  private leave(comeBack = true): void {
+  private forget(): void {
     this.access = null;
     this.restoring = undefined;
     this.subject.next(null);
     this.permissions.clearClaims();
     this.store.dispatch(forgetCompanies());
+  }
+
+  private leave(comeBack = true): void {
+    this.forget();
     const next = comeBack ? ownPath(this.router.url) : null;
     this.page.open('/auth/sign-in' + (next ? `?next=${encodeURIComponent(next)}` : ''));
   }

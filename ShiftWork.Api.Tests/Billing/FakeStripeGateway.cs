@@ -34,4 +34,14 @@ public class FakeStripeGateway : IStripeGateway
         if (FailGetSubscription() is Exception ex) throw ex;
         return Task.FromResult(Subscriptions.TryGetValue(subscriptionId, out var s) ? s : null);
     }
+
+    public List<string> Cancelled { get; } = new();
+    public Exception? FailCancel { get; set; }
+
+    public Task CancelSubscriptionAsync(string subscriptionId)
+    {
+        if (FailCancel is not null) throw FailCancel;
+        Cancelled.Add(subscriptionId);
+        return Task.CompletedTask;
+    }
 }

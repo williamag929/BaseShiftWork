@@ -194,6 +194,17 @@ describe('SessionService', () => {
     expect(page.open).toHaveBeenCalledOnceWith('/auth/sign-in');
   });
 
+  it('after the account is deleted it forgets everything, tells the other pages and says so', async () => {
+    await signedIn();
+    // The message of signing in may still be on its way.
+    const heard = new Promise((r) => (other.onmessage = ({ data }) => data.type === 'out' && r(data)));
+    session.deleted();
+    expect(await heard).toEqual({ type: 'out' });
+    expect(session.me).toBeNull();
+    expect(store.dispatch).toHaveBeenCalledWith(forgetCompanies());
+    expect(page.open).toHaveBeenCalledOnceWith('/delete-account?done=1');
+  });
+
   it('without connection it does not pretend to have signed out', async () => {
     await signedIn();
     const done = session.signOut();

@@ -167,6 +167,10 @@ namespace ShiftWork.Api.Services
 
         public async Task<KioskClockResponse> ClockFromKioskAsync(string companyId, KioskClockRequest request)
         {
+            // As phones: only a photo uploaded here is kept. The punch is never refused for it.
+            if (!PhotoLinks.IsOurs(request.PhotoUrl, _configuration == null ? PhotoFile.DefaultBucket : PhotoFile.Bucket(_configuration)))
+                request.PhotoUrl = null;
+
             var person = await _context.Persons
                 .FirstOrDefaultAsync(p => p.PersonId == request.PersonId && p.CompanyId == companyId);
             if (person == null)
@@ -410,6 +414,8 @@ namespace ShiftWork.Api.Services
             var answers = request.Answers is { Count: > 0 }
                 ? await KioskAnswers.ForHoldingAsync(_context, companyId, request.Answers.Select(a => new GivenAnswer(a.KioskQuestionId, a.AnswerText)))
                 : null;
+            // Under the person's lock, so that it is not missed while their account is being deleted.
+            await using var only = await DevicePunches.LockAsync(_context, companyId, request.PersonId);
             var row = new KioskRefusedPunch
             {
                 CompanyId = companyId,
@@ -430,9 +436,11 @@ namespace ShiftWork.Api.Services
             try
             {
                 await _context.SaveChangesAsync();
+                if (only != null) await only.CommitAsync();
             }
             catch (DbUpdateException)
             {
+                if (only != null) await only.RollbackAsync();
                 // Only the same punch arriving twice at once is fine; any other failure must reach the tablet, which tries again.
                 _context.Entry(row).State = EntityState.Detached;
                 if (!await _context.KioskRefusedPunches.AnyAsync(r => r.CompanyId == companyId && r.EventLogId == eventId)) throw;

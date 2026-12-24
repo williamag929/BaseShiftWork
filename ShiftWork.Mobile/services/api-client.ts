@@ -1,6 +1,8 @@
 import axios, { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 import { router } from 'expo-router';
 import { API_BASE_URL } from './api-base';
+import { CLIENT_HEADERS } from './client-info';
+import { deletionSent } from './deletion-sent';
 import { currentToken, getAccessToken, isAccountSession, renew } from './session';
 import { askSecondStep } from './second-step-gate';
 import { logger } from '@/utils/logger';
@@ -22,6 +24,7 @@ class ApiClient {
       timeout: API_TIMEOUT,
       headers: {
         'Content-Type': 'application/json',
+        ...CLIENT_HEADERS,
       },
     });
 
@@ -192,7 +195,10 @@ class ApiClient {
 
   private sessionEnded(): Promise<void> {
     this.ending ??= (async () => {
-      await useAuthStore.getState().forget();
+      const deleted = await deletionSent();
+      // Loaded here: the wipe reaches services that are built on this client.
+      if (deleted) await (require('./wipe') as typeof import('./wipe')).wipeDevice(deleted, { keepPending: true });
+      else await useAuthStore.getState().forget();
       router.replace('/(auth)/login' as any);
     })().finally(() => { this.ending = null; });
     return this.ending;

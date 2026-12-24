@@ -143,7 +143,14 @@ export const getEventsInRange = async (
   return result;
 };
 
+/** For a deleted account: nothing it read stays. */
+export const clear = async (): Promise<void> => {
+  const database = await getDb();
+  await database.execAsync('DELETE FROM shift_events; DELETE FROM schedule_shifts;');
+};
+
 export const dbService = {
+  clear,
   upsertShiftEvents,
   upsertScheduleShifts,
   getRecentEvents,

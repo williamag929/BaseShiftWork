@@ -19,6 +19,8 @@ const KEY = 'punch_outbox_v1';
 /** What could not be read: kept until it reaches the office, and also after. */
 const UNREADABLE = `${KEY}_unreadable`;
 const SHARED = `${KEY}_shared`;
+/** Where punches still to reach the office live. */
+export const UNSENT_KEYS: readonly string[] = [KEY, UNREADABLE];
 /** Somebody is looking at the screen: after this long they are told it is saved and will be sent. */
 const ANSWER_WAIT_MS = 8_000;
 

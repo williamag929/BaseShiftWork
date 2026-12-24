@@ -1,6 +1,7 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { API_BASE_URL } from './api-base';
+import { clearDeletionSent } from './deletion-sent';
 import { KEYCHAIN, keychainReady, unlockForBackground as unlock } from '@/utils/keychain';
 
 /** What the API answers when a session starts or is renewed. */
@@ -43,6 +44,8 @@ export const save = async (tokens: SessionTokens): Promise<void> => {
   const stored: Stored = { access: tokens.accessToken, renewal: tokens.renewalToken, renewAt: Date.now() + RENEW_AFTER_MS };
   await SecureStore.setItemAsync(KEY, JSON.stringify(stored), KEYCHAIN);
   await SecureStore.deleteItemAsync(OLDER_KEY);
+  // A session that still works some minutes after asking for a deletion shows the account is still there.
+  await clearDeletionSent({ olderThanMs: 120_000 }).catch(() => {});
 };
 
 export const clear = async (): Promise<void> => {

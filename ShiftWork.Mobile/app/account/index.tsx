@@ -50,6 +50,14 @@ export default function AccountScreen() {
           </Pressable>
         ))}
       </View>
+      {/* Last and apart: it is the one thing here that can't be undone. */}
+      <View style={styles.card}>
+        <Pressable style={styles.row} onPress={() => router.push('/account/delete' as any)} accessibilityRole="button">
+          <Ionicons name="trash-outline" size={22} color={colors.danger} />
+          <Text style={[styles.label, styles.danger]}>{t('account.delete.entry')}</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+      </View>
     </FormScreen>
   );
 }
@@ -62,4 +70,5 @@ const styles = StyleSheet.create({
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderOpaque },
   label: { flex: 1, fontSize: 16, color: colors.text },
   value: { fontSize: 15, color: colors.textSecondary },
+  danger: { color: colors.danger, fontWeight: '600' },
 });

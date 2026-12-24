@@ -16,6 +16,20 @@ namespace ShiftWork.Api.Services
     {
         public const int MaxLength = 500;
 
+        /// <summary>In place of what somebody typed, once they deleted their account.</summary>
+        public const string Erased = "\u2014";
+
+        private static readonly HashSet<string> YesOrNo = new(StringComparer.OrdinalIgnoreCase) { "yes", "no", "true", "false", "si", "s\u00ed" };
+
+        /// <summary>Yes, no and one of the offered choices stay. Anything typed can say something about somebody's health.</summary>
+        public static string WithoutTypedText(string answer, KioskQuestion? question)
+        {
+            if (YesOrNo.Contains(answer.Trim())) return answer;
+            var offered = question is { QuestionType: "multiple_choice", OptionsJson: { } json }
+                ? JsonSerializer.Deserialize<List<string>>(json) : null;
+            return offered?.Contains(answer) == true ? answer : Erased;
+        }
+
         /// <summary>
         /// Adds a punch's answers to the context without saving. One answer per question, none to another company's
         /// question. A question that no longer exists keeps its answer: it may have been deleted while this one was on its way.

@@ -13,6 +13,7 @@ namespace ShiftWork.Api.Services
         Task<string> CreateCheckoutSessionAsync(CheckoutSessionRequest request);
         Task<string> CreatePortalSessionAsync(string customerId, string returnUrl);
         Task<StripeSubscriptionSnapshot?> GetSubscriptionAsync(string subscriptionId);
+        Task CancelSubscriptionAsync(string subscriptionId);
     }
 
     public class StripeGateway : IStripeGateway
@@ -61,6 +62,9 @@ namespace ShiftWork.Api.Services
                 new Stripe.BillingPortal.SessionCreateOptions { Customer = customerId, ReturnUrl = returnUrl });
             return session.Url;
         }
+
+        public async Task CancelSubscriptionAsync(string subscriptionId) =>
+            await new SubscriptionService(_client).CancelAsync(subscriptionId);
 
         public async Task<StripeSubscriptionSnapshot?> GetSubscriptionAsync(string subscriptionId)
         {

@@ -22,6 +22,10 @@ export function accountProblem(code: string): string {
     case 'email_not_verified': return $localize`:@@account.problem.email_not_verified:Confirm your email first.`;
     case 'other_address': return $localize`:@@account.problem.other_address:Loqzen has another address. Open the one in our emails and sign in there.`;
     case 'locked': return $localize`:@@auth.account_link.locked:Too many tries. Wait a few minutes and try again.`;
+    case 'code_required': return $localize`:@@account.problem.code_required:Type the verification code.`;
+    case 'clocked_in': return $localize`:@@account.problem.clocked_in:You are clocked in. Clock out first.`;
+    case 'only_admin': return $localize`:@@account.problem.only_admin:Make somebody else an administrator first.`;
+    case 'subscription_not_cancelled': return $localize`:@@account.problem.subscription_not_cancelled:The subscription could not be cancelled, so nothing was deleted. Try again in a few minutes.`;
     case 'offline': return $localize`:@@auth.account_link.offline:We couldn't reach Loqzen. Check your connection and try again.`;
     default: return $localize`:@@account.problem.unknown:Something went wrong. Try again.`;
   }

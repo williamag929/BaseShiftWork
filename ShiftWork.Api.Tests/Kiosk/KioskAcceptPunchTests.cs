@@ -40,6 +40,22 @@ public class KioskAcceptPunchTests : IDisposable
         return punch;
     }
 
+    [ShiftWork.Api.Tests.TestHelpers.PostgresFact]
+    public async Task TheHeldPunch_IsReadUnderThePersonsLock()
+    {
+        var held = Held(WorkedTimeWorld.Utc(1, 20, 8));
+        var erasing = _w.NewContext();
+        await using var locked = await DevicePunches.LockAsync(erasing, Co, 7);
+        var accepting = Task.Run(() => Days(_w.NewContext()).AcceptTabletPunchAsync(Co, held.KioskRefusedPunchId, "ok", Boss));
+        await Task.Delay(1500);
+        await erasing.KioskRefusedPunches.Where(r => r.KioskRefusedPunchId == held.KioskRefusedPunchId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.PhotoUrl, (string?)null));
+        await locked!.CommitAsync();
+
+        Assert.Null(await accepting);
+        Assert.Null((await _w.NewContext().ShiftEvents.SingleAsync()).PhotoUrl);
+    }
+
     [Fact]
     public async Task Accepting_CreatesThePunch_AndSaysWhoAndWhen()
     {
