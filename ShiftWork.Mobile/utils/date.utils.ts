@@ -50,7 +50,8 @@ export const formatTime = (date: Date | string): string => {
   return d.toLocaleTimeString(displayLocale, {
     hour: 'numeric',
     minute: '2-digit',
-    hour12: true,
+    // Not hour12: true, which some versions of the language data write in Spanish as 0:00 at noon.
+    hourCycle: 'h12',
   });
 };
 
