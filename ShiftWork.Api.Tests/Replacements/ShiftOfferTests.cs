@@ -517,18 +517,17 @@ public sealed class ShiftOfferTests : IDisposable
     [Fact]
     public async Task ASiteForemanNeitherCancelsNorGivesAnotherSitesShift()
     {
-        // Ana works at his site, so he reads her shift at the other one.
+        // His own shift at the other site: he reads it, and may not change it.
         Change(db =>
         {
-            db.Schedules.Add(Shift(302, Ana, Theirs, Day.AddDays(5).AddHours(7), Day.AddDays(5).AddHours(15)));
-            db.Schedules.Add(Shift(303, Ana, Mine, Day.AddDays(6).AddHours(7), Day.AddDays(6).AddHours(15)));
+            db.Schedules.Add(Shift(302, Fore, Theirs, Day.AddDays(5).AddHours(7), Day.AddDays(5).AddHours(15)));
             db.Schedules.Add(Shift(304, Bea, Mine, Day.AddDays(6).AddHours(7), Day.AddDays(6).AddHours(15)));
         });
         var request = await Ask(302);
 
         Assert.Equal(HttpStatusCode.NotFound, (await Send("fore", HttpMethod.Post, $"replacement-requests/{request}/accept", new { personId = Bea })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Send("fore", HttpMethod.Delete, $"replacement-requests/{request}")).StatusCode);
-        Assert.Equal(Ana.ToString(), Holder(302));
+        Assert.Equal(Fore.ToString(), Holder(302));
         Assert.Equal("Open", Read(db => db.ReplacementRequests.Single().Status));
     }
 
