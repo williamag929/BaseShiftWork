@@ -24,10 +24,13 @@ public class EndpointExposureTests
         "AccountController.SignInCode",
         "AccountController.SignUp",
         "AccountController.VerifyEmail",
+        "AppVersionsController.Get",
         "AuthController.AcceptInvite",
         "AuthController.GetUser",
         "AuthController.Login",
         "AuthController.VerifyPin",
+        // A crash can happen before anybody has signed in.
+        "ErrorReportsController.Report",
         "KioskController.AcknowledgeSafety",
         "KioskController.Activate",
         "KioskController.ClockFromKiosk",

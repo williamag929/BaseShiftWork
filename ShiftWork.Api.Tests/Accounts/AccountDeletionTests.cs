@@ -1,0 +1,273 @@
+using Amazon.S3;
+using Amazon.S3.Model;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using ShiftWork.Api.DTOs;
+using ShiftWork.Api.Helpers;
+using ShiftWork.Api.Models;
+using ShiftWork.Api.Services;
+using ShiftWork.Api.Services.Accounts;
+using ShiftWork.Api.Tests.Billing;
+using ShiftWork.Api.Tests.TestHelpers;
+using Xunit;
+using static ShiftWork.Api.Tests.TestHelpers.AccountsWorld;
+
+namespace ShiftWork.Api.Tests.Accounts;
+
+public sealed class FakeDepartureNotices : IDepartureNotices
+{
+    public List<Departure> Told { get; } = new();
+    public Task TellAsync(IReadOnlyList<Departure> departures) { Told.AddRange(departures); return Task.CompletedTask; }
+}
+
+/// <summary>Deleting an account erases what is the person's and keeps what is the company's payroll record.</summary>
+public class AccountDeletionTests : IDisposable
+{
+    private const string Email = "ana@x.com", Phone = "+1 555 0100", Coordinates = "40.712800,-74.006000";
+    private const string PunchPhoto = "https://shiftwork-photos.s3.us-east-1.amazonaws.com/punch-ana.jpg";
+    private const string Face = "https://shiftwork-photos.s3.us-east-1.amazonaws.com/face-ana.jpg";
+
+    private readonly FakeStripeGateway _stripe = new();
+    private readonly FakeDepartureNotices _notices = new();
+    private readonly Mock<IAmazonS3> _s3 = new();
+    private readonly List<string> _removed = new();
+    private bool _storageFails;
+    private AccountsWorld? _world;
+    private AccountsWorld _w => _world ??= Build();
+    public void Dispose() => _world?.Dispose();
+
+    private AccountsWorld Build()
+    {
+        _s3.Setup(s => s.DeleteObjectAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string bucket, string key, CancellationToken _) =>
+            {
+                if (_storageFails) throw new AmazonS3Exception("down");
+                _removed.Add($"{bucket}/{key}");
+                return Task.FromResult(new DeleteObjectResponse());
+            });
+        return new AccountsWorld(services =>
+        {
+            services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["AWS_S3_BUCKET_NAME"] = "documents" }).Build());
+            services.AddSingleton(_s3.Object).AddSingleton<IStripeGateway>(_stripe).AddSingleton<IDepartureNotices>(_notices);
+            services.AddSingleton(new StripeSettings { SecretKey = "sk_test" });
+            services.AddSingleton<Microsoft.Extensions.Hosting.IHostEnvironment>(new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Production" });
+            services.AddScoped<IPlanService, PlanService>().AddScoped<IBillingService, BillingService>();
+            services.AddScoped<IFileDeletions, FileDeletions>().AddScoped<IAccountDeletionService, AccountDeletionService>();
+        });
+    }
+
+    private IAccountDeletionService Sut => _w.Get<IAccountDeletionService>();
+    private async Task<int> Delete(Account account, string password = Password, string? code = null) => (await Sut.DeleteAsync(account.Id, password, code)).Status;
+    private async Task<DeletionPreview> Preview(Account account) => (DeletionPreview)(await Sut.PreviewAsync(account.Id)).Body!;
+
+    /// <summary>Ana, employee 3 of company A, with a little of everything.</summary>
+    private Account Ana()
+    {
+        var account = _w.Account(Email);
+        _w.Account("boss@x.com");
+        _w.User("boss", "A", "boss@x.com", Admin);
+        var person = _w.Person(30, "A", Email, "phone pass", account.Id);
+        person.PhoneNumber = Phone;
+        person.Address = "1 Main St";
+        person.City = "Queens";
+        person.Pin = "4321";
+        person.PhotoUrl = Face;
+        person.ExternalCode = "E-7";
+        person.PreferredLanguage = "es";
+        _w.User("ana", "A", Email, Employee, account.Id, 30);
+        _w.Db.SaveChanges();
+        return account;
+    }
+
+    private Guid Punch(int person, string type, DateTime at, string? photo = null)
+    {
+        var punch = new ShiftEvent { EventLogId = Guid.NewGuid(), CompanyId = "A", PersonId = person, EventType = type, EventDate = at, GeoLocation = Coordinates, KioskDevice = "Pixel 8 of Ana", PhotoUrl = photo, CreatedAt = at };
+        _w.Db.ShiftEvents.Add(punch);
+        _w.Db.SaveChanges();
+        return punch.EventLogId;
+    }
+
+    private static readonly DateTime Monday = new(2027, 1, 25, 13, 0, 0, DateTimeKind.Utc);
+
+    [PostgresFact]
+    public async Task WrongPassword_DeletesNothing()
+    {
+        var ana = Ana();
+        Assert.Equal(403, await Delete(ana, Other));
+        Assert.Equal(Email, _w.Db.Persons.AsNoTracking().Single(p => p.PersonId == 30).Email);
+        Assert.Contains(_w.Db.Users.AsNoTracking(), a => a.Id == ana.Id);
+    }
+
+    [PostgresFact]
+    public async Task WithASecondStep_ThePasswordAloneIsNotEnough()
+    {
+        var ana = Ana();
+        ana.TwoFactorEnabled = true;
+        _w.Db.SaveChanges();
+        Assert.Equal(400, await Delete(ana));
+        Assert.Equal(400, await Delete(ana, Password, "000000"));
+        Assert.Contains(_w.Db.Users.AsNoTracking(), a => a.Id == ana.Id);
+    }
+
+    [PostgresFact]
+    public async Task WhatIsThePersonsGoes_AndThePayrollRecordStays()
+    {
+        var ana = Ana();
+        await _w.SignIn(Email);
+        var clockIn = Punch(30, "clockin", Monday, PunchPhoto);
+        Punch(30, "clockout", Monday.AddHours(8));
+        _w.Db.TimeOffRequests.AddRange(
+            new TimeOffRequest { TimeOffRequestId = 1, CompanyId = "A", PersonId = 30, Type = "Sick", Status = "Approved", Reason = "surgery", ApprovalNotes = "get well after surgery", HoursRequested = 8, StartDate = Monday, EndDate = Monday },
+            new TimeOffRequest { TimeOffRequestId = 2, CompanyId = "A", PersonId = 30, Status = "Pending", Reason = "clinic", StartDate = Monday.AddDays(30), EndDate = Monday.AddDays(30) });
+        _w.Db.Credentials.Add(new Credential { CredentialId = Guid.NewGuid(), CompanyId = "A", PersonId = 30, Name = "OSHA 30", CredentialNumber = "998877", ExpiryDate = Monday.AddYears(1), DocumentUrl = "credentials/A/30/x/OSHA_30" });
+        _w.Db.DeviceTokens.Add(new DeviceToken { CompanyId = "A", PersonId = 30, Token = "ExponentPushToken[ana]", Platform = "android" });
+        _w.Db.Invitations.Add(new Invitation { InvitationId = Guid.NewGuid(), CompanyId = "B", PersonId = 99, Email = Email, Hash = "h1", CreatedAt = Monday, ExpiresAt = Monday.AddYears(1) });
+        _w.Db.SignInEvents.Add(new SignInEvent { Email = Email, Result = "unknown", Device = "Pixel", Address = "8.8.8.8", At = Monday });
+        _w.Db.AuditHistories.Add(new AuditHistory { Id = Guid.NewGuid(), CompanyId = "A", EntityName = "Person", EntityId = "30", ActionType = "Updated", ActionDate = Monday, UserId = "uid-ana", UserName = Email, FieldName = "PhoneNumber", OldValue = "+1 555 0199", NewValue = Phone });
+        _w.Db.SaveChanges();
+
+        Assert.Equal(204, await Delete(ana));
+
+        var person = _w.Db.Persons.AsNoTracking().Single(p => p.PersonId == 30);
+        Assert.Equal(("P30", "E-7", "Inactive"), (person.Name, person.ExternalCode, person.Status));
+        Assert.Equal("", person.Email);
+        Assert.All(new[] { person.PhoneNumber, person.Address, person.City, person.Pin, person.PhotoUrl, person.PasswordHash, person.PreferredLanguage }, Assert.Null);
+        Assert.Null(person.AccountId);
+
+        var punch = _w.Db.ShiftEvents.AsNoTracking().Single(e => e.EventLogId == clockIn);
+        Assert.Equal((Monday.Ticks, "clockin"), (punch.EventDate.Ticks, punch.EventType));
+        Assert.All(new[] { punch.GeoLocation, punch.KioskDevice, punch.PhotoUrl }, Assert.Null);
+
+        var timeOff = _w.Db.TimeOffRequests.AsNoTracking().OrderBy(t => t.TimeOffRequestId).ToList();
+        Assert.Equal(("Approved", 8m), (timeOff[0].Status, timeOff[0].HoursRequested!.Value));
+        Assert.Equal("Cancelled", timeOff[1].Status);
+        Assert.All(timeOff, t => Assert.Null(t.Reason));
+        Assert.All(timeOff, t => Assert.Null(t.ApprovalNotes));
+
+        Assert.Empty(_w.Db.Credentials);
+        Assert.Empty(_w.Db.DeviceTokens);
+        Assert.Empty(_w.Db.Invitations);
+        Assert.Empty(_w.Db.AccountSessions);
+        Assert.DoesNotContain(_w.Db.Users.AsNoTracking(), a => a.Id == ana.Id);
+        Assert.All(_w.Db.SignInEvents.AsNoTracking().ToList(), e => { Assert.Equal("", e.Email); Assert.Null(e.Address); Assert.Null(e.Device); });
+        var user = _w.Db.CompanyUsers.AsNoTracking().Single(u => u.CompanyUserId == "ana");
+        Assert.Equal(("", false), (user.Email, user.IsActive));
+        Assert.Null(user.AccountId);
+        Assert.DoesNotContain(_w.Db.UserRoles.AsNoTracking(), r => r.CompanyUserId == "ana");
+        Assert.DoesNotContain(_w.Db.CompanyUserProfiles.AsNoTracking(), r => r.CompanyUserId == "ana");
+
+        var audit = string.Join("\n", _w.Db.AuditHistories.AsNoTracking().ToList().Select(a => $"{a.UserName}|{a.OldValue}|{a.NewValue}|{a.Metadata}"));
+        Assert.All(new[] { Email, "555 0100", "555 0199", Coordinates, "surgery", "clinic", "998877", "punch-ana", "face-ana", "1 Main St" }, secret => Assert.DoesNotContain(secret, audit));
+
+        Assert.Equal(Email, _w.Mail.Last("account_deleted").To);
+        Assert.Equal(("A", "P30"), (_notices.Told.Single().CompanyId, _notices.Told.Single().Name));
+        Assert.Equal(new[] { "documents/credentials/A/30/x/OSHA_30", "shiftwork-photos/face-ana.jpg", "shiftwork-photos/punch-ana.jpg" }, _removed.Order());
+        Assert.Empty(_w.Db.PendingFileDeletions);
+
+        Assert.Equal(204, await Delete(ana)); // asked again, nothing left to do
+    }
+
+    [PostgresFact]
+    public async Task EveryCompanyOfTheAccount_IsErased()
+    {
+        var ana = Ana();
+        _w.Person(40, "B", Email, account: ana.Id);
+        Assert.Equal(204, await Delete(ana));
+        Assert.All(_w.Db.Persons.AsNoTracking().Where(p => p.PersonId == 30 || p.PersonId == 40).ToList(), p => Assert.Equal(("", "Inactive"), (p.Email, p.Status)));
+        Assert.Equal(new[] { "A", "B" }, _notices.Told.Select(t => t.CompanyId).Order());
+    }
+
+    [PostgresFact]
+    public async Task APhotoSomebodyElseShows_IsNotRemoved()
+    {
+        var ana = Ana();
+        _w.Person(31, "A", "luis@x.com").PhotoUrl = Face + "?signed=1";
+        _w.Db.SaveChanges();
+        Assert.Equal(204, await Delete(ana));
+        Assert.DoesNotContain("shiftwork-photos/face-ana.jpg", _removed);
+    }
+
+    [PostgresFact]
+    public async Task AFileThatCannotBeRemoved_IsKeptAndTriedAgain()
+    {
+        var ana = Ana();
+        _storageFails = true;
+        Assert.Equal(204, await Delete(ana));
+        Assert.Equal((1, "face-ana.jpg"), (_w.Db.PendingFileDeletions.AsNoTracking().Single().Attempts, _w.Db.PendingFileDeletions.AsNoTracking().Single().Key));
+        _storageFails = false;
+        _w.Clock.Advance(TimeSpan.FromDays(2));
+        using var later = _w.NewRequest();
+        await later.ServiceProvider.GetRequiredService<IFileDeletions>().RunDueAsync();
+        Assert.Empty(_w.Db.PendingFileDeletions.AsNoTracking().ToList());
+    }
+
+    [PostgresFact]
+    public async Task SomebodyClockedIn_ClocksOutFirst()
+    {
+        var ana = Ana();
+        Punch(30, "clockin", Monday);
+        Punch(30, "break_start", Monday.AddHours(2));
+        Assert.Equal("clocked_in", (await Preview(ana)).Blockers.Single().Code);
+        Assert.Equal(409, await Delete(ana));
+        Punch(30, "clockout", Monday.AddHours(3));
+        Assert.Empty((await Preview(ana)).Blockers);
+        Assert.Equal(204, await Delete(ana));
+    }
+
+    [PostgresFact]
+    public async Task TheOnlyAdminOfOthers_MakesSomebodyAdminFirst()
+    {
+        var ana = _w.Account(Email);
+        _w.User("ana", "A", Email, Admin, ana.Id);
+        _w.Person(31, "A", "luis@x.com");
+        var preview = await Preview(ana);
+        Assert.Equal(("only_admin", "Techos Peña"), (preview.Blockers.Single().Code, preview.Blockers.Single().CompanyName));
+        Assert.Equal(409, await Delete(ana));
+        _w.User("luis", "A", "luis@x.com", Admin, person: 31);
+        Assert.Equal(204, await Delete(ana));
+        Assert.Null(_w.Db.Companies.AsNoTracking().Single(c => c.CompanyId == "A").ClosedAt);
+    }
+
+    private Account Alone()
+    {
+        var ana = _w.Account(Email);
+        _w.User("ana", "A", Email, Admin, ana.Id);
+        var company = _w.Db.Companies.Single(c => c.CompanyId == "A");
+        company.StripeSubscriptionId = "sub_1";
+        company.SubscriptionStatus = "active";
+        _w.Db.KioskDevices.Add(new KioskDevice { CompanyId = "A", Name = "Door", KeyHash = "k", CreatedAt = Monday });
+        _w.Db.SaveChanges();
+        _stripe.Subscriptions["sub_1"] = new StripeSubscriptionSnapshot("sub_1", "cus_A", "active", null, null);
+        return ana;
+    }
+
+    [PostgresFact]
+    public async Task TheOnlyAdminAlone_ClosesTheCompanyAndEndsItsSubscription()
+    {
+        var ana = Alone();
+        var preview = await Preview(ana);
+        Assert.Equal(new[] { "Techos Peña" }, preview.ClosingCompanies);
+        Assert.Empty(preview.Blockers);
+
+        Assert.Equal(204, await Delete(ana));
+
+        Assert.Equal(new[] { "sub_1" }, _stripe.Cancelled);
+        var company = _w.Db.Companies.AsNoTracking().Single(c => c.CompanyId == "A");
+        Assert.NotNull(company.ClosedAt);
+        Assert.Equal("canceled", company.SubscriptionStatus);
+        Assert.NotNull(_w.Db.KioskDevices.AsNoTracking().Single().RevokedAt);
+    }
+
+    [PostgresFact]
+    public async Task WhenStripeDoesNotCancel_NothingIsDeleted()
+    {
+        var ana = Alone();
+        _stripe.FailCancel = new Stripe.StripeException("down");
+        var result = await Sut.DeleteAsync(ana.Id, Password, null);
+        Assert.Equal((502, "subscription_not_cancelled"), (result.Status, ((AccountError)result.Body!).Code));
+        Assert.Contains(_w.Db.Users.AsNoTracking(), a => a.Id == ana.Id);
+        Assert.Null(_w.Db.Companies.AsNoTracking().Single(c => c.CompanyId == "A").ClosedAt);
+    }
+}

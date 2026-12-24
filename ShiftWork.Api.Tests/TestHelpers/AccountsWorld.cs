@@ -45,7 +45,7 @@ public sealed class AccountsWorld : IDisposable
     private readonly ServiceProvider _root;
     private readonly IServiceScope _scope;
 
-    public AccountsWorld()
+    public AccountsWorld(Action<IServiceCollection>? more = null)
     {
         var name = Guid.NewGuid().ToString();
         var services = new ServiceCollection();
@@ -56,6 +56,7 @@ public sealed class AccountsWorld : IDisposable
         services.AddScoped<IRoleSeedService, RoleSeedService>().AddScoped<IRoleGrantRule, RoleGrantRule>().AddScoped<IUserRoleService, UserRoleService>();
         services.AddScoped<IActingPersonService, ActingPersonService>().AddScoped<ICompanyUserService, CompanyUserService>();
         services.AddSingleton(new Mock<ISandboxService>().Object).AddSingleton(new Mock<IAuditLogService>().Object);
+        more?.Invoke(services);
         _root = services.BuildServiceProvider();
         _scope = _root.CreateScope();
 
