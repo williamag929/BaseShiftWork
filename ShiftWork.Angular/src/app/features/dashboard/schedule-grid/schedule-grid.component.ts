@@ -1705,12 +1705,7 @@ export class ScheduleGridComponent implements OnInit {
   }
 
   formatTime(date: Date): string {
-    const hours = date.getUTCHours();
-    const minutes = date.getUTCMinutes();
-    const ampm = hours >= 12 ? 'pm' : 'am';
-    const displayHours = hours % 12 || 12;
-    const displayMinutes = minutes > 0 ? `:${minutes.toString().padStart(2, '0')}` : '';
-    return `${displayHours}${displayMinutes}${ampm}`;
+    return formatDate(date, 'h:mm a', this.locale, 'UTC');
   }
 
   mapStatus(status: string): 'published' | 'unpublished' | 'locked' | 'open' | 'void' {

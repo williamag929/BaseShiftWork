@@ -21,7 +21,8 @@ jest.mock('@/services', () => ({ biometricAuthService: { isAvailable: async () =
 jest.mock('@/services/upload.service', () => ({ uploadPhoto: jest.fn() }));
 jest.mock('@/hooks/useMyHours', () => ({ useMyHours: () => ({ week: undefined, savedAt: null }) }));
 jest.mock('@/hooks/useAccess', () => ({ useAccess: () => ({ can: () => false, manages: false }) }));
-jest.mock('@/hooks/useContent', () => ({ usePtoBalance: () => ({ data: 40 }) }));
+let mockBalance = 40;
+jest.mock('@/hooks/useContent', () => ({ usePtoBalance: () => ({ data: mockBalance }) }));
 jest.mock('@/hooks/useWaitingPunches', () => ({ useWaitingPunches: () => [] }));
 jest.mock('@/components/screens/profile/AccountEntry', () => ({ AccountRows: () => null }));
 
@@ -47,6 +48,15 @@ beforeEach(() => {
   useToastStore.setState({ toasts: [] });
   api.get.mockResolvedValue(mine);
   api.patch.mockResolvedValue(mine);
+});
+
+it('writes the time-off balance with the decimals of the language', async () => {
+  mockBalance = 20.49;
+  render(<ProfileScreen />);
+  await settle();
+
+  expect(screen.getByText('20,49 horas')).toBeTruthy();
+  mockBalance = 40;
 });
 
 describe('one’s own data', () => {
