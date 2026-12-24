@@ -81,6 +81,12 @@ describe('DashboardOverviewComponent', () => {
     expect(text()).not.toContain('Working now');
   });
 
+  it('does not count its own requests as waiting for who cannot answer them', () => {
+    can.and.callFake((p: string) => p !== 'timeoff-requests.approve');
+    fixture.detectChanges();
+    expect(timeOff.getTimeOffRequests).not.toHaveBeenCalled();
+  });
+
   it('tells a role without any of it where to go', () => {
     can.and.returnValue(false);
     fixture.detectChanges();

@@ -56,11 +56,52 @@ describe('TimeOffApprovalsComponent', () => {
 
     buttons()[0].click();
 
-    expect(requests.undoTimeOffRequest).toHaveBeenCalledWith('c1', 1, 'Came to work');
+    expect(requests.undoTimeOffRequest).toHaveBeenCalledWith('c1', 1, 'Came to work', false);
     const words = said.calls.mostRecent().args[0] as string;
     expect(words).toContain('Approval undone');
     expect(words).toMatch(/Their shift on Mon.*11.* is already Bea Rojas's\./);
     expect(component.requests.map((r) => r.timeOffRequestId)).toEqual([1, 2]);
+  });
+
+  const show = (rows: any[]) => {
+    requests.getTimeOffRequests.and.returnValue(of(rows));
+    component.loadRequests();
+    fixture.detectChanges();
+  };
+  const past = { ...row(1, 'Approved'), startDate: '2026-01-05T00:00:00Z', endDate: '2026-01-05T00:00:00Z' };
+  const cancelled = of({ timeOffRequestId: 1, status: 'Cancelled', givenAway: [] });
+
+  it('leaves no approve, deny or balance warning on an approved row', () => {
+    show([{ ...row(1, 'Approved'), hoursRequested: 100 }]);
+    expect(fixture.nativeElement.querySelector('.btn-approve')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.btn-deny:not(.btn-undo)')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.insufficient-badge')).toBeNull();
+
+    show([{ ...row(2, 'Pending'), hoursRequested: 100 }]);
+    expect(fixture.nativeElement.querySelector('.btn-approve')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.insufficient-badge')).not.toBeNull();
+  });
+
+  it('warns in other words once the days are over, and says so to the server', () => {
+    show([past]);
+    const ask = spyOn(window, 'confirm').and.returnValue(true);
+    requests.undoTimeOffRequest.and.returnValue(cancelled);
+
+    buttons()[0].click();
+
+    expect(ask.calls.mostRecent().args[0]).toContain('Those days are over');
+    expect(requests.undoTimeOffRequest).toHaveBeenCalledWith('c1', 1, undefined, true);
+  });
+
+  it('asks again when the server says the days are over', () => {
+    const ask = spyOn(window, 'confirm').and.returnValue(true);
+    requests.undoTimeOffRequest.and.returnValues(throwError(() => ({ status: 409, error: { code: 'days_over' } })), cancelled);
+
+    buttons()[0].click();
+
+    expect(ask.calls.count()).toBe(2);
+    expect(ask.calls.mostRecent().args[0]).toContain('Those days are over');
+    expect(requests.undoTimeOffRequest.calls.mostRecent().args[3]).toBeTrue();
   });
 
   it('says that it could not be undone and reads the list again', () => {

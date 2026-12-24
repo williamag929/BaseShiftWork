@@ -74,12 +74,13 @@ export class TimeOffRequestService {
     ).pipe(catchError(this.handleError));
   }
 
-  undoTimeOffRequest(companyId: string, requestId: number, reason?: string): Observable<UndoTimeOffResult> {
+  /** `confirm` is needed once the days are over. The error is passed on as it came, for its code. */
+  undoTimeOffRequest(companyId: string, requestId: number, reason?: string, confirm = false): Observable<UndoTimeOffResult> {
     return this.http.post<UndoTimeOffResult>(
       `${this.apiUrl}/companies/${companyId}/timeoff-requests/${requestId}/undo`,
-      { reason },
+      { reason, confirm },
       this.getHttpOptions()
-    ).pipe(catchError(this.handleError));
+    );
   }
 
   cancelTimeOffRequest(companyId: string, requestId: number): Observable<void> {
