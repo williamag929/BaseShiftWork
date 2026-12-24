@@ -1,3 +1,4 @@
+import { clockTime } from '@/utils/time';
 import { View, Text, StyleSheet } from 'react-native';
 import { useOutboxStatus } from '@/services/outbox';
 import { refusedToShow } from '@/services/outbox.service';
@@ -22,7 +23,7 @@ export function RefusedNotice({ names }: { names: Map<number, string> }) {
       {refused.slice(-MAX_LINES).reverse().map((e) => (
         <Text key={e.eventLogId} style={styles.line}>
           {names.get(e.personId) ?? ''} · {t(e.eventType === 'ClockIn' ? 'kiosk_app.refused_in' : 'kiosk_app.refused_out')} ·{' '}
-          {new Date(e.eventDate).toLocaleString(locale, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+          {new Date(e.eventDate).toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })}, {clockTime(new Date(e.eventDate), locale)}
         </Text>
       ))}
     </View>

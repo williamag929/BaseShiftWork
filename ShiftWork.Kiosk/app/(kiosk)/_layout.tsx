@@ -1,3 +1,4 @@
+import { clockTime } from '@/utils/time';
 import { Redirect, Stack, useRouter } from 'expo-router';
 import { View, Text, Pressable, StyleSheet, Image, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -50,10 +51,7 @@ function KioskHeader() {
     return () => clearInterval(t);
   }, []);
 
-  const formattedTime = time.toLocaleTimeString(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const formattedTime = clockTime(time, locale);
   const formattedDate = time.toLocaleDateString(locale, {
     weekday: 'long',
     month: 'long',

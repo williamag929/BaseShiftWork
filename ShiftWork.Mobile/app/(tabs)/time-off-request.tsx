@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { numberText } from '@/utils/numbers';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { Controller } from 'react-hook-form';
@@ -19,7 +20,6 @@ import { requestDay } from '@/utils/hours';
 import { labelOf } from '@/utils/labels';
 import { timeOffTypes } from '@/utils/schemas/timeoff';
 
-const num = (n: number) => String(Math.round(n * 100) / 100);
 
 export default function TimeOffRequestScreen() {
   const { t } = useTranslation();
@@ -63,7 +63,7 @@ export default function TimeOffRequestScreen() {
   );
   return (
     <Page back="/(tabs)/dashboard">
-      <Title title={t('time_off.title')} text={f.ptoBalance === null ? null : t('hand.balance', { hours: num(f.ptoBalance) })} />
+      <Title title={t('time_off.title')} text={f.ptoBalance === null ? null : t('hand.balance', { hours: numberText(f.ptoBalance) })} />
       <View style={{ gap: 6 }}>
         <Text style={s.label}>{t('time_off.type_label')}</Text>
         <Controller control={control} name="type" render={({ field: { value, onChange } }) => (
@@ -87,8 +87,8 @@ export default function TimeOffRequestScreen() {
         <Input label={t('time_off.reason_label')} placeholder={t('time_off.reason_placeholder')} value={value} onChangeText={onChange} multiline />
       )} />
       <Panel>
-        <Pair name={t('time_off.would_use')} value={t('time_off.balance_hours', { value: num(f.estimatedHours) })} />
-        {usesBalance && f.ptoBalance !== null && <Pair name={t('time_off.would_keep')} value={t('time_off.balance_hours', { value: num(f.ptoBalance - f.estimatedHours) })} />}
+        <Pair name={t('time_off.would_use')} value={t('time_off.balance_hours', { value: numberText(f.estimatedHours) })} />
+        {usesBalance && f.ptoBalance !== null && <Pair name={t('time_off.would_keep')} value={t('time_off.balance_hours', { value: numberText(f.ptoBalance - f.estimatedHours) })} />}
       </Panel>
       <Button label={t('ask.send')} onPress={handleSubmit(f.onSubmit)} loading={f.submitting} />
       {mine.length > 0 && (

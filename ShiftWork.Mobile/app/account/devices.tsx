@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatTime } from '@/utils/date.utils';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -46,7 +47,7 @@ export default function DevicesScreen() {
             <View style={styles.info}>
               <Text style={styles.name}>{name}</Text>
               <Text style={styles.when}>
-                {d.current ? t('account.devices.this_one') : t('account.devices.last_used', { date: asUtc(d.lastUsedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) })}
+                {d.current ? t('account.devices.this_one') : t('account.devices.last_used', { date: `${asUtc(d.lastUsedAt).toLocaleDateString(locale, { dateStyle: 'medium' })}, ${formatTime(asUtc(d.lastUsedAt))}` })}
               </Text>
             </View>
             {!d.current && (

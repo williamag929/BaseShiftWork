@@ -1220,7 +1220,7 @@ export default {
   },
   "schedule": {
     "time_off": "Time off",
-    "off_hours": "Off from {{from}} to {{to}}",
+    "off_hours": "Off: {{range}}",
     "shift_off": "You have this shift off ({{type}}).",
     "error": "Error loading schedule.",
     "offline_cached": "Offline · cached data",

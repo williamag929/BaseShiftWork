@@ -19,7 +19,7 @@ import { formatDay, localDay } from '@/utils/date.utils';
 import { addDays, requestDay } from '@/utils/hours';
 import { labelOf } from '@/utils/labels';
 import { hoursToApprove } from '@/utils/team';
-import { candidateText, answerText, conflictText, hoursText, refusalText } from '@/components/planning';
+import { candidateText, answerText, conflictText, hoursText, numberText, refusalText } from '@/components/planning';
 import { useRouter } from 'expo-router';
 
 export interface Decision {
@@ -40,7 +40,6 @@ export interface Decision {
 class Told extends Error {}
 
 const DAYS_BACK = 7;
-const num = (hours: number) => String(Math.round(hours * 100) / 100);
 
 /** What is waiting for this person's decision, already read and summed up. */
 export function useDecisions(later?: string[]) {
@@ -142,8 +141,8 @@ export function useDecisions(later?: string[]) {
         id: `time-off-${r.timeOffRequestId}`, kind: 'time_off',
         title: t('decide.time_off', { name, days }),
         facts: [
-          { text: [labelOf(t, 'time_off_type', r.type), r.hoursRequested ? t('decide.hours', { hours: num(r.hoursRequested) }) : ''].filter(Boolean).join(', ') },
-          ...(r.ptoBalanceNow == null || r.hoursRequested == null ? [] : [{ text: t('decide.balance', { left: num(r.ptoBalanceNow), after: num(r.ptoBalanceNow - r.hoursRequested) }), bad: r.ptoBalanceNow < r.hoursRequested }]),
+          { text: [labelOf(t, 'time_off_type', r.type), r.hoursRequested ? t('decide.hours', { hours: numberText(r.hoursRequested) }) : ''].filter(Boolean).join(', ') },
+          ...(r.ptoBalanceNow == null || r.hoursRequested == null ? [] : [{ text: t('decide.balance', { left: numberText(r.ptoBalanceNow), after: numberText(r.ptoBalanceNow - r.hoursRequested) }), bad: r.ptoBalanceNow < r.hoursRequested }]),
           ...(r.reason ? [{ text: t('decide.reason', { reason: r.reason }) }] : []),
           ...(r.shifts === null ? [] : [r.shifts ? { text: t(r.shifts === 1 ? 'decide.has_shift' : 'decide.has_shifts', { count: r.shifts }), bad: true } : { text: t('decide.no_shifts') }]),
         ],
@@ -163,8 +162,8 @@ export function useDecisions(later?: string[]) {
       title: t(rows.length === 1 ? 'decide.day_hours_one' : 'decide.day_hours', { count: rows.length, day: formatDay(requestDay(`${day}T00:00:00Z`)) }),
       facts: [
         { text: t('decide.complete') },
-        { text: t('decide.total', { hours: num(rows.reduce((sum, r) => sum + r.totalHours, 0)) }) },
-        { text: rows.map((r) => `${r.personName} ${num(r.totalHours)}`).join(', ') },
+        { text: t('decide.total', { hours: numberText(rows.reduce((sum, r) => sum + r.totalHours, 0)) }) },
+        { text: rows.map((r) => `${r.personName} ${numberText(r.totalHours)}`).join(', ') },
         ...(rows.some((r) => r.ownApproval === 'self') ? [{ text: t('decide.own_self') }] : []),
       ],
       yes: t(rows.length === 1 ? 'decide.approve_one' : 'decide.approve_all', { count: rows.length }),

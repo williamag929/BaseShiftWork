@@ -20,6 +20,7 @@ import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/styles/tokens';
 import { apiError } from '@/utils/apiError';
 import { siteNameTaken } from '@/utils/peopleSites';
+import { decimalFrom, numberText } from '@/utils/numbers';
 import { placeName, sameZone, searchZones, timeThere } from '@/utils/place';
 
 const DISTANCES = { building: 50, block: 100, yard: 250 } as const;
@@ -50,7 +51,7 @@ export default function NewSiteScreen() {
   const unsure = useRef(false);
   const saved = useLeaveGuard(!!(line !== (params.address ?? '') || place.shown || (name.trim() && name !== params.name)));
 
-  const meters = distance === 'other' ? Number(other) : DISTANCES[distance];
+  const meters = distance === 'other' ? decimalFrom(other) ?? 0 : DISTANCES[distance];
   const distanceName = (key: Distance) => (key === 'other' ? t('sites.other') : t(`sites.${key}`, { meters: DISTANCES[key] }));
   const toggle = (key: Change) => setOpen((o) => ({ ...o, [key]: !o[key] }));
   // An inactive site's name is free again, as the server has it.

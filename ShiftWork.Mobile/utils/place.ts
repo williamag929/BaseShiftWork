@@ -1,3 +1,4 @@
+import { clockOf } from '@/utils/date.utils';
 import tzlookup from '@photostructure/tz-lookup';
 import { ZONES } from './zones';
 
@@ -48,7 +49,8 @@ export function placeName(zone: string, locale: string): string {
 
 export function timeThere(zone: string, locale: string, now: Date = new Date()): string {
   try {
-    return new Intl.DateTimeFormat(locale === 'es' ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(now);
+    const [hour, minute] = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }).format(now).split(':').map(Number);
+    return clockOf(hour, minute, locale).text;
   } catch {
     return '';
   }

@@ -42,17 +42,37 @@ export const formatDay = (date: Date): string =>
 export const formatWeekday = (date: Date | string): string =>
   new Date(date).toLocaleDateString(displayLocale, { weekday: 'short' }).replace('.', '');
 
+// Not to break inside a time, so that "a. m." never falls onto a line of its own.
+const SPACE = '\u00a0';
+
+/**
+ * A 12-hour time, written here rather than by the engine: phones disagree on "a. m.", and some write
+ * the 24-hour clock in Spanish or 0:00 at noon.
+ */
+export const clockOf = (hour: number, minute: number, locale: string = displayLocale) => {
+  const face = `${hour % 12 || 12}:${String(minute).padStart(2, '0')}`;
+  const half = locale.startsWith('es') ? `${hour < 12 ? 'a' : 'p'}.${SPACE}m.` : hour < 12 ? 'AM' : 'PM';
+  return { face, half, text: `${face}${SPACE}${half}` };
+};
+
+type Clock = ReturnType<typeof clockOf>;
+
+/** The half of the day is written once when both ends share it. */
+const between = (start: Clock, end: Clock, sameDay: boolean) =>
+  `${sameDay && start.half === end.half ? start.face : start.text}${displayLocale === 'es' ? ' a ' : ' – '}${end.text}`;
+
+/** Two wall times, HH:mm. An end that is not after its start is on the next day. */
+export const formatTimeRange = (start: string, end: string): string => {
+  const of = (hm: string) => clockOf(Number(hm.slice(0, 2)), Number(hm.slice(3, 5)));
+  return between(of(start), of(end), end > start);
+};
+
 /**
  * Format time for display (local timezone — use for real UTC instants like clock-in/out)
  */
 export const formatTime = (date: Date | string): string => {
   const d = typeof date === 'string' ? new Date(date) : date;
-  return d.toLocaleTimeString(displayLocale, {
-    hour: 'numeric',
-    minute: '2-digit',
-    // Not hour12: true, which some versions of the language data write in Spanish as 0:00 at noon.
-    hourCycle: 'h12',
-  });
+  return clockOf(d.getHours(), d.getMinutes()).text;
 };
 
 /**
@@ -85,6 +105,15 @@ export const formatScheduleTime = (date: Date | string, timeZoneId?: string): st
     return label ? `${formatted} ${label}` : formatted;
   }
   return formatted;
+};
+
+/** The start and end of a shift: UTC hours are the wall clock, as in formatScheduleTime. */
+export const formatScheduleRange = (start: Date | string, end: Date | string, timeZoneId?: string): string => {
+  const [from, to] = [new Date(start), new Date(end)];
+  const of = (d: Date) => clockOf(d.getUTCHours(), d.getUTCMinutes());
+  const range = between(of(from), of(to), from.toISOString().slice(0, 10) === to.toISOString().slice(0, 10));
+  const label = timeZoneId ? getTimeZoneLabel(timeZoneId) : '';
+  return label ? `${range} ${label}` : range;
 };
 
 /**

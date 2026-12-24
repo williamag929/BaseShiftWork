@@ -9,7 +9,7 @@ import { usePeopleNames } from '@/hooks/useContent';
 import { useTranslation } from '@/i18n';
 import { scheduleService } from '@/services/schedule.service';
 import { useAuthStore } from '@/store/authStore';
-import { formatDay, formatScheduleTime, localDay } from '@/utils/date.utils';
+import { formatDay, formatScheduleRange, localDay } from '@/utils/date.utils';
 import { addDays } from '@/utils/hours';
 import { labelOf } from '@/utils/labels';
 import { isDraft } from '@/utils/shift.utils';
@@ -45,7 +45,7 @@ export default function ShiftScreen() {
   const where = address || (site?.latitude && site?.longitude ? `${site.latitude},${site.longitude}` : '');
   return (
     <Page back="/(tabs)/schedule">
-      <Title title={formatDay(date)} text={t('schedule.from_to', { from: formatScheduleTime(p.start, zone), to: formatScheduleTime(p.end, zone) })} />
+      <Title title={formatDay(date)} text={formatScheduleRange(p.start, p.end, zone)} />
       {!!off.leave && <Fact note>{off.full ? t('schedule.shift_off', { type: labelOf(t, 'time_off_type', off.leave.type).toLowerCase() }) : offHours(t, off.leave)}</Fact>}
       <Panel>
         <View style={{ marginHorizontal: -16, marginVertical: -8 }}><Row icon="location-outline" title={p.site || t('schedule.shift')} text={address || null} /></View>

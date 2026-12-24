@@ -1220,7 +1220,7 @@ export default {
   },
   "schedule": {
     "time_off": "Tiempo libre",
-    "off_hours": "Libre de {{from}} a {{to}}",
+    "off_hours": "Libre de {{range}}",
     "shift_off": "Tienes este turno libre ({{type}}).",
     "error": "Error al cargar el horario.",
     "offline_cached": "Sin conexión · datos en caché",

@@ -1,4 +1,4 @@
-import { formatTime, localDay } from '@/utils/date.utils';
+import { formatTimeRange, localDay } from '@/utils/date.utils';
 import { requestDay } from '@/utils/hours';
 import type { TimeOffRequest } from '@/services/time-off-request.service';
 
@@ -48,5 +48,5 @@ export function offOf(shift: { startDate: Date | string; endDate: Date | string 
   return { full: length > 0 && minutes >= length, hours: minutes / 60, leave };
 }
 
-const clock = (at: number) => formatTime(new Date(2000, 0, 1, Math.floor(at / 60), at % 60));
-export const offHours = (t: (key: string, vars?: any) => string, leave: Leave) => t('schedule.off_hours', { from: clock(leave.from!), to: clock(leave.to!) });
+const hm = (at: number) => `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
+export const offHours = (t: (key: string, vars?: any) => string, leave: Leave) => t('schedule.off_hours', { range: formatTimeRange(hm(leave.from!), hm(leave.to!)) });

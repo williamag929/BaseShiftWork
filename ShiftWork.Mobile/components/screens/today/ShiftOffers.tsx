@@ -12,7 +12,7 @@ import { shiftOfferService, type ShiftOffer } from '@/services/shift-offer.servi
 import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/styles/tokens';
 import { apiError } from '@/utils/apiError';
-import { formatDay, formatTime } from '@/utils/date.utils';
+import { formatDay, formatScheduleRange } from '@/utils/date.utils';
 import { requestDay } from '@/utils/hours';
 
 const OVER = ['taken', 'closed', 'cannot', 'changed'];
@@ -52,7 +52,6 @@ export function ShiftOffers() {
 
   const day = (value: string) => formatDay(requestDay(`${value.slice(0, 10)}T00:00:00Z`));
   // The site's wall clock, written as Schedule writes it.
-  const time = (value: string) => formatTime(new Date(2000, 0, 1, Number(value.slice(11, 13)), Number(value.slice(14, 16))));
 
   return (
     <>
@@ -66,7 +65,7 @@ export function ShiftOffers() {
       {data.map((offer) => (
         <Draft key={offer.offerId}>
           <Text style={s.title}>{t('offers.title')}</Text>
-          <Text style={s.when}>{`${day(offer.start)}, ${t('offers.hours', { from: time(offer.start), to: time(offer.end) })}`}</Text>
+          <Text style={s.when}>{`${day(offer.start)}, ${formatScheduleRange(offer.start, offer.end)}`}</Text>
           {!!offer.locationName && <Fact>{offer.locationName}</Fact>}
           <Fact>{t('offers.week_hours', { hours: numberText(offer.weekHours) })}</Fact>
           {offer.end.slice(0, 10) !== offer.start.slice(0, 10) && <Fact note>{t('offers.next_day', { day: day(offer.end) })}</Fact>}
