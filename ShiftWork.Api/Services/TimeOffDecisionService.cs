@@ -68,7 +68,10 @@ namespace ShiftWork.Api.Services
             _logger = logger;
         }
 
-        public decimal CalculateHours(DateTime start, DateTime end, bool partial, TimeSpan? partialStart, TimeSpan? partialEnd)
+        public decimal CalculateHours(DateTime start, DateTime end, bool partial, TimeSpan? partialStart, TimeSpan? partialEnd) =>
+            Hours(start, end, partial, partialStart, partialEnd);
+
+        internal static decimal Hours(DateTime start, DateTime end, bool partial, TimeSpan? partialStart, TimeSpan? partialEnd)
         {
             if (end.Date < start.Date) throw new ArgumentException("The last day is before the first day.");
             if (partial && partialStart.HasValue && partialEnd.HasValue)

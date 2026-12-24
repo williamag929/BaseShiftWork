@@ -2080,6 +2080,11 @@ namespace ShiftWork.Api.Migrations
                         .HasColumnType("text")
                         .UseCollation("loqzen_ignore_case");
 
+                    b.Property<string>("EmployeeNumber")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .UseCollation("loqzen_ignore_case");
+
                     b.Property<DateTime?>("ErasedAt")
                         .HasColumnType("timestamp without time zone");
 

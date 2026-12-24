@@ -166,6 +166,11 @@ namespace ShiftWork.Api.Authorization
             ["ScheduleShiftSummaries.GetOvertimeOutlook"] = c => c.Change<OvertimeOutlookDto>(o =>
                 o with { People = o.People.Where(p => c.Scope.SeesPerson(p.PersonId)).ToList() }),
             ["ScheduleShiftSummaries.GetPayPeriods"] = Open,
+            // Filtered in the service, which says the file is partial.
+            ["PayrollExport.Preview"] = Open,
+            ["PayrollExport.Download"] = Open,
+            // The signed-in person's own.
+            ["MyHours.Get"] = Open,
             ["TimesheetDays.Get"] = async c =>
             {
                 var (person, day) = (c.Required<int>("personId"), c.Required<DateOnly>("day"));

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,17 @@ namespace ShiftWork.Api.Helpers
         private static readonly Regex Extension = new(@"\s*(?:ext\.?|extensi[oó]n|x|#)\s*\d+\s*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public static bool IsEmail(string email) => Email.IsMatch(email) && !email.Contains("..") && !email.StartsWith('.');
+
+        /// <summary>Trimmed, or null when empty. Refused when a payroll file could not carry it as typed.</summary>
+        public static string? EmployeeNumber(string? typed)
+        {
+            var number = typed?.Trim();
+            if (string.IsNullOrEmpty(number)) return null;
+            // A spreadsheet runs a cell that starts like a formula, and escaping it would change the number.
+            if (number.Length > 32 || "=+-@".Contains(number[0]) || number.Any(char.IsControl))
+                throw new RecordRefusedException("person_employee_number_invalid");
+            return number;
+        }
 
         /// <summary>The number without its extension and without the 1 of the United States. Short numbers tell nobody apart.</summary>
         public static string PhoneKey(string? phone)

@@ -176,6 +176,8 @@ builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddHostedService<ClockReminderHostedService>();
 builder.Services.AddScoped<ITimesheetDayService, TimesheetDayService>();
 builder.Services.AddScoped<IOwnHoursService, OwnHoursService>();
+builder.Services.AddScoped<IPayrollExportService, PayrollExportService>();
+builder.Services.AddScoped<IMyHoursService, MyHoursService>();
 builder.Services.AddScoped<IShiftSummaryApprovalService, ShiftSummaryApprovalService>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddScoped<IAuditHistoryService, AuditHistoryService>();
