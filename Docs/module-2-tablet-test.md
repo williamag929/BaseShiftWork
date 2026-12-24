@@ -40,7 +40,7 @@ Ahora, en la tableta, elige **ES** arriba a la derecha.
 
 | # | Qué hacer | Qué se debe ver | Resultado |
 |---|-----------|-----------------|-----------|
-| 6 | **Empleado A** (entrada): toca su nombre, escribe su PIN, mira a la cámara | La foto se toma sola. Pantalla verde, **Entrada registrada** y la hora. 5 toques en total | |
+| 6 | **Empleado A** (entrada): toca su nombre, escribe su PIN, mira a la cámara | La foto se toma sola. Pantalla verde, **Entrada registrada** y la hora en 12 horas (por ejemplo, 3:05 p. m.). 5 toques en total | |
 | 7 | Espera 1 minuto y ficha la salida de **Empleado A** | Aparece la pregunta. Sin responder no deja enviar | |
 | 8 | Responde y envía | Pantalla color cobre, **Salida registrada** | |
 | 9 | Web: **Hojas de horas**, en el día de **Empleado A**, **Corregir** | La entrada, la salida y **Respuestas a las preguntas** | |
@@ -111,7 +111,7 @@ Antes: en la web, **Boletines** > **Nuevo boletín**, tipo **Urgente**, para tod
 
 | # | Qué hacer | Qué se debe ver | Resultado |
 |---|-----------|-----------------|-----------|
-| 35 | Web: **Tabletas**, **Apagar** y confirma | La web la muestra apagada | |
+| 35 | Web: **Tabletas**, **Apagar** y, en la ventana que sale, **Apagar tableta** | La web la muestra apagada | |
 | 36 | Espera 1 minuto y toca la tableta | **Esta tableta fue apagada** y pide un código nuevo. No deja fichar | |
 | 37 | Crea otro código y escríbelo en la tableta | Vuelve la lista de empleados | |
 
