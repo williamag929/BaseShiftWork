@@ -2807,9 +2807,6 @@
       <trans-unit id="shift_summaries.totals_title" datatype="html">
         <source>Hours by person</source>
       </trans-unit>
-      <trans-unit id="shift_summaries.export_totals" datatype="html">
-        <source>Export totals</source>
-      </trans-unit>
       <trans-unit id="shift_summaries.col_regular" datatype="html">
         <source>Regular</source>
       </trans-unit>
@@ -5945,6 +5942,144 @@ Option C</source>
       </trans-unit>
       <trans-unit id="account.delete.kept.answers" datatype="html">
         <source>Your yes or no and multiple choice answers to clock-in questions, and the daily reports you took part in</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number" datatype="html">
+        <source>Employee number</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number_hint" datatype="html">
+        <source>The number payroll knows the person by. Optional.</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number_taken" datatype="html">
+        <source>Somebody else in the company has that employee number.</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number_invalid" datatype="html">
+        <source>An employee number has up to 32 characters and cannot start with =, +, - or @.</source>
+      </trans-unit>
+      <trans-unit id="payroll.title" datatype="html">
+        <source>Export for payroll</source>
+      </trans-unit>
+      <trans-unit id="payroll.subtitle" datatype="html">
+        <source>Approved hours only, for your payroll system. No pay rates and no money.</source>
+      </trans-unit>
+      <trans-unit id="payroll.period" datatype="html">
+        <source>Period</source>
+      </trans-unit>
+      <trans-unit id="payroll.custom" datatype="html">
+        <source>Other dates</source>
+      </trans-unit>
+      <trans-unit id="payroll.first_day" datatype="html">
+        <source>First day</source>
+      </trans-unit>
+      <trans-unit id="payroll.last_day" datatype="html">
+        <source>Last day (included)</source>
+      </trans-unit>
+      <trans-unit id="payroll.shape" datatype="html">
+        <source>One line for each</source>
+      </trans-unit>
+      <trans-unit id="payroll.by_day" datatype="html">
+        <source>Person and day</source>
+      </trans-unit>
+      <trans-unit id="payroll.totals" datatype="html">
+        <source>Person (totals)</source>
+      </trans-unit>
+      <trans-unit id="payroll.loading" datatype="html">
+        <source>Adding up the hours…</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_range" datatype="html">
+        <source>Choose 93 days or fewer, with the first day before the last.</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_load" datatype="html">
+        <source>The hours couldn&apos;t be added up. Try again.</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_download" datatype="html">
+        <source>The file wasn&apos;t downloaded. Try again.</source>
+      </trans-unit>
+      <trans-unit id="payroll.people" datatype="html">
+        <source>People</source>
+      </trans-unit>
+      <trans-unit id="payroll.regular" datatype="html">
+        <source>Regular hours</source>
+      </trans-unit>
+      <trans-unit id="payroll.overtime" datatype="html">
+        <source>Overtime hours</source>
+      </trans-unit>
+      <trans-unit id="payroll.time_off" datatype="html">
+        <source>Paid time off hours</source>
+      </trans-unit>
+      <trans-unit id="payroll.nothing" datatype="html">
+        <source>No approved hours or paid time off in this period.</source>
+      </trans-unit>
+      <trans-unit id="payroll.left_out" datatype="html">
+        <source>Days left out: <x id="COUNT" equiv-text="{{ p.leftOut.length // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.fix" datatype="html">
+        <source>Fix</source>
+      </trans-unit>
+      <trans-unit id="payroll.review" datatype="html">
+        <source>Review</source>
+      </trans-unit>
+      <trans-unit id="payroll.not_over" datatype="html">
+        <source>This period has not ended: more hours may still come.</source>
+      </trans-unit>
+      <trans-unit id="payroll.overtime_may_change" datatype="html">
+        <source>Overtime may change: a day left out comes earlier in the same week as hours in this file.</source>
+      </trans-unit>
+      <trans-unit id="payroll.avoided" datatype="html">
+        <source>Days marked not to be paid: <x id="DAYS" equiv-text="{{ p.avoidedDays // i18n(ph=&quot;days&quot;) }}"/> (<x id="HOURS" equiv-text="{{ p.avoidedHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h). They are not in the file.</source>
+      </trans-unit>
+      <trans-unit id="payroll.no_number" datatype="html">
+        <source>Without employee number: <x id="COUNT" equiv-text="{{ p.withoutEmployeeNumber.length // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.no_cost_code" datatype="html">
+        <source>Hours without cost code: <x id="HOURS" equiv-text="{{ p.hoursWithoutCostCode | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.off_left_out" datatype="html">
+        <source>Time off not in the file:</source>
+      </trans-unit>
+      <trans-unit id="payroll.worked_on_time_off" datatype="html">
+        <source>Days with both worked hours and paid time off: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Check them.</source>
+      </trans-unit>
+      <trans-unit id="payroll.approved_without_hours" datatype="html">
+        <source>Days approved before hours were kept, so a later change can&apos;t be seen: <x id="COUNT" equiv-text="{{ p.approvedWithoutHours // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.partial" datatype="html">
+        <source>This file does not hold the whole company: only the site chosen, or the sites you can see. A file for one site has no time off.</source>
+      </trans-unit>
+      <trans-unit id="payroll.time_off_hidden" datatype="html">
+        <source>Other people&apos;s time off is not in the file: you do not have permission to see it.</source>
+      </trans-unit>
+      <trans-unit id="payroll.sample" datatype="html">
+        <source>Sample people left out: <x id="COUNT" equiv-text="{{ p.samplePeopleLeftOut // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.download" datatype="html">
+        <source>Download file</source>
+      </trans-unit>
+      <trans-unit id="payroll.reason_waiting" datatype="html">
+        <source>Waiting for approval</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_vacation" datatype="html">
+        <source>Vacation</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_sick" datatype="html">
+        <source>Sick</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_pto" datatype="html">
+        <source>Paid time off</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_unpaid" datatype="html">
+        <source>Unpaid</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_personal" datatype="html">
+        <source>Personal</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_unpaid" datatype="html">
+        <source>not paid</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_pay_unknown" datatype="html">
+        <source>the data does not say it is paid</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_hours_unknown" datatype="html">
+        <source>the data does not say how many hours fall in this period</source>
       </trans-unit>
     </body>
   </file>

@@ -193,6 +193,7 @@
 	font-weight: 700;
 	box-shadow: var(--lz-shadow-card);
 }
+.payroll-btn { min-height: 48px; }
 .export-btn:hover { transform: translateY(-2px); box-shadow: var(--lz-shadow-card); }
 
 /* ==================== STATES ==================== */

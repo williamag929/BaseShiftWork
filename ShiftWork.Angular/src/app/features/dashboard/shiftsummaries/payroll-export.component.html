@@ -1,0 +1,158 @@
+<dialog #dialog class="m-auto max-h-[90vh] w-[calc(100vw-1rem)] max-w-2xl overflow-y-auto rounded-dialog border-0 bg-paper p-0 text-ink shadow-overlay" aria-labelledby="payroll-title" (cancel)="close($event)">
+  <div class="border-b border-line p-4">
+    <h2 id="payroll-title" class="m-0 font-display text-[18px] font-semibold" i18n="@@payroll.title">Export for payroll</h2>
+    <p class="m-0 mt-1 text-[13px] text-ink-soft" i18n="@@payroll.subtitle">Approved hours only, for your payroll system. No pay rates and no money.</p>
+  </div>
+
+  <div class="flex flex-col gap-4 p-4">
+    <fieldset class="m-0 border-0 p-0">
+      <legend class="mb-1 p-0 text-[13px] font-medium text-ink-soft" i18n="@@payroll.period">Period</legend>
+      <div class="flex flex-wrap gap-2">
+        @if (periods) {
+          <label class="flex min-h-12 cursor-pointer items-center gap-2 rounded-control border border-line-strong px-3">
+            <input type="radio" name="period" class="size-5" value="previous" [(ngModel)]="choice.period" (ngModelChange)="load()">
+            <span><ng-container i18n="@@shift_summaries.previous_period">Previous pay period</ng-container>
+              <span class="block text-[13px] text-ink-soft">{{ periods.previous.start | date:'d MMM' }} – {{ periods.previous.end | date:'d MMM' }}</span></span>
+          </label>
+          <label class="flex min-h-12 cursor-pointer items-center gap-2 rounded-control border border-line-strong px-3">
+            <input type="radio" name="period" class="size-5" value="current" [(ngModel)]="choice.period" (ngModelChange)="load()">
+            <span><ng-container i18n="@@shift_summaries.current_period">Current pay period</ng-container>
+              <span class="block text-[13px] text-ink-soft">{{ periods.current.start | date:'d MMM' }} – {{ periods.current.end | date:'d MMM' }}</span></span>
+          </label>
+        }
+        <label class="flex min-h-12 cursor-pointer items-center gap-2 rounded-control border border-line-strong px-3">
+          <input type="radio" name="period" class="size-5" value="custom" [(ngModel)]="choice.period" (ngModelChange)="load()">
+          <span i18n="@@payroll.custom">Other dates</span>
+        </label>
+      </div>
+      @if (choice.period === 'custom') {
+        <div class="mt-2 grid gap-3 sm:grid-cols-2">
+          <label class="block text-[13px] font-medium text-ink-soft">
+            <ng-container i18n="@@payroll.first_day">First day</ng-container>
+            <input type="date" name="from" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="choice.from" (change)="load()">
+          </label>
+          <label class="block text-[13px] font-medium text-ink-soft">
+            <ng-container i18n="@@payroll.last_day">Last day (included)</ng-container>
+            <input type="date" name="to" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="choice.to" (change)="load()">
+          </label>
+        </div>
+      }
+    </fieldset>
+
+    <div class="grid gap-3 sm:grid-cols-2">
+      <fieldset class="m-0 border-0 p-0">
+        <legend class="mb-1 p-0 text-[13px] font-medium text-ink-soft" i18n="@@payroll.shape">One line for each</legend>
+        <div class="flex flex-wrap gap-2">
+          <label class="flex min-h-12 cursor-pointer items-center gap-2 rounded-control border border-line-strong px-3">
+            <input type="radio" name="shape" class="size-5" value="day" [(ngModel)]="choice.shape" (ngModelChange)="load()">
+            <span i18n="@@payroll.by_day">Person and day</span>
+          </label>
+          <label class="flex min-h-12 cursor-pointer items-center gap-2 rounded-control border border-line-strong px-3">
+            <input type="radio" name="shape" class="size-5" value="totals" [(ngModel)]="choice.shape" (ngModelChange)="load()">
+            <span i18n="@@payroll.totals">Person (totals)</span>
+          </label>
+        </div>
+      </fieldset>
+      <label class="block text-[13px] font-medium text-ink-soft">
+        <ng-container i18n="@@shift_summaries.location_label">Location</ng-container>
+        <select name="site" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="choice.locationId" (ngModelChange)="load()">
+          <option [ngValue]="null" i18n="@@shift_summaries.all_locations">All Locations</option>
+          @for (site of sites; track site.locationId) { <option [ngValue]="site.locationId">{{ site.name }}</option> }
+        </select>
+      </label>
+    </div>
+
+    @if (loading) {
+      <p class="m-0 text-ink-soft" role="status" i18n="@@payroll.loading">Adding up the hours…</p>
+    }
+
+    @if (problem) {
+      <p class="m-0 rounded-control bg-danger-bg p-3 text-danger-ink" role="alert">
+        @switch (problem) {
+          @case ('range') { <ng-container i18n="@@payroll.error_range">Choose 93 days or fewer, with the first day before the last.</ng-container> }
+          @case ('load') { <ng-container i18n="@@payroll.error_load">The hours couldn't be added up. Try again.</ng-container> }
+          @default { <ng-container i18n="@@payroll.error_download">The file wasn't downloaded. Try again.</ng-container> }
+        }
+      </p>
+    }
+
+    @if (preview; as p) {
+      <dl class="m-0 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div class="rounded-control bg-neutral-bg p-3">
+          <dt class="text-[13px] text-ink-soft" i18n="@@payroll.people">People</dt>
+          <dd class="m-0 font-display text-[20px] font-semibold" data-people>{{ p.people }}</dd>
+        </div>
+        <div class="rounded-control bg-neutral-bg p-3">
+          <dt class="text-[13px] text-ink-soft" i18n="@@payroll.regular">Regular hours</dt>
+          <dd class="m-0 font-display text-[20px] font-semibold">{{ p.regularHours | number:'1.2-2' }}</dd>
+        </div>
+        <div class="rounded-control bg-neutral-bg p-3">
+          <dt class="text-[13px] text-ink-soft" i18n="@@payroll.overtime">Overtime hours</dt>
+          <dd class="m-0 font-display text-[20px] font-semibold">{{ p.overtimeHours | number:'1.2-2' }}</dd>
+        </div>
+        <div class="rounded-control bg-neutral-bg p-3">
+          <dt class="text-[13px] text-ink-soft" i18n="@@payroll.time_off">Paid time off hours</dt>
+          <dd class="m-0 font-display text-[20px] font-semibold">{{ p.timeOffHours | number:'1.2-2' }}</dd>
+        </div>
+      </dl>
+
+      @if (!p.rows.length) {
+        <p class="m-0 text-ink-soft" i18n="@@payroll.nothing">No approved hours or paid time off in this period.</p>
+      }
+
+      @if (p.leftOut.length) {
+        <section class="rounded-control border border-draft-border p-3" aria-labelledby="payroll-left-out">
+          <h3 id="payroll-left-out" class="m-0 text-[15px] font-semibold text-amber-ink" i18n="@@payroll.left_out">Days left out: {{ p.leftOut.length // i18n(ph="count") }}</h3>
+          <ul class="m-0 mt-2 max-h-56 list-none overflow-y-auto p-0">
+            @for (d of p.leftOut; track d.personId + d.day) {
+              <li class="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft py-1">
+                <span><strong class="font-semibold">{{ d.personName }}</strong>, {{ d.day | date:'EEE d MMM' }}
+                  <span class="block text-[13px] text-ink-soft">{{ reasonLabel(d.reason) }}</span></span>
+                <button lzButton type="button" variant="quiet" data-open-day (click)="openDay.emit({ personId: d.personId, day: d.day, punches: needsPunches(d.reason) })">
+                  @if (needsPunches(d.reason)) {
+                    <ng-container i18n="@@payroll.fix">Fix</ng-container>
+                  } @else {
+                    <ng-container i18n="@@payroll.review">Review</ng-container>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (p.avoidedDays || p.withoutEmployeeNumber.length || p.hoursWithoutCostCode || p.timeOffNotIncluded.length || p.partial || p.timeOffHidden || p.overtimeMayChange || p.approvedWithoutHours || p.workedOnTimeOff || p.samplePeopleLeftOut || p.periodNotOver) {
+        <ul class="m-0 flex list-none flex-col gap-2 rounded-control border border-line p-3">
+          @if (p.periodNotOver) { <li i18n="@@payroll.not_over">This period has not ended: more hours may still come.</li> }
+          @if (p.overtimeMayChange) { <li i18n="@@payroll.overtime_may_change">Overtime may change: a day left out comes earlier in the same week as hours in this file.</li> }
+          @if (p.avoidedDays) { <li i18n="@@payroll.avoided">Days marked not to be paid: {{ p.avoidedDays // i18n(ph="days") }} ({{ p.avoidedHours | number:'1.2-2' // i18n(ph="hours") }} h). They are not in the file.</li> }
+          @if (p.withoutEmployeeNumber.length) {
+            <li>
+              <ng-container i18n="@@payroll.no_number">Without employee number: {{ p.withoutEmployeeNumber.length // i18n(ph="count") }}</ng-container>
+              <span class="block text-[13px] text-ink-soft">{{ names(p.withoutEmployeeNumber) }}</span>
+            </li>
+          }
+          @if (p.hoursWithoutCostCode) { <li i18n="@@payroll.no_cost_code">Hours without cost code: {{ p.hoursWithoutCostCode | number:'1.2-2' // i18n(ph="hours") }}</li> }
+          @if (p.timeOffNotIncluded.length) {
+            <li>
+              <ng-container i18n="@@payroll.off_left_out">Time off not in the file:</ng-container>
+              @for (t of p.timeOffNotIncluded; track $index) {
+                <span class="block text-[13px] text-ink-soft">{{ t.personName }}, {{ timeOffType(t.type) }}, {{ t.from | date:'d MMM' }} – {{ t.to | date:'d MMM' }}: {{ timeOffReason(t.reason) }}</span>
+              }
+            </li>
+          }
+          @if (p.workedOnTimeOff) { <li i18n="@@payroll.worked_on_time_off">Days with both worked hours and paid time off: {{ p.workedOnTimeOff // i18n(ph="count") }}. Check them.</li> }
+          @if (p.approvedWithoutHours) { <li i18n="@@payroll.approved_without_hours">Days approved before hours were kept, so a later change can't be seen: {{ p.approvedWithoutHours // i18n(ph="count") }}</li> }
+          @if (p.partial) { <li i18n="@@payroll.partial">This file does not hold the whole company: only the site chosen, or the sites you can see. A file for one site has no time off.</li> }
+          @if (p.timeOffHidden) { <li i18n="@@payroll.time_off_hidden">Other people's time off is not in the file: you do not have permission to see it.</li> }
+          @if (p.samplePeopleLeftOut) { <li i18n="@@payroll.sample">Sample people left out: {{ p.samplePeopleLeftOut // i18n(ph="count") }}</li> }
+        </ul>
+      }
+    }
+  </div>
+
+  <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-line bg-paper p-4">
+    <button lzButton type="button" (click)="close()" i18n="@@common.close">Close</button>
+    <button lzButton type="button" variant="primary" data-download [disabled]="!preview?.rows?.length || downloading" (click)="download()" i18n="@@payroll.download">Download file</button>
+  </div>
+</dialog>

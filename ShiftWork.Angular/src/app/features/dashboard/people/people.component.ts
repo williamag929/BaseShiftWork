@@ -3,7 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { LastAdminError } from 'src/app/core/errors/last-admin.error';
 import { FormGroup, FormBuilder, Validators } from '@angular/forms';
 import { People } from 'src/app/core/models/people.model';
-import { DuplicatePersonError, InvalidEmailError, PeopleService } from 'src/app/core/services/people.service';
+import { DuplicatePersonError, EmployeeNumberError, InvalidEmailError, PeopleService } from 'src/app/core/services/people.service';
 import { InviteService } from 'src/app/core/services/invite.service';
 import { ToastrService } from 'ngx-toastr';
 import { EMPTY, Observable, from } from 'rxjs';
@@ -104,6 +104,7 @@ export class PeopleComponent implements OnInit {
       city: ['', Validators.required],
       state: ['', Validators.required],
       externalCode: [''],
+      employeeNumber: ['', Validators.maxLength(32)],
       status: ['Active', Validators.required],
       photoUrl: [''],
       photoExempt: [false]
@@ -146,6 +147,7 @@ export class PeopleComponent implements OnInit {
       city: '',
       state: '',
       externalCode: '',
+      employeeNumber: '',
       status: 'Active',
       photoUrl: '',
       photoExempt: false,
@@ -210,6 +212,10 @@ export class PeopleComponent implements OnInit {
       message = err.inactive
         ? $localize`:@@people.email_inactive:An inactive person has that email. Reactivate them instead.`
         : $localize`:@@people.email_taken:There is already a person with that email.`;
+    } else if (err instanceof EmployeeNumberError) {
+      message = err.reason === 'taken'
+        ? $localize`:@@people.employee_number_taken:Somebody else in the company has that employee number.`
+        : $localize`:@@people.employee_number_invalid:An employee number has up to 32 characters and cannot start with =, +, - or @.`;
     }
     if (message) this.toastr.error(message);
     return !!message;

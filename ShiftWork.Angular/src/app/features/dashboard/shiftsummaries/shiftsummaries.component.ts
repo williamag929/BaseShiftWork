@@ -16,6 +16,7 @@ import { AppState } from 'src/app/store/app.state';
 import { PermissionService } from 'src/app/core/services/permission.service';
 import { DayCorrectionComponent } from './day-correction.component';
 import { RefusedPunchesComponent } from './refused-punches.component';
+import { PayrollChoice, PayrollDay, PayrollExportComponent } from './payroll-export.component';
 
 export interface PersonTotals { personId: number; personName: string; regular: number; overtime: number; total: number; toReview: number; }
 
@@ -24,7 +25,7 @@ export interface PersonTotals { personId: number; personName: string; regular: n
   templateUrl: './shiftsummaries.component.html',
   styleUrls: ['./shiftsummaries.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent, RefusedPunchesComponent]
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, DayCorrectionComponent, RefusedPunchesComponent, PayrollExportComponent]
 })
 export class ShiftsummariesComponent implements OnInit {
 
@@ -51,6 +52,8 @@ export class ShiftsummariesComponent implements OnInit {
   bulkStatus: 'not_shifted'|'shifted'|'approved'|'avoid' = 'approved';
   payPeriods: PayPeriods | null = null;
   correcting: { personId: number | null; day: string } | null = null;
+  payroll: PayrollChoice | null = null;
+  payrollOpen = false;
   private selectedKeys = new Set<string>();
   private saving = 0;
   /** The days the rows on screen belong to; the form may already say something else. */
@@ -146,6 +149,27 @@ export class ShiftsummariesComponent implements OnInit {
     if (saved) this.getShifts();
   }
 
+  openPayroll(): void {
+    const { startDate, endDate, locationId } = this.filterForm.value;
+    this.payroll = {
+      period: 'previous', shape: 'day', from: startDate, to: endDate, ...this.payroll,
+      locationId: locationId ? Number(locationId) : null,
+    };
+    this.payrollOpen = true;
+  }
+
+  /** Clock times are fixed in the day itself; a day to approve is shown in the list, where its status is. */
+  openPayrollDay({ personId, day, punches }: PayrollDay): void {
+    if (punches && this.canCorrect) {
+      // The export comes back when the day is closed.
+      this.correcting = { personId, day };
+      return;
+    }
+    this.payrollOpen = false;
+    this.filterForm.patchValue({ startDate: day, endDate: day, locationId: null, personId });
+    this.getShifts();
+  }
+
   usePeriod(period: PayPeriod): void {
     this.filterForm.patchValue({ startDate: period.start, endDate: period.end });
     this.getShifts();
@@ -207,18 +231,6 @@ export class ShiftsummariesComponent implements OnInit {
     }
     const csvContent = '\uFEFF' + csvLines.join('\n');
     this.downloadCsv(`shift-summaries_${this.shown.startDate}_${this.shown.endDate}.csv`, csvContent);
-  }
-
-  /** One line per person for payroll. The days still to review say whose total is not final. */
-  exportTotals() {
-    const { startDate, endDate } = this.shown;
-    const paid = this.totalsOf(this.shiftsList.filter(r => !this.exportApprovedOnly || r.status === 'approved'));
-    const review = new Map(this.totalsOf(this.shiftsList).map(t => [t.personId, t.toReview]));
-    if (!paid.length) return;
-    const lines = ['Person,From,To,Regular Hours,Overtime Hours,Total Hours,Days Not Approved', ...paid.map(t => [
-      this.escapeCsv(t.personName), startDate, endDate, this.round(Number(this.round(t.total, 2)) - Number(this.round(t.overtime, 2)), 2), this.round(t.overtime, 2), this.round(t.total, 2), review.get(t.personId) ?? 0
-    ].join(','))];
-    this.downloadCsv(`hours-by-person_${startDate}_${endDate}.csv`, '\uFEFF' + lines.join('\n'));
   }
 
   private round(hours: number, decimals: number): string {

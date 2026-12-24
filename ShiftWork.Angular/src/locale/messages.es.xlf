@@ -3790,10 +3790,6 @@
         <source>Hours by person</source>
         <target state="translated">Horas por persona</target>
       </trans-unit>
-      <trans-unit id="shift_summaries.export_totals" datatype="html">
-        <source>Export totals</source>
-        <target state="translated">Exportar totales</target>
-      </trans-unit>
       <trans-unit id="shift_summaries.col_regular" datatype="html">
         <source>Regular</source>
         <target state="translated">Normales</target>
@@ -8835,6 +8831,190 @@ Opción C</target>
       <trans-unit id="account.delete.kept.answers" datatype="html">
         <source>Your yes or no and multiple choice answers to clock-in questions, and the daily reports you took part in</source>
         <target state="translated">Tus respuestas de sí o no y de opciones a las preguntas de entrada, y los reportes diarios en los que participaste</target>
+      </trans-unit>
+      <trans-unit id="people.employee_number" datatype="html">
+        <source>Employee number</source>
+        <target state="translated">Número de empleado</target>
+      </trans-unit>
+      <trans-unit id="people.employee_number_hint" datatype="html">
+        <source>The number payroll knows the person by. Optional.</source>
+        <target state="translated">El número con el que la nómina conoce a la persona. Opcional.</target>
+      </trans-unit>
+      <trans-unit id="people.employee_number_taken" datatype="html">
+        <source>Somebody else in the company has that employee number.</source>
+        <target state="translated">Otra persona de la empresa ya tiene ese número de empleado.</target>
+      </trans-unit>
+      <trans-unit id="people.employee_number_invalid" datatype="html">
+        <source>An employee number has up to 32 characters and cannot start with =, +, - or @.</source>
+        <target state="translated">Un número de empleado tiene hasta 32 caracteres y no puede empezar con =, +, - ni @.</target>
+      </trans-unit>
+      <trans-unit id="payroll.title" datatype="html">
+        <source>Export for payroll</source>
+        <target state="translated">Exportar para nómina</target>
+      </trans-unit>
+      <trans-unit id="payroll.subtitle" datatype="html">
+        <source>Approved hours only, for your payroll system. No pay rates and no money.</source>
+        <target state="translated">Solo horas aprobadas, para tu sistema de nómina. Sin tarifas ni dinero.</target>
+      </trans-unit>
+      <trans-unit id="payroll.period" datatype="html">
+        <source>Period</source>
+        <target state="translated">Período</target>
+      </trans-unit>
+      <trans-unit id="payroll.custom" datatype="html">
+        <source>Other dates</source>
+        <target state="translated">Otras fechas</target>
+      </trans-unit>
+      <trans-unit id="payroll.first_day" datatype="html">
+        <source>First day</source>
+        <target state="translated">Primer día</target>
+      </trans-unit>
+      <trans-unit id="payroll.last_day" datatype="html">
+        <source>Last day (included)</source>
+        <target state="translated">Último día (incluido)</target>
+      </trans-unit>
+      <trans-unit id="payroll.shape" datatype="html">
+        <source>One line for each</source>
+        <target state="translated">Una línea por</target>
+      </trans-unit>
+      <trans-unit id="payroll.by_day" datatype="html">
+        <source>Person and day</source>
+        <target state="translated">Persona y día</target>
+      </trans-unit>
+      <trans-unit id="payroll.totals" datatype="html">
+        <source>Person (totals)</source>
+        <target state="translated">Persona (totales)</target>
+      </trans-unit>
+      <trans-unit id="payroll.loading" datatype="html">
+        <source>Adding up the hours…</source>
+        <target state="translated">Sumando las horas…</target>
+      </trans-unit>
+      <trans-unit id="payroll.error_range" datatype="html">
+        <source>Choose 93 days or fewer, with the first day before the last.</source>
+        <target state="translated">Elige 93 días o menos, con el primer día antes del último.</target>
+      </trans-unit>
+      <trans-unit id="payroll.error_load" datatype="html">
+        <source>The hours couldn&apos;t be added up. Try again.</source>
+        <target state="translated">No se pudieron sumar las horas. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="payroll.error_download" datatype="html">
+        <source>The file wasn&apos;t downloaded. Try again.</source>
+        <target state="translated">No se descargó el archivo. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="payroll.people" datatype="html">
+        <source>People</source>
+        <target state="translated">Personas</target>
+      </trans-unit>
+      <trans-unit id="payroll.regular" datatype="html">
+        <source>Regular hours</source>
+        <target state="translated">Horas normales</target>
+      </trans-unit>
+      <trans-unit id="payroll.overtime" datatype="html">
+        <source>Overtime hours</source>
+        <target state="translated">Horas extra</target>
+      </trans-unit>
+      <trans-unit id="payroll.time_off" datatype="html">
+        <source>Paid time off hours</source>
+        <target state="translated">Horas de tiempo libre pagado</target>
+      </trans-unit>
+      <trans-unit id="payroll.nothing" datatype="html">
+        <source>No approved hours or paid time off in this period.</source>
+        <target state="translated">No hay horas aprobadas ni tiempo libre pagado en este período.</target>
+      </trans-unit>
+      <trans-unit id="payroll.left_out" datatype="html">
+        <source>Days left out: <x id="COUNT" equiv-text="{{ p.leftOut.length // i18n(ph=&quot;count&quot;) }}"/></source>
+        <target state="translated">Días que quedan fuera: <x id="COUNT" equiv-text="{{ p.leftOut.length // i18n(ph=&quot;count&quot;) }}"/></target>
+      </trans-unit>
+      <trans-unit id="payroll.fix" datatype="html">
+        <source>Fix</source>
+        <target state="translated">Corregir</target>
+      </trans-unit>
+      <trans-unit id="payroll.review" datatype="html">
+        <source>Review</source>
+        <target state="translated">Revisar</target>
+      </trans-unit>
+      <trans-unit id="payroll.not_over" datatype="html">
+        <source>This period has not ended: more hours may still come.</source>
+        <target state="translated">Este período no ha terminado: todavía pueden llegar más horas.</target>
+      </trans-unit>
+      <trans-unit id="payroll.overtime_may_change" datatype="html">
+        <source>Overtime may change: a day left out comes earlier in the same week as hours in this file.</source>
+        <target state="translated">Las horas extra pueden cambiar: un día que queda fuera es anterior, en la misma semana, a horas de este archivo.</target>
+      </trans-unit>
+      <trans-unit id="payroll.avoided" datatype="html">
+        <source>Days marked not to be paid: <x id="DAYS" equiv-text="{{ p.avoidedDays // i18n(ph=&quot;days&quot;) }}"/> (<x id="HOURS" equiv-text="{{ p.avoidedHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h). They are not in the file.</source>
+        <target state="translated">Días marcados para no pagar: <x id="DAYS" equiv-text="{{ p.avoidedDays // i18n(ph=&quot;days&quot;) }}"/> (<x id="HOURS" equiv-text="{{ p.avoidedHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h). No van en el archivo.</target>
+      </trans-unit>
+      <trans-unit id="payroll.no_number" datatype="html">
+        <source>Without employee number: <x id="COUNT" equiv-text="{{ p.withoutEmployeeNumber.length // i18n(ph=&quot;count&quot;) }}"/></source>
+        <target state="translated">Sin número de empleado: <x id="COUNT" equiv-text="{{ p.withoutEmployeeNumber.length // i18n(ph=&quot;count&quot;) }}"/></target>
+      </trans-unit>
+      <trans-unit id="payroll.no_cost_code" datatype="html">
+        <source>Hours without cost code: <x id="HOURS" equiv-text="{{ p.hoursWithoutCostCode | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/></source>
+        <target state="translated">Horas sin código de costo: <x id="HOURS" equiv-text="{{ p.hoursWithoutCostCode | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/></target>
+      </trans-unit>
+      <trans-unit id="payroll.off_left_out" datatype="html">
+        <source>Time off not in the file:</source>
+        <target state="translated">Tiempo libre que no va en el archivo:</target>
+      </trans-unit>
+      <trans-unit id="payroll.worked_on_time_off" datatype="html">
+        <source>Days with both worked hours and paid time off: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Check them.</source>
+        <target state="translated">Días con horas trabajadas y tiempo libre pagado a la vez: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Revísalos.</target>
+      </trans-unit>
+      <trans-unit id="payroll.approved_without_hours" datatype="html">
+        <source>Days approved before hours were kept, so a later change can&apos;t be seen: <x id="COUNT" equiv-text="{{ p.approvedWithoutHours // i18n(ph=&quot;count&quot;) }}"/></source>
+        <target state="translated">Días aprobados antes de que se guardaran las horas, así que no se ve un cambio posterior: <x id="COUNT" equiv-text="{{ p.approvedWithoutHours // i18n(ph=&quot;count&quot;) }}"/></target>
+      </trans-unit>
+      <trans-unit id="payroll.partial" datatype="html">
+        <source>This file does not hold the whole company: only the site chosen, or the sites you can see. A file for one site has no time off.</source>
+        <target state="translated">Este archivo no tiene toda la empresa: solo el sitio elegido, o los sitios que puedes ver. El archivo de un solo sitio no lleva tiempo libre.</target>
+      </trans-unit>
+      <trans-unit id="payroll.time_off_hidden" datatype="html">
+        <source>Other people&apos;s time off is not in the file: you do not have permission to see it.</source>
+        <target state="translated">El tiempo libre de otras personas no va en el archivo: no tienes permiso para verlo.</target>
+      </trans-unit>
+      <trans-unit id="payroll.sample" datatype="html">
+        <source>Sample people left out: <x id="COUNT" equiv-text="{{ p.samplePeopleLeftOut // i18n(ph=&quot;count&quot;) }}"/></source>
+        <target state="translated">Personas de ejemplo que quedan fuera: <x id="COUNT" equiv-text="{{ p.samplePeopleLeftOut // i18n(ph=&quot;count&quot;) }}"/></target>
+      </trans-unit>
+      <trans-unit id="payroll.download" datatype="html">
+        <source>Download file</source>
+        <target state="translated">Descargar archivo</target>
+      </trans-unit>
+      <trans-unit id="payroll.reason_waiting" datatype="html">
+        <source>Waiting for approval</source>
+        <target state="translated">Esperando aprobación</target>
+      </trans-unit>
+      <trans-unit id="payroll.type_vacation" datatype="html">
+        <source>Vacation</source>
+        <target state="translated">Vacaciones</target>
+      </trans-unit>
+      <trans-unit id="payroll.type_sick" datatype="html">
+        <source>Sick</source>
+        <target state="translated">Enfermedad</target>
+      </trans-unit>
+      <trans-unit id="payroll.type_pto" datatype="html">
+        <source>Paid time off</source>
+        <target state="translated">Tiempo libre pagado</target>
+      </trans-unit>
+      <trans-unit id="payroll.type_unpaid" datatype="html">
+        <source>Unpaid</source>
+        <target state="translated">Sin paga</target>
+      </trans-unit>
+      <trans-unit id="payroll.type_personal" datatype="html">
+        <source>Personal</source>
+        <target state="translated">Personal</target>
+      </trans-unit>
+      <trans-unit id="payroll.off_unpaid" datatype="html">
+        <source>not paid</source>
+        <target state="translated">no se paga</target>
+      </trans-unit>
+      <trans-unit id="payroll.off_pay_unknown" datatype="html">
+        <source>the data does not say it is paid</source>
+        <target state="translated">los datos no dicen que se pague</target>
+      </trans-unit>
+      <trans-unit id="payroll.off_hours_unknown" datatype="html">
+        <source>the data does not say how many hours fall in this period</source>
+        <target state="translated">los datos no dicen cuántas horas caen en este período</target>
       </trans-unit>
     </body>
   </file>

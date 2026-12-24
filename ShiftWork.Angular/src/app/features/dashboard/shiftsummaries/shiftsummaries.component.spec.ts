@@ -102,7 +102,7 @@ describe('ShiftsummariesComponent', () => {
     const get = spyOn(TestBed.inject(SummaryShiftService), 'getSummaryShifts').and.returnValue(of([]));
     component.openPayrollDay({ personId: 5, day: '2027-01-05', punches: false });
     expect(component.payrollOpen).toBeFalse();
-    expect(get.calls.mostRecent().args.slice(1)).toEqual(['2027-01-05', '2027-01-05', null, 5]);
+    expect(get.calls.mostRecent().args.slice(1) as unknown[]).toEqual(['2027-01-05', '2027-01-05', null, 5]);
   });
 
   it('splits the hours of each row in the detailed export', async () => {
