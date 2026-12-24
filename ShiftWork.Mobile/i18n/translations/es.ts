@@ -1797,7 +1797,8 @@ export default {
         "name": "Tu nombre y número de empleado",
         "hours": "Las horas que trabajaste, con su sitio, aprobaciones y correcciones: son su registro de nómina",
         "shifts": "Tus turnos y los permisos que te pagaron",
-        "signatures": "Tus firmas en las charlas de seguridad"
+        "signatures": "Tus firmas en las charlas de seguridad",
+        "answers": "Tus respuestas a las preguntas de entrada y los reportes diarios en los que participaste"
       },
       "closes": "Eres la única persona de {{company}}. Al borrar tu cuenta también se cierra la empresa: nadie podrá entrar a ella y su suscripción se cancela.",
       "blocked": {

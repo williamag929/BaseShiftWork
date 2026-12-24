@@ -5937,6 +5937,9 @@ Option C</source>
       <trans-unit id="account.problem.subscription_not_cancelled" datatype="html">
         <source>The subscription could not be cancelled, so nothing was deleted. Try again in a few minutes.</source>
       </trans-unit>
+      <trans-unit id="account.delete.kept.answers" datatype="html">
+        <source>Your answers to clock-in questions and the daily reports you took part in</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

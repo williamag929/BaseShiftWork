@@ -24,6 +24,7 @@ import { Component } from '@angular/core';
         <li i18n="@@account.delete.kept.hours">The hours you worked, with their site, approvals and corrections: they are its payroll record</li>
         <li i18n="@@account.delete.kept.shifts">Your shifts and the time off you were paid</li>
         <li i18n="@@account.delete.kept.signatures">Your signatures on safety talks</li>
+        <li i18n="@@account.delete.kept.answers">Your answers to clock-in questions and the daily reports you took part in</li>
       </ul>
     </section>
   `,

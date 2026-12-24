@@ -1797,7 +1797,8 @@ export default {
         "name": "Your name and employee number",
         "hours": "The hours you worked, with their site, approvals and corrections: they are its payroll record",
         "shifts": "Your shifts and the time off you were paid",
-        "signatures": "Your signatures on safety talks"
+        "signatures": "Your signatures on safety talks",
+        "answers": "Your answers to clock-in questions and the daily reports you took part in"
       },
       "closes": "You are the only person in {{company}}. Deleting your account also closes the company: nobody will be able to sign in to it, and its subscription is cancelled.",
       "blocked": {

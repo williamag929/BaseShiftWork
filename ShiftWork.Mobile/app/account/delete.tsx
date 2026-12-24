@@ -15,7 +15,7 @@ import { colors, radius, spacing } from '@/styles/tokens';
 import { accountError } from '@/utils/accountError';
 
 const ERASED = ['account', 'contact', 'photos', 'places', 'documents', 'reasons'] as const;
-const KEPT = ['name', 'hours', 'shifts', 'signatures'] as const;
+const KEPT = ['name', 'hours', 'shifts', 'signatures', 'answers'] as const;
 
 /** Every employee record of this person, as this phone knows them: whose kept punches are theirs. */
 const myLinks = (): Link[] => {
