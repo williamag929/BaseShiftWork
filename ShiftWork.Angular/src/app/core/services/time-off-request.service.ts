@@ -5,6 +5,12 @@ import { catchError } from 'rxjs/operators';
 import { TimeOffRequest, CreateTimeOffRequest } from '../models/time-off-request.model';
 import { environment } from '../../../environments/environment';
 
+export interface UndoTimeOffResult {
+  timeOffRequestId: number;
+  status: string;
+  givenAway: { start: string; personName: string }[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -64,6 +70,14 @@ export class TimeOffRequestService {
     return this.http.patch<TimeOffRequest>(
       `${this.apiUrl}/companies/${companyId}/timeoff-requests/${requestId}/approve`,
       { approved, notes },
+      this.getHttpOptions()
+    ).pipe(catchError(this.handleError));
+  }
+
+  undoTimeOffRequest(companyId: string, requestId: number, reason?: string): Observable<UndoTimeOffResult> {
+    return this.http.post<UndoTimeOffResult>(
+      `${this.apiUrl}/companies/${companyId}/timeoff-requests/${requestId}/undo`,
+      { reason },
       this.getHttpOptions()
     ).pipe(catchError(this.handleError));
   }
