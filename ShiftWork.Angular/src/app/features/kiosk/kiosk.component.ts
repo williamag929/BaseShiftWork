@@ -1,3 +1,4 @@
+import { TimePipe } from 'src/app/shared/times';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { AuthService } from 'src/app/core/services/auth.service';
 import { Company } from 'src/app/core/models/company.model';
@@ -25,7 +26,7 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
   templateUrl: './kiosk.component.html',
   styleUrls: ['./kiosk.component.css'],
   standalone: true,
-  imports: [RouterOutlet, DatePipe, AnalogClockComponent, MatButtonModule, CommonModule]
+  imports: [TimePipe, RouterOutlet, DatePipe, AnalogClockComponent, MatButtonModule, CommonModule]
 })
 export class KioskComponent implements OnInit, OnDestroy {
   timeSubscription!: Subscription;

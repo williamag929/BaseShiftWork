@@ -1,3 +1,4 @@
+import { dayTime } from 'src/app/shared/times';
 import { Component, Input, Output, EventEmitter, inject, LOCALE_ID } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 
@@ -72,8 +73,8 @@ export class ScheduleConflictModalComponent {
     return this.info.violations.filter(v => v.severity === 'warning').length;
   }
 
-  /** The times are UTC instants; formatting in any other zone would move them. */
+  /** Planned times are wall-clock digits written as UTC, so they are read as UTC and no zone is named. */
   fmtUTC(d: Date): string {
-    return `${formatDate(d, 'MMM d, h:mm a', this.locale, 'UTC')} UTC`;
+    return dayTime(d, this.locale, 'UTC');
   }
 }

@@ -22,7 +22,15 @@ function hasLiteral(node) {
   return false;
 }
 
+/** Times are written by the shared 12-hour helpers, not by the locale's presets (24 hours in Spanish) or by hand. */
+const CLOCKS = [/date\s*:\s*'(short|shortTime|medium|mediumTime)'/, /date\s*:\s*'[^']*HH:mm/, /formatDate\([^)]*,\s*'(short|shortTime|medium|mediumTime)'/, /toLocaleTimeString\(|\b(date|time|when)\w*\.toLocaleString\(/i];
+
+function findClocks(filePath, content) {
+  return content.split('\n').flatMap((text, i) => (!text.includes('// clock:csv') && CLOCKS.some((c) => c.test(text)) ? [{ path: filePath, line: i + 1, text: text.trim() }] : []));
+}
+
 export function findViolations(filePath, content) {
+  if (filePath.endsWith('.html')) return findClocks(filePath, content);
   const source = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true);
   const out = [];
   const add = (node) => out.push({
@@ -50,12 +58,12 @@ export function findViolations(filePath, content) {
     ts.forEachChild(node, visit);
   };
   visit(source);
-  return out;
+  return out.concat(findClocks(filePath, content));
 }
 
 export function run(root = fileURLToPath(new URL('../src/app', import.meta.url))) {
   return fs.readdirSync(root, { recursive: true })
-    .filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
+    .filter((f) => (f.endsWith('.ts') || f.endsWith('.html')) && !f.endsWith('.spec.ts'))
     .flatMap((f) => findViolations(f, fs.readFileSync(path.join(root, f), 'utf8')));
 }
 
@@ -63,7 +71,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const found = run();
   for (const v of found) console.error(`${v.path}:${v.line} ${v.text}`);
   if (found.length) {
-    console.error(`${found.length} text(s) without $localize in a toast or dialog, or a browser window.`);
+    console.error(`${found.length} text(s) without $localize in a toast or dialog, browser window(s) or time(s) not written by the shared helpers.`);
     process.exit(1);
   }
 }

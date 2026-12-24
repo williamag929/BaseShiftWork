@@ -2524,6 +2524,7 @@ export default {
     "search_failed": "I couldn't search. Check the signal and try again.",
     "no_number": "The search didn't find the street number. Check the point.",
     "check_time": "Check the time: the point looks like it is in the {{place}} zone. I kept your phone's.",
+    "check_time_site": "Check the time: the point seems to be in the {{place}} zone. The site still uses {{kept}}; change it on the web.",
     "zone_invalid": "The server doesn't know that time zone. Choose a city.",
     "again": "Look up another address",
     "address_label": "Address",

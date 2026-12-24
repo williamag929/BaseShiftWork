@@ -1,3 +1,4 @@
+import { dayTime } from 'src/app/shared/times';
 import { Component, Input, OnInit, inject, LOCALE_ID } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -8,7 +9,6 @@ import {
   AuditActionType,
   AuditEntityType
 } from 'src/app/core/models/audit-history.model';
-import { formatDate } from '@angular/common';
 import { auditActionLabel, auditEntityLabel } from './audit-labels';
 
 /**
@@ -355,13 +355,13 @@ export class AuditHistoryTimelineComponent implements OnInit {
     } else if (diffDays < 7) {
       return $localize`:@@audit.days_ago:${diffDays}:count: d ago`;
     } else {
-      return formatDate(d, 'short', this.locale);
+      return dayTime(d, this.locale);
     }
   }
 
   getFullTimestamp(date: Date | string): string {
     const d = new Date(date);
-    return formatDate(d, 'medium', this.locale);
+    return dayTime(d, this.locale);
   }
 
   truncateValue(value: string | null | undefined): string {

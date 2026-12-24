@@ -14,7 +14,7 @@
     <div class="header-right">
       <div class="clock-wrapper">
         <div class="digital-clock">
-          <div class="time-display">{{ currentTime | date: 'shortTime' }}</div>
+          <div class="time-display">{{ currentTime | lzTime }}</div>
           <div class="date-display">{{ currentTime | date: 'mediumDate' }}</div>
         </div>
         <app-analog-clock class="analog-clock"></app-analog-clock>
@@ -33,7 +33,7 @@
   <main class="kiosk-content">
     @if (blocked) {
       <p role="alert" data-test="no-permission" class="m-4 rounded-control border border-line-strong bg-paper p-4 text-ink"
-         i18n="@@kiosk.no_permission">This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</p>
+         i18n="@@kiosk.no_permission">This account cannot record other people's times. Ask an administrator for the permission "Shift Events: Change", or clock from your own app.</p>
     } @else {
       <router-outlet></router-outlet>
     }

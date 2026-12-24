@@ -101,7 +101,7 @@
             <div class="info-section" *ngIf="connection?.lastSyncAt">
               <p class="info-text">
                 <i class="fa fa-history"></i>
-                <ng-container i18n="@@procore.last_sync">Last sync: {{ connection?.lastSyncAt | date:'medium' // i18n(ph="date") }} — <strong>{{ connection?.lastSyncStatus | statusLabel // i18n(ph="status") }}</strong></ng-container>
+                <ng-container i18n="@@procore.last_sync">Last sync: {{ connection?.lastSyncAt | lzDayTime // i18n(ph="date") }} — <strong>{{ connection?.lastSyncStatus | statusLabel // i18n(ph="status") }}</strong></ng-container>
               </p>
             </div>
           </form>

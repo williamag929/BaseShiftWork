@@ -381,7 +381,14 @@ export class ProfilesComponent implements OnInit {
     return this.groupLabels[group] ?? group;
   }
 
+  /** Two keys that would otherwise read the same. */
+  private readonly keyLabels: Record<string, string> = {
+    'kiosk.admin': $localize`:@@perm.kiosk_admin:Manage kiosk`,
+    'kiosk.devices.manage': $localize`:@@perm.kiosk_devices_manage:Manage tablets`,
+  };
+
   getPermissionLabel(key: string): string {
+    if (this.keyLabels[key]) return this.keyLabels[key];
     const action = key.split('.').pop() ?? key;
     return this.actionLabels[action] ?? action.charAt(0).toUpperCase() + action.slice(1);
   }

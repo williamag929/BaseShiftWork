@@ -300,7 +300,7 @@
       </trans-unit>
       <trans-unit id="auth.onboarding.sandbox_removed_fail" datatype="html">
         <source>The demo data wasn&apos;t removed. Try again.</source>
-        <target state="translated">No se quitaron los datos de ejemplo. Intenta de nuevo.</target>
+        <target state="translated">No se quitaron los datos de demostración. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="auth.onboarding.free_plan" datatype="html">
         <source>Free Plan</source>
@@ -1516,7 +1516,7 @@
       </trans-unit>
       <trans-unit id="people.email_inactive" datatype="html">
         <source>An inactive person has that email. Reactivate them instead.</source>
-        <target>Una persona inactiva tiene ese correo. Reactívela en su lugar.</target>
+        <target>Una persona inactiva tiene ese correo. Reactívala en su lugar.</target>
       </trans-unit>
       <trans-unit id="locations.name_taken" datatype="html">
         <source>There is already an active site with that name.</source>
@@ -3624,7 +3624,7 @@
       </trans-unit>
       <trans-unit id="procore.server_key_missing" datatype="html">
         <source>The server can't keep the Procore secret. Its administrator has to set SECRETS_KEY.</source>
-        <target state="translated">El servidor no puede guardar el secreto de Procore. Su administrador tiene que configurar SECRETS_KEY.</target>
+        <target state="translated">El servidor no puede guardar el secreto de Procore. Tu administrador tiene que configurar SECRETS_KEY.</target>
       </trans-unit>
       <trans-unit id="procore.address_refused" datatype="html">
         <source>Use an https Procore address in the API base URL and the token URL.</source>
@@ -7342,15 +7342,15 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="tablets.required_on" datatype="html">
         <source>Only activated tablets can clock people in.</source>
-        <target state="translated">Solo las tabletas activadas pueden registrar fichajes.</target>
+        <target state="translated">Solo las tabletas activadas pueden registrar marcas.</target>
       </trans-unit>
       <trans-unit id="tablets.required_off" datatype="html">
         <source>Tablets without activation can still clock people in.</source>
-        <target state="translated">Las tabletas sin activar todavía pueden registrar fichajes.</target>
+        <target state="translated">Las tabletas sin activar todavía pueden registrar marcas.</target>
       </trans-unit>
       <trans-unit id="tablets.required_hint" datatype="html">
         <source>Activated tablets have their PINs checked by the server. Turn the requirement on once every tablet shows as active here, and every tablet punch is checked.</source>
-        <target>El servidor revisa el PIN de las tabletas activadas. Activa este requisito cuando todas las tabletas aparezcan aquí como activas, y se revisará cada fichaje de tableta.</target>
+        <target>El servidor revisa el PIN de las tabletas activadas. Activa este requisito cuando todas las tabletas aparezcan aquí como activas, y se revisará cada marca de tableta.</target>
       </trans-unit>
       <trans-unit id="tablets.allow_all" datatype="html">
         <source>Allow tablets without activation</source>
@@ -7366,7 +7366,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="tablets.subtitle" datatype="html">
         <source>Clock-in tablets of your company</source>
-        <target state="translated">Las tabletas de fichaje de tu empresa</target>
+        <target state="translated">Las tabletas para marcar entrada y salida de tu empresa</target>
       </trans-unit>
       <trans-unit id="tablets.load_failed" datatype="html">
         <source>Could not load the tablets.</source>
@@ -7386,15 +7386,15 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="tablets.require_confirm" datatype="html">
         <source>Tablets that are not activated can’t send punches until they get a code, and punches older than 7 days are not accepted. Continue?</source>
-        <target state="translated">Las tabletas sin activar no pueden enviar fichajes hasta que reciban un código, y los fichajes de más de 7 días no se aceptan. ¿Continuar?</target>
+        <target state="translated">Las tabletas sin activar no pueden enviar marcas hasta que reciban un código, y las marcas de más de 7 días no se aceptan. ¿Continuar?</target>
       </trans-unit>
       <trans-unit id="refused_punches.confirm_long" datatype="html">
         <source>This punch would make a shift longer than 16 hours. Check it before accepting.</source>
-        <target state="translated">Con este fichaje un turno duraría más de 16 horas. Revísalo antes de aceptarlo.</target>
+        <target state="translated">Con esta marca un turno duraría más de 16 horas. Revísala antes de aceptarla.</target>
       </trans-unit>
       <trans-unit id="refused_punches.confirm_overnight" datatype="html">
         <source>This punch would make a shift past midnight that the schedule did not plan. Check it before accepting.</source>
-        <target state="translated">Con este fichaje un turno pasaría de la medianoche y el horario no lo tenía. Revísalo antes de aceptarlo.</target>
+        <target state="translated">Con esta marca un turno pasaría de la medianoche y el horario no lo tenía. Revísala antes de aceptarla.</target>
       </trans-unit>
       <trans-unit id="refused_punches.confirm_no" datatype="html">
         <source>Not now</source>
@@ -7410,7 +7410,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="refused_punches.accepted_reason" datatype="html">
         <source>Accepted tablet punch</source>
-        <target>Fichaje de tableta aceptado</target>
+        <target>Marca de tableta aceptada</target>
       </trans-unit>
       <trans-unit id="refused_punches.accept_future" datatype="html">
         <source>Its time is in the future. Add the right time to the day instead.</source>
@@ -7422,7 +7422,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="refused_punches.accept_done" datatype="html">
         <source>Someone already handled this punch.</source>
-        <target>Alguien ya atendió este fichaje.</target>
+        <target>Alguien ya atendió esta marca.</target>
       </trans-unit>
       <trans-unit id="refused_punches.accepted_phone_reason" datatype="html">
         <source>Accepted phone punch</source>
@@ -7474,11 +7474,11 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="refused_punches.title" datatype="html">
         <source>Punches that were not accepted</source>
-        <target>Fichajes que no se aceptaron</target>
+        <target>Marcas que no se aceptaron</target>
       </trans-unit>
       <trans-unit id="refused_punches.help" datatype="html">
         <source>They are not counted until you accept them. If the person did work, accept the punch or add the time to their day.</source>
-        <target>No están contados hasta que los aceptes. Si la persona trabajó, acepta el fichaje o agrega la hora en su día.</target>
+        <target>No están contadas hasta que las aceptes. Si la persona trabajó, acepta la marca o agrega la hora en su día.</target>
       </trans-unit>
       <trans-unit id="refused_punches.reviewed" datatype="html">
         <source>Reviewed</source>
@@ -7522,7 +7522,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="tablets.not_seen" datatype="html">
         <source>Not seen for more than 3 days. Punches saved on it are only accepted up to 7 days after they were made.</source>
-        <target>Sin conectarse hace más de 3 días. Los fichajes guardados en ella solo se aceptan hasta 7 días después de hechos.</target>
+        <target>Sin conectarse hace más de 3 días. Las marcas guardadas en ella solo se aceptan hasta 7 días después de hechas.</target>
       </trans-unit>
       <trans-unit id="tablets.require_failed" datatype="html">
         <source>Could not save the change.</source>
@@ -8150,7 +8150,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="tour.kiosk_text" datatype="html">
         <source>Turn any tablet into a clock-in station. Employees clock in/out, answer questions, and can capture a photo.</source>
-        <target state="translated">Convierte cualquier tableta en un punto de fichaje. Los empleados marcan entrada y salida, responden preguntas y pueden tomar una foto.</target>
+        <target state="translated">Convierte cualquier tableta en un punto para marcar la hora. Los empleados marcan entrada y salida, responden preguntas y pueden tomar una foto.</target>
       </trans-unit>
       <trans-unit id="tour.done_title" datatype="html">
         <source>✅ You&apos;re all set!</source>
@@ -8206,7 +8206,7 @@ What would you like to do?</source>
       </trans-unit>
       <trans-unit id="kiosk_questions.not_saved" datatype="html">
         <source>The answers weren't saved. Please tell your supervisor.</source>
-        <target state="translated">Las respuestas no se guardaron. Avise a su supervisor.</target>
+        <target state="translated">Las respuestas no se guardaron. Avisa a tu supervisor.</target>
       </trans-unit>
       <trans-unit id="settings.options_ph" datatype="html">
         <source>Option A
@@ -8238,11 +8238,11 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="procore.secrets_key_missing" datatype="html">
         <source>The server can't keep the secret yet. Its administrator has to set SECRETS_KEY.</source>
-        <target state="translated">El servidor todavía no puede guardar el secreto. Su administrador tiene que definir SECRETS_KEY.</target>
+        <target state="translated">El servidor todavía no puede guardar el secreto. Tu administrador tiene que definir SECRETS_KEY.</target>
       </trans-unit>
       <trans-unit id="punch.other_person" datatype="html">
         <source>You can only record your own times.</source>
-        <target>Solo puede registrar sus propias horas.</target>
+        <target>Solo puedes registrar tus propias horas.</target>
       </trans-unit>
       <trans-unit id="punch.refused" datatype="html">
         <source>It was not accepted. The office has it.</source>
@@ -8258,7 +8258,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="punch.try_later" datatype="html">
         <source>Too many at once. Wait a minute and try again.</source>
-        <target>Demasiados a la vez. Espere un minuto e inténtelo de nuevo.</target>
+        <target>Demasiados a la vez. Espera un minuto e inténtalo de nuevo.</target>
       </trans-unit>
       <trans-unit id="punch.conflict" datatype="html">
         <source>That is already recorded, or does not match the current status.</source>
@@ -8282,11 +8282,11 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="schedule_grid.shift_has_parts" datatype="html">
         <source>Parts of this shift are published or have punches, so it was not deleted. Remove those parts first, or void the shift.</source>
-        <target>Este turno tiene partes publicadas o con fichajes y no se borró. Quita antes esas partes o anula el turno.</target>
+        <target>Este turno tiene partes publicadas o con marcas y no se borró. Quita antes esas partes o anula el turno.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.shift_worked" datatype="html">
         <source>Somebody has punched in on this shift. Change its end time and add another shift for whoever covers the rest.</source>
-        <target>Ya hay fichajes en este turno. Cambia la hora final y añade otro turno para quien cubra el resto.</target>
+        <target>Ya hay marcas en este turno. Cambia la hora final y añade otro turno para quien cubra el resto.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.publish_refused" datatype="html">
         <source><x id="count" equiv-text="refused.length"/> shift(s) were not published:</source>
@@ -8298,7 +8298,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="schedule_grid.sick_failed" datatype="html">
         <source>The sick leave wasn&apos;t recorded. Try again.</source>
-        <target state="translated">No se registró la enfermedad. Intenta de nuevo.</target>
+        <target state="translated">No se registró la ausencia por enfermedad. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="refused_punches.break_start" datatype="html">
         <source>Break starts</source>
@@ -8313,8 +8313,8 @@ Opción C</target>
         <target>Descanso enviado después de tomarlo</target>
       </trans-unit>
       <trans-unit id="kiosk.no_permission" datatype="html">
-        <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events - Update", or clock from your own app.</source>
-        <target>Esta cuenta no puede registrar las horas de otras personas. Pide a un administrador el permiso "Shift Events - Update" o marca desde tu propia app.</target>
+        <source>This account cannot record other people's times. Ask an administrator for the permission "Shift Events: Change", or clock from your own app.</source>
+        <target>Esta cuenta no puede registrar las horas de otras personas. Pide a un administrador el permiso "Entradas y salidas: Cambiar" o marca desde tu propia app.</target>
       </trans-unit>
       <trans-unit id="nav.item.site_access" datatype="html">
         <source>Sites per person</source>
@@ -9254,7 +9254,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="plan_limit.title" datatype="html">
         <source>Employee limit reached</source>
-        <target state="translated">Límite de empleados</target>
+        <target state="translated">Llegaste al límite de empleados</target>
       </trans-unit>
       <trans-unit id="account.codes.leave_yes" datatype="html">
         <source>Leave without saving</source>
@@ -9326,7 +9326,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="areas.tip" datatype="html">
         <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Tip:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> Areas split a location into parts, such as departments, floors or zones.</source>
-        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Consejo:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> las áreas dividen una obra en partes, como departamentos, pisos o zonas.</target>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Consejo:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> las áreas dividen una ubicación en partes, como departamentos, pisos o zonas.</target>
       </trans-unit>
       <trans-unit id="areas.usage" datatype="html">
         <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Use:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> Assign people and tasks to an area to keep track of them.</source>
@@ -9490,15 +9490,15 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="cost_codes.location_scope" datatype="html">
         <source>Location Scope</source>
-        <target state="translated">Obras donde aplica</target>
+        <target state="translated">Ubicaciones donde aplica</target>
       </trans-unit>
       <trans-unit id="cost_codes.all_locations_company_wide" datatype="html">
         <source>All locations (company-wide)</source>
-        <target state="translated">Todas las obras (toda la empresa)</target>
+        <target state="translated">Todas las ubicaciones (toda la empresa)</target>
       </trans-unit>
       <trans-unit id="cost_codes.leave_blank_to_make_this_cost" datatype="html">
         <source>Leave blank to make this cost code available to every location</source>
-        <target state="translated">Déjalo en blanco para usar este código en todas las obras</target>
+        <target state="translated">Déjalo en blanco para usar este código en todas las ubicaciones</target>
       </trans-unit>
       <trans-unit id="cost_codes.procore_cost_code_id" datatype="html">
         <source>Procore Cost Code ID</source>
@@ -9918,7 +9918,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="procore.project_hint" datatype="html">
         <source>Enter each location&apos;s Procore <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Project ID<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>. Only locations with one are sent to Procore.</source>
-        <target state="translated">Escribe el <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>ID del proyecto<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> de Procore de cada obra. Solo se envían a Procore las obras que lo tengan.</target>
+        <target state="translated">Escribe el <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>ID del proyecto<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> de Procore de cada ubicación. Solo se envían a Procore las ubicaciones que lo tengan.</target>
       </trans-unit>
       <trans-unit id="procore.procore_project_id" datatype="html">
         <source>Procore Project ID</source>
@@ -9930,7 +9930,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="procore.no_locations_to_map" datatype="html">
         <source>No locations to map</source>
-        <target state="translated">No hay obras para relacionar</target>
+        <target state="translated">No hay ubicaciones para relacionar</target>
       </trans-unit>
       <trans-unit id="procore.employee_mapping" datatype="html">
         <source>Employee Mapping</source>
@@ -9938,7 +9938,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="procore.worker_hint" datatype="html">
         <source>Enter each employee&apos;s Procore <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>worker / party ID<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>. It is needed for <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>timesheet sync<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>: employees without one are left out.</source>
-        <target state="translated">Escribe el <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>ID de trabajador o de parte<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> de Procore de cada empleado. Hace falta para <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>sincronizar horas<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>: quien no lo tenga queda fuera.</target>
+        <target state="translated">Escribe el <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>ID de trabajador (worker / party ID)<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> de Procore de cada empleado. Hace falta para <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>sincronizar horas<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>: quien no lo tenga queda fuera.</target>
       </trans-unit>
       <trans-unit id="procore.search_employees_by_name_or_email" datatype="html">
         <source>Search employees by name or email…</source>
@@ -10082,7 +10082,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="perm.group_locations" datatype="html">
         <source>Locations</source>
-        <target state="translated">Obras</target>
+        <target state="translated">Ubicaciones</target>
       </trans-unit>
       <trans-unit id="perm.group_areas" datatype="html">
         <source>Areas</source>
@@ -10110,7 +10110,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="perm.group_pto" datatype="html">
         <source>PTO</source>
-        <target state="translated">PTO</target>
+        <target state="translated">Saldo de tiempo libre</target>
       </trans-unit>
       <trans-unit id="perm.group_replacement_requests" datatype="html">
         <source>Replacement Requests</source>
@@ -10138,7 +10138,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="perm.group_bulletins" datatype="html">
         <source>Bulletins</source>
-        <target state="translated">Avisos</target>
+        <target state="translated">Boletines</target>
       </trans-unit>
       <trans-unit id="perm.group_daily_reports" datatype="html">
         <source>Daily Reports</source>
@@ -10150,7 +10150,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="perm.group_credentials" datatype="html">
         <source>Credentials</source>
-        <target state="translated">Credentials</target>
+        <target state="translated">Credenciales</target>
       </trans-unit>
       <trans-unit id="perm.group_safety" datatype="html">
         <source>Safety</source>
@@ -10302,7 +10302,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="schedule_grid.sick_sent" datatype="html">
         <source>Sick leave recorded. Days: <x id="days" equiv-text="days"/>. Their shifts are now open.</source>
-        <target state="translated">Enfermedad registrada. Días: <x id="days" equiv-text="days"/>. Sus turnos quedaron libres.</target>
+        <target state="translated">Ausencia por enfermedad registrada. Días: <x id="days" equiv-text="days"/>. Sus turnos quedaron abiertos.</target>
       </trans-unit>
       <trans-unit id="replacement.give_anyway" datatype="html">
         <source>Give anyway</source>
@@ -10370,7 +10370,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="schedule_grid.all_sites_grouped" datatype="html">
         <source>All locations (grouped)</source>
-        <target state="translated">Todas las obras (agrupadas)</target>
+        <target state="translated">Todas las ubicaciones (agrupadas)</target>
       </trans-unit>
       <trans-unit id="schedule_grid.all_people" datatype="html">
         <source>All employees</source>
@@ -10382,11 +10382,11 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="schedule_grid.bulk_need_site" datatype="html">
         <source>Select a location.</source>
-        <target state="translated">Elige una obra.</target>
+        <target state="translated">Elige una ubicación.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.bulk_need_area" datatype="html">
         <source>Select an area for the location.</source>
-        <target state="translated">Elige un área de la obra.</target>
+        <target state="translated">Elige un área de la ubicación.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.bulk_need_dates" datatype="html">
         <source>Select a valid date range.</source>
@@ -10406,7 +10406,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="schedule_grid.bulk_overlap" datatype="html">
         <source>Overlaps a shift that ends <x id="end" equiv-text="this.fmtUTCShort(csEnd)"/> at <x id="site" equiv-text="csLoc"/></source>
-        <target state="translated">Se cruza con un turno que termina <x id="end" equiv-text="this.fmtUTCShort(csEnd)"/> en <x id="site" equiv-text="csLoc"/></target>
+        <target state="translated">Se cruza con un turno que termina el <x id="end" equiv-text="this.fmtUTCShort(csEnd)"/> en <x id="site" equiv-text="csLoc"/></target>
       </trans-unit>
       <trans-unit id="schedule_grid.bulk_server" datatype="html">
         <source>This shift wasn&apos;t saved. Try again.</source>
@@ -10414,7 +10414,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="schedule.save_failed" datatype="html">
         <source>The schedule wasn&apos;t saved. Try again.</source>
-        <target state="translated">No se guardó el horario. Intenta de nuevo.</target>
+        <target state="translated">No se guardó el turno. Intenta de nuevo.</target>
       </trans-unit>
       <trans-unit id="schedule_grid.create_failed" datatype="html">
         <source>The shift wasn&apos;t created. Try again.</source>
@@ -10506,7 +10506,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="conflict.consecutive_detail" datatype="html">
         <source>It would be day <x id="day" equiv-text="consecutive"/> in a row; the company limit is <x id="limit" equiv-text="maxDays"/>.</source>
-        <target state="translated">Sería el día <x id="day" equiv-text="consecutive"/> seguido; el límite de la empresa es <x id="limit" equiv-text="maxDays"/>.</target>
+        <target state="translated">Serían <x id="day" equiv-text="consecutive"/> días seguidos; el límite de la empresa es <x id="limit" equiv-text="maxDays"/>.</target>
       </trans-unit>
       <trans-unit id="common.person_number" datatype="html">
         <source>Person <x id="id" equiv-text="personId"/></source>
@@ -10594,7 +10594,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="tasks.tip" datatype="html">
         <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Tip:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> Tasks define recurring or regular duties that need to be performed at your locations.</source>
-        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Consejo:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> las tareas son labores fijas o repetidas que hay que hacer en tus obras.</target>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Consejo:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> las tareas son labores fijas o repetidas que hay que hacer en tus ubicaciones.</target>
       </trans-unit>
       <trans-unit id="tasks.scheduling" datatype="html">
         <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Scheduling:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> Once created, tasks can be assigned to shifts and tracked through the schedule system.</source>
@@ -10866,7 +10866,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="audit.entity_location" datatype="html">
         <source>Location</source>
-        <target state="translated">Obra</target>
+        <target state="translated">Ubicación</target>
       </trans-unit>
       <trans-unit id="audit.entity_area" datatype="html">
         <source>Area</source>
@@ -10950,7 +10950,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="auth.onboarding.remove_yes" datatype="html">
         <source>Remove demo data</source>
-        <target state="translated">Quitar datos de prueba</target>
+        <target state="translated">Quitar datos de demostración</target>
       </trans-unit>
       <trans-unit id="registration.jane_doe" datatype="html">
         <source>Jane Doe</source>
@@ -11094,7 +11094,7 @@ Opción C</target>
       </trans-unit>
       <trans-unit id="problem.more_access" datatype="html">
         <source>You can&apos;t invite or reset somebody with more access than you.</source>
-        <target state="translated">No puedes invitar ni restablecer a alguien con más acceso que tú.</target>
+        <target state="translated">No puedes invitar a alguien con más acceso que tú ni restablecer su contraseña.</target>
       </trans-unit>
       <trans-unit id="problem.role_more_access" datatype="html">
         <source>You can&apos;t give a role with more access than yours.</source>
@@ -11147,6 +11147,30 @@ Opción C</target>
       <trans-unit id="schedule_grid.horizon_4w_short" datatype="html">
         <source>4W</source>
         <target state="translated">4 sem</target>
+      </trans-unit>
+      <trans-unit id="common.unknown_area" datatype="html">
+        <source>Unknown area</source>
+        <target state="translated">Área desconocida</target>
+      </trans-unit>
+      <trans-unit id="locations.no_point" datatype="html">
+        <source>No location on the map: punches are not checked by place</source>
+        <target state="translated">Sin ubicación en el mapa: las marcas no se revisan por lugar</target>
+      </trans-unit>
+      <trans-unit id="locations.half_point" datatype="html">
+        <source>Write both latitude and longitude, or leave both empty.</source>
+        <target state="translated">Escribe la latitud y la longitud, o deja las dos vacías.</target>
+      </trans-unit>
+      <trans-unit id="perm.kiosk_admin" datatype="html">
+        <source>Manage kiosk</source>
+        <target state="translated">Administrar kiosco</target>
+      </trans-unit>
+      <trans-unit id="perm.kiosk_devices_manage" datatype="html">
+        <source>Manage tablets</source>
+        <target state="translated">Administrar tabletas</target>
+      </trans-unit>
+      <trans-unit id="schedule_grid.bulk_failed" datatype="html">
+        <source>Some shifts weren&apos;t changed. Check the schedule and try again.</source>
+        <target state="translated">No se cambiaron algunos turnos. Revisa el horario e intenta de nuevo.</target>
       </trans-unit>
     </body>
   </file>

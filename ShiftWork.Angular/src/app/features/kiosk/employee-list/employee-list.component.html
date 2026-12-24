@@ -11,7 +11,7 @@
       <ng-container *ngIf="refreshing" i18n="@@kiosk_employees.refreshing">Refreshing...</ng-container>
     </button>
     <div class="last-updated" *ngIf="lastUpdated as lu">
-      <ng-container i18n="@@kiosk_employees.last_updated">Last updated:</ng-container> {{ lu | date:'shortTime' }}
+      <ng-container i18n="@@kiosk_employees.last_updated">Last updated:</ng-container> {{ lu | lzTime }}
     </div>
   </div>
   <div class="legend-toggle">

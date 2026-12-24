@@ -341,7 +341,9 @@ builder.Services.AddCors(options =>
                           {
                               builder.AllowAnyOrigin()
                                     .AllowAnyHeader()
-                                    .AllowAnyMethod();
+                                    .AllowAnyMethod()
+                                    // The web page is on another address and may read only the headers named here.
+                                    .WithExposedHeaders("X-Problem-Codes");
                           }
                           else
                           {
@@ -358,6 +360,7 @@ builder.Services.AddCors(options =>
                                   // AWS Elastic Beanstalk)
                                 .AllowAnyHeader()
                                 .AllowAnyMethod()
+                                .WithExposedHeaders("X-Problem-Codes")
                                 .AllowCredentials();
                           }
                           //.WithMethods("OPTIONS", "GET");

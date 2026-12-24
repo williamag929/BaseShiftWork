@@ -1,3 +1,4 @@
+import { DayTimePipe, TimePipe } from 'src/app/shared/times';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
@@ -75,7 +76,7 @@ export const DASHBOARD_ROUTES: Routes = [
     CrewsComponent,
     DashboardOverviewComponent
   ],
-  imports: [
+  imports: [ DayTimePipe, TimePipe,
     CommonModule,
     FormsModule,
     SharedModule,

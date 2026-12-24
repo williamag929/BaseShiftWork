@@ -1,3 +1,4 @@
+import { dayTime } from 'src/app/shared/times';
 import { hoursText } from 'src/app/shared/numbers';
 import { problemLines, serverProblem } from 'src/app/shared/server-problem';
 import { StatusLabelPipe } from 'src/app/shared/pipes/status-label.pipe';
@@ -13,7 +14,7 @@ import { DragDropModule, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Observable, lastValueFrom } from 'rxjs';
+import { Observable, lastValueFrom, firstValueFrom } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { AppState } from 'src/app/store/app.state';
 import { selectActiveCompany } from 'src/app/store/company/company.selectors';
@@ -739,51 +740,25 @@ export class ScheduleGridComponent implements OnInit {
     });
   }
 
-  private sendBulkStatus(status: string, keys: string[]): void {
-    const updates: Promise<any>[] = [];
-    
-    keys.forEach(shiftKey => {
-      const [personIdStr, timestampStr] = shiftKey.split('-');
-      const personId = parseInt(personIdStr);
-      const timestamp = parseInt(timestampStr);
+  private async sendBulkStatus(status: string, keys: string[]): Promise<void> {
+    const companyId = this.activeCompany.companyId;
+    const picked = new Set(keys);
+    try {
+      const schedules: any[] = await firstValueFrom(this.scheduleService.getSchedules(companyId));
+      const results = await Promise.allSettled(schedules
+        .filter(s => picked.has(`${s.personId}-${new Date(s.startDate).getTime()}`))
+        .map(s => firstValueFrom(this.scheduleService.updateSchedule(companyId, s.scheduleId, { ...s, status }))));
+      const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (failed) this.bulkFailed(failed.reason);
+    } catch (e) {
+      this.bulkFailed(e);
+    }
+    this.clearSelection();
+    this.loadScheduleData();
+  }
 
-      // Find the shift in the current data
-      let targetShift: ShiftBlock | undefined = undefined;
-      for (const day of this.gridData.days) {
-        targetShift = day.shifts.find(s => 
-          s.personId === personId && s.startDate.getTime() === timestamp
-        );
-        if (targetShift) break;
-      }
-
-      if (targetShift) {
-        // Load and update the schedule
-        this.scheduleService.getSchedules(this.activeCompany.companyId).subscribe({
-          next: (schedules: any[]) => {
-            const schedule = schedules.find(s => 
-              s.personId === personId && 
-              new Date(s.startDate).getTime() === timestamp
-            );
-            if (schedule) {
-              const updatedSchedule = { ...schedule, status };
-              updates.push(
-                this.scheduleService.updateSchedule(
-                  this.activeCompany.companyId, 
-                  schedule.scheduleId, 
-                  updatedSchedule
-                ).toPromise()
-              );
-            }
-          }
-        });
-      }
-    });
-
-    // Wait a bit for all updates to be queued, then reload
-    setTimeout(() => {
-      this.clearSelection();
-      this.loadScheduleData();
-    }, 1000);
+  private bulkFailed(error: unknown): void {
+    this.toastr.error(this.reason(error, $localize`:@@schedule_grid.bulk_failed:Some shifts weren't changed. Check the schedule and try again.`), undefined, this.toastLong);
   }
 
   voidSelectedShifts(): void {
@@ -2303,7 +2278,7 @@ export class ScheduleGridComponent implements OnInit {
 
   /** The wall clock of the shift, which is kept as UTC: no conversion, only the way of writing it. */
   private fmtUTCShort(d: Date): string {
-    return formatDate(d, 'MMM d, h:mm a', this.locale, 'UTC');
+    return dayTime(d, this.locale, 'UTC');
   }
 
   private fmtUTCDate(d: Date): string {

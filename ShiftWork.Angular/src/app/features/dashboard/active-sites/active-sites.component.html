@@ -6,7 +6,7 @@
     </div>
     <div class="header-actions">
       <span class="last-refreshed" *ngIf="lastRefreshedAt" i18n="@@active_sites.updated">
-        Updated {{ lastRefreshedAt | date:'shortTime' }}
+        Updated {{ lastRefreshedAt | lzTime }}
       </span>
       <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="loading">
         <i class="fa fa-refresh" [class.fa-spin]="loading"></i>
@@ -43,8 +43,8 @@
           <li class="missing-row" *ngFor="let p of attendance.notArrived">
             <div class="missing-who">
               <strong>{{ p.name }}</strong>
-              <span><ng-container i18n="@@active_sites.started_at">Shift started at {{ p.since | date:'shortTime' }}</ng-container><ng-container *ngIf="p.locationName">, {{ p.locationName }}</ng-container></span>
-              <span *ngIf="p.remindedAt" i18n="@@active_sites.reminded">Reminded at {{ p.remindedAt | date:'shortTime' }}</span>
+              <span><ng-container i18n="@@active_sites.started_at">Shift started at {{ p.since | lzTime }}</ng-container><ng-container *ngIf="p.locationName">, {{ p.locationName }}</ng-container></span>
+              <span *ngIf="p.remindedAt" i18n="@@active_sites.reminded">Reminded at {{ p.remindedAt | lzTime }}</span>
               <span *ngIf="attendance.remindersOn && !p.hasPhone" i18n="@@active_sites.no_app">Doesn't get reminders: no phone with the app</span>
             </div>
             <a class="btn-call" *ngIf="p.phoneNumber" [href]="'tel:' + p.phoneNumber" i18n="@@active_sites.call">Call {{ p.phoneNumber }}</a>
@@ -58,8 +58,8 @@
           <li class="missing-row" *ngFor="let p of attendance.notOut">
             <div class="missing-who">
               <strong>{{ p.name }}</strong>
-              <span><ng-container *ngIf="p.planned; else noPlan" i18n="@@active_sites.ended_at">Shift ended at {{ p.since | date:'shortTime' }}</ng-container><ng-template #noPlan><ng-container i18n="@@active_sites.in_since">Clocked in at {{ p.since | date:'shortTime' }}, no planned shift</ng-container></ng-template><ng-container *ngIf="p.locationName">, {{ p.locationName }}</ng-container></span>
-              <span *ngIf="p.remindedAt" i18n="@@active_sites.reminded">Reminded at {{ p.remindedAt | date:'shortTime' }}</span>
+              <span><ng-container *ngIf="p.planned; else noPlan" i18n="@@active_sites.ended_at">Shift ended at {{ p.since | lzTime }}</ng-container><ng-template #noPlan><ng-container i18n="@@active_sites.in_since">Clocked in at {{ p.since | lzTime }}, no planned shift</ng-container></ng-template><ng-container *ngIf="p.locationName">, {{ p.locationName }}</ng-container></span>
+              <span *ngIf="p.remindedAt" i18n="@@active_sites.reminded">Reminded at {{ p.remindedAt | lzTime }}</span>
               <span *ngIf="attendance.remindersOn && !p.hasPhone" i18n="@@active_sites.no_app">Doesn't get reminders: no phone with the app</span>
             </div>
             <a class="btn-call" *ngIf="p.phoneNumber" [href]="'tel:' + p.phoneNumber" i18n="@@active_sites.call">Call {{ p.phoneNumber }}</a>
@@ -101,7 +101,7 @@
             </td>
             <td>{{ entry.name }}</td>
             <td>{{ entry.roleName || '—' }}</td>
-            <td>{{ entry.clockInTime | date:'shortTime' }}</td>
+            <td>{{ entry.clockInTime | lzTime }}</td>
             <td><span [ngClass]="timingBadgeClass(entry)">{{ timingLabel(entry.timingStatus) }}</span></td>
             <td>
               <span [ngClass]="geofenceBadgeClass(entry)">

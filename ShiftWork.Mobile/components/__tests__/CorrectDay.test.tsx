@@ -434,7 +434,7 @@ it.each([['7.5', 8], ['1,5', 2], ['45', 45]])('takes %s typed as break minutes a
   useModeStore.setState({ mode: 'hand' });
   day.shifts = [full()];
   await show();
-  const box = screen.getByPlaceholderText('Automático');
+  const box = screen.getByPlaceholderText('Según la empresa');
   for (let i = 1; i <= typed.length; i++) await act(async () => { fireEvent.changeText(box, typed.slice(0, i)); });
   expect(box.props.value).toBe(typed);
   fireEvent.changeText(reason(), 'Tomó ese descanso');

@@ -1,3 +1,4 @@
+import { dayTime } from 'src/app/shared/times';
 import { Component, Inject, OnInit, inject, LOCALE_ID } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -15,7 +16,6 @@ import {
 } from 'src/app/core/models/audit-history.model';
 import { AuditHistoryTimelineComponent } from './audit-history-timeline.component';
 import { AuditHistoryFiltersComponent, AuditFilterParams } from './audit-history-filters.component';
-import { formatDate } from '@angular/common';
 import { auditEntityLabel } from './audit-labels';
 
 export interface AuditHistoryDialogData {
@@ -558,6 +558,6 @@ export class AuditHistoryDialogComponent implements OnInit {
 
   formatFullDate(date: Date | string): string {
     const d = new Date(date);
-    return formatDate(d, 'medium', this.locale);
+    return dayTime(d, this.locale);
   }
 }

@@ -186,7 +186,7 @@
                 <i class="fa fa-clock-o"></i>
                 <ng-container i18n="@@time_off_approvals.time_label">Time</ng-container>
               </span>
-              <span class="info-value">{{ r.partialStartTime }} - {{ r.partialEndTime }}</span>
+              <span class="info-value">{{ r.partialStartTime | lzWall }} - {{ r.partialEndTime | lzWall }}</span>
             </div>
 
             <div class="info-row" *ngIf="r.hoursRequested">

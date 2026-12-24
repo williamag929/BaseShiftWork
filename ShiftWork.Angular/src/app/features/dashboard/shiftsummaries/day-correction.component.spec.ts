@@ -103,7 +103,7 @@ describe('DayCorrectionComponent', () => {
   it('says when the photo was taken if the time was corrected', async () => {
     days.get.and.callFake(() => of(day({ shifts: [{ ...day().shifts[0], photos: [{ punch: 'clockin', photoUrl: 'https://photos/in.jpg', takenAt: '07:12' }] }] })));
     await open();
-    expect(page().querySelector('[data-photo]')!.textContent).toContain('Photo taken at 07:12');
+    expect(page().querySelector('[data-photo]')!.textContent).toMatch(/Photo taken at 7:12\sAM/);
   });
 
   it('opens a photo larger from a button and closes it without closing the day', async () => {
@@ -260,7 +260,7 @@ describe('DayCorrectionComponent', () => {
     await open();
     const answers = page().querySelector('[data-answers]')!.textContent!;
     expect(answers).toContain('Were you hurt today?');
-    expect(answers).toContain('15:30');
+    expect(answers).toMatch(/3:30\sPM/);
     expect(answers).toContain('Deleted question');
     expect(answers).toContain('All good');
   });
@@ -269,7 +269,7 @@ describe('DayCorrectionComponent', () => {
     days.get.and.callFake(() => of(day({ corrections: [{ at: '2027-01-06T15:00:00Z', by: 'Marta Ríos', reason: 'Olvidó salir', before: '07:00–19:00', after: '07:00–15:30' }] })));
     await open();
     expect(page().textContent).toContain('Marta Ríos');
-    expect(page().textContent).toContain('07:00–15:30');
+    expect(page().textContent).toMatch(/7:00\sAM–3:30\sPM/);
   });
 
   it('says on each shift when a punch arrived late or had its time corrected', async () => {

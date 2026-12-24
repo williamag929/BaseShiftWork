@@ -51,7 +51,7 @@
             </label>
             <label class="block text-[13px] font-medium text-ink-soft">
               <ng-container i18n="@@day_correction.break">Break (min)</ng-container>
-              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" i18n-placeholder="@@day_correction.auto" placeholder="Auto" [(ngModel)]="s.breakMinutes" (ngModelChange)="typedBreak(s)">
+              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" i18n-placeholder="@@day_correction.auto" placeholder="Auto" [(ngModel)]="s.breakMinutes" (ngModelChange)="typedBreak(s)" (blur)="wholeBreak(s)">
             </label>
             <div class="flex items-end justify-between gap-2">
               <span class="pb-3 font-medium tabular-nums">{{ hours(s) === null ? '–' : (hours(s) | number:'1.0-2') + ' h' }}</span>
@@ -72,7 +72,7 @@
                       <img loading="lazy" class="h-full w-full object-cover" [src]="p.photoUrl" [alt]="photoAlt(p.punch)" (error)="brokenPhotos.add(p.photoUrl)">
                     </button>
                   }
-                  @if (p.photoUrl && p.takenAt) { <span i18n="@@day_correction.photo_taken">Photo taken at {{ p.takenAt }}</span> }
+                  @if (p.photoUrl && p.takenAt) { <span i18n="@@day_correction.photo_taken">Photo taken at {{ p.takenAt | lzWall }}</span> }
                 </div>
               }
             </div>
@@ -141,7 +141,7 @@
         @for (a of data!.answers; track $index) {
           <div class="mb-3 text-[13px]">
             <div class="text-ink-soft">
-              {{ a.at }}
+              {{ a.at | lzWall }}
               @if (a.question !== null) { {{ a.question }} } @else { <ng-container i18n="@@day_correction.deleted_question">Deleted question</ng-container> }
             </div>
             <strong>
@@ -161,9 +161,9 @@
         <h3 class="m-0 mb-2 text-[15px] font-medium" i18n="@@day_correction.history">Changes made to this day</h3>
         @for (c of data!.corrections; track c.at) {
           <div class="mb-3 text-[13px]">
-            <div><strong>{{ c.by }}</strong>, {{ c.at | date:'short' }}: {{ c.reason }}</div>
-            <div class="text-ink-soft"><ng-container i18n="@@day_correction.before">Before:</ng-container> {{ c.before || '–' }}</div>
-            <div class="text-ink-soft"><ng-container i18n="@@day_correction.after">After:</ng-container> {{ c.after || '–' }}</div>
+            <div><strong>{{ c.by }}</strong>, {{ c.at | lzDayTime }}: {{ c.reason }}</div>
+            <div class="text-ink-soft"><ng-container i18n="@@day_correction.before">Before:</ng-container> {{ (c.before | lzWall) || '–' }}</div>
+            <div class="text-ink-soft"><ng-container i18n="@@day_correction.after">After:</ng-container> {{ (c.after | lzWall) || '–' }}</div>
           </div>
         }
       </section>

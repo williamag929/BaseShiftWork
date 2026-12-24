@@ -1,3 +1,5 @@
+import { numberText } from '@/utils/numbers';
+
 /**
  * What to tell a person when the server didn't do it. Its own messages are in English and for developers, so only its
  * codes and the kind of failure are used: else the sentence of the screen.
@@ -29,7 +31,9 @@ export function knownError(t: Translate, error: any): string | null {
   const said = String(error?.problems ?? '').split(',').flatMap((code) => {
     const [name, value] = code.split(':');
     if (!PROBLEMS.has(name)) return [];
-    return [value === undefined ? t(`problem.${name}`) : t(`problem.${name}`, { value })];
+    if (value === undefined) return [t(`problem.${name}`)];
+    // The server writes "40.00"; the app writes its own numbers.
+    return [t(`problem.${name}`, { value: numberText(Number(value)) || value })];
   });
   return said.length ? [...new Set(said)].join('\n') : null;
 }

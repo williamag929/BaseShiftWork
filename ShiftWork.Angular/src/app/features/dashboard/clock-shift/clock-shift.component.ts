@@ -1,3 +1,4 @@
+import { TimePipe } from 'src/app/shared/times';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { WebcamModule, WebcamImage, WebcamInitError } from 'ngx-webcam';
 import { Subject, takeUntil, Observable } from 'rxjs';
@@ -34,7 +35,7 @@ export enum ScheduleAction {
   templateUrl: './clock-shift.component.html',
   styleUrls: ['./clock-shift.component.css'],
   standalone: true,
-  imports: [WebcamModule, CommonModule],
+  imports: [TimePipe, WebcamModule, CommonModule],
 })
 export class ClockShiftComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();

@@ -1,3 +1,4 @@
+import { DayTimePipe, TimePipe } from 'src/app/shared/times';
 import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
@@ -13,7 +14,7 @@ import { selectActiveCompany } from 'src/app/store/company/company.selectors';
 @Component({
   selector: 'app-tablets',
   standalone: true,
-  imports: [CommonModule, FormsModule, LzButtonDirective, LzPageHeaderComponent, LzStatusChipComponent],
+  imports: [DayTimePipe, TimePipe, CommonModule, FormsModule, LzButtonDirective, LzPageHeaderComponent, LzStatusChipComponent],
   templateUrl: './tablets.component.html',
 })
 export class TabletsComponent implements OnInit, OnDestroy {

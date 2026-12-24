@@ -8,8 +8,8 @@
   <div *ngIf="employeeSchedule" class="schedule-info text-center mb-3">
     <h4 i18n="@@clock.todays_schedule">Today's Schedule</h4>
     <p><strong i18n="@@clock.location_label">Location:</strong> {{ employeeSchedule.location.name }}</p>
-    <p><strong i18n="@@clock.start_time_label">Start Time:</strong> {{ employeeSchedule.startDate | date: 'shortTime' }}</p>
-    <p><strong i18n="@@clock.end_time_label">End Time:</strong> {{ employeeSchedule.endDate | date: 'shortTime' }}</p>
+    <p><strong i18n="@@clock.start_time_label">Start Time:</strong> {{ employeeSchedule.startDate | lzTime }}</p>
+    <p><strong i18n="@@clock.end_time_label">End Time:</strong> {{ employeeSchedule.endDate | lzTime }}</p>
   </div>
 
   <!-- Webcam View -->

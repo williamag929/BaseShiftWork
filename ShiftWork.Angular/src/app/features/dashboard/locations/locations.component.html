@@ -51,6 +51,7 @@
                   <i class="fa fa-location-arrow"></i>
                   {{ location.address }}
                 </p>
+                <p class="form-hint no-point" *ngIf="!location.geoCoordinates" i18n="@@locations.no_point">No location on the map: punches are not checked by place</p>
                 <span class="status-badge" [class.active]="location.status === 'Active'">
                   {{ location.status | statusLabel }}
                 </span>
@@ -102,10 +103,10 @@
               <i class="fa fa-map-marker"></i>
               <div class="map-trigger-text">
                 <span class="trigger-title" i18n="@@locations.map_btn_title">Set Location on Map</span>
-                <span class="trigger-subtitle" *ngIf="markerPosition">
+                <span class="trigger-subtitle" *ngIf="hasPoint">
                   <ng-container i18n="@@locations.marker_position">Lat: {{ locationForm.get('latitude')?.value | number:'1.4-4' // i18n(ph="lat") }}, Long: {{ locationForm.get('longitude')?.value | number:'1.4-4' // i18n(ph="long") }}</ng-container>
                 </span>
-                <span class="trigger-subtitle" *ngIf="!markerPosition" i18n="@@locations.map_hint">
+                <span class="trigger-subtitle" *ngIf="!hasPoint" i18n="@@locations.map_hint">
                   Click to select location on map
                 </span>
               </div>
@@ -216,6 +217,9 @@
                   </div>
                 </div>
 
+                <p class="form-hint half-point" role="alert" *ngIf="locationForm.hasError('halfPoint')" i18n="@@locations.half_point">Write both latitude and longitude, or leave both empty.</p>
+                <p class="form-hint no-point" *ngIf="!locationForm.hasError('halfPoint') && !hasPoint" i18n="@@locations.no_point">No location on the map: punches are not checked by place</p>
+
                 <div class="form-group">
                   <label for="ratioMax" class="form-label">
                     <i class="fa fa-circle-o"></i>
@@ -262,7 +266,7 @@
                       </div>
                       <small class="form-hint">
                         <ng-container i18n="@@locations.nfc_last_tapped">Last tapped:</ng-container>
-                        {{ selectedLocation.nfcLastTappedAt ? (selectedLocation.nfcLastTappedAt | date:'medium') : '—' }}
+                        {{ selectedLocation.nfcLastTappedAt ? (selectedLocation.nfcLastTappedAt | lzDayTime) : '—' }}
                       </small>
                     </div>
                     <ng-template #noNfcTag>

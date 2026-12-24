@@ -1,3 +1,4 @@
+import { TimePipe } from 'src/app/shared/times';
 // photo-schedule.component.ts
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { WebcamModule, WebcamImage, WebcamInitError } from 'ngx-webcam';
@@ -36,7 +37,7 @@ export enum ScheduleAction {
 @Component({
   selector: 'app-photo-schedule',
   standalone: true,
-  imports: [WebcamModule, CommonModule, MatDialogModule],
+  imports: [TimePipe, WebcamModule, CommonModule, MatDialogModule],
   templateUrl: './photo-schedule.component.html',
   styleUrls: ['./photo-schedule.component.css'],
 })

@@ -5,7 +5,7 @@
       <p i18n="@@overview.what">What is waiting for you, and what is happening now</p>
     </div>
     <div class="overview-actions">
-      <span *ngIf="updatedAt" i18n="@@overview.updated">Updated {{ updatedAt | date:'shortTime' }}</span>
+      <span *ngIf="updatedAt" i18n="@@overview.updated">Updated {{ updatedAt | lzTime }}</span>
       <button type="button" class="refresh" (click)="refresh()" [disabled]="loading" i18n="@@overview.refresh">Refresh</button>
     </div>
   </header>
@@ -23,7 +23,7 @@
       <ul class="tasks yeses" *ngIf="yeses.length">
         <li *ngFor="let w of yeses">
           <strong i18n="@@overview.said_yes">{{ w.name }} said yes: {{ w.start.slice(0, 19) | date:'EEE, MMM d' }}</strong>
-          <span>{{ w.start.slice(0, 19) | date:'shortTime' }} – {{ w.end.slice(0, 19) | date:'shortTime' }}<ng-container *ngIf="w.locationName">, {{ w.locationName }}</ng-container></span>
+          <span>{{ w.start.slice(0, 19) | lzTime }} – {{ w.end.slice(0, 19) | lzTime }}<ng-container *ngIf="w.locationName">, {{ w.locationName }}</ng-container></span>
           <span *ngIf="w.holderName; else nobodys" i18n="@@overview.holder">It is {{ w.holderName }}'s shift</span>
           <ng-template #nobodys><span i18n="@@overview.open_shift">Nobody has this shift</span></ng-template>
           <span class="problem" *ngFor="let c of w.why">{{ why(c) }}</span>

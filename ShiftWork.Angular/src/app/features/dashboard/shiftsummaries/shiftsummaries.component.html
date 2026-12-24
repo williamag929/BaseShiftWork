@@ -210,9 +210,9 @@
           <div class="time-range">
             <i class="fa fa-clock"></i>
             <span>
-              <ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | date:'shortTime' }}</ng-container>
+              <ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | lzTime }}</ng-container>
               –
-              <ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | date:'shortTime' }}</ng-container>
+              <ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | lzTime }}</ng-container>
             </span>
           </div>
         </div>
@@ -320,8 +320,8 @@
             <td>{{ shift.personName }}</td>
             <td>{{ shift.locationName }}</td>
             <td>{{ shift.areaName }}</td>
-            <td><ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | date:'shortTime' }}</ng-container></td>
-            <td><ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | date:'shortTime' }}</ng-container></td>
+            <td><ng-container *ngIf="shift.minStartTime; else notRecorded">{{ shift.minStartTime | lzTime }}</ng-container></td>
+            <td><ng-container *ngIf="shift.maxEndTime; else notRecorded">{{ shift.maxEndTime | lzTime }}</ng-container></td>
             <td>{{ shift.breakTime || 0 }}</td>
             <td [class.overtime]="shift.overtimeHours > 0">{{ shift.overtimeHours | number:'1.0-2' }}</td>
             <td>{{ shift.totalHours | number:'1.0-2' }}</td>

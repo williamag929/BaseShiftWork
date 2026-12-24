@@ -1,6 +1,10 @@
+import { hoursText } from './numbers';
+
 /** What each of the server's problem codes means to the person, in the page's language. */
 function say(code: string): string | null {
-  const [name, value] = code.split(':');
+  const [name, raw] = code.split(':');
+  // The server writes "40.00"; the page writes its own numbers.
+  const value = raw === undefined || isNaN(Number(raw)) ? raw : hoursText(Number(raw), $localize.locale ?? 'en-US');
   switch (name) {
     case 'overlap': return $localize`:@@problem.overlap:This shift overlaps another one.`;
     case 'min_rest': return $localize`:@@problem.min_rest:There must be at least ${value}:hours: hours between shifts.`;

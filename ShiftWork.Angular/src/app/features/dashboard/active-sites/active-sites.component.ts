@@ -1,3 +1,4 @@
+import { TimePipe } from 'src/app/shared/times';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -21,7 +22,7 @@ const AUTO_REFRESH_MS = 60_000;
   templateUrl: './active-sites.component.html',
   styleUrls: ['./active-sites.component.css'],
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [TimePipe, CommonModule, RouterModule],
 })
 export class ActiveSitesComponent implements OnInit, OnDestroy {
   sites: ActiveSiteStatus[] = [];

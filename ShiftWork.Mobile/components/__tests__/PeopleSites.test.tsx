@@ -541,11 +541,11 @@ describe('a site without its point', () => {
   it('asks to check the zone when the point has another clock than the site', async () => {
     located();
     (Location.getCurrentPositionAsync as jest.Mock).mockResolvedValue({ coords: { latitude: 7.8336, longitude: -72.4742 } });
-    answers['/locations'] = [{ ...depot, timeZone: 'America/Caracas' }];
+    answers['/locations'] = [{ ...depot, timeZone: 'America/Bogota' }];
     await show(<SiteScreen />);
     await press('Usar donde estoy');
     await accept();
-    screen.getByText('Revisa la hora: el punto parece estar en la zona de Bogotá. El sitio sigue con la de Caracas; cámbiala en la web.');
+    screen.getByText('Revisa la hora: el punto parece estar en la zona de Caracas. El sitio sigue con la de Bogotá; cámbiala en la web.');
   });
 
   it('says nothing of the zone when both show the same time', async () => {

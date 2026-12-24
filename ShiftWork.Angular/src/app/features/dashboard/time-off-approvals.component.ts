@@ -1,3 +1,4 @@
+import { WallTimesPipe, dayTime } from 'src/app/shared/times';
 import { serverProblem } from 'src/app/shared/server-problem';
 import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { requestDay } from 'src/app/core/utils/request-day';
@@ -20,7 +21,7 @@ import { StatusLabelPipe } from 'src/app/shared/pipes/status-label.pipe';
 @Component({
   selector: 'app-time-off-approvals',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatSnackBarModule, StatusLabelPipe],
+  imports: [WallTimesPipe, CommonModule, FormsModule, MatSnackBarModule, StatusLabelPipe],
   templateUrl: './time-off-approvals.component.html',
   styleUrls: ['./time-off-approvals.component.css']
 })
@@ -258,7 +259,7 @@ export class TimeOffApprovalsComponent implements OnInit {
 
   formatDate(d: Date | string): string {
     const date = new Date(d);
-    return date.toLocaleString(this.locale);
+    return dayTime(date, this.locale);
   }
 
   days(r: { startDate: Date | string; endDate: Date | string }): string {
