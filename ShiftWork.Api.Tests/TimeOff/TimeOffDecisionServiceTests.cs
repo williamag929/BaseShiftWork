@@ -32,6 +32,29 @@ public class TimeOffDecisionServiceTests : IDisposable
         await _w.Db.SaveChangesAsync();
     }
 
+    [PostgresFact]
+    public async Task AnApprovalWaitsForAnotherOfTheSamePerson()
+    {
+        await Request(Wall(1, 4, 0), Wall(1, 4, 0));
+        await using var other = _w.NewContext();
+        await using var held = await other.Database.BeginTransactionAsync();
+        await other.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({$"time-off|{CompanyId}|5"}, 0))");
+        await using var db = _w.NewContext();
+
+        var deciding = Sut(db).DecideAsync(CompanyId, 1, true, null, Manager);
+        var waited = await Task.WhenAny(deciding, Task.Delay(1500)) != deciding;
+        // What the holder of the lock approves is seen once it lets go.
+        other.TimeOffRequests.Add(new TimeOffRequest
+        {
+            TimeOffRequestId = 2, CompanyId = CompanyId, PersonId = 5, Type = "PTO", Status = "Approved", StartDate = Wall(1, 4, 0), EndDate = Wall(1, 4, 0),
+        });
+        await other.SaveChangesAsync();
+        await held.CommitAsync();
+
+        Assert.True(waited);
+        Assert.Equal(409, (await deciding).StatusCode);
+    }
+
     // January 4, 2027 is a Monday.
     [Theory]
     [InlineData(5, 5, 8)]

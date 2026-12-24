@@ -58,19 +58,20 @@ namespace ShiftWork.Api.Services
             WorkedShift Until(WorkedShift shift, DateTime end)
             {
                 var minutes = (int)Math.Round((end - shift.InUtc!.Value).TotalMinutes, MidpointRounding.AwayFromZero);
-                return shift with { OutUtc = end, WorkedMinutes = Math.Max(0, minutes - Math.Max(0, settings.AutoDeductBreakMinutes)), State = WorkedShiftState.Complete };
+                return shift with { OutUtc = end, WorkedMinutes = Math.Max(0, minutes), BreakFromRule = true, State = WorkedShiftState.Complete };
             }
+            var breakRule = await BreakRules.ForAsync(_context, companyId, settings.AutoDeductBreakMinutes);
+            List<WorkedShift> WithBreaks(IEnumerable<WorkedShift> shifts) => WorkedTimeCalculator.ApplyBreakRule(shifts, breakRule).ToList();
 
             var open = worked.Where(s => s.State == WorkedShiftState.Open).ToList();
             var done = worked.Where(s => s.State != WorkedShiftState.Open).ToList();
-            var soFar = done.Concat(open.Select(s => Until(s, now))).ToList();
-            var expected = done
+            var soFar = WithBreaks(done.Concat(open.Select(s => Until(s, now))));
+            var expected = WithBreaks(done
                 .Concat(open.Select(s => Until(s, planned
                     .Where(p => p.PersonId == s.PersonId && p.StartUtc <= now && p.EndUtc > now).Select(p => p.EndUtc).Append(now).Max())))
                 // Someone who hasn't arrived yet, or is out for a while, can still work what is left of the shift.
                 .Concat(planned.Where(p => p.ExpectedUtc > now || (p.ExpectedUtc != null && p.EndUtc > now && !open.Any(s => s.PersonId == p.PersonId))).Select(p => Until(
-                    new WorkedShift(p.PersonId, p.Day, p.ExpectedUtc > now ? p.ExpectedUtc : now, null, p.LocationId, 0, 0, false, false, false, WorkedShiftState.Open), p.EndUtc)))
-                .ToList();
+                    new WorkedShift(p.PersonId, p.Day, p.ExpectedUtc > now ? p.ExpectedUtc : now, null, p.LocationId, 0, 0, false, false, false, WorkedShiftState.Open), p.EndUtc))));
 
             var overtimeNow = OvertimeByPerson(soFar, rule);
             var overtimeExpected = OvertimeByPerson(expected, rule);

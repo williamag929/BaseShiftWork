@@ -6,7 +6,11 @@ export interface PunchNote { punch: 'clockin' | 'clockout'; clockCorrectedMinute
 export interface DayShift {
   clockInId: string | null; clockOutId: string | null; locationId: number | null;
   start: string | null; end: string | null; breakMinutes: number | null;
-  breakAutoDeducted?: boolean; issue?: string | null; notes?: PunchNote[] | null;
+  breakAutoDeducted?: boolean;
+  /** The break shown is the company's rule, and other times could give another. */
+  breakByRule?: boolean;
+  /** The person typed the break, so the server keeps it. */
+  breakTyped?: boolean; issue?: string | null; notes?: PunchNote[] | null;
 }
 export interface TimesheetDay {
   personId: number; personName: string; day: string; version: string;
@@ -54,8 +58,21 @@ export function propose(shifts: DayShift[], schedule: ScheduleShiftDto[], day: s
   return changed ? proposed : null;
 }
 
+/** With other times the company's rule may take another break, so the one recorded is neither counted nor sent. */
+export function underRule(loaded: DayShift[], shifts: DayShift[]): DayShift[] {
+  const was = (s: DayShift) => loaded.find((b) => b.clockInId === s.clockInId && b.clockOutId === s.clockOutId);
+  const changed = shifts.length !== loaded.length || shifts.some((s) => { const b = was(s); return !b || b.start !== s.start || b.end !== s.end; });
+  return shifts.map((s) => {
+    const b = was(s);
+    if (!s.breakByRule || s.breakTyped || !b) return s;
+    if (changed && s.breakMinutes === b.breakMinutes) return { ...s, breakMinutes: null };
+    return !changed && s.breakMinutes === null ? { ...s, breakMinutes: b.breakMinutes } : s;
+  });
+}
+
 export const toRequest = (shifts: DayShift[]) =>
-  shifts.map(({ clockInId, clockOutId, locationId, start, end, breakMinutes }) => ({ clockInId, clockOutId, locationId, start, end, breakMinutes }));
+  shifts.map(({ clockInId, clockOutId, locationId, start, end, breakMinutes, breakTyped }) =>
+    ({ clockInId, clockOutId, locationId, start, end, breakMinutes, ...(breakTyped && { breakTyped }) }));
 
 export const complete = (shifts: DayShift[]) => shifts.length > 0 && shifts.every((s) => !!s.start && !!s.end);
 export const endsNextDay = (s: DayShift) => !!s.start && !!s.end && s.end <= s.start;

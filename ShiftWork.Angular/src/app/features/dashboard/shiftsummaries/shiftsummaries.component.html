@@ -117,7 +117,11 @@
         <i class="fa fa-plus"></i>
         <ng-container i18n="@@shift_summaries.add_hours">Add hours</ng-container>
       </button>
-      <div class="toggle-group" style="margin-left:auto; gap: 0.5rem; align-items:center; display:flex;">
+      <button type="button" class="export-btn payroll-btn" style="margin-left:auto;" (click)="openPayroll()">
+        <i class="fa fa-money" aria-hidden="true"></i>
+        <ng-container i18n="@@payroll.title">Export for payroll</ng-container>
+      </button>
+      <div class="toggle-group" style="gap: 0.5rem; align-items:center; display:flex;">
         <label style="display:flex; align-items:center; gap:0.5rem; padding:0 0.5rem;">
           <input type="checkbox" [(ngModel)]="exportApprovedOnly" [ngModelOptions]="{standalone: true}">
           <ng-container i18n="@@shift_summaries.export_approved">Export approved only</ng-container>
@@ -145,10 +149,6 @@
           <ng-container *ngIf="p.dailyLimitHours > 0" i18n="@@shift_summaries.rule_day"> Overtime after {{ p.dailyLimitHours }} h a day.</ng-container>
           <ng-container *ngIf="!(p.weeklyLimitHours > 0) && !(p.dailyLimitHours > 0)" i18n="@@shift_summaries.rule_none">No overtime limit is set.</ng-container>
         </p>
-        <button type="button" class="export-btn" (click)="exportTotals()">
-          <i class="fa fa-download"></i>
-          <ng-container i18n="@@shift_summaries.export_totals">Export totals</ng-container>
-        </button>
       </div>
       <table class="summary-table">
         <thead>
@@ -356,3 +356,6 @@
 </div>
 
 <app-day-correction *ngIf="correcting as c" [companyId]="activeCompany.companyId" [personId]="c.personId" [day]="c.day" (closed)="corrected($event)"></app-day-correction>
+
+<app-payroll-export *ngIf="payrollOpen && payroll && !correcting && activeCompany" [companyId]="activeCompany.companyId" [periods]="payPeriods"
+  [sites]="(locations$ | async) || []" [choice]="payroll" (closed)="payrollOpen = false" (openDay)="openPayrollDay($event)"></app-payroll-export>

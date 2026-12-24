@@ -234,7 +234,7 @@ public class KioskAdminPasswordTests : IDisposable
         service.Setup(s => s.GetSettingsByCompanyId(CompanyId)).ReturnsAsync(stored);
         service.Setup(s => s.UpdateSettings(It.IsAny<CompanySettings>())).ReturnsAsync((CompanySettings s) => s);
         var mapper = new MapperConfiguration(c => c.AddProfile<MappingProfiles>()).CreateMapper();
-        return new CompanySettingsController(service.Object, mapper, _sut);
+        return new CompanySettingsController(service.Object, mapper, _sut, new Mock<IBreakRuleService>().Object);
     }
 
     [Theory]

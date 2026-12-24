@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { accountService, type MyCompany } from '@/services/account.service';
 import { notificationService } from '@/services/notification.service';
 import * as session from '@/services/session';
+import { forgetMyHours } from '@/services/my-hours.service';
 import type { SessionTokens } from '@/services/session';
 import { clearActiveClockInAt, clearAllStorage, getCompanyId, getUserData, saveCompanyId, saveUserData } from '@/utils/storage.utils';
 
@@ -93,6 +94,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   forget: async () => {
     await session.clear();
     await clearAllStorage();
+    // Failing to delete them must not keep the person signed in.
+    await forgetMyHours().catch(() => {});
     await clearActiveClockInAt();
     set(nobody());
   },

@@ -9,7 +9,7 @@ import { useDayCorrection } from '@/hooks/useDayCorrection';
 import { useTranslation } from '@/i18n';
 import { useModeStore } from '@/store/modeStore';
 import { colors } from '@/styles/tokens';
-import { complete, endsNextDay, spanOf, toRequest, type DayShift, type TimesheetDay } from '@/utils/correction';
+import { complete, endsNextDay, spanOf, toRequest, type DayShift, type TimesheetDay, underRule } from '@/utils/correction';
 import { formatDay, formatTime } from '@/utils/date.utils';
 import { requestDay } from '@/utils/hours';
 
@@ -86,7 +86,7 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
     if (!proposed || !first) return '';
     return t(first.issue === 'auto-clock-out' ? 'correct.why_auto' : first.start ? 'correct.why_out' : 'correct.why_in');
   };
-  const [initial] = useState(() => ({ shifts: proposed ?? found.shifts, reason: usual() }));
+  const [initial] = useState(() => ({ shifts: proposed ? underRule(found.shifts, proposed) : found.shifts, reason: usual() }));
   const [shifts, setShifts] = useState<DayShift[]>(initial.shifts);
   const [reason, setReason] = useState(initial.reason);
   const same = JSON.stringify(toRequest(shifts)) === JSON.stringify(toRequest(found.shifts));
@@ -96,7 +96,10 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
   // A wall time of the site, written the way the rest of the app writes a time in this language.
   const time = (hm: string) => formatTime(new Date(2000, 0, 1, Number(hm.slice(0, 2)), Number(hm.slice(3, 5))));
   const edit = touched(setShifts);
-  const set = (index: number, change: Partial<DayShift>) => edit((all) => all.map((x, i) => (i === index ? { ...x, ...change } : x)));
+  const set = (index: number, change: Partial<DayShift>) => edit((all) => {
+    const next = all.map((x, i) => (i === index ? { ...x, ...change } : x));
+    return 'start' in change || 'end' in change ? underRule(found.shifts, next) : next;
+  });
 
   // The server writes what it kept as 24 h text; here times read as everywhere else in the app.
   const asTimes = (text: string) => (text ? text.replace(/\b([01]\d|2[0-3]):[0-5]\d\b/g, time) : '–');
@@ -113,7 +116,7 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
   const asItIs = changed && complete(found.shifts) && c.canApprove && mode === 'assistant';
 
   if ((proposed || asItIs) && !changing) {
-    const card = proposed ?? found.shifts;
+    const card = proposed ? initial.shifts : found.shifts;
     const facts = (proposed ?? []).flatMap((p, i) => {
       const was = found.shifts[i];
       return [
@@ -188,9 +191,12 @@ function Form({ c, found, changed, dirty }: { c: Correction; found: TimesheetDay
           <Input
             label={t('correct.break')} keyboardType="number-pad" placeholder={t('correct.break_auto')}
             value={shift.breakMinutes === null ? '' : String(shift.breakMinutes)}
-            onChangeText={(text) => set(index, { breakMinutes: /\d/.test(text) ? Number(text.replace(/\D/g, '')) : null })}
+            onChangeText={(text) => {
+              const typed = /\d/.test(text);
+              set(index, { breakMinutes: typed ? Number(text.replace(/\D/g, '')) : null, breakTyped: typed });
+            }}
           />
-          <Button variant="ghost" label={t('correct.remove')} onPress={() => edit((all) => all.filter((_, i) => i !== index))} />
+          <Button variant="ghost" label={t('correct.remove')} onPress={() => edit((all) => underRule(found.shifts, all.filter((_, i) => i !== index)))} />
         </Panel>
       ))}
       <Button

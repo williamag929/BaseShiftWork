@@ -6,14 +6,16 @@ import { H2, Page, Quiet, Row, Rows, Title } from '@/components/kit';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { AccountRows } from '@/components/screens/profile/AccountEntry';
-import { useShiftEvents } from '@/hooks/queries';
+import { numberText } from '@/components/planning';
+import { useMyHours } from '@/hooks/useMyHours';
 import { useAccess } from '@/hooks/useAccess';
+import { useToast } from '@/hooks/useToast';
 import { usePtoBalance } from '@/hooks/useContent';
 import { useTranslation, type SupportedLocale } from '@/i18n';
-import { peopleService } from '@/services/people.service';
+import { myProfileService } from '@/services/my-profile.service';
 import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/styles/tokens';
-import { addDays, startOfWeek, workedHours } from '@/utils/hours';
+import { formatDay } from '@/utils/date.utils';
 import { useWaitingPunches } from '@/hooks/useWaitingPunches';
 
 export default function ProfileScreen() {
@@ -23,10 +25,10 @@ export default function ProfileScreen() {
   const { can, manages } = useAccess();
   const adds = can('people.create') || can('people.update');
   const builds = can('locations.create') || can('locations.update');
-  const { data: events } = useShiftEvents(companyId, personId);
+  const { week, savedAt, lastKnownKey } = useMyHours();
+  const toast = useToast();
   const { data: balance } = usePtoBalance();
   const [leaving, setLeaving] = useState(false);
-  const week = startOfWeek(new Date());
   const company = companies.find((c) => c.companyId === companyId)?.name;
   const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, string | undefined>;
   const link = (key: string) => (locale === 'es' && extra[`${key}Es`]) || extra[key];
@@ -34,7 +36,7 @@ export default function ProfileScreen() {
   const speak = (code: SupportedLocale) => {
     setLocale(code);
     // The server keeps it for notifications and other devices; without signal the phone still changes.
-    if (companyId && personId) peopleService.partialUpdatePerson(companyId, personId, { preferredLanguage: code }).catch(() => {});
+    if (companyId && personId) myProfileService.update(companyId, { preferredLanguage: code }).catch(() => toast.error(t('profile.language_not_saved')));
   };
   const unsent = useWaitingPunches(companyId, personId).some((x) => x.status === 'pending');
   const leave = () => Alert.alert(t('profile.sign_out'), unsent ? t('punch.sign_out_waiting') : undefined, [
@@ -49,7 +51,8 @@ export default function ProfileScreen() {
         <View style={{ flex: 1 }}><Title title={name || t('profile.no_name')} text={company} /></View>
       </View>
       <Rows>
-        <Row title={t('profile.hours_week')} value={events ? String(workedHours(events, week, addDays(week, 7), new Date())) : '–'} />
+        <Row title={t('profile.hours_week')} text={savedAt ? t(lastKnownKey, { when: formatDay(new Date(savedAt)) }) : null}
+          value={week ? numberText(week.worked) : '–'} onPress={() => router.navigate('/(tabs)/my-hours' as any)} />
         <Row title={t('hand.time_off_mine')} value={balance === undefined ? '–' : t('time_off.balance_hours', { value: Math.round(balance * 100) / 100 })} onPress={() => router.navigate('/(tabs)/time-off-request' as any)} />
       </Rows>
       {(adds || builds) && (

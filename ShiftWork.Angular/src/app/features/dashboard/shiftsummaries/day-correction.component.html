@@ -43,15 +43,15 @@
             </label>
             <label class="block text-[13px] font-medium text-ink-soft">
               <ng-container i18n="@@day_correction.start">Clock-in</ng-container>
-              <input [name]="'start' + $index" type="time" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.start">
+              <input [name]="'start' + $index" type="time" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.start" (ngModelChange)="timesChanged()">
             </label>
             <label class="block text-[13px] font-medium text-ink-soft">
               <ng-container i18n="@@day_correction.end">Clock-out</ng-container>
-              <input [name]="'end' + $index" type="time" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.end">
+              <input [name]="'end' + $index" type="time" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" [(ngModel)]="s.end" (ngModelChange)="timesChanged()">
             </label>
             <label class="block text-[13px] font-medium text-ink-soft">
               <ng-container i18n="@@day_correction.break">Break (min)</ng-container>
-              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" placeholder="Auto" [(ngModel)]="s.breakMinutes">
+              <input [name]="'break' + $index" type="number" min="0" step="1" class="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" placeholder="Auto" [(ngModel)]="s.breakMinutes" (ngModelChange)="typedBreak(s)">
             </label>
             <div class="flex items-end justify-between gap-2">
               <span class="pb-3 font-medium tabular-nums">{{ hours(s) === null ? '–' : (hours(s) | number:'1.2-2') + ' h' }}</span>
@@ -99,7 +99,8 @@
             }
           }
           @if (s.issue === 'auto-clock-out') { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.auto_out">Nobody clocked out. The system set this clock-out, so check the real time.</p> }
-          @if (s.breakAutoDeducted) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.auto_break">No break was recorded; the company's rule took it off. Enter 0 if there was none.</p> }
+          @if (s.breakByRule && s.breakMinutes === null) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.rule_on_save">The company's rule decides the break when you save. The hours shown are before it.</p> }
+          @else if (s.breakAutoDeducted) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.auto_break">No break was recorded; the company's rule took it off. Enter 0 if there was none.</p> }
           @if (endsNextDay(s)) { <p class="m-0 mt-2 text-[13px] text-ink-soft" i18n="@@day_correction.next_day">This shift runs past midnight.</p> }
         </fieldset>
       }

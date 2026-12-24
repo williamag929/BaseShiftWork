@@ -1440,7 +1440,7 @@
         <source>Break taken off automatically (minutes)</source>
       </trans-unit>
       <trans-unit id="settings.auto_deduct_break_hint" datatype="html">
-        <source>Used when nobody records a break. Changing it also changes past days, and approved ones will need approval again.</source>
+        <source>Used when nobody records a break. 0 = never.</source>
       </trans-unit>
       <trans-unit id="settings.notifications_heading" datatype="html">
         <source>Notification Settings</source>
@@ -2806,9 +2806,6 @@
       </trans-unit>
       <trans-unit id="shift_summaries.totals_title" datatype="html">
         <source>Hours by person</source>
-      </trans-unit>
-      <trans-unit id="shift_summaries.export_totals" datatype="html">
-        <source>Export totals</source>
       </trans-unit>
       <trans-unit id="shift_summaries.col_regular" datatype="html">
         <source>Regular</source>
@@ -5945,6 +5942,237 @@ Option C</source>
       </trans-unit>
       <trans-unit id="account.delete.kept.answers" datatype="html">
         <source>Your yes or no and multiple choice answers to clock-in questions, and the daily reports you took part in</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number" datatype="html">
+        <source>Employee number</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number_hint" datatype="html">
+        <source>The number payroll knows the person by. Optional.</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number_inactive" datatype="html">
+        <source>An inactive person has that employee number. Reactivate them, or use another number.</source>
+        <target state="translated">Una persona inactiva tiene ese número de empleado. Reactívala o usa otro número.</target>
+      </trans-unit>
+      <trans-unit id="people.employee_number_taken" datatype="html">
+        <source>Somebody else in the company has that employee number.</source>
+      </trans-unit>
+      <trans-unit id="people.employee_number_invalid" datatype="html">
+        <source>An employee number has up to 32 characters and cannot start with =, +, - or @.</source>
+      </trans-unit>
+      <trans-unit id="payroll.title" datatype="html">
+        <source>Export for payroll</source>
+      </trans-unit>
+      <trans-unit id="payroll.subtitle" datatype="html">
+        <source>Approved hours only, for your payroll system. No pay rates and no money.</source>
+      </trans-unit>
+      <trans-unit id="payroll.period" datatype="html">
+        <source>Period</source>
+      </trans-unit>
+      <trans-unit id="payroll.custom" datatype="html">
+        <source>Other dates</source>
+      </trans-unit>
+      <trans-unit id="payroll.first_day" datatype="html">
+        <source>First day</source>
+      </trans-unit>
+      <trans-unit id="payroll.last_day" datatype="html">
+        <source>Last day (included)</source>
+      </trans-unit>
+      <trans-unit id="payroll.shape" datatype="html">
+        <source>One line for each</source>
+      </trans-unit>
+      <trans-unit id="payroll.by_day" datatype="html">
+        <source>Person and day</source>
+      </trans-unit>
+      <trans-unit id="payroll.totals" datatype="html">
+        <source>Person (totals)</source>
+      </trans-unit>
+      <trans-unit id="payroll.loading" datatype="html">
+        <source>Adding up the hours…</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_range" datatype="html">
+        <source>Choose 93 days or fewer, with the first day before the last.</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_load" datatype="html">
+        <source>The hours couldn&apos;t be added up. Try again.</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_download" datatype="html">
+        <source>The file wasn&apos;t downloaded. Try again.</source>
+      </trans-unit>
+      <trans-unit id="payroll.people" datatype="html">
+        <source>People</source>
+      </trans-unit>
+      <trans-unit id="payroll.regular" datatype="html">
+        <source>Regular hours</source>
+      </trans-unit>
+      <trans-unit id="payroll.overtime" datatype="html">
+        <source>Overtime hours</source>
+      </trans-unit>
+      <trans-unit id="payroll.time_off" datatype="html">
+        <source>Paid time off hours</source>
+      </trans-unit>
+      <trans-unit id="payroll.nothing" datatype="html">
+        <source>No approved hours or paid time off in this period.</source>
+      </trans-unit>
+      <trans-unit id="payroll.left_out" datatype="html">
+        <source>Days left out: <x id="COUNT" equiv-text="{{ p.leftOut.length // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.fix" datatype="html">
+        <source>Fix</source>
+      </trans-unit>
+      <trans-unit id="payroll.review" datatype="html">
+        <source>Review</source>
+      </trans-unit>
+      <trans-unit id="payroll.not_over" datatype="html">
+        <source>This period has not ended: more hours may still come.</source>
+      </trans-unit>
+      <trans-unit id="payroll.overtime_may_change" datatype="html">
+        <source>Overtime may change: a day left out comes earlier in the same week as hours in this file.</source>
+      </trans-unit>
+      <trans-unit id="payroll.error_changed" datatype="html">
+        <source>The hours changed since you saw them. These are the new ones: check them and download again.</source>
+        <target state="translated">Las horas cambiaron desde que las viste. Estas son las nuevas: revísalas y descarga de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="payroll.reason_break_took_all" datatype="html">
+        <source>The automatic break took all of it</source>
+        <target state="translated">El descanso automático se llevó todo</target>
+      </trans-unit>
+      <trans-unit id="payroll.reason_no_hours" datatype="html">
+        <source>No hours</source>
+        <target state="translated">Sin horas</target>
+      </trans-unit>
+      <trans-unit id="payroll.auto_break" datatype="html">
+        <source>Automatic break taken off: <x id="SHIFTS" equiv-text="{{ p.autoBreakShifts // i18n(ph=&quot;shifts&quot;) }}"/> shifts, <x id="HOURS" equiv-text="{{ p.autoBreakHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h in all.</source>
+        <target state="translated">Descanso automático descontado: <x id="SHIFTS" equiv-text="{{ p.autoBreakShifts // i18n(ph=&quot;shifts&quot;) }}"/> turnos, <x id="HOURS" equiv-text="{{ p.autoBreakHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h en total.</target>
+      </trans-unit>
+      <trans-unit id="payroll.avoided" datatype="html">
+        <source>Days marked not to be paid: <x id="DAYS" equiv-text="{{ p.avoidedDays // i18n(ph=&quot;days&quot;) }}"/> (<x id="HOURS" equiv-text="{{ p.avoidedHours | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/> h). They are not in the file.</source>
+      </trans-unit>
+      <trans-unit id="payroll.no_number" datatype="html">
+        <source>Without employee number: <x id="COUNT" equiv-text="{{ p.withoutEmployeeNumber.length // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.no_cost_code" datatype="html">
+        <source>Hours without cost code: <x id="HOURS" equiv-text="{{ p.hoursWithoutCostCode | number:&apos;1.2-2&apos; // i18n(ph=&quot;hours&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.off_left_out" datatype="html">
+        <source>Time off not in the file:</source>
+      </trans-unit>
+      <trans-unit id="payroll.worked_on_time_off" datatype="html">
+        <source>Days with both work and paid time off, approved or not: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Check them.</source>
+        <target state="translated">Días con trabajo y tiempo libre pagado a la vez, aprobado o no: <x id="COUNT" equiv-text="{{ p.workedOnTimeOff // i18n(ph=&quot;count&quot;) }}"/>. Revísalos.</target>
+      </trans-unit>
+      <trans-unit id="payroll.approved_without_hours" datatype="html">
+        <source>Days approved before hours were kept, so a later change can&apos;t be seen: <x id="COUNT" equiv-text="{{ p.approvedWithoutHours // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.partial" datatype="html">
+        <source>This file does not hold the whole company: only the site chosen, or the sites you can see. A file for one site has no time off.</source>
+      </trans-unit>
+      <trans-unit id="payroll.time_off_hidden" datatype="html">
+        <source>Other people&apos;s time off is not in the file: you do not have permission to see it.</source>
+      </trans-unit>
+      <trans-unit id="payroll.sample" datatype="html">
+        <source>Sample people left out: <x id="COUNT" equiv-text="{{ p.samplePeopleLeftOut // i18n(ph=&quot;count&quot;) }}"/></source>
+      </trans-unit>
+      <trans-unit id="payroll.download" datatype="html">
+        <source>Download file</source>
+      </trans-unit>
+      <trans-unit id="payroll.reason_waiting" datatype="html">
+        <source>Waiting for approval</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_vacation" datatype="html">
+        <source>Vacation</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_sick" datatype="html">
+        <source>Sick</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_pto" datatype="html">
+        <source>Paid time off</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_unpaid" datatype="html">
+        <source>Unpaid</source>
+      </trans-unit>
+      <trans-unit id="payroll.type_personal" datatype="html">
+        <source>Personal</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_unpaid" datatype="html">
+        <source>not paid</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_hours_unknown" datatype="html">
+        <source>the data does not say how many hours fall in this period</source>
+      </trans-unit>
+      <trans-unit id="settings.break_heading" datatype="html">
+        <source>Automatic break</source>
+      </trans-unit>
+      <trans-unit id="settings.break_once" datatype="html">
+        <source>Only once a day</source>
+      </trans-unit>
+      <trans-unit id="settings.break_once_hint" datatype="html">
+        <source>All the day&apos;s shifts are added up, at every site, and the break comes off the longest one. A break recorded on any of them means none is taken off that day.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_min_hours" datatype="html">
+        <source>Only when there are more than (hours)</source>
+      </trans-unit>
+      <trans-unit id="settings.break_min_hours_hint" datatype="html">
+        <source>The break never leaves less than this: hours of the day with &quot;once a day&quot;, otherwise of the shift. 0 = no limit.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_from" datatype="html">
+        <source>First day of a change</source>
+      </trans-unit>
+      <trans-unit id="settings.break_applies_from" datatype="html">
+        <source>Applies to days from <x id="DATE" equiv-text="{{ breakFrom | date:&apos;mediumDate&apos; // i18n(ph=&quot;date&quot;) }}"/>. Days before that keep the rule they had.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_applies_all" datatype="html">
+        <source>Applies to all days.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_today" datatype="html">
+        <source>Until then:</source>
+      </trans-unit>
+      <trans-unit id="settings.break_too_early" datatype="html">
+        <source>Days already worked or approved keep their break rule. Choose <x id="date" equiv-text="formatDate(error.error.earliest, &apos;mediumDate&apos;, this.locale)"/> or later.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_example_day" datatype="html">
+        <source>A day of <x id="long" equiv-text="hours(long)"/> h counts <x id="longCounted" equiv-text="counted(long)"/> h; one of <x id="short" equiv-text="hours(short)"/> h counts <x id="shortCounted" equiv-text="counted(short)"/> h.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_example_shift" datatype="html">
+        <source>A shift of <x id="long" equiv-text="hours(long)"/> h counts <x id="longCounted" equiv-text="counted(long)"/> h; one of <x id="short" equiv-text="hours(short)"/> h counts <x id="shortCounted" equiv-text="counted(short)"/> h.</source>
+      </trans-unit>
+      <trans-unit id="settings.paid_types" datatype="html">
+        <source>Paid time off that goes in the payroll file</source>
+      </trans-unit>
+      <trans-unit id="settings.paid_types_hint" datatype="html">
+        <source>Unpaid time off never goes in. This changes the file from now on, also for past periods. Balances and approvals stay as they are.</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_not_paid_setting" datatype="html">
+        <source>not paid by your company&apos;s settings</source>
+      </trans-unit>
+      <trans-unit id="payroll.paid_types" datatype="html">
+        <source>Time off paid by your company&apos;s settings: <x id="TYPES" equiv-text="{{ typeNames(p.paidTimeOffTypes) // i18n(ph=&quot;types&quot;) }}"/>.</source>
+      </trans-unit>
+      <trans-unit id="payroll.no_paid_types" datatype="html">
+        <source>Your company&apos;s settings mark no time off as paid.</source>
+      </trans-unit>
+      <trans-unit id="payroll.change_paid_types" datatype="html">
+        <source>Change in settings</source>
+      </trans-unit>
+      <trans-unit id="day_correction.rule_on_save" datatype="html">
+        <source>The company&apos;s rule decides the break when you save. The hours shown are before it.</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_sick_no_request" datatype="html">
+        <source>reported sick, no approved request</source>
+      </trans-unit>
+      <trans-unit id="payroll.off_off_no_request" datatype="html">
+        <source>reported off, no approved request</source>
+      </trans-unit>
+      <trans-unit id="payroll.make_request" datatype="html">
+        <source>Make the request on the schedule</source>
+      </trans-unit>
+      <trans-unit id="payroll.approve_request" datatype="html">
+        <source>Approve requests</source>
+      </trans-unit>
+      <trans-unit id="settings.break_example_day_limit" datatype="html">
+        <source>A day of <x id="long" equiv-text="longHours"/> h counts <x id="longCounted" equiv-text="longCounted"/> h; one of <x id="middle" equiv-text="middle"/> counts <x id="middleCounted" equiv-text="middleCounted"/>; one of <x id="short" equiv-text="shortHours"/> h counts <x id="shortCounted" equiv-text="shortCounted"/> h.</source>
+      </trans-unit>
+      <trans-unit id="settings.break_example_shift_limit" datatype="html">
+        <source>A shift of <x id="long" equiv-text="longHours"/> h counts <x id="longCounted" equiv-text="longCounted"/> h; one of <x id="middle" equiv-text="middle"/> counts <x id="middleCounted" equiv-text="middleCounted"/>; one of <x id="short" equiv-text="shortHours"/> h counts <x id="shortCounted" equiv-text="shortCounted"/> h.</source>
       </trans-unit>
     </body>
   </file>

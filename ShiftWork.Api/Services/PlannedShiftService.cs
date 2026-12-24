@@ -26,7 +26,7 @@ namespace ShiftWork.Api.Services
     public class PlannedShiftService : IPlannedShiftService
     {
         // Long enough for a sick leave reported on its first day.
-        private const int LeaveLookbackDays = 60;
+        internal const int LeaveLookbackDays = 60;
 
         private readonly ShiftWorkContext _context;
         private readonly ICompanyTimeZoneService _companyZone;
@@ -118,7 +118,8 @@ namespace ShiftWork.Api.Services
             return Enumerable.Range(0, days + 1).Select(d => new TimeOffWindow(whole.Start.Date.AddDays(d) + start, whole.Start.Date.AddDays(d) + end));
         }
 
-        private static TimeOffWindow ReportedDays(DateTime reportedAt, string? details, TimeZoneInfo zone)
+        /// <summary>The local days a report of sickness or time off covers; the end is excluded.</summary>
+        internal static TimeOffWindow ReportedDays(DateTime reportedAt, string? details, TimeZoneInfo zone)
         {
             var (first, last) = (reportedAt, reportedAt);
             try

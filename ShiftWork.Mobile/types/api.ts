@@ -6,6 +6,7 @@ export interface PersonDto {
   name: string;
   email: string;
   phoneNumber?: string;
+  employeeNumber?: string | null;
   photoUrl?: string;
   pin?: string;
   preferredLanguage?: string | null;

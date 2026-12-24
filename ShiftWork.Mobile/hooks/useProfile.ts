@@ -8,14 +8,14 @@ import { useTranslation } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 import { peopleService, biometricAuthService } from '@/services';
 import { uploadPhoto } from '@/services/upload.service';
-import type { PersonDto } from '@/types/api';
+import { myProfileService, type MyProfile } from '@/services/my-profile.service';
 import { useToast } from '@/hooks/useToast';
 import { apiError } from '@/utils/apiError';
 import { logger } from '@/utils/logger';
 import { profileSchema, ProfileFormData } from '@/utils/schemas/profile';
 
 export interface UseProfileReturn {
-  person: PersonDto | null;
+  person: MyProfile | null;
   loading: boolean;
   refreshing: boolean;
   saving: boolean;
@@ -46,7 +46,7 @@ export function useProfile(): UseProfileReturn {
   const router = useRouter();
   const { t } = useTranslation();
 
-  const [person, setPerson] = useState<PersonDto | null>(null);
+  const [person, setPerson] = useState<MyProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -61,17 +61,17 @@ export function useProfile(): UseProfileReturn {
 
   const form = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { name: '', email: '', phoneNumber: '' },
+    defaultValues: { name: '', phoneNumber: '' },
   });
 
   const loadProfile = useCallback(async () => {
     if (!companyId || !personId) return;
     try {
       setLoading(true);
-      const data = await peopleService.getPersonById(companyId, personId);
+      const data = await myProfileService.get(companyId);
       setPerson(data);
       setPhotoUrl(data.photoUrl || '');
-      form.reset({ name: data.name || '', email: data.email || '', phoneNumber: data.phoneNumber || '' });
+      form.reset({ name: data.name || '', phoneNumber: data.phoneNumber || '' });
     } catch (error: any) {
       logger.error('[Profile] Error loading profile:', error);
       toast.error(apiError(t, error, 'profile.load_failed'));
@@ -118,7 +118,7 @@ export function useProfile(): UseProfileReturn {
       setUploadingPhoto(true);
       const uploadedUrl = await uploadPhoto(uri, 'shiftwork-photos');
       if (uploadedUrl.startsWith('file://') || uploadedUrl.includes('/var/mobile/')) throw new Error(t('profile.photo_failed'));
-      const updated = await peopleService.partialUpdatePerson(companyId, personId, { photoUrl: uploadedUrl });
+      const updated = await myProfileService.update(companyId, { photoUrl: uploadedUrl });
       setPerson(updated);
       setPhotoUrl(uploadedUrl);
       setPersonProfile({ photoUrl: uploadedUrl });
@@ -137,10 +137,11 @@ export function useProfile(): UseProfileReturn {
     if (!companyId || !personId) return;
     try {
       setSaving(true);
-      const updated = await peopleService.updatePerson(companyId, personId, { name: data.name.trim(), email: data.email.trim(), phoneNumber: data.phoneNumber?.trim() });
+      const phoneNumber = data.phoneNumber?.trim() ?? '';
+      const updated = await myProfileService.update(companyId, person?.canEditName ? { name: data.name.trim(), phoneNumber } : { phoneNumber });
       setPerson(updated);
       setEditMode(false);
-      setPersonProfile({ name: data.name.trim(), email: data.email.trim() });
+      setPersonProfile({ name: updated.name });
       toast.success(t('profile.saved'));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
@@ -153,7 +154,7 @@ export function useProfile(): UseProfileReturn {
   };
 
   const cancelEdit = () => {
-    if (person) form.reset({ name: person.name || '', email: person.email || '', phoneNumber: person.phoneNumber || '' });
+    if (person) form.reset({ name: person.name || '', phoneNumber: person.phoneNumber || '' });
     setEditMode(false);
   };
 

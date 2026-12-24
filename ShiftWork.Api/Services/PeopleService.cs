@@ -84,6 +84,8 @@ namespace ShiftWork.Api.Services
             return await _context.OneAtATimeAsync("people", person.CompanyId, async () =>
             {
                 if (!person.IsSandbox) await EnsureEmailAsync(person.CompanyId, person.Email, person.PersonId);
+                person.EmployeeNumber = CompanyRecords.EmployeeNumber(person.EmployeeNumber);
+                await EnsureEmployeeNumberAsync(person.CompanyId, person.EmployeeNumber, person.PersonId);
                 _context.Persons.Add(person);
                 await _context.SaveChangesAsync();
                 _logger.LogInformation("Person with ID {PersonId} created.", person.PersonId);
@@ -122,6 +124,17 @@ namespace ShiftWork.Api.Services
             if (!CompanyRecords.IsEmail(written)) throw new RecordRefusedException("person_email_invalid");
             if (await WithEmailAsync(companyId, written, self) is { } other)
                 throw new RecordRefusedException("person_email_taken", conflict: true, inactive: other.Status == "Inactive", matchId: other.PersonId);
+        }
+
+        private async Task EnsureEmployeeNumberAsync(string companyId, string? number, int self)
+        {
+            if (number == null) return;
+            var wanted = number.ToLower();
+            var other = await _context.Persons.AsNoTracking()
+                .Where(p => p.CompanyId == companyId && p.PersonId != self && p.EmployeeNumber != null && p.EmployeeNumber.ToLower() == wanted)
+                .FirstOrDefaultAsync();
+            if (other != null)
+                throw new RecordRefusedException("person_employee_number_taken", conflict: true, inactive: other.Status == "Inactive", matchId: other.PersonId);
         }
 
         public Task<Person> Update(Person person) => _context.OneAtATimeAsync("people", person.CompanyId, () => SaveChangesToAsync(person));
@@ -169,6 +182,15 @@ namespace ShiftWork.Api.Services
             existingPerson.StatusShiftWork = person.StatusShiftWork;
             existingPerson.PhotoUrl = person.PhotoUrl;
             existingPerson.ExternalCode = person.ExternalCode;
+            // Apps that don't know the field send nothing, and must not clear it.
+            if (person.EmployeeNumber != null)
+            {
+                var number = CompanyRecords.EmployeeNumber(person.EmployeeNumber);
+                var before = _context.Entry(existingPerson).OriginalValues[nameof(Person.EmployeeNumber)] as string;
+                if (!string.Equals(before, number, StringComparison.OrdinalIgnoreCase))
+                    await EnsureEmployeeNumberAsync(existingPerson.CompanyId, number, existingPerson.PersonId);
+                existingPerson.EmployeeNumber = number;
+            }
             existingPerson.PreferredLanguage = person.PreferredLanguage;
             existingPerson.PhotoExempt = person.PhotoExempt;
             existingPerson.RoleId = person.RoleId;

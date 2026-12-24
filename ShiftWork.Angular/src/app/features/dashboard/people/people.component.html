@@ -159,6 +159,11 @@
             <input type="text" id="phone" class="min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" formControlName="phoneNumber" placeholder="(123) 456-7890">
           </div>
           <div>
+            <label for="employeeNumber" class="mb-1 block text-[13px] font-medium text-ink-soft" i18n="@@people.employee_number">Employee number</label>
+            <input type="text" id="employeeNumber" class="min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink" formControlName="employeeNumber" maxlength="32" autocomplete="off" aria-describedby="employeeNumberHint">
+            <p id="employeeNumberHint" class="mt-1 text-[13px] text-ink-muted" i18n="@@people.employee_number_hint">The number payroll knows the person by. Optional.</p>
+          </div>
+          <div>
             <label for="pin" class="mb-1 block text-[13px] font-medium text-ink-soft" i18n="@@people.pin_code">PIN code</label>
             <input type="text" id="pin" class="min-h-12 w-full rounded-control border border-line-strong bg-paper px-3 font-[inherit] text-ink placeholder:text-ink-muted" formControlName="pin" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="4-digit PIN" i18n-placeholder="@@people.pin_placeholder">
           </div>

@@ -66,8 +66,22 @@ namespace ShiftWork.Api.Helpers
             CreateMap<ShiftEventDto, ShiftEvent>();
             CreateMap<ReplacementRequest, ReplacementRequestDto>();
             CreateMap<Schedule, ScheduleDetailDto>();
-            CreateMap<CompanySettings, CompanySettingsDto>();
+            CreateMap<CompanySettings, CompanySettingsDto>()
+                .ForMember(dest => dest.PaidTimeOffTypes, opt => opt.MapFrom(src => ShiftWork.Api.Services.PaidTimeOff.Of(src.PaidTimeOffTypes)))
+                // The break rule's versions fill these in.
+                .ForMember(dest => dest.AutoDeductBreakOnceADay, opt => opt.Ignore())
+                .ForMember(dest => dest.AutoDeductBreakMinHours, opt => opt.Ignore())
+                .ForMember(dest => dest.AutoDeductBreakFrom, opt => opt.Ignore())
+                .ForMember(dest => dest.BreakRule, opt => opt.Ignore());
             CreateMap<CompanySettingsDto, CompanySettings>()
+                // Which row, and whose, is what was loaded: never what the request says.
+                .ForMember(dest => dest.SettingsId, opt => opt.Ignore())
+                .ForMember(dest => dest.CompanyId, opt => opt.Ignore())
+                .ForMember(dest => dest.PaidTimeOffTypes, opt =>
+                {
+                    opt.PreCondition(src => src.PaidTimeOffTypes != null);
+                    opt.MapFrom(src => ShiftWork.Api.Services.PaidTimeOff.Store(src.PaidTimeOffTypes!));
+                })
                 .ForMember(dest => dest.AutoDeductBreakMinutes, opt =>
                 {
                     opt.PreCondition(src => src.AutoDeductBreakMinutes.HasValue);

@@ -26,7 +26,11 @@ namespace ShiftWork.Api.Models
         // Real-time shift status (e.g., OnShift, OffShift). Updated via ShiftEvents/PeopleService.
         public string? StatusShiftWork { get; set; }
         public string? PhotoUrl { get; set; }
+        /// <summary>Procore's worker id.</summary>
         public string? ExternalCode { get; set; }
+        /// <summary>The number payroll knows the person by. Text, so leading zeros stay.</summary>
+        [System.ComponentModel.DataAnnotations.MaxLength(32)]
+        public string? EmployeeNumber { get; set; }
         /// <summary>Tablet punches made before this were typed with another PIN.</summary>
         public DateTime? PinChangedAt { get; set; }
         public DateTime? LastUpdatedAt { get; set; } = DateTime.UtcNow; // Default to current time

@@ -61,20 +61,6 @@ class PeopleService {
   }
 
   /**
-   * Update person details
-   */
-  async updatePerson(
-    companyId: string,
-    personId: number,
-    data: UpdatePersonDto
-  ): Promise<PersonDto> {
-    return apiClient.put<PersonDto>(
-      `/api/companies/${companyId}/people/${personId}`,
-      data
-    );
-  }
-
-  /**
    * Update person PIN (for kiosk access)
    */
   async updatePin(

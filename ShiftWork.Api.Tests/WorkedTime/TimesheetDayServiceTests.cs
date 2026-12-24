@@ -54,6 +54,39 @@ public class TimesheetDayServiceTests : IDisposable
     public void ADevice_CannotSayWhenItsPhotoWasTaken() =>
         Assert.Equal("{}", PunchMarks.Remove("{\"photoAt\":\"2027-01-05T12:00:00Z\"}"));
 
+    [Theory]
+    // Five hours showed no break. Lengthened to eight with a typed 0, the rule must not take 30.
+    [InlineData(13, "16:00", 0, 480)]
+    // Eight hours showed 30. Shortened to five with a typed 30, the rule must not drop it.
+    [InlineData(16, "13:00", 30, 270)]
+    public async Task ABreakTypedInACorrection_IsKept_EvenWhenItIsWhatWasShown(int clockedOut, string newEnd, int typed, int worked)
+    {
+        _w.Db.BreakRuleVersions.Add(new BreakRuleVersion { CompanyId = CompanyId, EffectiveFrom = Day(1, 1), Minutes = 30, OnceADay = true, MinHours = 6 });
+        _w.Punch(5, "clockin", Utc(1, 5, 8), SiteA);
+        _w.Punch(5, "clockout", Utc(1, 5, clockedOut), SiteA);
+        var day = await Read();
+        Assert.Equal(typed, Assert.Single(day.Shifts).BreakMinutes);
+
+        var saved = (await Save(day, Same(day.Shifts[0]) with { End = newEnd, BreakTyped = true })).Day!;
+
+        Assert.Equal((worked, (int?)typed, false), (saved.Shifts[0].WorkedMinutes, saved.Shifts[0].BreakMinutes, saved.Shifts[0].BreakByRule));
+    }
+
+    [Theory]
+    [InlineData(13, "16:00", 450)]
+    [InlineData(16, "13:00", 300)]
+    public async Task AnOlderApp_WhichDoesNotSayWhatWasTyped_WorksAsBefore(int clockedOut, string newEnd, int worked)
+    {
+        _w.Db.BreakRuleVersions.Add(new BreakRuleVersion { CompanyId = CompanyId, EffectiveFrom = Day(1, 1), Minutes = 30, OnceADay = true, MinHours = 6 });
+        _w.Punch(5, "clockin", Utc(1, 5, 8), SiteA);
+        _w.Punch(5, "clockout", Utc(1, 5, clockedOut), SiteA);
+        var day = await Read();
+
+        var saved = (await Save(day, Same(day.Shifts[0]) with { End = newEnd })).Day!;
+
+        Assert.Equal(worked, saved.Shifts[0].WorkedMinutes);
+    }
+
     private async Task<TimesheetDayDto> Read(DateOnly? day = null)
     {
         await _w.Db.SaveChangesAsync();

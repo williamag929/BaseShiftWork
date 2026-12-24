@@ -70,11 +70,16 @@ namespace ShiftWork.Api.Services
                 .Where(e => e.CompanyId == companyId && ids.Contains(e.EventLogId))
                 .ToDictionaryAsync(e => e.EventLogId);
 
+            var settings = await _context.CompanySettings.AsNoTracking().Where(c => c.CompanyId == companyId)
+                .Select(c => (int?)c.AutoDeductBreakMinutes).FirstOrDefaultAsync();
+            var breakRule = (await BreakRules.ForAsync(_context, companyId, settings ?? new CompanySettings().AutoDeductBreakMinutes))(day);
+
             return new TimesheetDayDto(personId, name, day, ShiftSummaryApprovalService.Fingerprint(shifts), shifts.Select(s => new TimesheetShiftDto(
                 s.Shift.ClockInId, s.Shift.ClockOutId, s.LocationId,
                 Wall(s.Shift.InUtc, zone(s.Shift.LocationId)), Wall(s.Shift.OutUtc, zone(s.Shift.LocationId)),
                 BreakOf(s), s.Shift.BreakAutoDeducted, s.Shift.WorkedMinutes, ScheduleShiftSummaryService.IssueFor(new[] { s.Shift }),
-                NotesOf(s.Shift, punches), PhotosOf(s.Shift, punches, zone(s.Shift.LocationId)))).ToList(), corrections,
+                NotesOf(s.Shift, punches), PhotosOf(s.Shift, punches, zone(s.Shift.LocationId)),
+                s.Shift.BreakFromRule && breakRule.DependsOnHours)).ToList(), corrections,
                 await AnswersAsync(companyId, shifts, zone));
         }
 
@@ -396,6 +401,8 @@ namespace ShiftWork.Api.Services
         /// <summary>The break the shift will have must be the one that was on screen when it was saved.</summary>
         private static bool BreakChanges(Edited row, ShiftEvent? clockOut)
         {
+            // New times can make the rule give another break than the one typed.
+            if (row.Now.BreakTyped == true && row.Now.BreakMinutes != null) return true;
             var was = row.Was == null ? null : BreakOf(row.Was);
             if (row.Now.BreakMinutes == null) return Data(clockOut?.EventObject).ContainsKey(BreakKey);
             if (row.Now.BreakMinutes != was) return true;

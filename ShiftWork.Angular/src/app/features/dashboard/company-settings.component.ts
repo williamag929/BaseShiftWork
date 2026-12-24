@@ -1,5 +1,6 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, LOCALE_ID, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule, formatDate, formatNumber } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { Observable, Subject, of } from 'rxjs';
@@ -10,7 +11,7 @@ import { Company } from 'src/app/core/models/company.model';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CompanySettingsService } from 'src/app/core/services/company-settings.service';
 import { SettingsHelperService } from 'src/app/core/services/settings-helper.service';
-import { CompanySettings } from 'src/app/core/models/company-settings.model';
+import { BreakRule, CompanySettings } from 'src/app/core/models/company-settings.model';
 import { TIMEZONES } from 'src/app/core/data/timezones';
 import { Timezone } from 'src/app/core/models/timezone.model';
 import { KioskService } from '../kiosk/core/services/kiosk.service';
@@ -33,6 +34,16 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
   company$: Observable<Company | null>;
   companyId: string | null = null;
   private destroy$ = new Subject<void>();
+  private readonly locale = inject(LOCALE_ID);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private loadedRule = '';
+
+  readonly timeOffTypes = [
+    { value: 'Vacation', label: $localize`:@@payroll.type_vacation:Vacation` },
+    { value: 'Sick', label: $localize`:@@payroll.type_sick:Sick` },
+    { value: 'PTO', label: $localize`:@@payroll.type_pto:Paid time off` },
+    { value: 'Personal', label: $localize`:@@payroll.type_personal:Personal` },
+  ];
 
   // ── Kiosk question management ────────────────────────────────────────────────
   kioskQuestions: KioskQuestion[] = [];
@@ -63,6 +74,8 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // The payroll export links straight to the tab with the setting it talks about.
+    this.activeTab = this.route?.snapshot?.queryParamMap.get('tab') || this.activeTab;
     this.company$
       .pipe(
         takeUntil(this.destroy$),
@@ -107,6 +120,7 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
         if (settings) {
           // French, German and Portuguese were offered once, but everything was sent in English.
           this.settings = { ...settings, defaultLanguage: settings.defaultLanguage === 'es' ? 'es' : 'en' };
+          this.loadedRule = this.ruleKey();
         }
         this.loading = false;
       });
@@ -121,11 +135,18 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
     if (!this.companyId || !this.settings) return;
 
     this.saving = true;
-    this.settingsService.updateSettings(this.companyId, this.settings).subscribe({
+    this.settingsService.updateSettings(this.companyId, this.toSave()).subscribe({
       next: (saved) => {
         if (this.settings) {
           this.settings.kioskAdminPassword = undefined;
           this.settings.kioskAdminPasswordSet = saved.kioskAdminPasswordSet;
+          this.settings.breakRule = saved.breakRule ?? this.settings.breakRule;
+          this.settings.autoDeductBreakFrom = null;
+          // What is stored now, which another screen may have changed since this one was opened.
+          this.settings.autoDeductBreakMinutes = saved.autoDeductBreakMinutes ?? this.settings.autoDeductBreakMinutes;
+          this.settings.autoDeductBreakOnceADay = saved.autoDeductBreakOnceADay ?? this.settings.autoDeductBreakOnceADay;
+          this.settings.autoDeductBreakMinHours = saved.autoDeductBreakMinHours ?? this.settings.autoDeductBreakMinHours;
+          this.loadedRule = this.ruleKey();
         }
         this.settingsHelper.clearCache();
         this.snackBar.open($localize`:@@settings.saved:Settings saved`, $localize`:@@settings.close:Close`, { duration: 3000 });
@@ -135,11 +156,89 @@ export class CompanySettingsComponent implements OnInit, OnDestroy {
         console.error('Failed to save settings:', error);
         const message = error.error?.code === 'kiosk_admin_password_weak'
           ? $localize`:@@settings.kiosk_admin_weak:Use at least 6 characters for the kiosk password, and not a common one.`
-          : $localize`:@@settings.error_save:The settings weren't saved. Try again.`;
+          : error.error?.code === 'break_rule_too_early'
+            ? $localize`:@@settings.break_too_early:Days already worked or approved keep their break rule. Choose ${formatDate(error.error.earliest, 'mediumDate', this.locale)}:date: or later.`
+            : $localize`:@@settings.error_save:The settings weren't saved. Try again.`;
         this.snackBar.open(message, $localize`:@@settings.close:Close`, { duration: 5000 });
         this.saving = false;
       }
     });
+  }
+
+  // ── The automatic break and paid time off ────────────────────────────────────
+
+  /** Only the parts of the break changed here: an old copy sent back would undo a newer rule. */
+  private toSave(): CompanySettings {
+    const sent: Partial<CompanySettings> = { ...this.settings! };
+    const loaded: BreakRule = JSON.parse(this.loadedRule || '{}');
+    if (this.rule.minutes === loaded.minutes) delete sent.autoDeductBreakMinutes;
+    if (this.rule.onceADay === loaded.onceADay) delete sent.autoDeductBreakOnceADay;
+    if (this.rule.minHours === loaded.minHours) delete sent.autoDeductBreakMinHours;
+    return sent as CompanySettings;
+  }
+
+  private get rule(): BreakRule {
+    const s = this.settings!;
+    return { minutes: Number(s.autoDeductBreakMinutes) || 0, onceADay: !!s.autoDeductBreakOnceADay, minHours: Number(s.autoDeductBreakMinHours) || 0 };
+  }
+
+  private ruleKey(): string {
+    return JSON.stringify(this.rule);
+  }
+
+  get ruleChanged(): boolean {
+    return this.ruleKey() !== this.loadedRule;
+  }
+
+  /** The first day the rule on screen applies to; empty when it always has. */
+  get breakFrom(): string {
+    const s = this.settings!;
+    return s.autoDeductBreakFrom ?? (this.ruleChanged ? s.breakRule?.suggested : s.breakRule?.from) ?? '';
+  }
+
+  get breakExample(): string {
+    return this.example(this.rule);
+  }
+
+  /** While a change is still to come, what applies meanwhile. */
+  get breakToday(): string | null {
+    const today = this.settings?.breakRule?.today;
+    return today && !this.ruleChanged && JSON.stringify(today) !== this.ruleKey() ? this.example(today) : null;
+  }
+
+  private example(rule: BreakRule): string {
+    const { minutes, onceADay, minHours } = rule;
+    const long = minHours >= 8 ? Math.floor(minHours) + 1 : 8;
+    // A short one that the minimum leaves alone, when there is a minimum.
+    const short = minHours > 0 && minHours < 5 ? minHours : 5;
+    const hours = (value: number) => formatNumber(value, this.locale, '1.0-2');
+    // What the rule takes from a length, as the server counts it: never below the minimum.
+    const counted = (length: number) => {
+      const off = Math.max(0, minHours > 0 ? Math.min(minutes, length - Math.ceil(minHours * 60)) : Math.min(minutes, length));
+      return length - off;
+    };
+    const decimal = (value: number) => hours(value / 60);
+    const [longHours, longCounted, shortHours, shortCounted] = [decimal(long * 60), decimal(counted(long * 60)), decimal(short * 60), decimal(counted(short * 60))];
+    if (!(minHours > 0)) {
+      return onceADay
+        ? $localize`:@@settings.break_example_day:A day of ${longHours}:long: h counts ${longCounted}:longCounted: h; one of ${shortHours}:short: h counts ${shortCounted}:shortCounted: h.`
+        : $localize`:@@settings.break_example_shift:A shift of ${longHours}:long: h counts ${longCounted}:longCounted: h; one of ${shortHours}:short: h counts ${shortCounted}:shortCounted: h.`;
+    }
+    // Just over the minimum, where only part of the break comes off.
+    const over = Math.ceil(minHours * 60) + 20;
+    const clock = (total: number) => total % 60 ? `${Math.floor(total / 60)} h ${total % 60} min` : `${total / 60} h`;
+    const [middle, middleCounted] = [clock(over), clock(counted(over))];
+    return onceADay
+      ? $localize`:@@settings.break_example_day_limit:A day of ${longHours}:long: h counts ${longCounted}:longCounted: h; one of ${middle}:middle: counts ${middleCounted}:middleCounted:; one of ${shortHours}:short: h counts ${shortCounted}:shortCounted: h.`
+      : $localize`:@@settings.break_example_shift_limit:A shift of ${longHours}:long: h counts ${longCounted}:longCounted: h; one of ${middle}:middle: counts ${middleCounted}:middleCounted:; one of ${shortHours}:short: h counts ${shortCounted}:shortCounted: h.`;
+  }
+
+  isPaid(type: string): boolean {
+    return !!this.settings?.paidTimeOffTypes?.includes(type);
+  }
+
+  setPaid(type: string, paid: boolean): void {
+    this.settings!.paidTimeOffTypes = this.timeOffTypes.map(t => t.value).filter(v => v === type ? paid : this.isPaid(v));
   }
 
   setActiveTab(tab: string): void {

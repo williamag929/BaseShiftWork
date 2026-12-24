@@ -31,6 +31,7 @@ public sealed class KioskNewCompanyTests : IDisposable
         var settings = await _db.CompanySettings.SingleAsync(s => s.CompanyId == company.CompanyId);
         Assert.True(settings.KioskRequireDeviceKey);
         Assert.Equal("America/New_York", settings.DefaultTimeZone);
+        await StartsWithTheNewBreakRule(company.CompanyId);
     }
 
     [Fact]
@@ -43,6 +44,14 @@ public sealed class KioskNewCompanyTests : IDisposable
         var settings = await _db.CompanySettings.SingleAsync(s => s.CompanyId == company.CompanyId);
         Assert.True(settings.KioskRequireDeviceKey);
         Assert.Equal("UTC", settings.DefaultTimeZone);
+        await StartsWithTheNewBreakRule(company.CompanyId);
+    }
+
+    // Read from a second look at the database: the rule must have been saved, not only added.
+    private async Task StartsWithTheNewBreakRule(string companyId)
+    {
+        var rule = await _db.BreakRuleVersions.AsNoTracking().SingleAsync(v => v.CompanyId == companyId);
+        Assert.Equal((DateOnly.MinValue, 30, true, 6m), (rule.EffectiveFrom, rule.Minutes, rule.OnceADay, rule.MinHours));
     }
 
     [Fact]

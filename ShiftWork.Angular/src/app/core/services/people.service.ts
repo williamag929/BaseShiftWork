@@ -18,6 +18,12 @@ export class DuplicatePersonError extends Error {
 
 export class InvalidEmailError extends Error {}
 
+export class EmployeeNumberError extends Error {
+  constructor(readonly reason: 'taken' | 'invalid', readonly inactive = false) {
+    super(`person_employee_number_${reason}`);
+  }
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -135,6 +141,9 @@ export class PeopleService {
     if (known) return throwError(() => known);
     const taken = error.status === 409 ? DuplicatePersonError.fields[error.error?.code] : undefined;
     if (taken) return throwError(() => new DuplicatePersonError(taken, !!error.error?.inactive));
+    const code = error.error?.code;
+    if (code === 'person_employee_number_taken') return throwError(() => new EmployeeNumberError('taken', !!error.error?.inactive));
+    if (code === 'person_employee_number_invalid') return throwError(() => new EmployeeNumberError('invalid'));
     if (error.error?.code === 'person_email_invalid') return throwError(() => new InvalidEmailError());
 
     let errorMessage = 'Unknown error!';

@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 export const profileSchema = z.object({
   name: z.string().min(1, 'profile.name_required'),
-  email: z.string().email('profile.email_invalid'),
   phoneNumber: z.string().optional(),
 });
 

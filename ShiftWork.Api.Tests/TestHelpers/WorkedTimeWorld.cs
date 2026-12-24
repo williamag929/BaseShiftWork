@@ -20,7 +20,10 @@ public sealed class WorkedTimeWorld : IDisposable
         .Options;
 
     public ShiftWorkContext Db { get; }
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2027, 2, 1, 12, 0, 0, TimeSpan.Zero));
+    public FakeTimeProvider Clock { get; private set; } = new(new DateTimeOffset(2027, 2, 1, 12, 0, 0, TimeSpan.Zero));
+
+    /// <summary>A fake clock does not go back, so an earlier "now" is a new one.</summary>
+    public void NowIs(DateTime utc) => Clock = new FakeTimeProvider(new DateTimeOffset(utc, TimeSpan.Zero));
 
     public WorkedTimeWorld()
     {
@@ -46,6 +49,33 @@ public sealed class WorkedTimeWorld : IDisposable
 
     public ScheduleShiftSummaryService Summaries() =>
         new(Db, Service(), new CompanySettingsService(Db), new CompanyTimeZoneService(Db), Clock);
+
+    public PayrollExportService Payroll() =>
+        new(Db, Service(), new CompanySettingsService(Db), new CompanyTimeZoneService(Db), Clock);
+
+    public MyHoursService MyHours() =>
+        new(Db, Summaries(), new CompanySettingsService(Db), new CompanyTimeZoneService(Db), Clock);
+
+    /// <summary>A cost code, and the areas that carry it.</summary>
+    public void CostCode(int id, string code, string name, params int[] areas)
+    {
+        Db.CostCodes.Add(new CostCode { CostCodeId = id, CompanyId = CompanyId, Code = code, Name = name });
+        Db.SaveChanges();
+        foreach (var area in areas) Db.Areas.Single(a => a.AreaId == area).CostCodeId = id;
+    }
+
+    /// <summary>Approves a day as the approval screen does: with what the punches say now.</summary>
+    public async Task Approve(int personId, DateOnly day, int? by = null)
+    {
+        await Db.SaveChangesAsync();
+        var shifts = await Service().GetAsync(CompanyId, day, day, personId);
+        Db.ShiftSummaryApprovals.Add(new ShiftSummaryApproval
+        {
+            CompanyId = CompanyId, PersonId = personId, Day = day.ToDateTime(TimeOnly.MinValue), Status = "approved", ApprovedBy = by,
+            ApprovedMinutes = shifts.Sum(s => s.Shift.WorkedMinutes), ApprovedFingerprint = ShiftSummaryApprovalService.Fingerprint(shifts),
+        });
+        await Db.SaveChangesAsync();
+    }
 
     public static DateTime Utc(int month, int day, int hour, int minute = 0) =>
         TimeZoneInfo.ConvertTimeToUtc(new DateTime(2027, month, day, hour, minute, 0, DateTimeKind.Unspecified), Ny);

@@ -68,7 +68,10 @@ namespace ShiftWork.Api.Services
             _logger = logger;
         }
 
-        public decimal CalculateHours(DateTime start, DateTime end, bool partial, TimeSpan? partialStart, TimeSpan? partialEnd)
+        public decimal CalculateHours(DateTime start, DateTime end, bool partial, TimeSpan? partialStart, TimeSpan? partialEnd) =>
+            Hours(start, end, partial, partialStart, partialEnd);
+
+        internal static decimal Hours(DateTime start, DateTime end, bool partial, TimeSpan? partialStart, TimeSpan? partialEnd)
         {
             if (end.Date < start.Date) throw new ArgumentException("The last day is before the first day.");
             if (partial && partialStart.HasValue && partialEnd.HasValue)
@@ -128,7 +131,6 @@ namespace ShiftWork.Api.Services
                 .FirstOrDefaultAsync(t => t.CompanyId == companyId && t.TimeOffRequestId == requestId);
             if (request == null) return new TimeOffDecision(null, 404, "Time off request not found.");
             if (request.Status != "Pending") return new TimeOffDecision(null, 409, $"Request is already {request.Status}");
-            if (approve && await OverlapsApprovedAsync(request)) return new TimeOffDecision(null, 409, "This person already has approved time off on those days.");
 
             try
             {
@@ -137,6 +139,10 @@ namespace ShiftWork.Api.Services
                 var hours = CalculateHours(start, end, request.IsPartialDay, request.PartialStartTime, request.PartialEndTime);
 
                 await using var transaction = await _context.Database.BeginTransactionAsync();
+                // One approval of a person at a time, so two of the same days can't both find nothing approved.
+                if (approve && _context.Database.IsNpgsql())
+                    await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({$"time-off|{companyId}|{request.PersonId}"}, 0))");
+                if (approve && await OverlapsApprovedAsync(request)) return new TimeOffDecision(null, 409, "This person already has approved time off on those days.");
 
                 // First, because ApplyTimeOff saves by itself: if it fails nothing else has been touched.
                 if (approve && hours > 0 && UsesPto(request.Type))

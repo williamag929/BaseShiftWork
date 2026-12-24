@@ -6,7 +6,7 @@ import { provideMockStore } from '@ngrx/store/testing';
 import { ToastrService } from 'ngx-toastr';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { People } from 'src/app/core/models/people.model';
-import { DuplicatePersonError, PeopleService } from 'src/app/core/services/people.service';
+import { DuplicatePersonError, EmployeeNumberError, PeopleService } from 'src/app/core/services/people.service';
 import { InviteService } from 'src/app/core/services/invite.service';
 import { RoleService } from 'src/app/core/services/role.service';
 import { PlanLimitPromptService } from 'src/app/core/services/plan-limit-prompt.service';
@@ -234,5 +234,26 @@ describe('PeopleComponent (Loqzen design system)', () => {
       const create = await add('phone');
       expect(create).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('has a field for the number payroll knows the person by', async () => {
+    await setup([person()]);
+    expect(el().querySelector('input[formControlName="employeeNumber"]')).not.toBeNull();
+  });
+
+  it('says why an employee number was refused', async () => {
+    await setup([person()]);
+    const toastr = TestBed.inject(ToastrService) as jasmine.SpyObj<ToastrService>;
+    const component = fixture.componentInstance as any;
+
+    component.explain(new EmployeeNumberError('taken'));
+    component.explain(new EmployeeNumberError('invalid'));
+    component.explain(new EmployeeNumberError('taken', true));
+
+    expect(toastr.error.calls.allArgs().map(a => a[0])).toEqual([
+      'Somebody else in the company has that employee number.',
+      'An employee number has up to 32 characters and cannot start with =, +, - or @.',
+      'An inactive person has that employee number. Reactivate them, or use another number.',
+    ]);
   });
 });

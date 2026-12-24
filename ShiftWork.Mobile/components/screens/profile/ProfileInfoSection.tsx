@@ -10,7 +10,7 @@ import { useTranslation } from '@/i18n';
 import type { UseProfileReturn } from '@/hooks/useProfile';
 
 interface Props {
-  profile: Pick<UseProfileReturn, 'editMode' | 'setEditMode' | 'saving' | 'form' | 'saveProfile' | 'cancelEdit'>;
+  profile: Pick<UseProfileReturn, 'person' | 'editMode' | 'setEditMode' | 'saving' | 'form' | 'saveProfile' | 'cancelEdit'>;
 }
 
 export function ProfileInfoSection({ profile }: Props) {
@@ -33,28 +33,35 @@ export function ProfileInfoSection({ profile }: Props) {
         ) : null}
       />
       <View style={styles.card}>
+        {!!profile.person?.employeeNumber && (
+          <View style={styles.fieldGroup} accessible accessibilityLabel={`${t('profile.employee_number')}: ${profile.person.employeeNumber}`}>
+            <Text style={styles.label}>{t('profile.employee_number')}</Text>
+            <Text style={[styles.input, styles.inputDisabled]}>{profile.person.employeeNumber}</Text>
+          </View>
+        )}
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>{t('common.name')}</Text>
-          <Controller
-            control={control}
-            name="name"
-            render={({ field: { value, onChange } }) => (
-              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('auth.register.full_name')} editable={editMode} />
-            )}
-          />
+          {profile.person?.canEditName ? (
+            <Controller
+              control={control}
+              name="name"
+              render={({ field: { value, onChange } }) => (
+                <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('auth.register.full_name')} editable={editMode} maxLength={100} />
+              )}
+            />
+          ) : (
+            <>
+              <Text style={[styles.input, styles.inputDisabled]}>{profile.person?.name}</Text>
+              <Text style={styles.hint}>{t('profile.name_locked')}</Text>
+            </>
+          )}
           {errors.name && <Text style={styles.error}>{t(errors.name.message ?? '')}</Text>}
         </View>
 
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>{t('auth.register.email')}</Text>
-          <Controller
-            control={control}
-            name="email"
-            render={({ field: { value, onChange } }) => (
-              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('auth.register.email')} keyboardType="email-address" autoCapitalize="none" editable={editMode} />
-            )}
-          />
-          {errors.email && <Text style={styles.error}>{t(errors.email.message ?? '')}</Text>}
+          <Text style={[styles.input, styles.inputDisabled]}>{profile.person?.email}</Text>
+          <Text style={styles.hint}>{t('profile.email_account')}</Text>
         </View>
 
         <View style={styles.fieldGroup}>
@@ -63,7 +70,7 @@ export function ProfileInfoSection({ profile }: Props) {
             control={control}
             name="phoneNumber"
             render={({ field: { value, onChange } }) => (
-              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('profile.phone')} keyboardType="phone-pad" editable={editMode} />
+              <TextInput style={[styles.input, !editMode && styles.inputDisabled]} value={value} onChangeText={onChange} placeholder={t('profile.phone')} keyboardType="phone-pad" editable={editMode} maxLength={30} />
             )}
           />
         </View>
@@ -101,6 +108,7 @@ const styles = StyleSheet.create({
     fontSize: 15, color: colors.text,
   },
   inputDisabled: { color: colors.muted, backgroundColor: colors.background },
+  hint: { marginTop: 4, fontSize: 13, lineHeight: 18, color: colors.muted },
   error: { marginTop: 4, fontSize: 12, color: colors.danger },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   editBtnText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
