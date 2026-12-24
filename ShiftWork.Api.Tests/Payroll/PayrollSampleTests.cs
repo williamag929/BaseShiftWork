@@ -33,6 +33,8 @@ public class PayrollSampleTests : IDisposable
         _w.Db.Persons.Local.Single(p => p.PersonId == Ana).EmployeeNumber = "00042";
         _w.Db.Persons.Local.Single(p => p.PersonId == Luis).EmployeeNumber = "00107";
         _w.Db.Areas.Add(new Area { AreaId = Trim, Name = "Trim", CompanyId = CompanyId, LocationId = SiteA });
+        _w.Db.Locations.Local.Single(l => l.LocationId == SiteA).Name = "North Yard";
+        _w.Db.Locations.Local.Single(l => l.LocationId == SiteB).Name = "Harbor Street";
         _w.Db.SaveChanges();
         _w.CostCode(1, "07-500", "Roofing", AreaA);
         _w.CostCode(2, "06-200", "Finish carpentry", Trim);
@@ -66,13 +68,13 @@ public class PayrollSampleTests : IDisposable
 
         Assert.Equal(Lines(
             "Employee Number,Employee Name,Period Start,Period End,Date,Site,Cost Code,Cost Code Name,Regular Hours,Overtime Hours,Time Off Hours,Time Off Type,Approved By",
-            "00042,Ana Ejemplo,2027-01-04,2027-01-10,2027-01-04,1633 Broadway,07-500,Roofing,9.00,0.00,0.00,,Marta Jefa",
-            "00042,Ana Ejemplo,2027-01-04,2027-01-10,2027-01-05,1633 Broadway,07-500,Roofing,9.00,0.00,0.00,,Marta Jefa",
-            "00042,Ana Ejemplo,2027-01-04,2027-01-10,2027-01-06,1633 Broadway,07-500,Roofing,9.00,0.00,0.00,,Marta Jefa",
-            "00042,Ana Ejemplo,2027-01-04,2027-01-10,2027-01-07,1633 Broadway,07-500,Roofing,9.00,0.00,0.00,,Marta Jefa",
-            "00042,Ana Ejemplo,2027-01-04,2027-01-10,2027-01-08,1633 Broadway,06-200,Finish carpentry,4.00,5.00,0.00,,Marta Jefa",
-            ",Dana Prueba,2027-01-04,2027-01-10,2027-01-06,1633 Broadway,,,3.83,0.00,0.00,,Marta Jefa",
-            "00107,Luis Muestra,2027-01-04,2027-01-10,2027-01-04,145 Broome St,09-900,Painting,7.50,0.00,0.00,,Marta Jefa",
+            "00042,Ana Ejemplo,2027-01-04,2027-01-10,2027-01-04,North Yard,07-500,Roofing,9.00,0.00,0.00,,Marta Jefa",
+            "00042,Ana Ejemplo,2027-01-04,2027-01-10,2027-01-05,North Yard,07-500,Roofing,9.00,0.00,0.00,,Marta Jefa",
+            "00042,Ana Ejemplo,2027-01-04,2027-01-10,2027-01-06,North Yard,07-500,Roofing,9.00,0.00,0.00,,Marta Jefa",
+            "00042,Ana Ejemplo,2027-01-04,2027-01-10,2027-01-07,North Yard,07-500,Roofing,9.00,0.00,0.00,,Marta Jefa",
+            "00042,Ana Ejemplo,2027-01-04,2027-01-10,2027-01-08,North Yard,06-200,Finish carpentry,4.00,5.00,0.00,,Marta Jefa",
+            ",Dana Prueba,2027-01-04,2027-01-10,2027-01-06,North Yard,,,3.83,0.00,0.00,,Marta Jefa",
+            "00107,Luis Muestra,2027-01-04,2027-01-10,2027-01-04,Harbor Street,09-900,Painting,7.50,0.00,0.00,,Marta Jefa",
             "00107,Luis Muestra,2027-01-04,2027-01-10,2027-01-05,,,,0.00,0.00,8.00,Vacation,Marta Jefa"),
             await File(PayrollShape.Day));
     }
@@ -84,10 +86,10 @@ public class PayrollSampleTests : IDisposable
 
         Assert.Equal(Lines(
             "Employee Number,Employee Name,Period Start,Period End,Site,Cost Code,Cost Code Name,Regular Hours,Overtime Hours,Time Off Hours,Time Off Type,Approved By",
-            "00042,Ana Ejemplo,2027-01-04,2027-01-10,1633 Broadway,06-200,Finish carpentry,4.00,5.00,0.00,,Marta Jefa",
-            "00042,Ana Ejemplo,2027-01-04,2027-01-10,1633 Broadway,07-500,Roofing,36.00,0.00,0.00,,Marta Jefa",
-            ",Dana Prueba,2027-01-04,2027-01-10,1633 Broadway,,,3.83,0.00,0.00,,Marta Jefa",
-            "00107,Luis Muestra,2027-01-04,2027-01-10,145 Broome St,09-900,Painting,7.50,0.00,0.00,,Marta Jefa",
+            "00042,Ana Ejemplo,2027-01-04,2027-01-10,North Yard,06-200,Finish carpentry,4.00,5.00,0.00,,Marta Jefa",
+            "00042,Ana Ejemplo,2027-01-04,2027-01-10,North Yard,07-500,Roofing,36.00,0.00,0.00,,Marta Jefa",
+            ",Dana Prueba,2027-01-04,2027-01-10,North Yard,,,3.83,0.00,0.00,,Marta Jefa",
+            "00107,Luis Muestra,2027-01-04,2027-01-10,Harbor Street,09-900,Painting,7.50,0.00,0.00,,Marta Jefa",
             "00107,Luis Muestra,2027-01-04,2027-01-10,,,,0.00,0.00,8.00,Vacation,Marta Jefa"),
             await File(PayrollShape.Totals));
     }

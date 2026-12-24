@@ -1,3 +1,9 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using ShiftWork.Api.Controllers;
 using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
@@ -333,6 +339,93 @@ public class PayrollExportServiceTests : IDisposable
         Assert.Equal((6, "Bo"), (Assert.Single(file.WithoutEmployeeNumber).PersonId, file.WithoutEmployeeNumber[0].PersonName));
         Assert.Equal(1, file.WorkedOnTimeOff);
         Assert.Equal(2, file.People);
+    }
+
+    [Fact]
+    public async Task AnApprovedDayThatComesToNothing_IsListedWithWhy()
+    {
+        _w.Db.CompanySettings.Single().AutoDeductBreakMinutes = 30;
+        _w.Worked(Ana, Utc(1, 4, 8), Utc(1, 4, 8, 25), SiteA);
+        _w.Punch(Ana, "clockin", Utc(1, 5, 8), SiteA);
+        _w.Punch(Ana, "breakstart", Utc(1, 5, 8), SiteA);
+        _w.Punch(Ana, "breakend", Utc(1, 5, 9), SiteA);
+        _w.Punch(Ana, "clockout", Utc(1, 5, 9), SiteA);
+        await _w.Approve(Ana, Day(1, 4), Boss);
+        await _w.Approve(Ana, Day(1, 5), Boss);
+
+        var file = await Build();
+
+        Assert.Empty(file.Rows);
+        Assert.Equal(new[] { (Day(1, 4), "break-took-all"), (Day(1, 5), "no-hours") }, file.LeftOut.Select(d => (d.Day, d.Reason)));
+    }
+
+    [Fact]
+    public async Task ShiftsThatLostTheAutomaticBreakAreCounted_WithTheTimeTaken()
+    {
+        _w.Db.CompanySettings.Single().AutoDeductBreakMinutes = 30;
+        Worked(4, 8, 4);
+        Worked(4, 13, 4);
+        _w.Worked(Ana, Utc(1, 5, 8), Utc(1, 5, 8, 20), SiteA);
+        await _w.Approve(Ana, Day(1, 4));
+        await _w.Approve(Ana, Day(1, 5));
+        Worked(6); // waiting: not in the file, so not counted
+
+        var file = await Build();
+
+        Assert.Equal((3, 1.33m), (file.AutoBreakShifts, file.AutoBreakHours));
+    }
+
+    [Fact]
+    public async Task TheFingerprintStaysWhileNothingChanges_AndMovesWithTheFile()
+    {
+        Worked(4);
+        await _w.Approve(Ana, Day(1, 4));
+
+        var first = await Build();
+        var again = await Build();
+        _w.Db.Persons.Single(p => p.PersonId == Ana).EmployeeNumber = "00999";
+        var renumbered = await Build();
+        Worked(5); // only a warning changes
+        var warned = await Build();
+
+        Assert.NotEqual("", first.Fingerprint);
+        Assert.Equal(first.Fingerprint, again.Fingerprint);
+        Assert.NotEqual(first.Fingerprint, renumbered.Fingerprint);
+        Assert.NotEqual(renumbered.Fingerprint, warned.Fingerprint);
+    }
+
+    [Fact]
+    public async Task WorkStillWaitingOnAPaidDayOffIsFlaggedToo()
+    {
+        Worked(5);
+        Off(1, "PTO", 5, 5);
+
+        Assert.Equal(1, (await Build()).WorkedOnTimeOff);
+    }
+
+    [Fact]
+    public async Task ADownloadThatIsNotWhatWasPreviewedIsRefused()
+    {
+        Worked(4);
+        await _w.Approve(Ana, Day(1, 4));
+        var authorization = new Mock<IAuthorizationService>();
+        authorization.Setup(a => a.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object?>(), It.IsAny<string>()))
+            .ReturnsAsync(AuthorizationResult.Success());
+        var controller = new PayrollExportController(_w.Payroll(), new ActingPersonService(_w.Db), authorization.Object, _w.Db)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+        Task<IActionResult> Download(string? fingerprint) =>
+            controller.Download(CompanyId, Day(1, 4), Day(1, 17), "day", null, fingerprint);
+
+        var seen = (PayrollExportDto)((OkObjectResult)await controller.Preview(CompanyId, Day(1, 4), Day(1, 17), "day", null)).Value!;
+        var same = await Download(seen.Fingerprint);
+        Worked(5);
+        await _w.Approve(Ana, Day(1, 5));
+        var changed = await Download(seen.Fingerprint);
+
+        Assert.IsType<FileContentResult>(same);
+        Assert.IsType<ConflictObjectResult>(changed);
     }
 
     [Theory]

@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ShiftWork.Api.Controllers;
+using ShiftWork.Api.DTOs;
 using Xunit;
 
 namespace ShiftWork.Api.Tests.Authorization;
@@ -106,6 +107,8 @@ public class EndpointExposureTests
     [InlineData(typeof(AuthController), "GetCurrentUser")]
     [InlineData(typeof(PeopleController), "CompleteInvite")]
     [InlineData(typeof(MyHoursController), "Get")]
+    [InlineData(typeof(MyProfileController), "Get")]
+    [InlineData(typeof(MyProfileController), "Patch")]
     public void FormerlyOpenEndpoints_RequireASession(Type controller, string action)
     {
         var method = controller.GetMethods().Single(m => m.Name == action);
@@ -118,6 +121,14 @@ public class EndpointExposureTests
     {
         var action = typeof(MyHoursController).GetMethod("Get")!;
         Assert.Equal(new[] { "companyId" }, action.GetParameters().Select(p => p.Name).ToArray());
+    }
+
+    [Fact]
+    public void OnesOwnRecord_NeverTakesAPersonOrAnEmailFromTheCaller()
+    {
+        var patch = typeof(MyProfileController).GetMethod("Patch")!;
+        Assert.Equal(new[] { "companyId", "changes" }, patch.GetParameters().Select(p => p.Name).ToArray());
+        Assert.Equal(new[] { "Name", "PhoneNumber", "PreferredLanguage" }, typeof(MyProfileChangesDto).GetProperties().Select(p => p.Name).ToArray());
     }
 
     [Fact]
