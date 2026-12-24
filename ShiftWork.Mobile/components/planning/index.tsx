@@ -25,7 +25,7 @@ export const Choices = ({ children }: { children: React.ReactNode }) => <View st
 /** A wall time of the site, on the clock the language reads: 3:00 PM, or 15:00 in Spanish. */
 export const clockText = (hm: string) =>
   new Date(2000, 0, 1, Number(hm.slice(0, 2)), Number(hm.slice(3, 5))).toLocaleTimeString(getDateLocale(), { hour: 'numeric', minute: '2-digit' });
-const numberText = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString(getDateLocale()));
+export const numberText = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString(getDateLocale()));
 export const hoursText = (start: string, end: string) => `${clockText(start)} – ${clockText(end)}`;
 
 export function TimeButton({ label, value, onChange }: { label: string; value: string; onChange: (hm: string) => void }) {
@@ -55,6 +55,11 @@ export function conflictText(t: (key: string, vars?: any) => string, c: Conflict
   });
 }
 
+/** An answer to an offer, and for a yes that waits, what it waits for. */
+export function answerText(t: (key: string, vars?: any) => string, a: { answer: string; why?: Conflict[] }): string {
+  return [t(`offers.answer_${a.answer}`), ...(a.why ?? []).map((c) => conflictText(t, c))].join(' · ');
+}
+
 export function Conflicts({ conflicts }: { conflicts: Conflict[] }) {
   const { t } = useTranslation();
   return <>{conflicts.map((c) => <Fact key={c.code} bad>{conflictText(t, c)}</Fact>)}</>;
@@ -69,7 +74,7 @@ export function candidateText(t: (key: string, vars?: any) => string, c: Candida
 
 /** Why the server did not take a shift, in the words of the app. */
 export function refusalText(t: (key: string) => string, error: any): string {
-  const known: Record<string, string> = { seat_must_be_filled: 'plan.seat_must', shift_worked: 'plan.shift_worked', shift_ended: 'plan.shift_ended', empty_shift: 'plan.same_times', shift_has_parts: 'plan.shift_has_parts', not_in_company: 'plan.not_in_company' };
+  const known: Record<string, string> = { seat_must_be_filled: 'plan.seat_must', shift_worked: 'plan.shift_worked', shift_ended: 'plan.shift_ended', empty_shift: 'plan.same_times', shift_has_parts: 'plan.shift_has_parts', not_in_company: 'plan.not_in_company', shift_changed: 'propose.changed', changed: 'offers.answer_changed' };
   return known[error?.code] ? t(known[error.code]) : apiError(t, error, 'plan.not_saved');
 }
 

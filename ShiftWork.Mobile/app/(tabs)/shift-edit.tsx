@@ -219,8 +219,12 @@ function Form({ original, initial, history, givenHours, offering: asked }: { ori
   if (several) {
     const send = () => once(async () => {
       try {
-        const { offered } = await shiftOfferService.offer(companyId, original.scheduleId!, picked);
+        const { offered, cannotAnswer = [] } = await shiftOfferService.offer(companyId, original.scheduleId!, picked);
         toast.success(t('offers.sent', { count: offered }));
+        for (const reason of ['no_permission', 'no_app'] as const) {
+          const names = cannotAnswer.filter((c) => c.reason === reason).map((c) => c.name);
+          if (names.length) toast.error(t(`offers.${reason}`, { names: names.join(', ') }), 8000);
+        }
         setOffering(false);
         setPicked([]);
         await changed();
@@ -236,7 +240,7 @@ function Form({ original, initial, history, givenHours, offering: asked }: { ori
           <Rows>
             {candidates.data.map((c) => (
               <Row
-                key={c.personId} title={c.name} done={picked.includes(c.personId)} text={candidateText(t, c)}
+                key={c.personId} title={c.name} checked={picked.includes(c.personId)} text={candidateText(t, c)}
                 onPress={() => setPicked((ids) => (ids.includes(c.personId) ? ids.filter((x) => x !== c.personId) : [...ids, c.personId]))}
               />
             ))}

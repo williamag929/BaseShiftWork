@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Draft, H2, Row, Rows } from '@/components/kit';
-import { Conflicts, refusalText } from '@/components/planning';
+import { answerText, Conflicts, refusalText } from '@/components/planning';
 import { Button } from '@/components/ui';
 import { useAccess } from '@/hooks/useAccess';
 import { useOnce, useShiftsChanged } from '@/hooks/usePlanning';
@@ -41,8 +41,10 @@ export function ShiftAnswers({ shift }: { shift: PlanShift }) {
       await shiftOfferService.confirm(companyId, data.requestId!, reviewing!.personId);
       toast.success(t('offers.given', { name: reviewing!.name }));
       setReviewing(null);
-    } catch (error) {
+    } catch (error: any) {
       toast.error(refusalText(t, error));
+      // What was reviewed is not the shift any more.
+      if (error?.code === 'changed') setReviewing(null);
     }
     await changed();
   });
@@ -51,7 +53,7 @@ export function ShiftAnswers({ shift }: { shift: PlanShift }) {
     <>
       <H2>{t('offers.asked_title')}</H2>
       <Rows>
-        {data.offers.map((o) => <Row key={o.personId} title={o.name} text={t(`offers.answer_${o.answer}`)} done={o.answer === 'accepted'} />)}
+        {data.offers.map((o) => <Row key={o.personId} title={o.name} text={answerText(t, o)} done={o.answer === 'accepted'} />)}
       </Rows>
       {!reviewing && can('replacement-requests.update') && data.offers.filter((o) => o.answer === 'asked').map((o) => (
         <Button key={o.personId} variant="secondary" label={t('offers.review', { name: o.name })} onPress={() => setReviewing(o)} />

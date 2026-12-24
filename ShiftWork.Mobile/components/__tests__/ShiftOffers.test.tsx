@@ -123,6 +123,19 @@ describe('an offer on the phone of who was asked', () => {
     expect(screen.queryByText(words)).toBeNull();
   });
 
+  it('says the manager has to offer it again when the change took the offer away', async () => {
+    api.post.mockImplementation(async () => { offers = []; throw { statusCode: 409, code: 'changed' }; });
+    await show(<ShiftOffers />);
+    await press('Aceptar turno');
+    expect(screen.getByText('El turno cambió. Tu gerente tiene que ofrecértelo otra vez.')).toBeTruthy();
+  });
+
+  it('writes the hours of the week as the language writes a number', async () => {
+    offers = [offer({ weekHours: 45.5 })];
+    await show(<ShiftOffers />);
+    expect(screen.getByText('45,5 horas esa semana con este turno')).toBeTruthy();
+  });
+
   it('shows the new hours when the shift changed, and accepts only those', async () => {
     api.post.mockImplementationOnce(async () => { offers = [offer({ start: `${day}T05:00:00Z`, version: 'v2' })]; throw { statusCode: 409, code: 'changed' }; });
     await show(<ShiftOffers />);
@@ -206,5 +219,59 @@ describe('offering a shift to several', () => {
     expect(screen.getByText(/44/)).toBeTruthy();
     await press('Darle el turno');
     expect(api.post).toHaveBeenCalledWith('/api/companies/1/replacement-requests/90/accept', { personId: 11, acceptWarnings: true });
+  });
+
+  it('picks with boxes that say whether they are ticked', async () => {
+    mockParams = { id: '2' };
+    await show(<ShiftEditScreen />);
+    await press('Ofrecer a varios');
+    const box = () => screen.getByRole('checkbox', { name: /Ben Ode/ });
+    expect(box().props.accessibilityState).toEqual({ checked: false });
+    await press('Ben Ode');
+    expect(box().props.accessibilityState).toEqual({ checked: true });
+    expect(screen.UNSAFE_queryAllByProps({ name: 'chevron-forward' })).toEqual([]);
+  });
+
+  it('says who was asked but cannot answer, and why', async () => {
+    mockParams = { id: '2' };
+    const post = api.post.getMockImplementation()!;
+    api.post.mockImplementation(async (url: string, body: any) => (url.endsWith('/notify')
+      ? { succeeded: 0, failed: 2, offered: 2, cannotAnswer: [{ personId: 11, name: 'Ben Ode', reason: 'no_permission' }, { personId: 12, name: 'Cal Diaz', reason: 'no_app' }] }
+      : post(url, body)));
+    await show(<ShiftEditScreen />);
+    await press('Ofrecer a varios');
+    await press('Ben Ode');
+    await press('Cal Diaz');
+    await press('Enviar a 2');
+    expect(toasts()).toContain('Su rol no permite responder desde el teléfono: Ben Ode.');
+    expect(toasts()).toContain('No les llegó el aviso al teléfono: Cal Diaz.');
+  });
+
+  it('says why a yes needs the manager, in the list of answers', async () => {
+    mockParams = { id: '2' };
+    answers = { requestId: 90, status: 'Open', offers: [
+      { personId: 11, name: 'Ben Ode', answer: 'asked', why: [{ code: 'weekly_max', blocking: false, hours: 45.5, limit: 40 }] },
+      { personId: 12, name: 'Cal Diaz', answer: 'cannot', why: [] },
+    ] };
+    await show(<ShiftEditScreen />);
+    expect(screen.getByText(/^Dijo que sí: falta tu confirmación · .*45,5/)).toBeTruthy();
+    expect(screen.getByText('Su rol no permite responder')).toBeTruthy();
+  });
+
+  it('says the shift changed when the yes can no longer be confirmed, and reads the answers again', async () => {
+    mockParams = { id: '2' };
+    answers = { requestId: 90, status: 'Open', offers: [{ personId: 11, name: 'Ben Ode', answer: 'asked', why: [] }] };
+    const post = api.post.getMockImplementation()!;
+    api.post.mockImplementation(async (url: string, body: any) => {
+      if (!url.endsWith('/accept')) return post(url, body);
+      answers = { requestId: 90, status: 'Open', offers: [{ personId: 11, name: 'Ben Ode', answer: 'changed', why: [] }] };
+      throw { statusCode: 409, code: 'changed' };
+    });
+    await show(<ShiftEditScreen />);
+    await press('Revisar el sí de Ben Ode');
+    await press('Darle el turno');
+    expect(toasts()).toContain('El turno cambió: ofrécelo otra vez');
+    expect(screen.queryByText('Revisar el sí de Ben Ode')).toBeNull();
+    expect(screen.queryByText('Darle el turno')).toBeNull();
   });
 });

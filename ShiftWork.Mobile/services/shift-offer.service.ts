@@ -1,4 +1,5 @@
 import { apiClient } from './api-client';
+import type { Conflict } from './planning.service';
 
 /** An offer this person can still answer. Times are the wall clock of the site. */
 export interface ShiftOffer {
@@ -12,7 +13,15 @@ export interface ShiftOffer {
   version: string;
 }
 
-export interface ShiftOfferAnswer { personId: number; name: string; answer: 'waiting' | 'accepted' | 'declined' | 'asked' | 'changed' | 'closed' }
+export interface ShiftOfferAnswer {
+  personId: number;
+  name: string;
+  /** "cannot": their role does not let them answer from the phone. */
+  answer: 'waiting' | 'accepted' | 'declined' | 'asked' | 'changed' | 'closed' | 'cannot';
+  /** The rules a yes runs into, which is why it waits for a manager. */
+  why?: Conflict[];
+}
+export interface CannotAnswer { personId: number; name: string; reason: 'no_permission' | 'no_app' }
 export interface ShiftOffers { requestId: number | null; status: string | null; offers: ShiftOfferAnswer[] }
 
 const base = (companyId: string) => `/api/companies/${companyId}`;
@@ -37,7 +46,7 @@ export const shiftOfferService = {
 
   async offer(companyId: string, shiftId: number, personIds: number[]) {
     const { requestId } = await apiClient.post<{ requestId: number }>(`${base(companyId)}/replacement-requests`, { shiftId });
-    return apiClient.post<{ offered: number }>(`${base(companyId)}/replacement-requests/${requestId}/notify`, { personIds, channel: 'push' });
+    return apiClient.post<{ offered: number; cannotAnswer?: CannotAnswer[] }>(`${base(companyId)}/replacement-requests/${requestId}/notify`, { personIds, channel: 'push' });
   },
 
   /** A manager gives the shift to somebody who said yes, warnings included. */

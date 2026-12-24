@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { Draft, Fact, Panel } from '@/components/kit';
+import { numberText } from '@/components/planning';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { useShiftOffers } from '@/hooks/useContent';
@@ -23,7 +24,7 @@ export function ShiftOffers() {
   const client = useQueryClient();
   const { companyId } = useAuthStore();
   const { data = [] } = useShiftOffers();
-  const [why, setWhy] = useState<string | null>(null);
+  const [why, setWhy] = useState<{ code: string; offerId: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
 
@@ -40,7 +41,7 @@ export function ShiftOffers() {
         client.invalidateQueries();
       }
     } catch (error: any) {
-      if (OVER.includes(error?.code)) setWhy(error.code);
+      if (OVER.includes(error?.code)) setWhy({ code: error.code, offerId: offer.offerId });
       else toast.error(error?.statusCode === 0 ? t('offers.signal') : apiError(t, error, 'decide.failed'));
     } finally {
       await client.invalidateQueries({ queryKey: ['shift-offers'] });
@@ -57,7 +58,8 @@ export function ShiftOffers() {
     <>
       {!!why && (
         <Panel>
-          <Fact bad>{t(`offers.${why}`)}</Fact>
+          {/* A shift that was edited is no longer on offer; one that only started is, with new hours. */}
+          <Fact bad>{t(`offers.${why.code === 'changed' && !data.some((o) => o.offerId === why.offerId) ? 'changed_gone' : why.code}`)}</Fact>
           <Button variant="ghost" label={t('offers.ok')} onPress={() => setWhy(null)} />
         </Panel>
       )}
@@ -66,7 +68,7 @@ export function ShiftOffers() {
           <Text style={s.title}>{t('offers.title')}</Text>
           <Text style={s.when}>{`${day(offer.start)}, ${t('offers.hours', { from: time(offer.start), to: time(offer.end) })}`}</Text>
           {!!offer.locationName && <Fact>{offer.locationName}</Fact>}
-          <Fact>{t('offers.week_hours', { hours: offer.weekHours })}</Fact>
+          <Fact>{t('offers.week_hours', { hours: numberText(offer.weekHours) })}</Fact>
           {offer.end.slice(0, 10) !== offer.start.slice(0, 10) && <Fact note>{t('offers.next_day', { day: day(offer.end) })}</Fact>}
           {offer.isRest && <Fact note>{t('offers.rest')}</Fact>}
           {offer.needsManager

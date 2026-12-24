@@ -200,7 +200,7 @@ describe('copying last week', () => {
     mockParams = { week: at(0) };
     await show(<PlanWeekScreen />);
 
-    expect(screen.getByText(/Ese día tiene permiso/)).toBeTruthy();
+    expect(screen.getByText(/Ese día tiene tiempo libre/)).toBeTruthy();
     await press('Crear 1 borrador');
     const created = api.post.mock.calls.filter((c) => c[0] === '/api/companies/1/schedules');
     expect(created.map((c) => [c[1].personId, c[1].startDate])).toEqual([[10, `${at(1)}T07:00:00Z`]]);
@@ -465,7 +465,7 @@ describe('the assistant on Today', () => {
     await show(<TodayScreen />);
 
     expect(screen.getByText(/^Cubrir a Ben Ode/)).toBeTruthy();
-    expect(screen.getByText('Ese día tiene permiso o está de baja')).toBeTruthy();
+    expect(screen.getByText('Ese día tiene tiempo libre o está de baja')).toBeTruthy();
     expect(screen.getByText('Propongo a Cal Diaz: ya trabajó aquí · 8 h esa semana')).toBeTruthy();
     expect(screen.getByText('A quién se avisa: Ben Ode, Cal Diaz')).toBeTruthy();
     expect(api.put).not.toHaveBeenCalled();
@@ -490,6 +490,19 @@ describe('the assistant on Today', () => {
     expect(screen.getByText('Dar el turno a Cal Diaz y avisar')).toBeTruthy();
     await press('Ver respuestas');
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/shift-edit', params: { id: 2 } });
+  });
+
+  it('says on the card why a yes needs the manager', async () => {
+    found = [shift(2, 11, at(1))];
+    conflicts = away;
+    const get = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (url: string) => {
+      if (url.includes('claims')) return { permissions: [...MANAGER, 'replacement-requests.read'] };
+      if (url.includes('replacement-requests/shift/2')) return { requestId: 9, status: 'Open', offers: [{ personId: 12, name: 'Cal Diaz', answer: 'asked', why: [{ code: 'weekly_max', blocking: false, hours: 45.5, limit: 40 }] }] };
+      return get(url);
+    });
+    await show(<TodayScreen />);
+    expect(screen.getByText(/Cal Diaz: Dijo que sí: falta tu confirmación · .*45,5/)).toBeTruthy();
   });
 
   it('does not propose somebody who already said no', async () => {
@@ -654,7 +667,7 @@ describe('the assistant on Today', () => {
 
     await press('Dar el turno a Cal Diaz y avisar');
     expect(api.put).not.toHaveBeenCalled();
-    expect(toasts()).toEqual(['Cal Diaz ya no puede: Ese día tiene permiso o está de baja. No se guardó nada.']);
+    expect(toasts()).toEqual(['Cal Diaz ya no puede: Ese día tiene tiempo libre o está de baja. No se guardó nada.']);
     expect(screen.getByText(/^Propongo a Dee Paz/)).toBeTruthy();
   });
 

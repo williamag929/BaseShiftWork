@@ -17,7 +17,7 @@ import { formatDay, localDay } from '@/utils/date.utils';
 import { addDays, requestDay } from '@/utils/hours';
 import { labelOf } from '@/utils/labels';
 import { hoursToApprove } from '@/utils/team';
-import { candidateText, conflictText, hoursText, refusalText } from '@/components/planning';
+import { candidateText, answerText, conflictText, hoursText, refusalText } from '@/components/planning';
 import { useRouter } from 'expo-router';
 
 export interface Decision {
@@ -158,7 +158,7 @@ export function useDecisions(later?: string[]) {
           { text: [site, hoursText(shift.start, shift.end)].filter(Boolean).join(', ') },
           ...conflicts.map((c) => ({ text: conflictText(t, c), bad: true })),
           // A tick is for what is settled in favour; an open or a refused answer is only information.
-          ...answers.map((a) => ({ text: `${a.name}: ${t(`offers.answer_${a.answer}`)}`, note: a.answer !== 'accepted' })),
+          ...answers.map((a) => ({ text: `${a.name}: ${answerText(t, a)}`, note: a.answer !== 'accepted' })),
         ],
       };
       // Asking several is another way to the same end; the proposal stays one tap.

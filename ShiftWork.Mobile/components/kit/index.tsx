@@ -106,11 +106,15 @@ export const Chip = ({ children, tone = 'draft' }: { children: ReactNode; tone?:
 export function Rows({ children }: { children: ReactNode }) {
   return <View style={s.rows}>{children}</View>;
 }
-export function Row({ icon, title, text, value, chip, onPress, done = false }: {
+export function Row({ icon, title, text, value, chip, onPress, done = false, checked }: {
   icon?: Icon; title: string; text?: string | null; value?: string | null; chip?: string | null; onPress?: () => void; done?: boolean;
+  /** Makes the row one of several to tick, with its box at the left. */
+  checked?: boolean;
 }) {
+  const ticks = checked !== undefined;
   const body = (
     <>
+      {ticks && <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={24} color={checked ? colors.info : colors.muted} />}
       {!!icon && <Ionicons name={icon} size={22} color={colors.info} />}
       <View style={s.rowText}>
         <Text style={s.rowTitle}>{title}</Text>
@@ -119,11 +123,11 @@ export function Row({ icon, title, text, value, chip, onPress, done = false }: {
       {!!value && <Text style={s.rowTitle}>{value}</Text>}
       {!!chip && <View><Chip>{chip}</Chip></View>}
       {done && <Ionicons name="checkmark" size={20} color={colors.success} />}
-      {!!onPress && <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
+      {!!onPress && !ticks && <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
     </>
   );
   if (!onPress) return <View style={s.row}>{body}</View>;
-  return <Pressable style={({ pressed }) => [s.row, pressed && s.pressed]} onPress={onPress} accessibilityRole="button">{body}</Pressable>;
+  return <Pressable style={({ pressed }) => [s.row, pressed && s.pressed]} onPress={onPress} accessibilityRole={ticks ? 'checkbox' : 'button'} accessibilityState={ticks ? { checked } : undefined}>{body}</Pressable>;
 }
 
 export const Pair = ({ name, value }: { name: string; value: string }) => (
