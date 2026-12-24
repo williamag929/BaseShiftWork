@@ -116,8 +116,10 @@ namespace ShiftWork.Api.Services
             var period = PayPeriod.Containing(today, settings.PayrollPeriod, OvertimeRule.FirstDayOf(settings.FirstDayOfWeek), settings.PayPeriodStart);
             var earliest = period.Start;
 
+            // A device clock can run ahead; a bad stamp years away must not block every change.
+            var ahead = now.AddDays(1);
             var last = await _context.ShiftEvents.AsNoTracking()
-                .Where(e => e.CompanyId == companyId && e.EventDate <= now && PunchTypes.StoredVariants.Contains(e.EventType))
+                .Where(e => e.CompanyId == companyId && e.EventDate <= ahead && PunchTypes.StoredVariants.Contains(e.EventType))
                 .OrderByDescending(e => e.EventDate).Select(e => (DateTime?)e.EventDate).FirstOrDefaultAsync();
             if (last is { } at)
             {
