@@ -1,7 +1,7 @@
 const mockForget = jest.fn(async () => {});
 const mockKeep = jest.fn(async (_others: (e: any) => boolean) => {});
 jest.mock('@/store/authStore', () => ({ useAuthStore: { getState: () => ({ forget: mockForget }) } }));
-jest.mock('@/services/punch-outbox', () => ({ outbox: { keep: (others: (e: any) => boolean) => mockKeep(others), getSnapshot: () => [] }, photoName: (ref: string) => ref }));
+jest.mock('@/services/punch-outbox', () => ({ outbox: { keep: (others: (e: any) => boolean) => mockKeep(others), getSnapshot: () => [] }, photoName: (ref: string) => ref, UNSENT_KEYS: ['punch_outbox_v1', 'punch_outbox_v1_unreadable'] }));
 jest.mock('@/services/db', () => ({ dbService: { clear: jest.fn(async () => {}) } }));
 jest.mock('@/services/biometricAuth.service', () => ({ biometricAuthService: { setEnabled: jest.fn(async () => {}) } }));
 jest.mock('expo-notifications', () => ({ cancelAllScheduledNotificationsAsync: jest.fn(async () => {}), dismissAllNotificationsAsync: jest.fn(async () => {}) }));
@@ -14,7 +14,6 @@ import { biometricAuthService } from '@/services/biometricAuth.service';
 
 it('leaves nothing of the person on the phone, and keeps the punches somebody else still has to send', async () => {
   await wipeDevice([{ companyId: 'A', personId: 3 }]);
-  expect(AsyncStorage.clear).toHaveBeenCalled();
   expect(dbService.clear).toHaveBeenCalled();
   expect(biometricAuthService.setEnabled).toHaveBeenCalledWith(false);
   expect(mockForget).toHaveBeenCalled();
@@ -28,4 +27,14 @@ it('goes on when one part cannot be erased', async () => {
   (dbService.clear as jest.Mock).mockRejectedValueOnce(new Error('locked'));
   await wipeDevice([]);
   expect(mockForget).toHaveBeenCalled();
+});
+
+it('never takes the unsent punches off the phone to write them back', async () => {
+  await AsyncStorage.setItem('punch_outbox_v1', '[1]');
+  await AsyncStorage.setItem('company_things', 'x');
+  (AsyncStorage.clear as jest.Mock).mockClear();
+  await wipeDevice([]);
+  expect(AsyncStorage.clear).not.toHaveBeenCalled();
+  expect(await AsyncStorage.getItem('punch_outbox_v1')).toBe('[1]');
+  expect(await AsyncStorage.getItem('company_things')).toBeNull();
 });

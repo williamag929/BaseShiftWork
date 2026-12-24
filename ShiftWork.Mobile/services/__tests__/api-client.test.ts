@@ -1,3 +1,5 @@
+jest.mock('../wipe', () => ({ wipeDevice: jest.fn(async () => {}) }));
+jest.mock('../deletion-sent', () => ({ deletionSent: jest.fn(async () => null) }));
 jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
 jest.mock('@/store/authStore', () => { const forget = jest.fn().mockResolvedValue(undefined); return { useAuthStore: { getState: () => ({ forget }) } }; });
 jest.mock('../session', () => ({ currentToken: jest.fn(), getAccessToken: jest.fn(), isAccountSession: jest.fn(), renew: jest.fn() }));
@@ -7,6 +9,8 @@ import { useAuthStore } from '@/store/authStore';
 import { apiClient } from '../api-client';
 import { secondStepClosed } from '../second-step-gate';
 import * as session from '../session';
+import { deletionSent } from '../deletion-sent';
+import { wipeDevice } from '../wipe';
 
 const { currentToken, getAccessToken, isAccountSession, renew } = session as jest.Mocked<typeof session>;
 const forget = useAuthStore.getState().forget as jest.Mock;
@@ -94,5 +98,14 @@ describe('apiClient', () => {
     await expect(apiClient.get('/api/x')).rejects.toMatchObject({ statusCode: 401 });
     expect(renew).not.toHaveBeenCalled();
     expect(forget).toHaveBeenCalledTimes(1);
+  });
+
+  it('wipes the phone when the session ends after a deletion whose answer was lost', async () => {
+    (deletionSent as jest.Mock).mockResolvedValueOnce([{ companyId: 'A', personId: 3 }]);
+    renew.mockResolvedValue('ended');
+    answer = () => ({ status: 401 });
+    await apiClient.get('/api/gone').catch(() => {});
+    expect(wipeDevice).toHaveBeenCalledWith([{ companyId: 'A', personId: 3 }]);
+    expect(router.replace).toHaveBeenCalledWith('/(auth)/login');
   });
 });

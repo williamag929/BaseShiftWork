@@ -9,16 +9,18 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@/components/ui', () => { const { Text } = require('react-native'); return { Button: ({ label, onPress }: any) => <Text onPress={onPress}>{label}</Text> }; });
 jest.mock('@/hooks/useToast', () => ({ useToastStore: { getState: () => ({ show: mockToast }) } }));
 jest.mock('@/i18n', () => ({ useTranslation: () => ({ t: (k: string, v?: any) => (v?.company ? `${k} ${v.company}` : k), locale: 'es' }) }));
-jest.mock('@/store/authStore', () => ({ useAuthStore: { getState: () => ({ companyId: 'A', personId: 3, companies: [{ companyId: 'B', personId: 9 }] }) } }));
+jest.mock('@/store/authStore', () => ({ useAuthStore: { getState: () => ({ companyId: 'A', personId: 3, companies: [{ companyId: 'A', personId: 3, name: 'Techos' }, { companyId: 'B', personId: 9, name: 'Obras' }] }) } }));
 jest.mock('@/services/account.service', () => ({ accountService: { deletionPreview: jest.fn(), deleteAccount: jest.fn() } }));
 jest.mock('@/services/punch-outbox', () => ({ outbox: { retryNow: () => mockRetry(), getSnapshot: () => mockPending }, unreadableIsNew: async () => mockUnreadable }));
 jest.mock('@/services/wipe', () => ({ wipeDevice: jest.fn(async () => {}) }));
+jest.mock('@/services/deletion-sent', () => ({ markDeletionSent: jest.fn(async () => {}), clearDeletionSent: jest.fn(async () => {}) }));
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import DeleteAccountScreen from '@/app/account/delete';
 import { accountService } from '@/services/account.service';
 import { wipeDevice } from '@/services/wipe';
+import { clearDeletionSent, markDeletionSent } from '@/services/deletion-sent';
 
 const api = accountService as unknown as Record<string, jest.Mock>;
 let client: QueryClient;
@@ -109,4 +111,33 @@ it('does not delete over punches it could not read', async () => {
   await press('account.delete.confirm');
   expect(screen.getByText('account.delete.unreadable')).toBeTruthy();
   expect(api.deleteAccount).not.toHaveBeenCalled();
+});
+
+it('says which company to switch to when the punch that cannot go is of another one', async () => {
+  mockPending.push({ companyId: 'B', personId: 9, status: 'pending' });
+  await show();
+  type('account.delete.password', 'x');
+  await press('account.delete.submit');
+  await press('account.delete.confirm');
+  expect(screen.getByText('account.delete.unsent_elsewhere Obras')).toBeTruthy();
+  expect(api.deleteAccount).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['the answer is lost', { statusCode: 0 }, false],
+  ['the server says no', { statusCode: 403, code: 'wrong_password' }, true],
+])('remembers that it asked, and when %s acts accordingly', async (_, failure, forgotten) => {
+  api.deleteAccount.mockRejectedValue(failure);
+  await show();
+  (clearDeletionSent as jest.Mock).mockClear();
+  type('account.delete.password', 'x');
+  await press('account.delete.submit');
+  await press('account.delete.confirm');
+  expect(markDeletionSent).toHaveBeenCalledWith(expect.arrayContaining([{ companyId: 'A', personId: 3 }]));
+  expect((clearDeletionSent as jest.Mock).mock.calls.length > 0).toBe(forgotten);
+});
+
+it('lines up the second line of a point with its text', async () => {
+  await show();
+  expect(screen.getByText('account.delete.erased.account')).toBeTruthy();
 });

@@ -31,3 +31,9 @@ it('asks for this app and platform', async () => {
   await checkAppVersion();
   expect((global.fetch as jest.Mock).mock.calls[0][0]).toMatch(/\/api\/app-versions\?app=mobile&platform=(ios|android)$/);
 });
+
+it('asks the server, not a copy it kept', async () => {
+  answer({});
+  await checkAppVersion();
+  expect(global.fetch).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ cache: 'no-store', headers: expect.objectContaining({ 'Cache-Control': 'no-cache' }) }));
+});
