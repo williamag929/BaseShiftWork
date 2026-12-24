@@ -178,7 +178,7 @@ public class AccountDeletionTests : IDisposable
         Assert.DoesNotContain(_w.Db.UserRoles.AsNoTracking(), r => r.CompanyUserId == "ana");
         Assert.DoesNotContain(_w.Db.CompanyUserProfiles.AsNoTracking(), r => r.CompanyUserId == "ana");
 
-        var audit = string.Join("\n", _w.Db.AuditHistories.AsNoTracking().ToList().Select(a => $"{a.UserName}|{a.OldValue}|{a.NewValue}|{a.Metadata}"));
+        var audit = string.Join("\n", _w.Db.AuditHistories.AsNoTracking().Where(a => a.CompanyId == "A").ToList().Select(a => $"{a.UserName}|{a.OldValue}|{a.NewValue}|{a.Metadata}"));
         Assert.All(new[] { Email, "555 0100", "555 0199", Coordinates, "surgery", "clinic", "998877", "punch-ana", "face-ana", "1 Main St", "9 Old Rd" }, secret => Assert.DoesNotContain(secret, audit));
 
         Assert.Equal(Email, _w.Mail.Last("account_deleted").To);

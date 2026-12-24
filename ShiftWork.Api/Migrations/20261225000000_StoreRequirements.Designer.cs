@@ -1916,6 +1916,29 @@ namespace ShiftWork.Api.Migrations
                     b.ToTable("LocationDailyReports", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftWork.Api.Models.PendingDepartureNotice", b =>
+                {
+                    b.Property<long>("PendingDepartureNoticeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("PendingDepartureNoticeId"));
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .UseCollation("loqzen_ignore_case");
+                    b.HasKey("PendingDepartureNoticeId");
+
+                    b.ToTable("PendingDepartureNotices", (string)null);
+                });
+
             modelBuilder.Entity("ShiftWork.Api.Models.PendingFileDeletion", b =>
                 {
                     b.Property<long>("PendingFileDeletionId")
@@ -2052,6 +2075,9 @@ namespace ShiftWork.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .UseCollation("loqzen_ignore_case");
+
+                    b.Property<DateTime?>("ErasedAt")
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("ExternalCode")
                         .HasColumnType("text")

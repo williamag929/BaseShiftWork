@@ -36,7 +36,7 @@ namespace ShiftWork.Api.Services.Accounts
         {
             [nameof(Person)] = new[] { "Email", "PhoneNumber", "Address", "City", "State", "Region", "Street", "Building", "Floor", "Pin", "PhotoUrl", "PreferredLanguage", "PasswordHash", "AccountId" },
             [nameof(ShiftEvent)] = new[] { "GeoLocation", "KioskDevice", "PhotoUrl", "GeofenceDistanceMeters" },
-            [nameof(KioskRefusedPunch)] = new[] { "GeoLocation", "KioskDevice", "PhotoUrl" },
+            [nameof(KioskRefusedPunch)] = new[] { "GeoLocation", "KioskDevice", "PhotoUrl", "AnswersJson" },
             [nameof(TimeOffRequest)] = new[] { "Reason", "ApprovalNotes" },
             [nameof(Credential)] = new[] { "Name", "Type", "IssuingAuthority", "CredentialNumber", "IssueDate", "ExpiryDate", "DocumentUrl" },
             [nameof(CompanyUser)] = new[] { "Email", "PhotoURL", "AccountId", "Uid" },
@@ -55,13 +55,12 @@ namespace ShiftWork.Api.Services.Accounts
         private readonly IAccountSessionService _sessions;
         private readonly IAccountEmails _emails;
         private readonly IBillingService _billing;
-        private readonly IDepartureNotices _notices;
-        private readonly IFileDeletions _files;
+        private readonly MaintenanceSignal _maintenance;
         private readonly IConfiguration _configuration;
         private readonly ILogger<AccountDeletionService> _logger;
 
         public AccountDeletionService(ShiftWorkContext db, TimeProvider clock, ISecondStepService secondStep, IAccountSessionService sessions,
-            IAccountEmails emails, IBillingService billing, IDepartureNotices notices, IFileDeletions files, IConfiguration configuration,
+            IAccountEmails emails, IBillingService billing, MaintenanceSignal maintenance, IConfiguration configuration,
             ILogger<AccountDeletionService> logger)
         {
             _db = db;
@@ -70,8 +69,7 @@ namespace ShiftWork.Api.Services.Accounts
             _sessions = sessions;
             _emails = emails;
             _billing = billing;
-            _notices = notices;
-            _files = files;
+            _maintenance = maintenance;
             _configuration = configuration;
             _logger = logger;
         }
@@ -103,7 +101,6 @@ namespace ShiftWork.Api.Services.Accounts
                     return AccountResult.Problem(502, "subscription_not_cancelled");
 
             var (email, name, language) = (account.Email!, account.DisplayName, account.PreferredLanguage);
-            var departures = new List<Departure>();
             _db.ChangeTracker.Clear();
             await using (var transaction = await _db.Database.BeginTransactionAsync())
             {
@@ -112,31 +109,33 @@ namespace ShiftWork.Api.Services.Accounts
                     foreach (var key in plan.Companies.Select(c => c.CompanyId).OrderBy(id => id, StringComparer.Ordinal).Prepend(accountId.ToString()))
                         await _db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({$"account-deletion|{key}"}, 0))");
 
+                // A punch being saved now would slip past: wait for it, and keep the next one waiting.
+                if (_db.Database.IsNpgsql())
+                {
+                    var people = plan.People.OrderBy(p => p.CompanyId, StringComparer.Ordinal).ThenBy(p => p.PersonId).ToList();
+                    foreach (var key in people.Select(p => $"punch|{p.CompanyId}|{p.PersonId}").Concat(people.Select(p => $"kiosk-pin|{p.CompanyId}|{p.PersonId}")))
+                        await _db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))");
+                }
+
                 if (!await _db.Users.AnyAsync(a => a.Id == accountId)) return AccountResult.Done;
                 plan = await PlanAsync(accountId);
                 if (plan.Blockers.Count > 0) return AccountResult.Problem(409, plan.Blockers[0].Code);
                 if (plan.Closing.Any(c => !cancelled.Contains(c.CompanyId))) return AccountResult.Problem(409, "try_again");
 
-                await EraseAsync(accountId, email, name, plan);
+                await EraseAsync(accountId, email, account.EmailConfirmed, name, plan);
+                _db.PendingDepartureNotices.AddRange(plan.People
+                    .Where(p => p.Status != Inactive && !p.IsSandbox && plan.Closing.All(c => c.CompanyId != p.CompanyId))
+                    .Select(p => new { p.CompanyId, p.Name }).Distinct()
+                    .Select(p => new PendingDepartureNotice { CompanyId = p.CompanyId, Name = p.Name, CreatedAt = Now }));
+                await _db.SaveChangesAsync();
                 await transaction.CommitAsync();
             }
             _db.ChangeTracker.Clear();
             SiteScopeCache.Changed();
 
-            departures.AddRange(plan.People
-                .Where(p => p.Status != Inactive && !p.IsSandbox && plan.Closing.All(c => c.CompanyId != p.CompanyId))
-                .Select(p => new Departure(p.CompanyId, p.Name)));
             _emails.Queue(AccountEmailKind.AccountDeleted, email, name, language);
-            try
-            {
-                await _notices.TellAsync(departures);
-                await _files.RunDueAsync();
-            }
-            catch (Exception ex)
-            {
-                // The account is gone already. Files stay in their table and are tried again.
-                _logger.LogError(ex, "Something after deleting an account failed.");
-            }
+            // In the background: the phone must not wait for it, and it is written down already.
+            _maintenance.Wake();
             return AccountResult.Done;
         }
 
@@ -147,6 +146,10 @@ namespace ShiftWork.Api.Services.Accounts
             var people = await _db.Persons.AsNoTracking().Where(p => p.AccountId == accountId).ToListAsync();
             var users = await _db.CompanyUsers.AsNoTracking().Where(u => u.AccountId == accountId).ToListAsync();
             var ids = people.Select(p => p.CompanyId).Concat(users.Select(u => u.CompanyId)).Distinct().ToList();
+            // A second record of theirs that was never linked, told by the address they proved is theirs.
+            var account = await _db.Users.AsNoTracking().Where(a => a.Id == accountId).Select(a => new { a.Email, a.EmailConfirmed }).FirstOrDefaultAsync();
+            if (account is { EmailConfirmed: true, Email: { Length: > 0 } address })
+                people.AddRange(await _db.Persons.AsNoTracking().Where(p => p.AccountId == null && p.Email == address && ids.Contains(p.CompanyId)).ToListAsync());
             var companies = (await _db.Companies.AsNoTracking().Where(c => ids.Contains(c.CompanyId)).ToListAsync())
                 .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
             var closing = new List<Company>();
@@ -160,7 +163,7 @@ namespace ShiftWork.Api.Services.Accounts
                 }
 
                 if (company.ClosedAt != null || !await IsTheOnlyAdminAsync(company.CompanyId, accountId)) continue;
-                if (await HasOtherPeopleAsync(company.CompanyId, accountId)) blockers.Add(new DeletionBlocker("only_admin", company.Name));
+                if (await HasOtherPeopleAsync(company.CompanyId, accountId, people.Select(p => p.PersonId).ToList())) blockers.Add(new DeletionBlocker("only_admin", company.Name));
                 else closing.Add(company);
             }
             return new Plan(people, users, companies, closing, blockers);
@@ -187,9 +190,9 @@ namespace ShiftWork.Api.Services.Accounts
             }
         }
 
-        private async Task<bool> HasOtherPeopleAsync(string companyId, Guid accountId)
+        private async Task<bool> HasOtherPeopleAsync(string companyId, Guid accountId, List<int> theirs)
         {
-            if (await _db.Persons.AnyAsync(p => p.CompanyId == companyId && p.Status != Inactive && !p.IsSandbox && (p.AccountId == null || p.AccountId != accountId)))
+            if (await _db.Persons.AnyAsync(p => p.CompanyId == companyId && p.Status != Inactive && !p.IsSandbox && !theirs.Contains(p.PersonId) && (p.AccountId == null || p.AccountId != accountId)))
                 return true;
             // Somebody only invited has never signed in, so there is nobody to leave without a company.
             var others = await _db.CompanyUsers.AsNoTracking()
@@ -200,7 +203,7 @@ namespace ShiftWork.Api.Services.Accounts
 
         // ── Erase ────────────────────────────────────────────────────────────
 
-        private async Task EraseAsync(Guid accountId, string email, string name, Plan plan)
+        private async Task EraseAsync(Guid accountId, string email, bool confirmed, string name, Plan plan)
         {
             var now = Now;
             var photoBucket = PhotoFile.Bucket(_configuration);
@@ -212,11 +215,19 @@ namespace ShiftWork.Api.Services.Accounts
                 if (PhotoLinks.KeyOf(url, photoBucket) is { } key) photos.Add(key);
             }
 
+            // A photo or document replaced long ago is only known by the history, which is about to forget it.
+            void Found(string companyId, string field, string value)
+            {
+                if (field != "DocumentUrl") Photo(value);
+                else if (value.StartsWith($"credentials/{companyId}/", StringComparison.Ordinal)) documents.Add(value);
+            }
+
             await _sessions.EndAllAsync(accountId, "account_deleted");
 
-            var invited = await _db.Invitations.AsNoTracking().Where(i => i.Email == email)
+            // Only the companies of the account. An address nobody proved is theirs says nothing about other records.
+            var companyIds = plan.Companies.Select(c => c.CompanyId).ToList();
+            var invited = await _db.Invitations.AsNoTracking().Where(i => confirmed && i.Email == email && companyIds.Contains(i.CompanyId))
                 .Select(i => new { i.CompanyId, i.InvitationId }).ToListAsync();
-            var companyIds = plan.Companies.Select(c => c.CompanyId).Concat(invited.Select(i => i.CompanyId)).Distinct().ToList();
 
             foreach (var companyId in companyIds)
             {
@@ -248,7 +259,7 @@ namespace ShiftWork.Api.Services.Accounts
                 foreach (var key in await credentials.Where(c => c.DocumentUrl != null).Select(c => c.DocumentUrl!).ToListAsync())
                     if (key.StartsWith(folder, StringComparison.Ordinal)) documents.Add(key);
 
-                await RedactAuditAsync(companyId, email, shown, people, new Dictionary<string, List<string>>
+                await RedactAuditAsync(companyId, confirmed ? email : null, shown, people, Found, new Dictionary<string, List<string>>
                 {
                     [nameof(Person)] = Ids(personIds),
                     [nameof(ShiftEvent)] = Ids(await punches.Select(e => e.EventLogId).ToListAsync()),
@@ -262,6 +273,7 @@ namespace ShiftWork.Api.Services.Accounts
                     [nameof(ReplacementRequest)] = Ids(await replacements.Select(r => r.RequestId).ToListAsync()),
                     [nameof(ScheduleShift)] = Ids(shiftIds),
                 });
+                await ForgetTypedAnswersAsync(companyId, await punches.Select(e => e.EventLogId).ToListAsync(), await refused.Where(r => r.AnswersJson != null).AsNoTracking().ToListAsync());
 
                 await punches.ExecuteUpdateAsync(s => s.SetProperty(e => e.GeoLocation, (string?)null).SetProperty(e => e.KioskDevice, (string?)null)
                     .SetProperty(e => e.PhotoUrl, (string?)null).SetProperty(e => e.GeofenceDistanceMeters, (double?)null));
@@ -299,10 +311,10 @@ namespace ShiftWork.Api.Services.Accounts
                         .SetProperty(p => p.Region, (string?)null).SetProperty(p => p.Street, (string?)null).SetProperty(p => p.Building, (string?)null)
                         .SetProperty(p => p.Floor, (string?)null).SetProperty(p => p.Pin, (string?)null).SetProperty(p => p.PhotoUrl, (string?)null)
                         .SetProperty(p => p.PasswordHash, (string?)null).SetProperty(p => p.AccountId, (Guid?)null)
-                        .SetProperty(p => p.PreferredLanguage, (string?)null).SetProperty(p => p.StatusShiftWork, (string?)null)
+                        .SetProperty(p => p.PreferredLanguage, (string?)null).SetProperty(p => p.StatusShiftWork, (string?)null).SetProperty(p => p.ErasedAt, (DateTime?)now)
                         .SetProperty(p => p.Status, Inactive).SetProperty(p => p.LastUpdatedAt, (DateTime?)now).SetProperty(p => p.LastUpdatedBy, "System"));
 
-                await ReplaceEmailAsync(companyId, email, shown);
+                if (confirmed) await ReplaceEmailAsync(companyId, email, shown);
                 if (closing) await CloseAsync(companyId, email, now);
 
                 foreach (var personId in personIds)
@@ -313,10 +325,10 @@ namespace ShiftWork.Api.Services.Accounts
                     });
             }
 
-            await _db.SignInEvents.Where(e => e.AccountId == accountId || e.Email == email)
+            await _db.SignInEvents.Where(e => e.AccountId == accountId || (confirmed && e.Email == email))
                 .ExecuteUpdateAsync(s => s.SetProperty(e => e.Email, "").SetProperty(e => e.Device, (string?)null)
                     .SetProperty(e => e.Address, (string?)null).SetProperty(e => e.AccountId, (Guid?)null));
-            await _db.Invitations.Where(i => i.Email == email).ExecuteDeleteAsync();
+            await _db.Invitations.Where(i => confirmed && i.Email == email).ExecuteDeleteAsync();
 
             await _db.AccountSessionTokens.Where(t => t.Session.AccountId == accountId).ExecuteDeleteAsync();
             await _db.AccountSessions.Where(s => s.AccountId == accountId).ExecuteDeleteAsync();
@@ -326,23 +338,23 @@ namespace ShiftWork.Api.Services.Accounts
             await _db.UserLogins.Where(l => l.UserId == accountId).ExecuteDeleteAsync();
             await _db.Users.Where(a => a.Id == accountId).ExecuteDeleteAsync();
 
-            await KeepSharedAsync(companyIds, photoBucket, photos);
+            await KeepSharedAsync(photoBucket, photos);
             foreach (var (bucket, key) in photos.Select(k => (photoBucket, k)).Concat(documents.Select(k => (documentBucket, k))))
                 _db.PendingFileDeletions.Add(new PendingFileDeletion { Bucket = bucket, Key = key, CreatedAt = now, NextAttemptAt = now });
             await _db.SaveChangesAsync();
         }
 
-        /// <summary>A photo another record still shows is not the person's alone, and stays.</summary>
-        private async Task KeepSharedAsync(List<string> companyIds, string bucket, HashSet<string> photos)
+        /// <summary>A photo another record still shows, in any company, is not the person's alone, and stays.</summary>
+        private async Task KeepSharedAsync(string bucket, HashSet<string> photos)
         {
             if (photos.Count == 0) return;
             var still = new[]
             {
-                _db.ShiftEvents.Where(e => companyIds.Contains(e.CompanyId!) && e.PhotoUrl != null).Select(e => e.PhotoUrl),
-                _db.Persons.Where(p => companyIds.Contains(p.CompanyId) && p.PhotoUrl != null).Select(p => p.PhotoUrl),
-                _db.KioskRefusedPunches.Where(r => companyIds.Contains(r.CompanyId) && r.PhotoUrl != null).Select(r => r.PhotoUrl),
-                _db.CompanyUsers.Where(u => companyIds.Contains(u.CompanyId) && u.PhotoURL != null).Select(u => u.PhotoURL),
-                _db.Companies.Where(c => companyIds.Contains(c.CompanyId) && c.LogoUrl != null).Select(c => c.LogoUrl),
+                _db.ShiftEvents.Where(e => e.PhotoUrl != null).Select(e => e.PhotoUrl),
+                _db.Persons.Where(p => p.PhotoUrl != null).Select(p => p.PhotoUrl),
+                _db.KioskRefusedPunches.Where(r => r.PhotoUrl != null).Select(r => r.PhotoUrl),
+                _db.CompanyUsers.Where(u => u.PhotoURL != null).Select(u => u.PhotoURL),
+                _db.Companies.Where(c => c.LogoUrl != null).Select(c => c.LogoUrl),
             };
             foreach (var links in still)
                 await foreach (var url in links.AsAsyncEnumerable())
@@ -365,9 +377,43 @@ namespace ShiftWork.Api.Services.Accounts
             await _db.TaskShifts.Where(x => x.CompanyId == companyId && x.LastUpdatedBy == email).ExecuteUpdateAsync(s => s.SetProperty(x => x.LastUpdatedBy, name));
             await _db.CompanyUserProfiles.Where(x => x.CompanyId == companyId && x.AssignedBy == email).ExecuteUpdateAsync(s => s.SetProperty(x => x.AssignedBy, name));
             await _db.CompanyUserProfiles.Where(x => x.CompanyId == companyId && x.LastUpdatedBy == email).ExecuteUpdateAsync(s => s.SetProperty(x => x.LastUpdatedBy, name));
+            // A note on somebody's time off can name who decided or undid it.
+            var written = Contains(email);
+            var noted = await _db.TimeOffRequests.AsNoTracking()
+                .Where(t => t.CompanyId == companyId && t.ApprovalNotes != null && EF.Functions.ILike(EF.Functions.Collate(t.ApprovalNotes, "C"), written, "\\"))
+                .Select(t => new { t.TimeOffRequestId, t.ApprovalNotes }).ToListAsync();
+            var whole = Whole(email);
+            foreach (var request in noted)
+            {
+                var note = whole.Replace(request.ApprovalNotes!, _ => name);
+                await _db.TimeOffRequests.Where(t => t.CompanyId == companyId && t.TimeOffRequestId == request.TimeOffRequestId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(t => t.ApprovalNotes, note));
+            }
             var shortName = name.Length > 200 ? name[..200] : name;
             await _db.KioskRefusedPunches.Where(x => x.CompanyId == companyId && x.AcceptedByName == email).ExecuteUpdateAsync(s => s.SetProperty(x => x.AcceptedByName, shortName));
             await _db.PunchCorrections.Where(x => x.CompanyId == companyId && x.CorrectedByName == email).ExecuteUpdateAsync(s => s.SetProperty(x => x.CorrectedByName, shortName));
+        }
+
+        private async Task ForgetTypedAnswersAsync(string companyId, List<Guid> punches, List<KioskRefusedPunch> held)
+        {
+            var answers = await _db.KioskAnswers.AsNoTracking().Where(a => punches.Contains(a.ShiftEventId)).ToListAsync();
+            var kept = held.ToDictionary(h => h.KioskRefusedPunchId, h => JsonSerializer.Deserialize<List<GivenAnswer>>(h.AnswersJson!)!);
+            var questions = await KioskAnswers.QuestionsAsync(_db, answers.Select(a => a.KioskQuestionId).Concat(kept.Values.SelectMany(v => v).Select(a => a.KioskQuestionId)));
+            string Left(int question, string text) => KioskAnswers.WithoutTypedText(text, questions.GetValueOrDefault(question));
+
+            // Written directly: a tracked change would copy the old words into the history.
+            foreach (var answer in answers)
+            {
+                var text = Left(answer.KioskQuestionId, answer.AnswerText);
+                if (text != answer.AnswerText)
+                    await _db.KioskAnswers.Where(a => a.KioskAnswerId == answer.KioskAnswerId).ExecuteUpdateAsync(s => s.SetProperty(a => a.AnswerText, text));
+            }
+            foreach (var (id, given) in kept)
+            {
+                var json = JsonSerializer.Serialize(given.Select(a => a with { AnswerText = Left(a.KioskQuestionId, a.AnswerText) }));
+                await _db.KioskRefusedPunches.Where(r => r.CompanyId == companyId && r.KioskRefusedPunchId == id)
+                    .ExecuteUpdateAsync(s => s.SetProperty(r => r.AnswersJson, json));
+            }
         }
 
         private async Task CloseAsync(string companyId, string email, DateTime now)
@@ -396,60 +442,121 @@ namespace ShiftWork.Api.Services.Accounts
 
         private static string Contains(string text) => "%" + text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 
-        /// <summary>The history keeps old values, so the person's are taken out of it too.</summary>
-        private async Task RedactAuditAsync(string companyId, string email, string name, List<Person> people, Dictionary<string, List<string>> records)
+        private static Regex Whole(string email)
         {
-            await _db.AuditHistories.Where(a => a.CompanyId == companyId && a.UserName == email).ExecuteUpdateAsync(s => s.SetProperty(a => a.UserName, name));
-            await _db.AuditHistories.Where(a => a.CompanyId == companyId && a.UserId == email).ExecuteUpdateAsync(s => s.SetProperty(a => a.UserId, name));
+            var inJson = JsonSerializer.Serialize(email)[1..^1];
+            return new($@"(?<![\p{{L}}\p{{N}}._+\-])({Regex.Escape(email)}|{Regex.Escape(inJson)})(?![\p{{L}}\p{{N}}_\-])", RegexOptions.IgnoreCase);
+        }
+
+        private static string? ValueOf(string? metadata, string field)
+        {
+            if (metadata == null) return null;
+            try
+            {
+                using var json = JsonDocument.Parse(metadata);
+                return json.RootElement.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        private static readonly string[] FileFields = { "PhotoUrl", "PhotoURL", "DocumentUrl" };
+
+        /// <summary>
+        /// The history keeps old values, so the person's are taken out of it too. email is null when the account
+        /// never proved it is theirs: then nothing is searched by it.
+        /// </summary>
+        private async Task RedactAuditAsync(string companyId, string? email, string name, List<Person> people,
+            Action<string, string, string> file, Dictionary<string, List<string>> records)
+        {
+            if (email != null)
+            {
+                await _db.AuditHistories.Where(a => a.CompanyId == companyId && a.UserName == email).ExecuteUpdateAsync(s => s.SetProperty(a => a.UserName, name));
+                await _db.AuditHistories.Where(a => a.CompanyId == companyId && a.UserId == email).ExecuteUpdateAsync(s => s.SetProperty(a => a.UserId, name));
+            }
 
             var rows = new Dictionary<Guid, AuditHistory>();
             // The person's own records lose whole fields. A row found by the email alone only loses the email.
             var own = new HashSet<Guid>();
-            async Task Take(IQueryable<AuditHistory> found, bool theirs)
+            void Keep(AuditHistory row, bool theirs)
             {
-                foreach (var row in await found.ToListAsync())
-                {
-                    rows.TryAdd(row.Id, row);
-                    if (theirs) own.Add(row.Id);
-                }
+                rows.TryAdd(row.Id, row);
+                if (theirs) own.Add(row.Id);
+            }
+            async Task Take(IQueryable<AuditHistory> found)
+            {
+                foreach (var row in await found.ToListAsync()) Keep(row, theirs: true);
             }
 
             var history = _db.AuditHistories.Where(a => a.CompanyId == companyId);
             foreach (var (entity, ids) in records)
-                if (ids.Count > 0) await Take(history.Where(a => a.EntityName == entity && ids.Contains(a.EntityId)), theirs: true);
+                if (ids.Count > 0) await Take(history.Where(a => a.EntityName == entity && ids.Contains(a.EntityId)));
 
             // The history of a creation can carry a temporary id, and deleted records are only known by their history.
             foreach (var person in people)
                 foreach (var (entity, field) in Owners)
                 {
                     var pattern = $"%\"{field}\":\"{person.PersonId}\"%";
-                    await Take(history.Where(a => a.EntityName == entity && a.Metadata != null && EF.Functions.Like(EF.Functions.Collate(a.Metadata, "C"), pattern)), theirs: true);
+                    await Take(history.Where(a => a.EntityName == entity && a.Metadata != null && EF.Functions.Like(EF.Functions.Collate(a.Metadata, "C"), pattern)));
                 }
+
             var personRecords = records[nameof(Person)];
+            var personIds = people.Select(p => p.PersonId).ToList();
             var addresses = await history.Where(a => a.EntityName == nameof(Person) && a.FieldName == "Email" && personRecords.Contains(a.EntityId))
                 .Select(a => a.OldValue).ToListAsync();
+            var ownNames = people.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var address in addresses.Concat(people.Select(p => p.Email)).Append(email).Where(e => !string.IsNullOrEmpty(e)).Distinct())
             {
+                var others = (await _db.Persons.AsNoTracking().Where(p => p.CompanyId == companyId && !personIds.Contains(p.PersonId) && p.Email == address)
+                    .Select(p => p.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var pattern = Contains($"\"Email\":{JsonSerializer.Serialize(address)}");
-                await Take(history.Where(a => a.EntityName == nameof(Person) && a.Metadata != null && EF.Functions.ILike(EF.Functions.Collate(a.Metadata, "C"), pattern, "\\")), theirs: true);
+                foreach (var row in await history.Where(a => a.EntityName == nameof(Person) && a.Metadata != null && EF.Functions.ILike(EF.Functions.Collate(a.Metadata, "C"), pattern, "\\")).ToListAsync())
+                {
+                    // A creation saved before it had an id. A numbered one is another record's and stays as it is.
+                    var named = ValueOf(row.Metadata, "Name") ?? "";
+                    if (row.EntityId.StartsWith('-') && (ownNames.Contains(named) || others.Count == 0)) Keep(row, theirs: true);
+                }
             }
 
-            // In JSON some characters of an address are written as codes.
-            var inJson = JsonSerializer.Serialize(email)[1..^1];
-            var written = Contains(email);
-            var coded = Contains(inJson);
-            await Take(history.Where(a =>
-                (a.OldValue != null && EF.Functions.ILike(EF.Functions.Collate(a.OldValue, "C"), written, "\\")) ||
-                (a.NewValue != null && EF.Functions.ILike(EF.Functions.Collate(a.NewValue, "C"), written, "\\")) ||
-                (a.Metadata != null && EF.Functions.ILike(EF.Functions.Collate(a.Metadata, "C"), coded, "\\")) ||
-                (a.ChangeDescription != null && EF.Functions.ILike(EF.Functions.Collate(a.ChangeDescription, "C"), written, "\\"))), theirs: false);
+            if (email != null)
+            {
+                // In JSON some characters of an address are written as codes.
+                var inJson = JsonSerializer.Serialize(email)[1..^1];
+                var written = Contains(email);
+                var coded = Contains(inJson);
+                var userIds = records[nameof(CompanyUser)];
+                foreach (var row in await history.Where(a =>
+                    (a.OldValue != null && EF.Functions.ILike(EF.Functions.Collate(a.OldValue, "C"), written, "\\")) ||
+                    (a.NewValue != null && EF.Functions.ILike(EF.Functions.Collate(a.NewValue, "C"), written, "\\")) ||
+                    (a.Metadata != null && EF.Functions.ILike(EF.Functions.Collate(a.Metadata, "C"), coded, "\\")) ||
+                    (a.ChangeDescription != null && EF.Functions.ILike(EF.Functions.Collate(a.ChangeDescription, "C"), written, "\\"))).ToListAsync())
+                {
+                    // Somebody else's record that has or had this address as its own keeps its history.
+                    var another = (row.EntityName == nameof(Person) && !personRecords.Contains(row.EntityId))
+                        || (row.EntityName == nameof(CompanyUser) && !userIds.Contains(row.EntityId));
+                    var itsAddress = row.FieldName == "Email" || ValueOf(row.Metadata, "Email") is { Length: > 0 };
+                    if (another && itsAddress && !own.Contains(row.Id)) continue;
+                    Keep(row, theirs: false);
+                }
+            }
 
-            var whole = new Regex($@"(?<![\p{{L}}\p{{N}}._+\-])({Regex.Escape(email)}|{Regex.Escape(inJson)})(?![\p{{L}}\p{{N}}_\-])", RegexOptions.IgnoreCase);
-            string? Named(string? text) => text == null ? null : whole.Replace(text, _ => name);
+            var whole = email == null ? null : Whole(email);
+            string? Named(string? text) => text == null || whole == null ? text : whole.Replace(text, _ => name);
 
             foreach (var row in rows.Values)
             {
                 var fields = own.Contains(row.Id) ? Personal.GetValueOrDefault(row.EntityName) ?? Array.Empty<string>() : Array.Empty<string>();
+                foreach (var field in FileFields.Where(fields.Contains))
+                {
+                    if (row.FieldName == field)
+                    {
+                        if (row.OldValue != null) file(companyId, field, row.OldValue);
+                        if (row.NewValue != null) file(companyId, field, row.NewValue);
+                    }
+                    if (ValueOf(row.Metadata, field) is { } value) file(companyId, field, value);
+                }
                 if (row.FieldName != null && fields.Contains(row.FieldName))
                 {
                     row.OldValue = row.OldValue == null ? null : Erased;

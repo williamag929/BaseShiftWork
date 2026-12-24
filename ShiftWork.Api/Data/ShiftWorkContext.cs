@@ -44,6 +44,7 @@ namespace ShiftWork.Api.Data
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
             StampPinRules();
+            ErasedPeople.ForgetAsync(this, sync: true).GetAwaiter().GetResult();
             var access = SiteScopeCache.Touches(ChangeTracker);
             var written = base.SaveChanges(acceptAllChangesOnSuccess);
             if (access) SiteScopeCache.Changed();
@@ -53,6 +54,7 @@ namespace ShiftWork.Api.Data
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {
             StampPinRules();
+            await ErasedPeople.ForgetAsync(this, sync: false, cancellationToken);
             var access = SiteScopeCache.Touches(ChangeTracker);
             var written = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
             if (access) SiteScopeCache.Changed();
@@ -95,6 +97,7 @@ namespace ShiftWork.Api.Data
         public DbSet<StripeProcessedEvent> StripeProcessedEvents { get; set; }
         public DbSet<ErrorReport> ErrorReports { get; set; }
         public DbSet<PendingFileDeletion> PendingFileDeletions { get; set; }
+        public DbSet<PendingDepartureNotice> PendingDepartureNotices { get; set; }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
@@ -337,6 +340,8 @@ namespace ShiftWork.Api.Data
                 e.ToTable("PendingFileDeletions");
                 e.HasIndex(f => f.NextAttemptAt);
             });
+
+            modelBuilder.Entity<PendingDepartureNotice>(e => e.ToTable("PendingDepartureNotices"));
 
             modelBuilder.Entity<ShiftOffer>(e =>
             {

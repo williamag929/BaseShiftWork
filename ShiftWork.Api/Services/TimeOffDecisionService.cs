@@ -216,7 +216,7 @@ namespace ShiftWork.Api.Services
 
                 var who = actor.PersonId is { } personId
                     ? await _context.Persons.Where(p => p.CompanyId == companyId && p.PersonId == personId).Select(p => p.Name).FirstOrDefaultAsync()
-                    : await _context.CompanyUsers.Where(u => u.CompanyId == companyId && u.CompanyUserId == actor.CompanyUserId).Select(u => u.Email).FirstOrDefaultAsync();
+                    : await _context.CompanyUsers.Where(u => u.CompanyId == companyId && u.CompanyUserId == actor.CompanyUserId).Select(u => u.DisplayName != null && u.DisplayName != "" ? u.DisplayName : u.Email).FirstOrDefaultAsync();
                 var note = $"\u21a9 {who}, {_time.GetUtcNow():yyyy-MM-dd}" + (string.IsNullOrWhiteSpace(reason) ? "" : $": {reason.Trim()}");
                 request.ApprovalNotes = string.IsNullOrWhiteSpace(request.ApprovalNotes) ? note : $"{request.ApprovalNotes}\n{note}";
                 request.Status = "Cancelled";

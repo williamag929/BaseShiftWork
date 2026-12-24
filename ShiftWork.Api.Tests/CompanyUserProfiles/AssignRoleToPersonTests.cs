@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using ShiftWork.Api.Controllers;
 using ShiftWork.Api.Data;
+using ShiftWork.Api.DTOs;
 using ShiftWork.Api.Models;
 using ShiftWork.Api.Services;
 using ShiftWork.Api.Tests.TestHelpers;

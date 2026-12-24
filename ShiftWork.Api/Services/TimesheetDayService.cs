@@ -214,6 +214,7 @@ namespace ShiftWork.Api.Services
                 .FirstOrDefaultAsync(r => r.KioskRefusedPunchId == refusedPunchId && r.CompanyId == companyId);
             if (held == null || !await _context.Persons.AnyAsync(p => p.PersonId == held.PersonId && p.CompanyId == companyId))
                 return "not_found";
+            await using var only = await DevicePunches.LockAsync(_context, companyId, held.PersonId);
             if (held.ReviewedAt != null || await _context.ShiftEvents.AnyAsync(e => e.EventLogId == held.EventLogId)) return "done";
             var at = DateTime.SpecifyKind(held.EventDate, DateTimeKind.Utc);
             if (at > Now.AddMinutes(1)) return "future";
@@ -269,9 +270,11 @@ namespace ShiftWork.Api.Services
             try
             {
                 await _context.SaveChangesAsync();
+                if (only != null) await only.CommitAsync();
             }
             catch (DbUpdateException)
             {
+                if (only != null) await only.RollbackAsync();
                 // Somebody else accepted it at the same moment: the punch id can exist only once.
                 _context.ChangeTracker.Clear();
                 if (!await _context.ShiftEvents.AnyAsync(e => e.EventLogId == held.EventLogId)) throw;

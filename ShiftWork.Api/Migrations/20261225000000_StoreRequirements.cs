@@ -18,6 +18,27 @@ namespace ShiftWork.Api.Migrations
                 type: "timestamp without time zone",
                 nullable: true);
 
+            migrationBuilder.AddColumn<DateTime>(
+                name: "ErasedAt",
+                table: "Persons",
+                type: "timestamp without time zone",
+                nullable: true);
+
+            migrationBuilder.CreateTable(
+                name: "PendingDepartureNotices",
+                columns: table => new
+                {
+                    PendingDepartureNoticeId = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
+                    CompanyId = table.Column<string>(type: "character varying(450)", maxLength: 450, nullable: false, collation: "loqzen_ignore_case"),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    Name = table.Column<string>(type: "character varying(450)", maxLength: 450, nullable: false, collation: "loqzen_ignore_case")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PendingDepartureNotices", x => x.PendingDepartureNoticeId);
+                });
+
             migrationBuilder.CreateTable(
                 name: "ErrorReports",
                 columns: table => new
@@ -87,6 +108,8 @@ namespace ShiftWork.Api.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(name: "ErrorReports");
+            migrationBuilder.DropTable(name: "PendingDepartureNotices");
+            migrationBuilder.DropColumn(name: "ErasedAt", table: "Persons");
             migrationBuilder.DropTable(name: "PendingFileDeletions");
             migrationBuilder.DropColumn(name: "ClosedAt", table: "Companies");
         }

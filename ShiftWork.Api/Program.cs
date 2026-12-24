@@ -214,6 +214,9 @@ builder.Services.AddHostedService<AccountCleanup>();
 builder.Services.AddScoped<IAccountDeletionService, AccountDeletionService>();
 builder.Services.AddScoped<IDepartureNotices, DepartureNotices>();
 builder.Services.AddScoped<IFileDeletions, FileDeletions>();
+builder.Services.AddSingleton<MaintenanceSignal>();
+builder.Services.AddScoped<IAfterDeletion, AfterDeletion>();
+builder.Services.AddSingleton<ErrorRowsPerAddress>();
 builder.Services.AddScoped<IErrorReportService, ErrorReportService>();
 builder.Services.AddSingleton(sp => new ErrorReportAlerts(sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<AccountEmailQueue>().Add,
     sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<ErrorReportAlerts>>()));

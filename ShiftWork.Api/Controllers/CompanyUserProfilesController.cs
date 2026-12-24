@@ -164,7 +164,8 @@ namespace ShiftWork.Api.Controllers
                 if (person == null)
                     return BadRequest("Person not found in this company.");
 
-                var companyUser = await _context.CompanyUsers
+                // No address matches nobody: a deleted account leaves its user without one.
+                var companyUser = string.IsNullOrWhiteSpace(person.Email) ? null : await _context.CompanyUsers
                     .FirstOrDefaultAsync(cu => cu.CompanyId == companyId && cu.Email == person.Email);
 
                 if (companyUser == null)

@@ -84,7 +84,7 @@ namespace ShiftWork.Api.Services
             }
 
             // Held until the status is updated, or two requests at once would both pass the guard below.
-            await using var only = shiftEvent.PersonId > 0 && shiftEvent.EventType is PunchTypes.ClockIn or PunchTypes.ClockOut
+            await using var only = shiftEvent.PersonId > 0
                 ? await DevicePunches.LockAsync(_context, shiftEvent.CompanyId!, shiftEvent.PersonId)
                 : null;
 

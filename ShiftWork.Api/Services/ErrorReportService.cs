@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -18,7 +19,31 @@ namespace ShiftWork.Api.Services
     {
         /// <summary>The company of the report, only when the caller's token or tablet key shows it.</summary>
         Task<string?> CompanyOfAsync(ClaimsPrincipal user, string? claimed, string? kioskKey);
-        Task RecordAsync(ErrorReportRequest report, string? companyId);
+        Task RecordAsync(ErrorReportRequest report, string? companyId, string? address = null);
+    }
+
+    /// <summary>How many new rows one address made today, so that nobody uses up the day for everybody. Kept in memory only.</summary>
+    public class ErrorRowsPerAddress
+    {
+        public const int RowsPerDay = 50;
+        private readonly TimeProvider _clock;
+        private readonly Dictionary<string, int> _rows = new();
+        private DateTime _day;
+
+        public ErrorRowsPerAddress(TimeProvider clock) => _clock = clock;
+
+        public bool Take(string address)
+        {
+            lock (_rows)
+            {
+                var today = _clock.GetUtcNow().UtcDateTime.Date;
+                if (today != _day) { _rows.Clear(); _day = today; }
+                var made = _rows.GetValueOrDefault(address);
+                if (made >= RowsPerDay) return false;
+                _rows[address] = made + 1;
+                return true;
+            }
+        }
     }
 
     public class ErrorReportService : IErrorReportService
@@ -35,8 +60,11 @@ namespace ShiftWork.Api.Services
         private readonly ErrorReportAlerts _alerts;
         private readonly TimeProvider _clock;
 
-        public ErrorReportService(ShiftWorkContext db, ErrorReportAlerts alerts, TimeProvider clock)
+        private readonly ErrorRowsPerAddress? _perAddress;
+
+        public ErrorReportService(ShiftWorkContext db, ErrorReportAlerts alerts, TimeProvider clock, ErrorRowsPerAddress? perAddress = null)
         {
+            _perAddress = perAddress;
             _db = db;
             _alerts = alerts;
             _clock = clock;
@@ -60,7 +88,7 @@ namespace ShiftWork.Api.Services
             return user.Identity?.IsAuthenticated == true ? user.FindFirst("companyId")?.Value : null;
         }
 
-        public async Task RecordAsync(ErrorReportRequest report, string? companyId)
+        public async Task RecordAsync(ErrorReportRequest report, string? companyId, string? address = null)
         {
             var app = report.App?.Trim().ToLowerInvariant();
             if (app is not ("mobile" or "kiosk")) return;
@@ -87,6 +115,7 @@ namespace ShiftWork.Api.Services
             if (await CountAgainAsync(row)) return;
             var today = now.Date;
             if (await _db.ErrorReports.CountAsync(r => r.FirstSeen >= today) >= RowsPerDay) return;
+            if (address != null && _perAddress?.Take(address) == false) return;
             var isNew = !await _db.ErrorReports.AnyAsync(r => r.Fingerprint == row.Fingerprint);
             _db.ErrorReports.Add(row);
             try

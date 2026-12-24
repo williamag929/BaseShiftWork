@@ -24,7 +24,8 @@ namespace ShiftWork.Api.Controllers
         public async Task<IActionResult> Report([FromBody] ErrorReportRequest request)
         {
             var company = await _reports.CompanyOfAsync(User, request.CompanyId, Request.Headers["X-Kiosk-Key"]);
-            await _reports.RecordAsync(request, company);
+            // Behind a proxy that hides the real address every caller would share one, so it is not counted then.
+            await _reports.RecordAsync(request, company, ClientAddress.IsShared(HttpContext) ? null : ClientAddress.Of(HttpContext));
             return Accepted();
         }
     }

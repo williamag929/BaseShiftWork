@@ -17,7 +17,7 @@ namespace ShiftWork.Api.Controllers
 
         [HttpGet]
         [AllowAnonymous]
-        [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]
+        [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any)]
         public ActionResult<AppVersionDto> Get([FromQuery] string? app, [FromQuery] string? platform) =>
             AppVersionSettings.For(_configuration, app, platform);
     }

@@ -66,7 +66,7 @@ namespace ShiftWork.Api.Data
             foreach (var entry in entries)
             {
                 // AuditHistory itself would recurse; reminders and error reports are the system's own notes, not something a person did.
-                if (entry.Entity is AuditHistory or ClockReminder or ErrorReport)
+                if (entry.Entity is AuditHistory or ClockReminder or ErrorReport or PendingDepartureNotice)
                     continue;
 
                 // Update LastUpdatedAt/LastUpdatedBy for specific entities (existing functionality)
