@@ -1556,6 +1556,7 @@ export default {
     "yours": "Tus pedidos"
   },
   "approved": {
+    "days_over": "Esos días ya pasaron. Deshazlo solo si la persona sí trabajó.",
     "title": "Aprobados próximos",
     "undo": "Deshacer aprobación",
     "confirm_title": "¿Deshacer la aprobación de {{name}}?",

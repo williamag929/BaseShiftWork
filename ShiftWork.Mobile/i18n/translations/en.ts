@@ -1556,6 +1556,7 @@ export default {
     "yours": "Your requests"
   },
   "approved": {
+    "days_over": "Those days are over. Undo it only if the person did work.",
     "title": "Approved and coming up",
     "undo": "Undo approval",
     "confirm_title": "Undo the approval for {{name}}?",

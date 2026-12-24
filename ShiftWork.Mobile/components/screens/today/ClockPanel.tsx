@@ -41,6 +41,8 @@ export function ClockPanel() {
   const off = shift ? offOf(shift, leaves) : null;
   const leave = off ? off.leave : leaveOn(leaves, localDay())[0];
   const dayOff = off ? off.full : !!leave && leave.from === undefined;
+  // Who came in anyway still needs to know where, and until when.
+  const resting = dayOff && !c.isClockedIn && !left;
 
   const title = c.isClockedIn ? t('today.so_far', { h: Math.floor(minutes / 60), m: minutes % 60 })
     : left ? t('today.left', { time: formatTime(last.eventDate) })
@@ -68,9 +70,9 @@ export function ClockPanel() {
         <View style={s.text}>
           {c.isClockedIn && <Chip tone="good">{t('clock.status_in')}</Chip>}
           <H1>{title}</H1>
-          {!!site && !dayOff && <Quiet>{site}</Quiet>}
+          {!!site && !resting && <Quiet>{site}</Quiet>}
           {!!leave && !dayOff && leave.from !== undefined && <Quiet>{offHours(t, leave)}</Quiet>}
-          {!!shift && !left && !dayOff && <Quiet>{t('today.until', { time: formatScheduleTime(shift.endDate, zone) })}</Quiet>}
+          {!!shift && !left && !resting && <Quiet>{t('today.until', { time: formatScheduleTime(shift.endDate, zone) })}</Quiet>}
         </View>
         {!c.siteRequiresNfc && !c.safetyQuestions && (
           <Pressable

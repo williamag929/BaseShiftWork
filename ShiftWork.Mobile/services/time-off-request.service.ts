@@ -57,8 +57,9 @@ class TimeOffRequestService {
     return apiClient.get<TimeOffRequest[]>(`/api/companies/${companyId}/timeoff-requests`, { params: { status: 'Approved', startDate: `${since}T00:00:00Z` } });
   }
 
-  async undo(companyId: string, requestId: number): Promise<{ givenAway: { start: string; personName: string }[] }> {
-    return apiClient.post(`/api/companies/${companyId}/timeoff-requests/${requestId}/undo`, {});
+  /** `confirm` is what the server asks for once the days are over. */
+  async undo(companyId: string, requestId: number, confirm = false): Promise<{ givenAway: { start: string; personName: string }[] }> {
+    return apiClient.post(`/api/companies/${companyId}/timeoff-requests/${requestId}/undo`, confirm ? { confirm } : {});
   }
 
   /**
