@@ -20,7 +20,7 @@ namespace ShiftWork.Api.Migrations
 
             migrationBuilder.AddColumn<DateTime>(
                 name: "ErasedAt",
-                table: "Persons",
+                table: "People",
                 type: "timestamp without time zone",
                 nullable: true);
 
@@ -109,7 +109,7 @@ namespace ShiftWork.Api.Migrations
         {
             migrationBuilder.DropTable(name: "ErrorReports");
             migrationBuilder.DropTable(name: "PendingDepartureNotices");
-            migrationBuilder.DropColumn(name: "ErasedAt", table: "Persons");
+            migrationBuilder.DropColumn(name: "ErasedAt", table: "People");
             migrationBuilder.DropTable(name: "PendingFileDeletions");
             migrationBuilder.DropColumn(name: "ClosedAt", table: "Companies");
         }
