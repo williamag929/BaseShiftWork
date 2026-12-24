@@ -78,6 +78,15 @@ describe('DayCorrectionComponent', () => {
     expect(page().textContent).toContain('No photo');
   });
 
+  // Pay comes out of these minutes.
+  it('sends whole break minutes, never a refused fraction', async () => {
+    await open();
+    await type('pause', '7.5');
+    c.reason = 'Took that break';
+    await c.save(false);
+    expect(days.correct.calls.mostRecent().args[5][0].breakMinutes).toBe(8);
+  });
+
   it('shows no photo row when neither punch has a photo', async () => {
     days.get.and.callFake(() => of(photos(null)));
     await open();

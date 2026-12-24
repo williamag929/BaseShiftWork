@@ -285,4 +285,26 @@ describe('ScheduleGridComponent (Loqzen design system)', () => {
     expect(alert).toHaveBeenCalledWith(jasmine.stringContaining('This seat must be filled. Give the shift to somebody else.'), undefined, jasmine.anything());
     expect(alert).toHaveBeenCalledWith(jasmine.stringContaining('1 shift(s) were not published'), undefined, jasmine.anything());
   });
+
+  it('says when a bulk change of status was refused, and then reads the schedule again', async () => {
+    await setup(grid());
+    component.activeCompany = { companyId: 'co' };
+    const starts = [new Date(2026, 11, 21, 9), new Date(2026, 11, 22, 9)];
+    component.gridData.days = starts.map((startDate) => ({ shifts: [{ personId: 10, startDate }] })) as any;
+    component.selectedShifts = new Set(starts.map((s) => `10-${s.getTime()}`));
+    const service = (component as any).scheduleService;
+    spyOn(service, 'getSchedules').and.returnValue(of(starts.map((s, i) => ({ scheduleId: i + 1, personId: 10, startDate: s.toISOString() }))));
+    const update = spyOn(service, 'updateSchedule').and.callFake((_: string, id: number) => id === 1 ? of({}) : refused(409, { code: 'seat_must_be_filled' }));
+    const reload = spyOn(component, 'loadScheduleData');
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
+    const alert = spyOn(TestBed.inject(ToastrService), 'error');
+
+    component.bulkUpdateStatus('published');
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(alert).toHaveBeenCalledOnceWith('This seat must be filled. Give the shift to somebody else.', undefined, jasmine.anything());
+    expect(reload).toHaveBeenCalled();
+    expect(component.selectedShifts.size).toBe(0);
+  });
 });

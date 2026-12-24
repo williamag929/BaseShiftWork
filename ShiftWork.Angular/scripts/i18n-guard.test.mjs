@@ -38,3 +38,14 @@ test('takes $localize, variables, calls and a component own method named confirm
 test('the app has no literal in a toast or dialog, and no browser window', () => {
   assert.deepEqual(run().map((v) => `${v.path}:${v.line} ${v.text}`), []);
 });
+
+test('flags a time written by hand', () => {
+  const clock = (file, code) => findViolations(file, code).length;
+  assert.equal(clock('a.html', "{{ at | date:'shortTime' }}"), 1);
+  assert.equal(clock('a.html', "{{ at | date: 'short' : 'UTC' }}"), 1);
+  assert.equal(clock('a.html', "{{ at | date:'medium' }}"), 1);
+  assert.equal(clock('a.html', "{{ at | date:'EEE, HH:mm' }}"), 1);
+  assert.equal(clock('a.ts', "formatDate(at, 'short', locale)"), 1);
+  assert.equal(clock('a.ts', 'at.toLocaleTimeString()'), 1);
+  assert.equal(clock('a.html', "{{ at | lzTime }} {{ day | date:'mediumDate' }} {{ at | date:'EEE d MMM, h:mm a' }}"), 0);
+});

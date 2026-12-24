@@ -1,3 +1,4 @@
+import { ConfirmService } from 'src/app/shared/confirm/confirm.service';
 import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -163,6 +164,15 @@ describe('SessionService', () => {
     expect(session.me).toBeNull();
     expect(store.dispatch).toHaveBeenCalledWith(forgetCompanies());
     expect(page.open).toHaveBeenCalledOnceWith('/auth/sign-in?next=%2Fdashboard%2Fpeople');
+  });
+
+  it('answers no to a question left open when the session ends', async () => {
+    const dismiss = spyOn(TestBed.inject(ConfirmService), 'dismiss');
+    await signedIn();
+    const result = session.renew();
+    (await renewal()).flush(null, { status: 401, statusText: 'x' });
+    await result;
+    expect(dismiss).toHaveBeenCalled();
   });
 
   it('at an address that can not renew it asks to sign in, which says what to do', async () => {

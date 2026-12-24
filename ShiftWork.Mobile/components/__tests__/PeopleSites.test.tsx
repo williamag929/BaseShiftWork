@@ -538,6 +538,25 @@ describe('a site without its point', () => {
     expect(api.put).not.toHaveBeenCalled();
   });
 
+  it('asks to check the zone when the point has another clock than the site', async () => {
+    located();
+    (Location.getCurrentPositionAsync as jest.Mock).mockResolvedValue({ coords: { latitude: 7.8336, longitude: -72.4742 } });
+    answers['/locations'] = [{ ...depot, timeZone: 'America/Caracas' }];
+    await show(<SiteScreen />);
+    await press('Usar donde estoy');
+    await accept();
+    screen.getByText('Revisa la hora: el punto parece estar en la zona de Bogotá. El sitio sigue con la de Caracas; cámbiala en la web.');
+  });
+
+  it('says nothing of the zone when both show the same time', async () => {
+    located();
+    answers['/locations'] = [{ ...depot, timeZone: 'America/New_York' }];
+    await show(<SiteScreen />);
+    await press('Usar donde estoy');
+    await accept();
+    expect(screen.queryByText(/Revisa la hora/)).toBeNull();
+  });
+
   it('is not offered to somebody who may not change sites', async () => {
     answers.claims = { permissions: ['locations.read'] };
     await show(<SiteScreen />);

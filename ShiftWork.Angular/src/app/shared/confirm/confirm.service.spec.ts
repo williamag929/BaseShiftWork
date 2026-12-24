@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { ConfirmService } from './confirm.service';
 
 describe('ConfirmService', () => {
@@ -11,6 +12,7 @@ describe('ConfirmService', () => {
   const ask = () => confirms.ask({ message: 'Delete this shift?', confirm: 'Delete shift', danger: true }).subscribe((a) => answers.push(a));
 
   beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'elsewhere', children: [] }])] });
     confirms = TestBed.inject(ConfirmService);
     answers = [];
     opener = document.body.appendChild(document.createElement('button'));
@@ -72,5 +74,20 @@ describe('ConfirmService', () => {
     expect(answers).toEqual([false]);
     button('yes').click();
     expect(answers).toEqual([false, true]);
+  });
+
+  it('answers no when the page changes', async () => {
+    ask();
+    await TestBed.inject(Router).navigateByUrl('/elsewhere');
+    expect(answers).toEqual([false]);
+    expect(dialog()).toBeNull();
+  });
+
+  it('answers no when it is dismissed, and nothing happens with none open', () => {
+    confirms.dismiss();
+    ask();
+    confirms.dismiss();
+    expect(answers).toEqual([false]);
+    expect(dialog()).toBeNull();
   });
 });

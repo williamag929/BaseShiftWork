@@ -428,3 +428,17 @@ it('keeps a typed break when the times change', () => {
   const moved = underRule(loaded, [{ ...loaded[0], end: '17:00', breakTyped: true }]);
   expect(moved[0].breakMinutes).toBe(30);
 });
+
+// Pay comes out of these minutes: a decimal mark must never multiply them.
+it.each([['7.5', 8], ['1,5', 2], ['45', 45]])('takes %s typed as break minutes as %i', async (typed, minutes) => {
+  useModeStore.setState({ mode: 'hand' });
+  day.shifts = [full()];
+  await show();
+  const box = screen.getByPlaceholderText('Automático');
+  for (let i = 1; i <= typed.length; i++) await act(async () => { fireEvent.changeText(box, typed.slice(0, i)); });
+  expect(box.props.value).toBe(typed);
+  fireEvent.changeText(reason(), 'Tomó ese descanso');
+  await press('Guardar');
+  expect(api.put.mock.calls[0][1].shifts[0]).toMatchObject({ breakMinutes: minutes, breakTyped: true });
+  expect(api.put.mock.calls[0][1].shifts[0]).not.toHaveProperty('breakText');
+});

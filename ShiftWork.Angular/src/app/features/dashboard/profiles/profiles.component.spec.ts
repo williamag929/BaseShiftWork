@@ -56,4 +56,10 @@ describe('ProfilesComponent saving a role', () => {
     expect(roles.updateRole).not.toHaveBeenCalled();
     expect(component.roles.map(r => r.roleId)).toEqual([9]);
   });
+
+  it('tells the two kiosk permissions apart', () => {
+    const component = create();
+    expect(component.getPermissionLabel('kiosk.admin')).toBe('Manage kiosk');
+    expect(component.getPermissionLabel('kiosk.devices.manage')).toBe('Manage tablets');
+  });
 });

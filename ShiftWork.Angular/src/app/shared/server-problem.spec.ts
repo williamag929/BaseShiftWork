@@ -27,4 +27,9 @@ describe('serverProblem', () => {
     expect(problemLines(refused('max_weekly:40'), ['a', 'b']))
       .toBe('It goes over 40 hours in the week.\nIt goes against a company rule.');
   });
+
+  it('writes the limit the way the page writes numbers', () => {
+    expect(serverProblem(refused('max_weekly:40.00'), 'x')).toBe('It goes over 40 hours in the week.');
+    expect(serverProblem(refused('max_daily:7.50'), 'x')).toBe('It goes over 7.5 hours in the day.');
+  });
 });
