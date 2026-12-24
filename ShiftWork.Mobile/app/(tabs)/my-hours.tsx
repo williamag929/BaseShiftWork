@@ -94,7 +94,7 @@ const s = StyleSheet.create({
   periods: { gap: 8 },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
   name: { flex: 1, fontSize: 16, color: colors.muted },
-  day: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.text, textTransform: 'capitalize' },
+  day: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.text },
   value: { fontSize: 17, fontWeight: '600', color: colors.text },
   big: { fontSize: 28, lineHeight: 34, fontWeight: '600', color: colors.text },
 });
