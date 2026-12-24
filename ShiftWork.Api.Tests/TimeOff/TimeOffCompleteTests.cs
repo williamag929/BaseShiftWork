@@ -41,6 +41,8 @@ public sealed class TimeOffCompleteTests : IDisposable
         Member(db, "dan", "Deleter", Only("timeoff-requests.read", "timeoff-requests.delete", "locations.all"));
         Member(db, "rita", "Reader", Only("timeoff-requests.read", "pto.read", "locations.all"));
         Member(db, "boss", "Office", all);
+        // A web account with nobody behind it in the list of people.
+        Member(db, "ghost", "Watcher", Only("timeoff-requests.read", "timeoff-requests.create", "locations.all"));
         Member(db, "fore", "Foreman", all.Where(p => p.Key != "locations.all"));
         db.UserLocationScopes.Add(new UserLocationScope { CompanyId = C, CompanyUserId = "cu-fore", LocationId = Mine });
         db.SaveChanges();
@@ -61,7 +63,7 @@ public sealed class TimeOffCompleteTests : IDisposable
     private HttpClient As(string name)
     {
         var client = _api.CreateClient();
-        var id = name switch { "ana" => Ana, "dan" => Dan, "rita" => Rita, "fore" => Fore, _ => Boss };
+        var id = name switch { "ana" => Ana, "dan" => Dan, "rita" => Rita, "fore" => Fore, "ghost" => 999, _ => Boss };
         var token = ApiToken.Create(new Person { PersonId = id, CompanyId = C, Email = $"{name}@example.test" }, $"{name}-uid",
             _api.Services.GetRequiredService<SigningKeys>().Current, 1);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -231,7 +233,103 @@ public sealed class TimeOffCompleteTests : IDisposable
         var rita = await Json(await Send("rita", HttpMethod.Get, "timeoff-requests?status=Pending"));
 
         Assert.Equal(40m, boss[0].GetProperty("ptoBalanceNow").GetDecimal());
-        Assert.True(!rita[0].TryGetProperty("ptoBalanceNow", out var hidden) || hidden.ValueKind == JsonValueKind.Null);
+        Assert.Equal(0, rita.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task WithoutThePermissionToDecide_OnlyTheirOwnRequestsAreSeen()
+    {
+        Request(1, Ana);
+        Request(2, Bea);
+
+        var mine = await Json(await Send("ana", HttpMethod.Get, "timeoff-requests"));
+        var asked = await Json(await Send("ana", HttpMethod.Get, $"timeoff-requests?personId={Bea}"));
+        var nobody = await Json(await Send("ghost", HttpMethod.Get, "timeoff-requests"));
+        var all = await Json(await Send("boss", HttpMethod.Get, "timeoff-requests"));
+
+        Assert.Equal(new[] { Ana }, mine.EnumerateArray().Select(r => r.GetProperty("personId").GetInt32()));
+        Assert.Equal(0, asked.GetArrayLength());
+        Assert.Equal(0, nobody.GetArrayLength());
+        Assert.Equal(2, all.GetArrayLength());
+        Assert.Equal(HttpStatusCode.NotFound, (await Send("ana", HttpMethod.Get, "timeoff-requests/2")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send("ana", HttpMethod.Get, "timeoff-requests/1")).StatusCode);
+    }
+
+    [Fact]
+    public async Task AskingForSomebodyElse_TakesThePermissionToDecide()
+    {
+        object For(int person) => new { personId = person, type = "PTO", startDate = Weekday, endDate = Weekday };
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send("ana", HttpMethod.Post, "timeoff-requests", For(Bea))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send("ghost", HttpMethod.Post, "timeoff-requests", For(Bea))).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await Send("ana", HttpMethod.Post, "timeoff-requests", For(Ana))).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await Send("boss", HttpMethod.Post, "timeoff-requests", For(Bea))).StatusCode);
+    }
+
+    private static DateTime ThisMonth => new(Today.Year, Today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>Four hours a month, and this month's not written down yet.</summary>
+    private void AnaAccrues() => Save(db =>
+    {
+        var ana = db.Persons.Single(p => p.PersonId == Ana);
+        (ana.PtoAccrualRatePerMonth, ana.PtoStartDate, ana.PtoLastAccruedAt) = (4, ThisMonth.AddMonths(-1), ThisMonth.AddMonths(-1));
+    });
+
+    [Fact]
+    public async Task ABalanceAskedForALaterDay_WritesNothingForTheFuture()
+    {
+        AnaAccrues();
+
+        var answer = await Json(await Send("rita", HttpMethod.Get, $"pto/balance/{Ana}?asOf={Today.AddYears(1):yyyy-MM-dd}T00:00:00Z"));
+
+        Assert.Equal(44m, answer.GetProperty("balance").GetDecimal());
+        Assert.Equal(new[] { 4m }, Ledger(Ana));
+    }
+
+    [Fact]
+    public async Task ReadingThePendingList_CountsTheAccrualWithoutWritingIt()
+    {
+        AnaAccrues();
+        Request(1, Ana);
+
+        var boss = await Json(await Send("boss", HttpMethod.Get, "timeoff-requests?status=Pending"));
+
+        Assert.Equal(44m, boss[0].GetProperty("ptoBalanceNow").GetDecimal());
+        Assert.Empty(Ledger(Ana));
+    }
+
+    [Fact]
+    public async Task BalancesReadAtOnce_AddTheMonthOnce()
+    {
+        AnaAccrues();
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Send("rita", HttpMethod.Get, $"pto/balance/{Ana}")));
+
+        Assert.Equal(new[] { 4m }, Ledger(Ana));
+    }
+
+    [Fact]
+    public async Task ApprovalsAtOnce_LoseNeither()
+    {
+        for (var id = 1; id <= 4; id++) Request(id, Ana, day: Weekday.AddDays(7 * id));
+
+        await Task.WhenAll(Enumerable.Range(1, 4).Select(Approve));
+
+        Assert.Equal(40 - 4 * 8, Balance(Ana));
+    }
+
+    [Fact]
+    public async Task UndoingDaysAlreadyOver_HasToBeSaidTwice()
+    {
+        Request(1, Ana, "Approved", day: Today.AddDays(-7));
+
+        var unsaid = await Undo("boss", 1);
+
+        Assert.Equal(HttpStatusCode.Conflict, unsaid.StatusCode);
+        Assert.Contains("days_over", await unsaid.Content.ReadAsStringAsync());
+        Assert.Equal("Approved", StatusOf(1));
+        await Json(await Send("boss", HttpMethod.Post, "timeoff-requests/1/undo", new { confirm = true }));
+        Assert.Equal("Cancelled", StatusOf(1));
     }
 
     [Fact]
