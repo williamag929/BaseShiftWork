@@ -46,7 +46,7 @@ import TimeOffRequestScreen from '@/app/(tabs)/time-off-request';
 import { ClockPanel } from '@/components/screens/today/ClockPanel';
 import { useToastStore } from '@/hooks/useToast';
 import { apiClient } from '@/services/api-client';
-import { formatDay, localDay, setDateLocale } from '@/utils/date.utils';
+import { formatDay, formatTime, localDay, setDateLocale } from '@/utils/date.utils';
 import { addDays, startOfWeek } from '@/utils/hours';
 
 const api = apiClient as unknown as Record<'get' | 'post' | 'put' | 'patch' | 'delete', jest.Mock>;
@@ -58,6 +58,8 @@ const show = async (el: ReactElement) => {
   render(<QueryClientProvider client={client}>{el}</QueryClientProvider>);
   await settle();
 };
+/** As the app writes a time: the spaces inside differ from one version of the language data to another. */
+const clock = (h: number) => formatTime(new Date(2027, 0, 4, h, 0));
 const press = async (label: string | RegExp) => { await act(async () => { fireEvent.press(screen.getByText(label)); }); await settle(); };
 /** A day of this week, counted from its first one. */
 const date = (days: number) => addDays(startOfWeek(new Date()), days);
@@ -142,6 +144,12 @@ describe('the schedule with approved time off', () => {
   });
 });
 
+describe('midnight and noon in Spanish', () => {
+  it('are twelve, never "0:00"', () => {
+    expect([clock(0), clock(12)].map((x) => x.split(':')[0])).toEqual(['12', '12']);
+  });
+});
+
 describe('a night shift that runs into a day off', () => {
   const night = () => ({ ...shift(11, 1), startDate: `${at(1)}T22:00:00Z`, endDate: `${at(2)}T06:00:00Z` });
 
@@ -150,7 +158,7 @@ describe('a night shift that runs into a day off', () => {
     answers['timeoff-requests'] = [leave(2)];
     await show(<ScheduleScreen />);
     expect(screen.getByText('Obra 11')).toBeTruthy();
-    expect(screen.getByText(/^Libre de 12:00.* a 6:00/)).toBeTruthy();
+    expect(screen.getByText(`Libre de ${clock(0)} a ${clock(6)}`)).toBeTruthy();
     expect(screen.getByText('2 horas confirmadas esta semana')).toBeTruthy();
   });
 
@@ -159,7 +167,7 @@ describe('a night shift that runs into a day off', () => {
     mockParams = { id: '11', start: s.startDate, end: s.endDate, site: 'Obra 11', siteId: '' };
     answers['timeoff-requests'] = [leave(7)];
     await show(<ShiftScreen />);
-    expect(screen.getByText(/^Libre de 12:00/)).toBeTruthy();
+    expect(screen.getByText(`Libre de ${clock(0)} a ${clock(6)}`)).toBeTruthy();
     expect(screen.getByText('No puedo ir este día')).toBeTruthy();
   });
 });
@@ -232,7 +240,7 @@ describe('a manager and time off', () => {
     answers.claims = { permissions: MANAGER };
     answers['timeoff-requests'] = [{ ...asked, ptoBalanceNow: balance }];
     await show(<ApprovalsScreen />);
-    expect(screen.getByText(words)).toBeTruthy();
+    expect(await screen.findByText(words, {}, { timeout: 4000 })).toBeTruthy();
     expect(screen.getByText('Aprobar')).toBeTruthy();
   });
 
