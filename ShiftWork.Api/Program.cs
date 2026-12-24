@@ -465,6 +465,10 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("replacement-requests.read", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.read")));
     options.AddPolicy("replacement-requests.create", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.create")));
     options.AddPolicy("replacement-requests.update", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.update")));
+    // Handing a shift over is changing the schedule, so whoever may edit it may do it.
+    options.AddPolicy("replacement-requests.open", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.create", "schedules.update")));
+    options.AddPolicy("replacement-requests.give", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.update", "schedules.update")));
+    options.AddPolicy("replacement-requests.answers", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.read", "schedules.update")));
     options.AddPolicy("replacement-requests.delete", policy => policy.Requirements.Add(new PermissionRequirement("replacement-requests.delete")));
 
     options.AddPolicy("companies.read", policy => policy.Requirements.Add(new PermissionRequirement("companies.read")));

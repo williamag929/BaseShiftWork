@@ -215,9 +215,9 @@ namespace ShiftWork.Api.Authorization
             {
                 var person = c.Required<AcceptReplacementDto>("dto").PersonId;
                 // Taking an open shift oneself is what any employee may do.
-                await c.RunIf(c.Scope.IsOwn(person) || (c.Scope.SeesPerson(person) && await ReadsReplacement(c)));
+                await c.RunIf(c.Scope.IsOwn(person) || (c.Scope.SeesPerson(person) && await ChangesReplacement(c)));
             },
-            ["ReplacementRequests.CancelReplacementRequest"] = async c => await c.RunIf(await ReadsReplacement(c)),
+            ["ReplacementRequests.CancelReplacementRequest"] = async c => await c.RunIf(await ChangesReplacement(c)),
             ["ReplacementRequests.GetShiftOffers"] = async c =>
             {
                 if (!await ReadsShift(c, c.Required<int>("shiftId"))) c.Answer(new NotFoundResult());

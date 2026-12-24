@@ -403,6 +403,10 @@ namespace ShiftWork.Api.Controllers
 
                 return Ok(_mapper.Map<ScheduleDto>(updatedSchedule));
             }
+            catch (ShiftMovedException)
+            {
+                return Conflict(new { code = "shift_changed", message = ReplacementService.ShiftChanged });
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating schedule {ScheduleId} for company {CompanyId}.", scheduleId, companyId);
@@ -442,6 +446,10 @@ namespace ShiftWork.Api.Controllers
 
                 return NoContent();
             }
+            catch (ShiftMovedException)
+            {
+                return Conflict(new { code = "shift_changed", message = ReplacementService.ShiftChanged });
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting schedule {ScheduleId} for company {CompanyId}.", scheduleId, companyId);
@@ -479,6 +487,10 @@ namespace ShiftWork.Api.Controllers
                 _logger.LogInformation("Schedule {ScheduleId} voided by {VoidedBy} for company {CompanyId}.", scheduleId, userIdentifier, companyId);
 
                 return Ok(_mapper.Map<ScheduleDto>(schedule));
+            }
+            catch (ShiftMovedException)
+            {
+                return Conflict(new { code = "shift_changed", message = ReplacementService.ShiftChanged });
             }
             catch (Exception ex)
             {

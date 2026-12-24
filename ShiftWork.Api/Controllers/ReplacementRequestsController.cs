@@ -2,6 +2,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ShiftWork.Api.Data;
 using ShiftWork.Api.DTOs;
@@ -42,7 +43,7 @@ namespace ShiftWork.Api.Controllers
         }
 
         [HttpPost]
-        [Authorize(Policy = "replacement-requests.create")]
+        [Authorize(Policy = "replacement-requests.open")]
         [ProducesResponseType(typeof(ReplacementRequestDto), 201)]
         [ProducesResponseType(400)]
         [ProducesResponseType(500)]
@@ -60,26 +61,7 @@ namespace ShiftWork.Api.Controllers
                     return StatusCode(no.StatusCode, no.Errors[0]);
                 }
 
-                // Asking again about the same shift adds to the same request, so each person has one offer for it.
-                var open = await _context.ReplacementRequests
-                    .Where(r => r.CompanyId == companyId && r.ShiftId == dto.ShiftId && r.Status == "Open")
-                    .OrderByDescending(r => r.RequestId).FirstOrDefaultAsync();
-                if (open != null)
-                {
-                    return CreatedAtAction(nameof(GetReplacementRequest), new { companyId, requestId = open.RequestId }, _mapper.Map<ReplacementRequestDto>(open));
-                }
-
-                var request = new ReplacementRequest
-                {
-                    ShiftId = dto.ShiftId,
-                    CompanyId = companyId,
-                    Status = "Open",
-                    Notes = dto.Notes,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                _context.ReplacementRequests.Add(request);
-                await _context.SaveChangesAsync();
+                var request = await _replacements.OpenRequestAsync(companyId, dto.ShiftId, dto.Notes);
 
                 var result = _mapper.Map<ReplacementRequestDto>(request);
                 return CreatedAtAction(nameof(GetReplacementRequest), new { companyId, requestId = request.RequestId }, result);
@@ -154,6 +136,7 @@ namespace ShiftWork.Api.Controllers
                 var channel = string.IsNullOrWhiteSpace(dto.Channel) ? "push" : dto.Channel.Trim().ToLowerInvariant();
                 var reached = 0;
                 var errors = new List<string>();
+                var silent = new List<int>();
                 foreach (var personId in offered)
                 {
                     var (wanted, _) = await _replacements.WouldGetAsync(companyId, schedule, personId);
@@ -161,6 +144,7 @@ namespace ShiftWork.Api.Controllers
                     if (channel == "push")
                     {
                         if (await _push.OfferShiftAsync(companyId, personId, span.Start)) reached++;
+                        else silent.Add(personId);
                         continue;
                     }
 
@@ -173,7 +157,8 @@ namespace ShiftWork.Api.Controllers
                     errors.AddRange(batch.Errors);
                 }
 
-                return Ok(new { attempted = asked.Count, succeeded = reached, failed = asked.Count - reached, offered = offered.Count, channel, errors });
+                var cannotAnswer = await _offers.CannotAnswerAsync(companyId, offered, silent);
+                return Ok(new { attempted = asked.Count, succeeded = reached, failed = offered.Count - reached, offered = offered.Count, channel, errors, cannotAnswer });
             }
             catch (Exception ex)
             {
@@ -184,12 +169,12 @@ namespace ShiftWork.Api.Controllers
 
         /// <summary>Who was asked about this shift and what each one said.</summary>
         [HttpGet("shift/{shiftId}/offers")]
-        [Authorize(Policy = "replacement-requests.read")]
+        [Authorize(Policy = "replacement-requests.answers")]
         public async Task<ActionResult<ShiftOffersDto>> GetShiftOffers(string companyId, int shiftId) =>
             await _offers.ForShiftAsync(companyId, shiftId);
 
         [HttpPost("{requestId}/accept")]
-        [Authorize(Policy = "replacement-requests.update")]
+        [Authorize(Policy = "replacement-requests.give")]
         [ProducesResponseType(200)]
         [ProducesResponseType(404)]
         [ProducesResponseType(409)]
@@ -204,10 +189,13 @@ namespace ShiftWork.Api.Controllers
                     return StatusCode(403, "Your account is not linked to this company.");
                 }
 
-                var result = await _replacements.AcceptAsync(companyId, requestId, dto.PersonId, dto.AcceptWarnings, actor);
+                // Setting the rules aside for oneself takes somebody who may edit the schedule.
+                var acceptWarnings = dto.AcceptWarnings && (dto.PersonId != actor.PersonId || await MayEditSchedulesAsync());
+                var result = await _replacements.AcceptAsync(companyId, requestId, dto.PersonId, acceptWarnings, actor);
                 if (result.Request == null)
                 {
-                    return StatusCode(result.StatusCode, new { message = result.Errors.FirstOrDefault(), errors = result.Errors, warnings = result.Warnings });
+                    var code = result.Errors.Contains(ReplacementService.ShiftChanged) ? "changed" : null;
+                    return StatusCode(result.StatusCode, new { code, message = result.Errors.FirstOrDefault(), errors = result.Errors, warnings = result.Warnings });
                 }
 
                 return Ok(_mapper.Map<ReplacementRequestDto>(result.Request));
@@ -218,6 +206,10 @@ namespace ShiftWork.Api.Controllers
                 return StatusCode(500, "An internal server error occurred.");
             }
         }
+
+        private async Task<bool> MayEditSchedulesAsync() =>
+            (await HttpContext.RequestServices.GetRequiredService<IAuthorizationService>()
+                .AuthorizeAsync(User, HttpContext, "schedules.update")).Succeeded;
 
         [HttpDelete("{requestId}")]
         [Authorize(Policy = "replacement-requests.delete")]

@@ -23,6 +23,10 @@ namespace ShiftWork.Api.Services
         Task<ShiftOfferOutcome> AcceptAsync(string companyId, int offerId, string version, int personId, ActingPerson actor);
         Task<ShiftOfferOutcome> DeclineAsync(string companyId, int offerId, int personId);
         Task<ShiftOffersDto> ForShiftAsync(string companyId, int shiftId);
+
+        /// <summary>Who of those just asked will not answer, so that the manager does not wait for them.</summary>
+        /// <param name="unreached">Those whose phone the notice did not reach.</param>
+        Task<IReadOnlyList<CannotAnswerDto>> CannotAnswerAsync(string companyId, IReadOnlyList<int> personIds, IReadOnlyList<int> unreached);
     }
 
     public class ShiftOfferService : IShiftOfferService
@@ -35,9 +39,10 @@ namespace ShiftWork.Api.Services
         private readonly PushNotificationService _push;
         private readonly TimeProvider _time;
         private readonly ILogger<ShiftOfferService> _logger;
+        private readonly IShiftCheckService _checks;
 
         public ShiftOfferService(ShiftWorkContext context, IReplacementService replacements, ICompanySettingsService settings,
-            PushNotificationService push, TimeProvider time, ILogger<ShiftOfferService> logger)
+            PushNotificationService push, TimeProvider time, ILogger<ShiftOfferService> logger, IShiftCheckService checks)
         {
             _context = context;
             _replacements = replacements;
@@ -45,11 +50,17 @@ namespace ShiftWork.Api.Services
             _push = push;
             _time = time;
             _logger = logger;
+            _checks = checks;
         }
 
         public async Task<IReadOnlyList<int>> OfferAsync(string companyId, ReplacementRequest request, Schedule shift, IEnumerable<int> personIds, ActingPerson actor)
         {
             var asked = personIds.Distinct().ToList();
+            // Two sends at once would both find nobody asked yet and both add them.
+            await using var transaction = _context.Database.IsNpgsql() && _context.Database.CurrentTransaction == null
+                ? await _context.Database.BeginTransactionAsync() : null;
+            if (transaction != null)
+                await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({$"shift-offer|{companyId}|{request.RequestId}"}, 0))");
             var people = (await _context.Persons.AsNoTracking()
                     .Where(p => p.CompanyId == companyId && asked.Contains(p.PersonId) && p.Status == "Active")
                     .Select(p => p.PersonId).ToListAsync())
@@ -61,17 +72,23 @@ namespace ShiftWork.Api.Services
             {
                 if (!known.TryGetValue(personId, out var offer))
                     _context.ShiftOffers.Add(offer = new ShiftOffer { CompanyId = companyId, RequestId = request.RequestId, PersonId = personId });
+                // A yes to these same facts still waits for its manager.
+                if (!(offer.Answer == ShiftOffer.Asked && offer.Holder == shift.PersonId && offer.StartDate == shift.StartDate
+                        && offer.EndDate == shift.EndDate && offer.LocationId == shift.LocationId))
+                {
+                    offer.Answer = null;
+                    offer.AnsweredAt = null;
+                }
                 offer.OfferedAt = _time.GetUtcNow().UtcDateTime;
                 offer.OfferedByPersonId = actor.PersonId;
                 offer.OfferedByCompanyUserId = actor.CompanyUserId;
-                offer.Answer = null;
-                offer.AnsweredAt = null;
                 offer.Holder = shift.PersonId;
                 offer.StartDate = shift.StartDate;
                 offer.EndDate = shift.EndDate;
                 offer.LocationId = shift.LocationId;
             }
             await _context.SaveChangesAsync();
+            if (transaction != null) await transaction.CommitAsync();
             return people;
         }
 
@@ -157,14 +174,16 @@ namespace ShiftWork.Api.Services
                                        && _context.ShiftOffers.Any(o => o.CompanyId == companyId && o.RequestId == r.RequestId)
                                  orderby r.RequestId descending
                                  select r).FirstOrDefaultAsync();
-            if (request == null) return new ShiftOffersDto(null, null, Array.Empty<ShiftOfferAnswerDto>());
+            var shift = await ShiftAsync(companyId, shiftId);
+            var isRest = shift != null && (await _replacements.WouldGetAsync(companyId, shift, 0)).IsRest;
+            if (request == null) return new ShiftOffersDto(null, null, Array.Empty<ShiftOfferAnswerDto>(), isRest);
 
             var offers = await _context.ShiftOffers.AsNoTracking()
                 .Where(o => o.CompanyId == companyId && o.RequestId == request.RequestId).ToListAsync();
             var ids = offers.Select(o => o.PersonId).ToList();
             var names = await _context.Persons.AsNoTracking().Where(p => p.CompanyId == companyId && ids.Contains(p.PersonId))
                 .ToDictionaryAsync(p => p.PersonId, p => p.Name);
-            var shift = await ShiftAsync(companyId, shiftId);
+            var barred = await WithoutPermissionAsync(companyId, ids);
 
             var answers = new List<ShiftOfferAnswerDto>();
             foreach (var offer in offers)
@@ -174,10 +193,44 @@ namespace ShiftWork.Api.Services
                     : offer.Answer == ShiftOffer.Declined ? "declined"
                     : over == Changed ? "changed"
                     : over != null ? "closed"
-                    : offer.Answer == ShiftOffer.Asked ? "asked" : "waiting";
-                answers.Add(new ShiftOfferAnswerDto(offer.PersonId, names.GetValueOrDefault(offer.PersonId) ?? "", answer));
+                    : offer.Answer == ShiftOffer.Asked ? "asked"
+                    : barred.Contains(offer.PersonId) ? "cannot" : "waiting";
+                IReadOnlyList<ShiftConflictDto> why = answer == "asked" ? await WhyAsync(companyId, offer.PersonId, shift!) : Array.Empty<ShiftConflictDto>();
+                answers.Add(new ShiftOfferAnswerDto(offer.PersonId, names.GetValueOrDefault(offer.PersonId) ?? "", answer, why));
             }
-            return new ShiftOffersDto(request.RequestId, request.Status, answers.OrderBy(a => a.Name).ToList());
+            return new ShiftOffersDto(request.RequestId, request.Status, answers.OrderBy(a => a.Name).ToList(), isRest);
+        }
+
+        public async Task<IReadOnlyList<CannotAnswerDto>> CannotAnswerAsync(string companyId, IReadOnlyList<int> personIds, IReadOnlyList<int> unreached)
+        {
+            var barred = await WithoutPermissionAsync(companyId, personIds);
+            var ids = personIds.Where(id => barred.Contains(id) || unreached.Contains(id)).ToList();
+            var names = await _context.Persons.AsNoTracking().Where(p => p.CompanyId == companyId && ids.Contains(p.PersonId))
+                .ToDictionaryAsync(p => p.PersonId, p => p.Name);
+            return ids.Select(id => new CannotAnswerDto(id, names.GetValueOrDefault(id) ?? "", barred.Contains(id) ? "no_permission" : "no_app")).ToList();
+        }
+
+        /// <summary>Found by e-mail, as the sign-in of a phone session is.</summary>
+        private async Task<HashSet<int>> WithoutPermissionAsync(string companyId, IReadOnlyList<int> personIds)
+        {
+            var people = await _context.Persons.AsNoTracking().Where(p => p.CompanyId == companyId && personIds.Contains(p.PersonId))
+                .Select(p => new { p.PersonId, p.Email }).ToListAsync();
+            var emails = people.Select(p => p.Email).ToList();
+            var able = await (from member in _context.CompanyUsers.AsNoTracking()
+                              join held in _context.UserRoles.AsNoTracking() on member.CompanyUserId equals held.CompanyUserId
+                              join granted in _context.RolePermissions.AsNoTracking() on held.RoleId equals granted.RoleId
+                              where member.CompanyId == companyId && held.CompanyId == companyId && member.IsActive && emails.Contains(member.Email)
+                                    && granted.Permission.Key == PermissionSeedService.AnswerShiftOffers
+                              select member.Email).Distinct().ToListAsync();
+            var yes = able.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return people.Where(p => p.Email == null || !yes.Contains(p.Email)).Select(p => p.PersonId).ToHashSet();
+        }
+
+        private async Task<IReadOnlyList<ShiftConflictDto>> WhyAsync(string companyId, int personId, Schedule shift)
+        {
+            var (wanted, isRest) = await _replacements.WouldGetAsync(companyId, shift, personId);
+            var draft = new ShiftDraftDto(isRest ? null : shift.ScheduleId, personId, shift.LocationId ?? 0, wanted.StartDate, wanted.EndDate);
+            return (await _checks.CheckAsync(companyId, new[] { draft })).Shifts[0].Conflicts;
         }
 
         /// <summary>Why the offer can no longer be answered; null while it can.</summary>

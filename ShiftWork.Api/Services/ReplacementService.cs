@@ -18,6 +18,9 @@ namespace ShiftWork.Api.Services
         /// <summary>Why nobody can be asked to replace on this shift; null when somebody can.</summary>
         Task<ReplacementResult?> CannotOpenAsync(string companyId, int shiftId);
 
+        /// <summary>The open request for the shift, made now if there is none: asking again adds to the same one.</summary>
+        Task<ReplacementRequest> OpenRequestAsync(string companyId, int shiftId, string? notes);
+
         /// <summary>
         /// Gives the shift to personId and closes the request, together. Rule warnings come back as 409
         /// until the caller repeats the call with acceptWarnings.
@@ -82,6 +85,26 @@ namespace ShiftWork.Api.Services
             var zone = ZoneOf(schedule, await _companyZone.GetAsync(companyId));
             if (HasEnded(schedule, zone)) return Refused(400, "This shift has already ended, so a replacement can't be asked for.");
             return await RestIsTakenAsync(companyId, schedule, zone) ? Refused(400, AlreadyCovered) : null;
+        }
+
+        public async Task<ReplacementRequest> OpenRequestAsync(string companyId, int shiftId, string? notes)
+        {
+            await using var transaction = _context.Database.IsNpgsql() && _context.Database.CurrentTransaction == null
+                ? await _context.Database.BeginTransactionAsync() : null;
+            if (transaction != null)
+                await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({$"shift-open|{companyId}|{shiftId}"}, 0))");
+
+            var request = await _context.ReplacementRequests
+                .Where(r => r.CompanyId == companyId && r.ShiftId == shiftId && r.Status == "Open")
+                .OrderByDescending(r => r.RequestId).FirstOrDefaultAsync();
+            if (request == null)
+            {
+                request = new ReplacementRequest { ShiftId = shiftId, CompanyId = companyId, Status = "Open", Notes = notes, CreatedAt = _time.GetUtcNow().UtcDateTime };
+                _context.ReplacementRequests.Add(request);
+                await _context.SaveChangesAsync();
+                if (transaction != null) await transaction.CommitAsync();
+            }
+            return request;
         }
 
         // ShiftId holds a Schedule id: that is what the web sends when it opens a request.
@@ -150,6 +173,11 @@ namespace ShiftWork.Api.Services
                 ? TheRest(schedule, personId, zone, actor)
                 : null;
             if (seen != null && seen != VersionOf(schedule, rest != null)) return Refused(409, ShiftChanged);
+            // A yes given to other facts is not the manager's to confirm: they ask again.
+            if (!candidate && await _context.ShiftOffers.AsNoTracking().AnyAsync(o => o.CompanyId == companyId && o.RequestId == requestId
+                    && o.PersonId == personId && o.Answer == ShiftOffer.Asked
+                    && (o.Holder != schedule.PersonId || o.StartDate != schedule.StartDate || o.EndDate != schedule.EndDate || o.LocationId != schedule.LocationId)))
+                return Refused(409, ShiftChanged);
             var wanted = rest ?? schedule;
             if (await IsOnTimeOffAsync(companyId, personId, wanted, companyZone)) return No("This person has approved time off.");
 

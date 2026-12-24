@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace ShiftWork.Api.Services
 {
@@ -173,11 +174,13 @@ namespace ShiftWork.Api.Services
                 return null;
             }
 
+            await using var held = await HoldAsync(existing);
             var before = ShiftSnapshot.Of(existing);
             var previous = existing.PersonId;
             _context.Entry(existing).CurrentValues.SetValues(schedule);
             if (existing.PersonId != previous) await HandOverAsync(existing, previous);
             await _context.SaveChangesAsync();
+            if (held != null) await held.CommitAsync();
             Notice(existing, before, ShiftSnapshot.Of(existing), tell);
             _logger.LogInformation("Schedule with ID {ScheduleId} updated.", schedule.ScheduleId);
             return existing;
@@ -194,8 +197,10 @@ namespace ShiftWork.Api.Services
                 return false;
             }
 
+            await using var held = await HoldAsync(schedule);
             _context.Schedules.Remove(schedule);
             await _context.SaveChangesAsync();
+            if (held != null) await held.CommitAsync();
             Notice(schedule, ShiftSnapshot.Of(schedule), null, tell);
             _logger.LogInformation("Schedule with ID {ScheduleId} deleted.", scheduleId);
             return true;
@@ -209,6 +214,7 @@ namespace ShiftWork.Api.Services
                 return null;
             }
 
+            await using var held = await HoldAsync(schedule);
             var before = ShiftSnapshot.Of(schedule);
             schedule.Status = "void";
             schedule.VoidedBy = voidedBy;
@@ -217,9 +223,33 @@ namespace ShiftWork.Api.Services
             schedule.UpdatedBy = voidedBy;
 
             await _context.SaveChangesAsync();
+            if (held != null) await held.CommitAsync();
             Notice(schedule, before, null, tell);
             _logger.LogInformation("Schedule with ID {ScheduleId} voided by {VoidedBy}.", scheduleId, voidedBy);
             return schedule;
+        }
+
+        /// <summary>
+        /// Holds the row, as taking a shift does, and reads it again: what was checked and who is told come from what the
+        /// caller read, so a shift that moved since is refused rather than written over.
+        /// </summary>
+        private async Task<IDbContextTransaction?> HoldAsync(Schedule read)
+        {
+            var (person, start, end, site, status) = (read.PersonId, read.StartDate, read.EndDate, read.LocationId, read.Status);
+            IDbContextTransaction? transaction = null;
+            if (_context.Database.IsNpgsql())
+            {
+                if (_context.Database.CurrentTransaction == null) transaction = await _context.Database.BeginTransactionAsync();
+                await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Schedules\" WHERE \"ScheduleId\" = {read.ScheduleId} AND \"CompanyId\" = {read.CompanyId} FOR UPDATE");
+            }
+            var entry = _context.Entry(read);
+            await entry.ReloadAsync();
+            if (entry.State != EntityState.Detached
+                && (read.PersonId, read.StartDate, read.EndDate, read.LocationId, read.Status) == (person, start, end, site, status))
+                return transaction;
+
+            if (transaction != null) await transaction.DisposeAsync();
+            throw new ShiftMovedException();
         }
 
         private void Notice(Schedule shift, ShiftSnapshot? before, ShiftSnapshot? after, bool tell)

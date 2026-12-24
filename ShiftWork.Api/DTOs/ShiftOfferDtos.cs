@@ -14,8 +14,16 @@ namespace ShiftWork.Api.DTOs
         public string Version { get; set; } = "";
     }
 
-    /// <param name="Answer">waiting, accepted, declined, asked (needs the manager), changed (the shift did) or closed.</param>
-    public sealed record ShiftOfferAnswerDto(int PersonId, string Name, string Answer);
+    /// <param name="Answer">
+    /// waiting, accepted, declined, asked (needs the manager), changed (the shift did), closed, or cannot (their role does
+    /// not let them answer).
+    /// </param>
+    /// <param name="Why">For "asked": the rules a manager has to set aside, as shift checks name them.</param>
+    public sealed record ShiftOfferAnswerDto(int PersonId, string Name, string Answer, IReadOnlyList<ShiftConflictDto> Why);
 
-    public sealed record ShiftOffersDto(int? RequestId, string? Status, IReadOnlyList<ShiftOfferAnswerDto> Offers);
+    /// <param name="IsRest">The shift is being worked: whoever is given it now gets what is left.</param>
+    public sealed record ShiftOffersDto(int? RequestId, string? Status, IReadOnlyList<ShiftOfferAnswerDto> Offers, bool IsRest = false);
+
+    /// <param name="Reason">"no_permission", or "no_app" when the notice found no phone to reach.</param>
+    public sealed record CannotAnswerDto(int PersonId, string Name, string Reason);
 }
